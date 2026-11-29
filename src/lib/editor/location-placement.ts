@@ -239,7 +239,12 @@ export function applyFarmChestMove(
 		)
 	)
 		return Result.fail(new MutationError("Choose a tile inside the farm."));
-	const reason = farmOccupancyProblem(readFarmOccupancy(farm), destination);
+	const reason = farmOccupancyProblem(
+		readFarmOccupancy(farm),
+		destination,
+		undefined,
+		true,
+	);
 	if (reason !== undefined) return Result.fail(new MutationError(reason));
 
 	const value = entry.value;

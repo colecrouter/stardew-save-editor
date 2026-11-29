@@ -8,6 +8,7 @@
 
 	import type { EditorModel } from "../editor-model.ts";
 	import { buildingDestinationTiles } from "../location-building-move.ts";
+	import { fenceChoices, planFencePlacement } from "../location-fences.ts";
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
@@ -33,6 +34,7 @@
 		type TileArea,
 	} from "../location-removal.ts";
 	import { loadFloorSwatches } from "../location-terrain.ts";
+	import { fenceFrame } from "../location-world-art.ts";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
 	import StoragePanel from "./StoragePanel.svelte";
@@ -79,6 +81,10 @@
 	let chosenFromFloor = $state.raw<readonly string[]>();
 	let chosenRemoveFloor = $state.raw<readonly string[]>();
 	let toFloor = $state("");
+	const placeCategories = ["flooring", "objects"] as const;
+	let placeCategory = $state<(typeof placeCategories)[number]>("flooring");
+	let fenceId = $state("");
+	const selectedFence = $derived(fenceChoices.find(({ id }) => id === fenceId));
 	let placeMode = $state<"empty" | "overwrite" | "replace">("empty");
 	const placeModes = [
 		{ id: "empty", label: "Empty tiles" },
@@ -188,30 +194,35 @@
 		},
 	};
 	// All modes preview the exact tiles that the same command will apply.
-	const flooringPreview = $derived(
+	const placementPreview = $derived(
 		areaTool === "place" &&
 			!pickingArea &&
 			areaScope !== undefined &&
 			map &&
 			location?.farmOccupancy
-			? planFlooringPlacement(
-					map,
-					location.farmOccupancy,
-					location.terrain ?? [],
-					areaScope,
-					toFloor,
-					placeMode === "replace"
-						? { kind: "replace", from: fromFloors }
-						: { kind: placeMode },
-					fillMode,
-				)
+			? placeCategory === "objects"
+				? selectedFence
+					? planFencePlacement(map, location.farmOccupancy, areaScope, fillMode)
+					: { tiles: [], blocked: 0 }
+				: planFlooringPlacement(
+						map,
+						location.farmOccupancy,
+						location.terrain ?? [],
+						areaScope,
+						toFloor,
+						placeMode === "replace"
+							? { kind: "replace", from: fromFloors }
+							: { kind: placeMode },
+						fillMode,
+					)
 			: { tiles: [], blocked: 0 },
 	);
 	const replacements = $derived(
-		flooringPreview.tiles.filter(({ previous }) => previous !== undefined)
-			.length,
+		placementPreview.tiles.filter(
+			(tile) => "previous" in tile && tile.previous !== undefined,
+		).length,
 	);
-	const additions = $derived(flooringPreview.tiles.length - replacements);
+	const additions = $derived(placementPreview.tiles.length - replacements);
 	const targetCounts = $derived(
 		obstacleGroups.map((group) => ({
 			...group,
@@ -431,7 +442,7 @@
 				location.farmOccupancy,
 				cell,
 				selectedBuilding?.index,
-				cell.door,
+				!selectedBuilding || cell.door,
 			);
 			if (occupied !== undefined) return occupied;
 		}
@@ -604,9 +615,9 @@
 		}
 	}
 
-	async function placeFlooring() {
+	async function applyPlacement() {
 		const revision = view.current?.revision;
-		const { tiles } = flooringPreview;
+		const { tiles } = placementPreview;
 		if (
 			!location ||
 			revision === undefined ||
@@ -617,22 +628,34 @@
 
 		// Bind additions and replacements to the same revision and Undo entry.
 		applyingFlooring = true;
-		if (placeMode === "replace") chosenFromFloor = fromFloors;
+		if (placeCategory === "flooring" && placeMode === "replace")
+			chosenFromFloor = fromFloors;
 		try {
+			const placingFence = placeCategory === "objects";
+			const locationIndex = Number(location.id);
 			const result = await model.commands.execute(
 				[
-					{
-						type: "farm-flooring-place",
-						locationIndex: Number(location.id),
-						material: toFloor,
-						tiles,
-					},
+					placingFence
+						? {
+								type: "farm-fences-place",
+								locationIndex,
+								itemId: fenceId,
+								tiles,
+							}
+						: {
+								type: "farm-flooring-place",
+								locationIndex,
+								material: toFloor,
+								tiles,
+							},
 				],
 				revision,
 			);
 			if (result && Result.isSuccess(result))
 				model.showNotice(
-					`Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+					placingFence
+						? `Placed ${tiles.length} fence ${tiles.length === 1 ? "segment" : "segments"}.`
+						: `Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
 					"success",
 				);
 			else if (result) model.showNotice(result.failure.message, "error");
@@ -913,7 +936,7 @@
 					{pickingArea}
 					{pickAreaTile}
 					{removalTargets}
-					flooringTargets={flooringPreview.tiles}
+					flooringTargets={placementPreview.tiles}
 					{floorSwatches}
 					{placement}
 					{placementProblem}
@@ -1202,32 +1225,60 @@
 			{:else}
 				<section
 					class="selection area-action-panel"
-					aria-label="Place flooring"
+					aria-label={placeCategory === "flooring"
+						? "Place flooring"
+						: "Place objects"}
 				>
+					<fieldset
+						class="area-action-palette"
+						disabled={applyingAreaEdit}
+					>
+						<legend>Place category</legend>
+
+						<div class="sprite-palette">
+							{#each placeCategories as category (category)}
+								<button
+									class="study-kit study-button area-mode-button"
+									type="button"
+									aria-pressed={placeCategory === category}
+									onclick={() => (placeCategory = category)}
+								>
+									{category === "flooring" ? "Flooring" : "Objects"}
+								</button>
+							{/each}
+						</div>
+					</fieldset>
+
 					<fieldset
 						class="area-action-palette"
 						disabled={areaScope === undefined ||
 							pickingArea ||
 							applyingAreaEdit}
 					>
-						<legend>Place flooring</legend>
+						<legend>
+							{placeCategory === "flooring"
+								? "Place flooring"
+								: "Place objects"}
+						</legend>
 
-						<fieldset class="material-group">
-							<legend>Placement behavior</legend>
+						{#if placeCategory === "flooring"}
+							<fieldset class="material-group">
+								<legend>Placement behavior</legend>
 
-							<div class="sprite-palette">
-								{#each placeModes as mode (mode.id)}
-									<button
-										class="study-kit study-button area-mode-button"
-										type="button"
-										aria-pressed={placeMode === mode.id}
-										onclick={() => (placeMode = mode.id)}
-									>
-										{mode.label}
-									</button>
-								{/each}
-							</div>
-						</fieldset>
+								<div class="sprite-palette">
+									{#each placeModes as mode (mode.id)}
+										<button
+											class="study-kit study-button area-mode-button"
+											type="button"
+											aria-pressed={placeMode === mode.id}
+											onclick={() => (placeMode = mode.id)}
+										>
+											{mode.label}
+										</button>
+									{/each}
+								</div>
+							</fieldset>
+						{/if}
 
 						<fieldset class="material-group">
 							<legend>Pattern</legend>
@@ -1249,7 +1300,7 @@
 							</div>
 						</fieldset>
 
-						{#if placeMode === "replace" && sourceChoices.length > 0}
+						{#if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length > 0}
 							<fieldset class="material-group">
 								<legend>Replace materials</legend>
 
@@ -1261,17 +1312,46 @@
 							</fieldset>
 						{/if}
 
-						<fieldset class="material-group">
-							<legend>Material to place</legend>
+						{#if placeCategory === "objects"}
+							<fieldset class="material-group">
+								<legend>Fence to place</legend>
 
-							{@render destinationPalette(toFloor, (id) => {
-								toFloor = id;
-							})}
+								<div class="sprite-palette">
+									{#each fenceChoices as fence (fence.id)}
+										{@const frame = fenceFrame(fence.id, undefined, false)}
+										<LocationSpriteButton
+											name={fence.name}
+											pressed={fence.id === fenceId}
+											sprite={frame && {
+												url: frame.url,
+												x: frame.sourceX,
+												y: frame.sourceY,
+												width: frame.width,
+												height: frame.height,
+											}}
+											fallback={fence.id}
+											choose={() => (fenceId = fence.id)}
+										/>
+									{/each}
+								</div>
 
-							{#if toFloor !== ""}
-								<p class="palette-summary">{flooringMaterialName(toFloor)}</p>
-							{/if}
-						</fieldset>
+								{#if selectedFence}
+									<p class="palette-summary">{selectedFence.name}</p>
+								{/if}
+							</fieldset>
+						{:else}
+							<fieldset class="material-group">
+								<legend>Material to place</legend>
+
+								{@render destinationPalette(toFloor, (id) => {
+									toFloor = id;
+								})}
+
+								{#if toFloor !== ""}
+									<p class="palette-summary">{flooringMaterialName(toFloor)}</p>
+								{/if}
+							</fieldset>
+						{/if}
 					</fieldset>
 
 					<!-- Keep the preview in the footer so it never wraps alongside the palette. -->
@@ -1281,16 +1361,18 @@
 							role="status"
 						>
 							{#if pickingArea || areaScope === undefined}
-								Select a tile or area to preview flooring placement.
+								Select a tile or area to preview placement.
 							{:else if location.farmOccupancy?.incomplete}
 								Some saved objects have unknown footprints.
-							{:else if placeMode === "replace" && sourceChoices.length === 0}
+							{:else if placeCategory === "objects" && !selectedFence}
+								Choose a fence to place.
+							{:else if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
 								No supported flooring matches the selection pattern.
-							{:else if placeMode === "replace" && fromFloors.length === 0}
+							{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.length === 0}
 								Choose materials to replace.
-							{:else if toFloor === ""}
+							{:else if placeCategory === "flooring" && toFloor === ""}
 								Choose a material to place.
-							{:else if placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
+							{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
 								Choose a different replacement material.
 							{:else}
 								{#if additions > 0}
@@ -1299,11 +1381,11 @@
 								{#if replacements > 0}
 									<span class="preview-replace">{replacements} to replace</span>
 								{/if}
-								{#if flooringPreview.blocked > 0}
-									<span>{flooringPreview.blocked} blocked</span>
+								{#if placementPreview.blocked > 0}
+									<span>{placementPreview.blocked} blocked</span>
 								{/if}
-								{#if flooringPreview.tiles.length === 0 && flooringPreview.blocked === 0}
-									No flooring changes in this selection.
+								{#if placementPreview.tiles.length === 0 && placementPreview.blocked === 0}
+									No changes in this selection.
 								{/if}
 							{/if}
 						</p>
@@ -1311,10 +1393,14 @@
 						<button
 							class="study-kit study-button area-action-apply"
 							type="button"
-							disabled={applyingAreaEdit || flooringPreview.tiles.length === 0}
-							onclick={() => void placeFlooring()}
+							disabled={applyingAreaEdit || placementPreview.tiles.length === 0}
+							onclick={() => void applyPlacement()}
 						>
-							{applyingFlooring ? "Placing…" : "Place flooring"}
+							{applyingFlooring
+								? "Placing…"
+								: placeCategory === "objects"
+									? "Place fences"
+									: "Place flooring"}
 						</button>
 					</div>
 				</section>

@@ -19,6 +19,10 @@ import {
 	type MoveFarmCoop,
 } from "./location-building-move.ts";
 import {
+	applyFarmFencePlacement,
+	type PlaceFarmFences,
+} from "./location-fences.ts";
+import {
 	applyFarmFlooringPlacement,
 	type PlaceFarmFlooring,
 } from "./location-flooring.ts";
@@ -99,6 +103,7 @@ export type ResolvedMutation =
 	| MoveFarmCoop
 	| RemoveFarmObstacles
 	| PlaceFarmFlooring
+	| PlaceFarmFences
 	| { type: "bundle-complete"; bundleId: 13 }
 	| { type: "item-place"; ownerId: string; slot: number; item: SavedItem }
 	| {
@@ -193,6 +198,8 @@ export function applyResult(
 		return applyFarmCoopMove(document, mutation);
 	if (mutation.type === "farm-obstacles-remove")
 		return applyFarmRemoval(document, mutation, inventory);
+	if (mutation.type === "farm-fences-place")
+		return applyFarmFencePlacement(document, mutation);
 	if (mutation.type === "farm-flooring-place")
 		return applyFarmFlooringPlacement(document, mutation);
 	if (isInventoryMutation(mutation))

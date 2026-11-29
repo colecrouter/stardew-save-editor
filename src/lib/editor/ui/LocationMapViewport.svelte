@@ -208,6 +208,19 @@
 			};
 		}),
 	);
+	// The farmhouse footprint includes porch tiles. Saved props on those tiles
+	// stand in front of the farmhouse art even when their anchor row is higher.
+	function porchDepth(x: number, y: number, depth: number) {
+		const house = buildings.find(
+			(building) =>
+				building.name === "Farmhouse" &&
+				x >= building.x &&
+				x < building.x + building.width &&
+				y >= building.y &&
+				y < building.y + building.height,
+		);
+		return house ? Math.max(depth, house.y + house.height - 1) : depth;
+	}
 	// Sort by the front row of each saved footprint, including multi-tile
 	// buildings and furniture. Sprite overhang does not change depth.
 	const foreground = $derived(
@@ -215,13 +228,13 @@
 			...buildings.map((building) => ({
 				kind: "building" as const,
 				key: `building:${building.index}`,
-				y: building.y + building.height - 1,
+				depth: building.y + building.height - 1,
 				building,
 			})),
 			...(location.furniture ?? []).map((item) => ({
 				kind: "furniture" as const,
 				key: `furniture:${item.index}`,
-				y: item.y + item.height - 1,
+				depth: porchDepth(item.x, item.y, item.y + item.height - 1),
 				item,
 			})),
 			...foliage.flatMap((marker) =>
@@ -234,6 +247,7 @@
 									marker,
 									frame,
 									y: marker.y,
+									depth: marker.y,
 								},
 							]
 						: [],
@@ -243,8 +257,9 @@
 				...marker,
 				kind: "object" as const,
 				key: `object:${marker.object.index}`,
+				depth: porchDepth(marker.x, marker.y, marker.y),
 			})),
-		].sort((a, b) => a.y - b.y),
+		].sort((a, b) => a.depth - b.depth),
 	);
 
 	const selectedBuilding = $derived(

@@ -117,6 +117,32 @@ export function flooringMaterialChoices(
 	});
 }
 
+/**
+ * Enumerate a pattern against the map bounds without shifting its border.
+ * @yields In-bounds tiles in row order.
+ */
+export function* placementPatternTiles(
+	map: Pick<LocationMap, "width" | "height">,
+	scope: TileArea | "farm",
+	pattern: FlooringFillMode,
+) {
+	const bounds =
+		scope === "farm"
+			? { left: 0, top: 0, right: map.width - 1, bottom: map.height - 1 }
+			: scope;
+	for (
+		let y = Math.max(0, bounds.top);
+		y <= Math.min(map.height - 1, bounds.bottom);
+		y++
+	)
+		for (
+			let x = Math.max(0, bounds.left);
+			x <= Math.min(map.width - 1, bounds.right);
+			x++
+		)
+			if (inPattern(x, y, bounds, pattern)) yield { x, y };
+}
+
 /** Preview additions and replacements together, using one placement pattern. */
 export function planFlooringPlacement(
 	map: Pick<LocationMap, "width" | "height" | "placement">,
@@ -147,42 +173,31 @@ export function planFlooringPlacement(
 		]),
 	);
 
-	for (
-		let y = Math.max(0, bounds.top);
-		y <= Math.min(map.height - 1, bounds.bottom);
-		y++
-	) {
-		for (
-			let x = Math.max(0, bounds.left);
-			x <= Math.min(map.width - 1, bounds.right);
-			x++
+	for (const { x, y } of placementPatternTiles(map, bounds, pattern)) {
+		const floor = flooring.get(`${x},${y}`);
+		const previous = floor?.material;
+		// A source filter limits Replace only to matching floors. The
+		// destination material already in place needs no edit in any mode.
+		if (
+			(mode.kind === "replace" &&
+				(previous === undefined || !mode.from.includes(previous))) ||
+			previous === material
+		)
+			continue;
+		const replace =
+			previous !== undefined && names.has(previous) && mode.kind !== "empty";
+		const add = floor === undefined && map.placement.has(y * map.width + x);
+		// Existing floors may change where they are already laid. Other
+		// saved occupants still block placement, even over flooring.
+		if (
+			(!add && !replace) ||
+			farmOccupancyProblem(occupancy, { x, y }, undefined, replace) !==
+				undefined
 		) {
-			if (!inPattern(x, y, bounds, pattern)) continue;
-			const floor = flooring.get(`${x},${y}`);
-			const previous = floor?.material;
-			// A source filter limits Replace only to matching floors. The
-			// destination material already in place needs no edit in any mode.
-			if (
-				(mode.kind === "replace" &&
-					(previous === undefined || !mode.from.includes(previous))) ||
-				previous === material
-			)
-				continue;
-			const replace =
-				previous !== undefined && names.has(previous) && mode.kind !== "empty";
-			const add = floor === undefined && map.placement.has(y * map.width + x);
-			// Existing floors may change where they are already laid. Other
-			// saved occupants still block placement, even over flooring.
-			if (
-				(!add && !replace) ||
-				farmOccupancyProblem(occupancy, { x, y }, undefined, replace) !==
-					undefined
-			) {
-				blocked++;
-				continue;
-			}
-			tiles.push(replace ? { x, y, previous } : { x, y });
+			blocked++;
+			continue;
 		}
+		tiles.push(replace ? { x, y, previous } : { x, y });
 	}
 	return { tiles, blocked };
 }

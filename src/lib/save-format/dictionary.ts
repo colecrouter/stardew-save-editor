@@ -94,8 +94,11 @@ export function dictionary(
 	// rather than compared pairwise. Large saves hold location dictionaries with
 	// thousands of entries, and a pairwise scan ran millions of comparisons on
 	// every decode, encode and export readback.
+	// Stats use the same string identity in validation and during the load merge.
+	const caseInsensitive =
+		comparison === "ordinalIgnoreCase" || comparison === "statsDictionary";
 	const identityFields =
-		comparison != null && comparison !== "ordinalIgnoreCase"
+		comparison != null && !caseInsensitive
 			? Object.keys(keyIdentities[comparison].fields)
 			: undefined;
 	// An empty identity would give every key an empty path, which the index walk
@@ -106,8 +109,7 @@ export function dictionary(
 		throw new Error(`Key identity for ${comparison} has no fields`);
 	const identityParts = (keyValue: unknown): readonly unknown[] | undefined => {
 		// Case-insensitive string keys compare by their ordinal uppercase form.
-		if (comparison === "ordinalIgnoreCase")
-			return [ordinalIgnoreCaseKey(String(keyValue))];
+		if (caseInsensitive) return [caseInsensitiveKey(keyValue)];
 		if (identityFields) {
 			// Structured keys (Vector2, FarmerPair) are equal when every identity
 			// field is strictly equal. NaN never equals itself under ===, so a key
@@ -148,7 +150,59 @@ export function dictionary(
 			return undefined;
 		}),
 	);
-	return attach(target, entries.open, (name, nestedValue, attributes) =>
+	// Stats dictionaries load duplicates the way the game does, so a save the
+	// game opens also opens here. Other dictionaries keep rejecting them.
+	const open: Codec["open"] =
+		comparison === "statsDictionary"
+			? (header) =>
+					Effect.map(entries.open(header), (frame) => ({
+						...frame,
+						// Merge after every entry is read. The document still validates the
+						// merged value, so a sum outside the value type's range fails to
+						// load, as the game's own conversion does.
+						finish: () => Effect.map(frame.finish(), mergeStats),
+					}))
+			: entries.open;
+	return attach(target, open, (name, nestedValue, attributes) =>
 		entries.write(name, nestedValue, attributes),
 	);
 }
+
+// Mirrors StatsDictionary.AddDuringDeserialization (Stardew 1.6.15). A key that
+// matches an earlier one, ignoring case, folds into that entry, which keeps its
+// spelling and any extra fields. Values add up, except averageBedtime, where
+// the first non-zero value wins. Writing the result back gives the save the
+// game itself would write next.
+function mergeStats(values: unknown): unknown {
+	if (!Array.isArray(values)) return values;
+	// Map entries keep their insertion order when updated. Index by normalized
+	// key so a duplicate updates the first entry in place without a scan.
+	const merged = new Map<string, Record<string, unknown>>();
+	const bedtimeKey = caseInsensitiveKey("averageBedtime");
+	for (const entry of values) {
+		const current = record(entry);
+		const key = caseInsensitiveKey(current["key"]);
+		const previous = merged.get(key);
+		if (previous === undefined) {
+			merged.set(key, current);
+			continue;
+		}
+		const [sum, incoming] = [previous["value"], current["value"]];
+		// The normalized key also recognizes every casing of averageBedtime.
+		let value: unknown;
+		if (key === bedtimeKey) value = isZero(sum) ? incoming : sum;
+		// Int32 and UInt32 stats decode as numbers, Int64 as bigint.
+		else if (typeof sum === "number" && typeof incoming === "number")
+			value = sum + incoming;
+		else if (typeof sum === "bigint" && typeof incoming === "bigint")
+			value = sum + incoming;
+		else return values; // Unexpected shape: leave the duplicate to be rejected.
+		merged.set(key, { ...previous, value });
+	}
+	return [...merged.values()];
+}
+
+// Both duplicate rejection and stats merging use the game's ordinal casing.
+const caseInsensitiveKey = (key: unknown) => ordinalIgnoreCaseKey(String(key));
+
+const isZero = (value: unknown) => value === 0 || value === 0n;

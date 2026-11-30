@@ -40,6 +40,15 @@
   giant crops. Multi-tile records use their full saved collision footprint.
   Grass can travel with an object already on it, and a giant crop can travel
   with selected bare soil underneath it. Custom terrain stays protected.
+- Sprinkler moves and copies preserve attachments and honor the map's
+  `NoSprinklers` property. Copied Mini-Jukeboxes increment the location count
+  and use its existing track. Empty Garden Pots preserve their soil state.
+- Portable fixture copies preserve owned state such as Wood Chipper inputs,
+  sign displays, and contents in storage furniture and fish tanks. Beds rely on the game's wake-up
+  fallback. Move preserves the saved sleep point, and bed copying remains
+  deferred with indoor editing. Location-linked equipment needs separate rules.
+- Move keeps a shared chest linked to its team inventory. Copy adds another
+  endpoint to the same inventory without duplicating its contents.
 - Copy keeps state that belongs to the selected record. A chest includes its
   contents, a machine includes its current batch and timer, and a fence or gate
   includes its condition and attachments. Copies get separate storage identities.

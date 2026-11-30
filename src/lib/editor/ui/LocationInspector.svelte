@@ -1329,6 +1329,10 @@
 						</p>
 					{/if}
 
+					{#if groupSelection.copy.count > 0 && groupSelection.members.some((member) => member.sharedStorage === true)}
+						<p>Copied shared chests open the same team inventory.</p>
+					{/if}
+
 					{#if groupSelection.members.length === 0 && groupSelection.staying.size === 0}
 						<p>No records with known footprints in selection.</p>
 					{/if}

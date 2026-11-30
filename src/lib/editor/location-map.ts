@@ -12,6 +12,7 @@ export interface LocationMap {
 	/** Passable Back-layer tiles marked Diggable and clear of static scenery. */
 	readonly diggable: ReadonlySet<number>;
 	readonly water: ReadonlySet<number>;
+	readonly noSprinklers: ReadonlySet<number>;
 }
 
 /** Load a supported farm and its tilesheets from the dev server's workspace export. */
@@ -67,6 +68,7 @@ export async function loadFarmMap(
 	const buildable = new Set<number>();
 	const diggable = new Set<number>();
 	const water = new Set<number>();
+	const noSprinklers = new Set<number>();
 	const overlays = new Set<number>();
 	const sheets = [...map.querySelectorAll(":scope > tileset")];
 	const images: ImageBitmap[] = [];
@@ -102,6 +104,14 @@ export async function loadFarmMap(
 							) !== null,
 					)
 					.map((tile) => Number(tile.getAttribute("id"))),
+			);
+			// NoSprinklers is independent of normal object placement.
+			const noSprinklerIds = new Set(
+				[
+					...sheet.querySelectorAll(
+						'tile:has(property[name="NoSprinklers"][value="T"])',
+					),
+				].map((tile) => Number(tile.getAttribute("id"))),
 			);
 			const waterIds = new Set(
 				[...sheet.querySelectorAll("tile")]
@@ -151,6 +161,7 @@ export async function loadFarmMap(
 				buildableIds,
 				diggableIds,
 				waterIds,
+				noSprinklerIds,
 			});
 		}
 		if (layers.length === 0) throw new Error("The map has no scenery layers.");
@@ -175,6 +186,7 @@ export async function loadFarmMap(
 				if (layerName === "Back") {
 					if (set.diggableIds.has(tile)) diggable.add(index);
 					if (set.waterIds.has(tile)) water.add(index);
+					if (set.noSprinklerIds.has(tile)) noSprinklers.add(index);
 					if (!set.restricted.has(tile)) {
 						ground.add(index);
 						if (set.buildableIds.has(tile)) buildable.add(index);
@@ -224,5 +236,6 @@ export async function loadFarmMap(
 		buildable,
 		diggable,
 		water,
+		noSprinklers,
 	};
 }

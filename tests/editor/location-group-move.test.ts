@@ -14,7 +14,11 @@ import {
 	coopXml,
 	withAnimalBuildings,
 } from "../helpers/animalBuildings.ts";
-import { parser, tinyFixture } from "../helpers/editor-document.ts";
+import {
+	exportDocument,
+	parser,
+	tinyFixture,
+} from "../helpers/editor-document.ts";
 import { fixtureXml } from "./fixtures";
 
 it.effect(
@@ -449,6 +453,7 @@ it.effect(
 				placement: new Set([1, 2, 3, 4, 5, 6, 7]),
 				buildable: new Set([1, 2, 3, 4, 5, 6, 7]),
 				diggable: new Set([1, 2, 4, 5, 6]),
+				noSprinklers: new Set<number>(),
 			};
 
 			// The soil and its keg vacate the old tile together on Move,
@@ -819,6 +824,321 @@ it.effect(
 			});
 			yield* session.undo;
 			expect((yield* session.snapshot).document).toEqual(moved.document);
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"copies portable décor, machine subtypes and owned furniture contents",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const chipper = {
+				$type: "StardewValley.Objects.WoodChipper",
+				itemId: "211",
+				bigCraftable: true,
+				minutesUntilReady: 60,
+				depositedItem: { $type: "StardewValley.Object", itemId: "709" },
+				heldObject: { $type: "StardewValley.Object", itemId: "388", stack: 10 },
+			} as const;
+			const storage = {
+				$type: "StardewValley.Objects.StorageFurniture",
+				boundingBox: { X: 5 * 64, Y: 64, Width: 2 * 64, Height: 64 },
+				tileLocation: { X: 5, Y: 1 },
+				heldItems: [
+					{ $type: "StardewValley.Object", itemId: "388", stack: 7 } as const,
+				],
+			} as const;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: [
+					{ key: { X: 1, Y: 1 }, value: chipper },
+					{ key: { X: 2, Y: 1 }, value: { $type: "StardewValley.Torch" } },
+					{
+						key: { X: 3, Y: 1 },
+						value: {
+							$type: "StardewValley.Objects.ColoredObject",
+							itemId: "184",
+							bigCraftable: true,
+							color: { R: 200 },
+						},
+					},
+					{
+						key: { X: 4, Y: 1 },
+						value: {
+							$type: "StardewValley.Objects.Sign",
+							itemId: "37",
+							displayItem: { $type: "StardewValley.Object", itemId: "24" },
+						},
+					},
+					{
+						key: { X: 8, Y: 1 },
+						value: { $type: "StardewValley.Objects.Cask", itemId: "163" },
+					},
+				],
+				furniture: [{ ...storage, heldItems: [...storage.heldItems] }],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const members = readFarmMoveMembers(farm);
+			const sources = members.filter(({ x }) => x < 8);
+			expect(sources.every(({ copyable }) => copyable === true)).toBe(true);
+			expect(members.find(({ x }) => x === 8)?.copyable).toBe(false);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			yield* session.execute([
+				{
+					type: "farm-group-copy",
+					locationIndex: 0,
+					sources,
+					anchor: { x: 1, y: 1 },
+					destination: { x: 1, y: 3 },
+				},
+			]);
+			const copied = (yield* session.snapshot).document;
+			const saved = parser.parse(exportDocument(copied)).SaveGame
+				.locations?.[0];
+			if (saved?.$type !== "StardewValley.Farm") throw Error("Missing farm");
+			// Save round-trip retains each subtype and its owned state.
+			expect(saved.objects?.slice(5)).toMatchObject([
+				{ key: { X: 1, Y: 3 }, value: chipper },
+				{ key: { X: 2, Y: 3 }, value: { $type: "StardewValley.Torch" } },
+				{
+					key: { X: 3, Y: 3 },
+					value: {
+						$type: "StardewValley.Objects.ColoredObject",
+						color: { R: 200 },
+					},
+				},
+				{
+					key: { X: 4, Y: 3 },
+					value: {
+						$type: "StardewValley.Objects.Sign",
+						displayItem: { itemId: "24" },
+					},
+				},
+			]);
+			expect(saved.furniture?.[1]).toMatchObject({
+				...storage,
+				tileLocation: { X: 5, Y: 3 },
+				boundingBox: { ...storage.boundingBox, Y: 3 * 64 },
+			});
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"copies sprinklers, empty pots and jukeboxes under their farm rules",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const sprinkler = {
+				$type: "StardewValley.Object",
+				itemId: "645",
+				heldObject: {
+					$type: "StardewValley.Object",
+					itemId: "913",
+					heldObject: {
+						$type: "StardewValley.Objects.Chest",
+						items: [{ $type: "StardewValley.Object", itemId: "368", stack: 7 }],
+					},
+				},
+			} as const;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				miniJukeboxCount: 1,
+				miniJukeboxTrack: "spring1",
+				objects: [
+					{
+						key: { X: 1, Y: 0 },
+						value: {
+							...sprinkler,
+							heldObject: {
+								...sprinkler.heldObject,
+								heldObject: {
+									...sprinkler.heldObject.heldObject,
+									items: [...sprinkler.heldObject.heldObject.items],
+								},
+							},
+						},
+					},
+					{
+						key: { X: 2, Y: 0 },
+						value: {
+							$type: "StardewValley.Objects.MiniJukebox",
+							itemId: "209",
+						},
+					},
+					{
+						key: { X: 3, Y: 0 },
+						value: {
+							$type: "StardewValley.Objects.IndoorPot",
+							itemId: "62",
+							hoeDirt: { state: 1, fertilizer: "368" },
+						},
+					},
+					{
+						key: { X: 4, Y: 0 },
+						value: {
+							$type: "StardewValley.Objects.IndoorPot",
+							itemId: "62",
+							hoeDirt: { crop: { seedIndex: "472" } },
+						},
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const members = readFarmMoveMembers(farm);
+			const sources = members.filter(({ x }) => x < 4);
+			expect(sources.every(({ copyable }) => copyable === true)).toBe(true);
+			expect(members.find(({ x }) => x === 4)?.copyable).toBe(false);
+			const anchor = { x: 1, y: 0 };
+			const destination = { x: 1, y: 1 };
+			const map = {
+				width: 5,
+				height: 2,
+				placement: new Set([6, 7, 8]),
+				buildable: new Set<number>(),
+				diggable: new Set<number>(),
+				noSprinklers: new Set([6]),
+			};
+			// A sprinkler-specific restriction must leave the other destinations
+			// green, even though the complete operation is still blocked.
+			const blocked = previewFarmGroupMove(
+				sources,
+				anchor,
+				destination,
+				readFarmOccupancy(farm),
+				map,
+				"copy",
+			);
+			expect([...blocked.blockedTiles]).toEqual(["1,1"]);
+			expect(blocked.problem).toContain("Sprinklers are blocked");
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			yield* session.execute([
+				{
+					type: "farm-group-copy",
+					locationIndex: 0,
+					sources,
+					anchor,
+					destination,
+				},
+			]);
+			const copied = (yield* session.snapshot).document;
+			const saved = parser.parse(exportDocument(copied)).SaveGame
+				.locations?.[0];
+			if (saved?.$type !== "StardewValley.Farm") throw Error("Missing farm");
+			expect(saved.miniJukeboxCount).toBe(2);
+			expect(saved.miniJukeboxTrack).toBe("spring1");
+			expect(saved.objects?.[4]).toMatchObject({
+				key: { X: 1, Y: 1 },
+				value: sprinkler,
+			});
+			expect(saved.objects?.[6]).toMatchObject({
+				value: { hoeDirt: { state: 1, fertilizer: "368" } },
+			});
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"moves and copies shared chest endpoints without writing team inventory contents",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const shared = [
+				{
+					key: "JunimoChests",
+					value: [
+						{ $type: "StardewValley.Object", itemId: "388", stack: 7 } as const,
+					],
+				},
+				{
+					key: "shared",
+					value: [
+						{ $type: "StardewValley.Object", itemId: "390", stack: 2 } as const,
+					],
+				},
+			];
+			document.SaveGame.globalInventories = shared;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: [
+					{
+						key: { X: 1, Y: 1 },
+						value: {
+							$type: "StardewValley.Objects.Chest",
+							itemId: "256",
+							playerChest: true,
+							specialChestType: "JunimoChest",
+						},
+					},
+					{
+						key: { X: 2, Y: 1 },
+						value: {
+							$type: "StardewValley.Objects.Chest",
+							itemId: "130",
+							playerChest: true,
+							globalInventoryId: "shared",
+						},
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const sources = readFarmMoveMembers(farm);
+			expect(
+				sources.every(
+					(member) => member.copyable === true && member.sharedStorage === true,
+				),
+			).toBe(true);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			yield* session.execute([
+				{
+					type: "farm-group-move",
+					locationIndex: 0,
+					sources,
+					anchor: { x: 1, y: 1 },
+					destination: { x: 1, y: 2 },
+				},
+			]);
+			const moved = yield* session.snapshot;
+			const movedFarm = moved.document.SaveGame.locations?.[0];
+			if (movedFarm?.$type !== "StardewValley.Farm")
+				throw Error("Missing farm");
+			// Copy duplicates the placed records, while the save retains exactly
+			// the two original team inventories and their item counts.
+			yield* session.execute([
+				{
+					type: "farm-group-copy",
+					locationIndex: 0,
+					sources: readFarmMoveMembers(movedFarm),
+					anchor: { x: 1, y: 2 },
+					destination: { x: 1, y: 3 },
+				},
+			]);
+			const copied = (yield* session.snapshot).document;
+			const saved = parser.parse(exportDocument(copied)).SaveGame;
+			const savedFarm = saved.locations?.[0];
+			if (savedFarm?.$type !== "StardewValley.Farm")
+				throw Error("Missing farm");
+			expect(saved.globalInventories).toMatchObject(shared);
+			expect(savedFarm.objects).toMatchObject([
+				{ key: { X: 1, Y: 2 }, value: { specialChestType: "JunimoChest" } },
+				{ key: { X: 2, Y: 2 }, value: { globalInventoryId: "shared" } },
+				{ key: { X: 1, Y: 3 }, value: { specialChestType: "JunimoChest" } },
+				{ key: { X: 2, Y: 3 }, value: { globalInventoryId: "shared" } },
+			]);
+			yield* session.undo;
 			yield* session.undo;
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),

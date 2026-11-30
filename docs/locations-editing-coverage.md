@@ -9,30 +9,26 @@ and the [placed object audit](locations-object-requirements.md) for item-specifi
 
 ## Placed objects and furniture
 
-| Saved class or item family                                                                             | Place                                                | Remove                           | Move                                                                    | Copy                                                                                    |
-| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `Object`, `ColoredObject`                                                                              | Keg, Furnace and Preserves Jar in empty object slots | Debris and idle palette machines | Ordinary records supported. Tappers and custom data excluded            | Allowlisted base-class machines only                                                    |
-| `Fence` including gates                                                                                | Plain fences on empty tiles                          | Plain fences without attachments | Known fences and gates, including a supported torch attachment          | Same, with condition, gate state and attachment preserved                               |
-| `Torch`                                                                                                | Needed                                               | Needed                           | Supported                                                               | Supported as a fence attachment. Standalone copy needed                                 |
-| `Chest`                                                                                                | Needed                                               | Contents policy needed           | Local wood, stone and large chests                                      | Same, with separate storage and copied contents                                         |
-| `WoodChipper`, `Cask`, `CrabPot`, `IndoorPot`, `MiniJukebox`, `Workbench`                              | Needed                                               | Needed                           | Definition-specific review                                              | Definition-specific review                                                              |
-| `BreakableContainer`, `ItemPedestal`, `Mannequin`, `Phone`, `Sign`, `Trinket`, `Wallpaper`             | Confirm which are valid Farm placements              | Needed for valid placements      | Needed for valid placements                                             | Review owned contents and special behavior                                              |
-| `Furniture`, `BedFurniture`, `FishTankFurniture`, `RandomizedPlantFurniture`, `StorageFurniture`, `TV` | Needed                                               | Contents policy needed           | Supported in the furniture list with readable bounds and no custom data | Base `Furniture` with independently clonable state only. Specialized classes need rules |
-| Furniture classes stored in the object dictionary                                                      | Needed                                               | Needed                           | Unsupported by the object handler                                       | Unsupported by the object handler                                                       |
+| Saved class or item family                                                                              | Place                                                | Remove                           | Move                                                                    | Copy                                                                          |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Object`, `ColoredObject`                                                                               | Keg, Furnace and Preserves Jar in empty object slots | Debris and idle palette machines | Ordinary records and attached tappers supported. Custom data excluded   | Verified machines, sprinklers and décor, including colored variants           |
+| `Fence` including gates                                                                                 | Plain fences on empty tiles                          | Plain fences without attachments | Known fences and gates, including a supported torch attachment          | Same, with condition, gate state and attachment preserved                     |
+| `Torch`                                                                                                 | Needed                                               | Needed                           | Supported                                                               | Standalone and fence attachments supported                                    |
+| `Chest`                                                                                                 | Needed                                               | Contents policy needed           | Local wood, stone and large chests, plus shared endpoints               | Separate storage for local chests. Shared endpoints keep their inventory link |
+| `WoodChipper`, `Cask`, `CrabPot`, `IndoorPot`, `MiniJukebox`                                            | Needed                                               | Needed                           | Wood Chipper, empty Garden Pot, and Mini-Jukebox supported              | Wood Chipper, empty Garden Pot, and Mini-Jukebox supported                    |
+| `BreakableContainer`, `ItemPedestal`, `Mannequin`, `Phone`, `Sign`, `Workbench`, `Trinket`, `Wallpaper` | Confirm which are valid Farm placements              | Needed for valid placements      | Wood, stone and dark signs, Phone and Workbench supported               | Wood, stone and dark signs, Phone and Workbench supported                     |
+| `Furniture`, `BedFurniture`, `FishTankFurniture`, `RandomizedPlantFurniture`, `StorageFurniture`, `TV`  | Needed                                               | Contents policy needed           | Supported in the furniture list with readable bounds and no custom data | Portable furniture with independent contents. Beds need location rules        |
+| Furniture classes stored in the object dictionary                                                       | Needed                                               | Needed                           | Unsupported by the object handler                                       | Unsupported by the object handler                                             |
 
-The [group operations](../src/lib/editor/location-group-move.ts) list Wood
-Chipper by item ID for Copy, but the predicate requires the base `Object` class.
-A `WoodChipper` record fails both operations. Ordinary décor, standalone torches
-and colored objects also have a Move path and lack a Copy path. These are good
-first cases for expanding coverage.
+The [group operations](../src/lib/editor/location-group-move.ts) preserve owned
+state for Wood Chippers, signs, storage furniture and fish tanks. Bee Houses,
+Solar Panels, Lightning Rods and Mushroom Logs keep their saved output or
+processing state. Stardew evaluates future production at the new location.
 
-The machine catalog has 13 definitions outside the copy allowlist. Cask, the
-three incubators, Tapper and Heavy Tapper need location or dependency rules.
-Review Bee House, Solar Panel, Lightning Rod, Mushroom Log, and the Statues of
-True Perfection, Endless Fortune and Perfection for placement requirements and
-whether their production state can be duplicated independently. Test actual
-serialized classes as well as the item IDs. Shared or special chests need an
-explicit policy for storage ownership before either group operation accepts them.
+Sprinkler moves and copies honor the map's `NoSprinklers` rule and preserve
+attachments. Copy registers new Mini-Jukeboxes against the farm's existing
+track. Casks, planted pots, incubators and special statues need explicit rules
+for location or world state. Shared chests keep their team inventory link on Move and Copy. Other special chests need dedicated rules.
 
 ## Terrain
 

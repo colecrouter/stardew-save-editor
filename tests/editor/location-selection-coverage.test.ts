@@ -16,7 +16,11 @@ it("accounts for the full footprints of records touched by the selection", () =>
 		objects: [
 			{
 				key: { X: 3, Y: 2 },
-				value: { $type: "StardewValley.Torch", name: "Torch" },
+				value: {
+					$type: "StardewValley.Object",
+					itemId: "390",
+					name: "Stone",
+				},
 			},
 		],
 		terrainFeatures: [
@@ -46,8 +50,8 @@ it("accounts for the full footprints of records touched by the selection", () =>
 	const terrain = readFarmTerrain(farm);
 	const scope = { left: 3, top: 2, right: 3, bottom: 3 };
 
-	// Flooring shares the torch's tile. Touching the clump edge selects the
-	// full clump, and the torch still blocks the whole copy.
+	// Flooring shares the stone's tile. Touching the clump edge selects the
+	// full clump, and the stone still blocks the whole copy.
 	const summary = summarizeFarmGroupSelection(scope, members, terrain, false);
 	expect(summary.members.map(({ kind }) => kind)).toEqual([
 		"object",
@@ -58,7 +62,7 @@ it("accounts for the full footprints of records touched by the selection", () =>
 	expect(summary.move.count).toBe(3);
 	expect(summary.copy.count).toBe(0);
 	expect([...summary.copy.problems]).toEqual([
-		"Torch is not supported by Copy.",
+		"Stone is not supported by Copy.",
 	]);
 
 	// Unknown geometry blocks the whole operation, even when known members fit.

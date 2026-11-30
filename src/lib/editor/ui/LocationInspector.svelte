@@ -37,9 +37,10 @@
 	import type { LocationMap } from "../location-map.ts";
 	import {
 		canReplaceFarmObject,
-		craftableChoices,
+		farmObjectChoices,
 		fenceChoices,
 		planFarmObjectPlacement,
+		sprinklerChoices,
 	} from "../location-object-placement.ts";
 	import {
 		areaBetween,
@@ -125,7 +126,7 @@
 	// Fences and ordinary machines share a palette and can both sit on paths.
 	let placementObjectId = $state("");
 	const selectedPlacementObject = $derived(
-		[...fenceChoices, ...craftableChoices].find(
+		[...fenceChoices, ...farmObjectChoices].find(
 			({ id }) => id === placementObjectId,
 		),
 	);
@@ -155,6 +156,25 @@
 
 	const craftableAtlas = uiAtlases.craftables;
 	const craftableSheet = asset(craftableAtlas.path);
+	// Ordinary sprinklers use the 16-pixel object sheet; big craftables
+	// use double-height sprites with one tile of overhang.
+	function farmObjectFrame(
+		choice: (typeof farmObjectChoices)[number],
+	): WorldFrame {
+		const small = "sprinkler" in choice;
+		const atlas = small ? uiAtlases.objects : craftableAtlas;
+		const height = small ? 16 : 32;
+		return {
+			url: small ? asset(uiAtlases.objects.path) : craftableSheet,
+			sourceX: (choice.spriteIndex * 16) % atlas.width,
+			sourceY: Math.floor((choice.spriteIndex * 16) / atlas.width) * height,
+			width: 16,
+			height,
+			offsetX: 0,
+			offsetY: small ? 0 : -1,
+		};
+	}
+
 	let placeMode = $state<"empty" | "overwrite" | "replace">("empty");
 	const placeModes = [
 		{ id: "empty", label: "Empty tiles" },
@@ -209,7 +229,7 @@
 					choice,
 				}) as const,
 		),
-		...[...fenceChoices, ...craftableChoices].map(
+		...[...fenceChoices, ...farmObjectChoices].map(
 			({ id, name }) => ({ kind: "objects", id, name }) as const,
 		),
 		...flooringMaterials.map(
@@ -246,7 +266,8 @@
 			entry.kind === "furniture"
 				? "F"
 				: entry.kind === "objects"
-					? fenceChoices.some((fence) => fence.id === entry.id)
+					? fenceChoices.some((fence) => fence.id === entry.id) ||
+						sprinklerChoices.some((sprinkler) => sprinkler.id === entry.id)
 						? "O"
 						: "BC"
 					: action === "plant" || action === "plant-fruit-sapling"
@@ -457,6 +478,7 @@
 										targets: location.removalTargets ?? [],
 									}
 								: undefined,
+							selectedPlacementObject.id,
 						)
 					: { tiles: [], blocked: 0 }
 				: planFlooringPlacement(
@@ -551,17 +573,8 @@
 			const frame =
 				"health" in choice
 					? fenceFrame(choice.id, undefined, choice.id === "325")
-					: {
-							url: craftableSheet,
-							sourceX: (choice.spriteIndex * 16) % craftableAtlas.width,
-							sourceY:
-								Math.floor((choice.spriteIndex * 16) / craftableAtlas.width) *
-								32,
-							width: 16,
-							height: 32,
-							offsetX: 0,
-							offsetY: -1,
-						};
+					: farmObjectFrame(choice);
+
 			if (frame) frames = [frame];
 		} else if (placeCategory === "flooring") {
 			const swatch = floorSwatches?.get(toFloor);
@@ -1270,7 +1283,7 @@
 		name.toLowerCase().includes(searchTerm) ||
 		id.toLowerCase().includes(searchTerm)}
 	{@const fences = fenceChoices.filter(({ name, id }) => matches(name, id))}
-	{@const craftables = craftableChoices.filter(({ name, id }) =>
+	{@const craftables = farmObjectChoices.filter(({ name, id }) =>
 		matches(name, id),
 	)}
 	{#if search}
@@ -1307,17 +1320,16 @@
 			/>
 		{/each}
 		{#each craftables as craftable (craftable.id)}
+			{@const frame = farmObjectFrame(craftable)}
 			<LocationSpriteButton
 				name={craftable.name}
 				pressed={craftable.id === value}
 				sprite={{
-					url: craftableSheet,
-					x: (craftable.spriteIndex * 16) % craftableAtlas.width,
-					y:
-						Math.floor((craftable.spriteIndex * 16) / craftableAtlas.width) *
-						32,
-					width: 16,
-					height: 32,
+					url: frame.url,
+					x: frame.sourceX,
+					y: frame.sourceY,
+					width: frame.width,
+					height: frame.height,
 				}}
 				fallback={craftable.name}
 				choose={() => choose(craftable.id)}

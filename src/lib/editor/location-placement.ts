@@ -327,6 +327,14 @@ export function farmMapAllowsPlacement(
 	return mask.has(tile.y * map.width + tile.x);
 }
 
+/** Sprinklers need a known Back-layer mask in addition to normal placement. */
+export function farmMapAllowsSprinkler(
+	map: Pick<LocationMap, "width"> & Partial<Pick<LocationMap, "noSprinklers">>,
+	tile: MapTile,
+) {
+	return map.noSprinklers?.has(tile.y * map.width + tile.x) === false;
+}
+
 export function farmOccupancyProblem(
 	occupancy: FarmOccupancy,
 	tile: MapTile,

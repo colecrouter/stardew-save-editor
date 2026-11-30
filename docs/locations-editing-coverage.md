@@ -26,7 +26,8 @@ using the current map selection. Placement gaps
 from the game data and placement handlers include:
 
 - Outdoor fixtures with their own constructor or placement check, such as
-  sprinklers, torches, Garden Pots, Workbenches, and Crab Pots.
+  torches, Garden Pots, and Crab Pots. Workbenches are placeable. Sprinkler placement uses the
+  same map restriction as Move and Copy.
 - Machine initialization and location effects, such as Bee Houses and Worm
   Bins with a placement trigger, and Mini-Jukeboxes with a location counter.
 - Furniture beyond the supported chairs and benches, plus special storage

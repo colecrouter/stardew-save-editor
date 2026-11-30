@@ -15,6 +15,7 @@ import {
 	bushWidth,
 	farmFurnitureBounds,
 	farmMapAllowsPlacement,
+	farmMapAllowsSprinkler,
 	type FarmOccupancy,
 	farmOccupancyProblem,
 	isMovableChest,
@@ -807,7 +808,7 @@ export function previewFarmGroupMove(
 		if (
 			map &&
 			member.sprinkler === true &&
-			map.noSprinklers.has(y * map.width + x)
+			!farmMapAllowsSprinkler(map, { x, y })
 		)
 			markBlocked(key, `Sprinklers are blocked at (${x}, ${y}).`);
 		const floor = member.kind === "flooring";

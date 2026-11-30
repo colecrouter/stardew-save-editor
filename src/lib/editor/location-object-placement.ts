@@ -11,6 +11,7 @@ import type { MapTile } from "./location-interaction.ts";
 import type { LocationMap } from "./location-map.ts";
 import {
 	farmMapAllowsPlacement,
+	farmMapAllowsSprinkler,
 	type FarmOccupancy,
 	farmOccupancyProblem,
 	isMovableChest,
@@ -108,6 +109,45 @@ export const craftableChoices = [
 	...chestChoices,
 ];
 
+// Sprinklers are ordinary object records. Their watering radius is derived
+// by the game from the ID and any installed attachment.
+export const sprinklerChoices = [
+	{
+		id: "599",
+		name: "Sprinkler",
+		spriteIndex: 599,
+		price: 100,
+		sprinkler: true,
+	},
+	{
+		id: "621",
+		name: "Quality Sprinkler",
+		spriteIndex: 621,
+		price: 450,
+		sprinkler: true,
+	},
+	{
+		id: "645",
+		name: "Iridium Sprinkler",
+		spriteIndex: 645,
+		price: 1000,
+		sprinkler: true,
+	},
+] as const;
+// The Workbench uses its own saved class for the crafting interaction.
+const workbench = {
+	id: "208",
+	name: "Workbench",
+	spriteIndex: 208,
+	price: 1000,
+	workbench: true,
+} as const;
+export const farmObjectChoices = [
+	...craftableChoices,
+	...sprinklerChoices,
+	workbench,
+];
+
 /** Check occupied slots so empty gaps never prevent replacing a chest. */
 function chestReplacementProblem(
 	capacity: number,
@@ -143,6 +183,8 @@ export function hasUnsupportedOwnedState(value: unknown): boolean {
 function matchesPaletteObject(value: SavedObject) {
 	if (value.$type === "StardewValley.Objects.Chest")
 		return isMovableChest(value);
+	if (value.$type === "StardewValley.Objects.Workbench")
+		return value.itemId === workbench.id && value.bigCraftable === true;
 	if (value.$type === "StardewValley.Fence")
 		return fenceChoices.some(({ id }) => id === value.itemId);
 	return craftableChoices.some(
@@ -242,7 +284,8 @@ export type PlaceFarmObjects = (
 };
 
 export function planFarmObjectPlacement(
-	map: Pick<LocationMap, "width" | "height" | "placement">,
+	map: Pick<LocationMap, "width" | "height" | "placement"> &
+		Partial<Pick<LocationMap, "noSprinklers">>,
 	occupancy: FarmOccupancy,
 	scope: TileArea,
 	pattern: FlooringFillMode,
@@ -251,6 +294,7 @@ export function planFarmObjectPlacement(
 		destinationId?: string;
 		targets: readonly RemovalTarget[];
 	},
+	destinationId?: string,
 ): {
 	tiles: Array<
 		MapTile & { previous?: string; discard?: RemovalTarget["discard"] }
@@ -284,6 +328,8 @@ export function planFarmObjectPlacement(
 	const chest = chestChoices.find(
 		({ id }) => id === replacement?.destinationId,
 	);
+	const sprinkler = sprinklerChoices.some(({ id }) => id === destinationId);
+
 	for (const tile of placementPatternTiles(map, scope, pattern)) {
 		const target = matching.get(`${tile.x},${tile.y}`);
 		if (replacement && !target) continue;
@@ -301,7 +347,11 @@ export function planFarmObjectPlacement(
 		}
 		// Ignore just the outgoing record. A path can share the tile, but
 		// other occupancy still blocks the swap.
-		if (!farmMapAllowsPlacement(map, tile)) {
+		if (sprinkler && !farmMapAllowsSprinkler(map, tile)) {
+			// Require the map's sprinkler mask to authorize an otherwise clear tile.
+			problems.add("The map blocks sprinklers on some tiles.");
+			blocked++;
+		} else if (!farmMapAllowsPlacement(map, tile)) {
 			problems.add("The map blocks placement on some tiles.");
 			blocked++;
 		} else if (
@@ -342,7 +392,7 @@ export function applyFarmObjectPlacement(
 	// Keep the existing fence command and resolve each action against its own
 	// allowlist. A caller cannot place an arbitrary inventory or saved record.
 	const choice = (
-		action.type === "farm-fences-place" ? fenceChoices : craftableChoices
+		action.type === "farm-fences-place" ? fenceChoices : farmObjectChoices
 	).find(({ id }) => id === action.itemId);
 	if (
 		farm?.$type !== "StardewValley.Farm" ||
@@ -472,14 +522,16 @@ export function applyFarmObjectPlacement(
 								? "StardewValley.Objects.Chest"
 								: "sign" in choice
 									? "StardewValley.Objects.Sign"
-									: "StardewValley.Object",
+									: "workbench" in choice
+										? "StardewValley.Objects.Workbench"
+										: "StardewValley.Object",
 						itemId: choice.id,
 						name: choice.name,
 						type: "Crafting",
-						category: -9,
+						category: "sprinkler" in choice ? -8 : -9,
 						stack: 1,
 						price: choice.price,
-						bigCraftable: true,
+						bigCraftable: !("sprinkler" in choice),
 						setOutdoors: true,
 						setIndoors: !("outdoorOnly" in choice),
 						canBeSetDown: true,

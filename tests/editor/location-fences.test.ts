@@ -471,3 +471,63 @@ it.effect(
 			expect(placed.identities["chest:locations.0.objects.2"]).toHaveLength(70);
 		}),
 );
+
+it.effect("places sprinklers and workbenches with their own save fields", () =>
+	Effect.gen(function* () {
+		const document = tinyFixture();
+		const farm = { $type: "StardewValley.Farm", name: "Farm" } as const;
+		document.SaveGame.locations = [farm];
+		const preview = planFarmObjectPlacement(
+			{
+				width: 2,
+				height: 1,
+				placement: new Set([0, 1]),
+				noSprinklers: new Set([1]),
+			},
+			readFarmOccupancy(farm),
+			{ left: 0, top: 0, right: 1, bottom: 0 },
+			"area",
+			undefined,
+			"621",
+		);
+		expect(preview).toEqual({
+			tiles: [{ x: 0, y: 0 }],
+			blocked: 1,
+			problems: ["The map blocks sprinklers on some tiles."],
+		});
+		const session = yield* makeHistorySession(document);
+		const before = yield* session.snapshot;
+		yield* session.execute([
+			{
+				type: "farm-objects-place",
+				locationIndex: 0,
+				itemId: "621",
+				tiles: preview.tiles,
+			},
+			{
+				type: "farm-objects-place",
+				locationIndex: 0,
+				itemId: "208",
+				tiles: [{ x: 1, y: 0 }],
+			},
+		]);
+		const saved = parser.parse(
+			exportDocument((yield* session.snapshot).document),
+		).SaveGame.locations?.[0];
+		if (saved?.$type !== "StardewValley.Farm") throw new Error("Missing farm");
+		expect(saved.objects?.[0]?.value).toMatchObject({
+			$type: "StardewValley.Object",
+			itemId: "621",
+			parentSheetIndex: 621,
+			bigCraftable: false,
+			category: -8,
+		});
+		expect(saved.objects?.[1]?.value).toMatchObject({
+			$type: "StardewValley.Objects.Workbench",
+			itemId: "208",
+			bigCraftable: true,
+		});
+		yield* session.undo;
+		expect((yield* session.snapshot).document).toEqual(before.document);
+	}),
+);

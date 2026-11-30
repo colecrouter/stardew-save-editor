@@ -40,7 +40,6 @@
 		farmObjectChoices,
 		fenceChoices,
 		planFarmObjectPlacement,
-		sprinklerChoices,
 	} from "../location-object-placement.ts";
 	import {
 		areaBetween,
@@ -137,7 +136,10 @@
 	] as const;
 	let objectPlaceMode = $state<"empty" | "replace">("empty");
 	let replaceObjectId = $state("");
+	// Keep source and destination filters independent so Replace never changes
+	// the new object while the user looks for the existing one.
 	let sourceObjectSearch = $state("");
+	let destinationObjectSearch = $state("");
 	let placementPickerOpen = $state(false);
 	let catalogUsesGround = $state(false);
 	let furnitureChoice = $state<(typeof farmFurnitureChoices)[number]>();
@@ -210,7 +212,7 @@
 	// accept. A result carries its operation so selecting it needs no
 	// intermediate category or action choice.
 	type PlacementEntry = { id: string; name: string } & (
-		| { kind: "objects" | "flooring" }
+		| { kind: "flooring" }
 		| { kind: "furniture"; choice: (typeof farmFurnitureChoices)[number] }
 		| {
 				kind: "ground";
@@ -227,9 +229,6 @@
 					name: choice.name,
 					choice,
 				}) as const,
-		),
-		...[...fenceChoices, ...farmObjectChoices].map(
-			({ id, name }) => ({ kind: "objects", id, name }) as const,
 		),
 		...flooringMaterials.map(
 			({ id, name }) => ({ kind: "flooring", id, name }) as const,
@@ -264,14 +263,9 @@
 		const prefix =
 			entry.kind === "furniture"
 				? "F"
-				: entry.kind === "objects"
-					? fenceChoices.some((fence) => fence.id === entry.id) ||
-						sprinklerChoices.some((sprinkler) => sprinkler.id === entry.id)
-						? "O"
-						: "BC"
-					: action === "plant" || action === "plant-fruit-sapling"
-						? "O"
-						: undefined;
+				: action === "plant" || action === "plant-fruit-sapling"
+					? "O"
+					: undefined;
 		const qualifiedId =
 			prefix === undefined ? entry.id : `(${prefix})${entry.id}`;
 		const inventoryChoice = inventoryChoicesById.get(qualifiedId);
@@ -287,9 +281,7 @@
 					? "Furniture"
 					: entry.kind === "flooring"
 						? "Flooring"
-						: entry.kind === "ground"
-							? "Ground"
-							: "Objects",
+						: "Ground",
 			description: inventoryChoice?.description ?? "",
 			visual: inventoryChoice?.visual,
 		};
@@ -320,14 +312,9 @@
 			else if (isFruitTreeAction(action.id)) fruitTreeId = entry.id;
 			else wildTreeId = entry.id;
 		} else {
-			placeCategory = entry.kind;
-			if (entry.kind === "objects") {
-				placementObjectId = entry.id;
-				objectPlaceMode = "empty";
-			} else {
-				toFloor = entry.id;
-				placeMode = "empty";
-			}
+			placeCategory = "flooring";
+			toFloor = entry.id;
+			placeMode = "empty";
 		}
 	}
 
@@ -1313,7 +1300,8 @@
 	value: string,
 	choose: (id: string) => void,
 	query: string,
-	search: ((query: string) => void) | undefined,
+	search: (query: string) => void,
+	label: string,
 )}
 	{@const searchTerm = query.trim().toLowerCase()}
 	{@const matches = (name: string, id: string) =>
@@ -1323,17 +1311,16 @@
 	{@const craftables = farmObjectChoices.filter(({ name, id }) =>
 		matches(name, id),
 	)}
-	{#if search}
-		<label>
-			Search placeable objects
-			<input
-				class="study-input"
-				type="search"
-				value={query}
-				oninput={(event) => search?.(event.currentTarget.value)}
-			/>
-		</label>
-	{/if}
+	<label>
+		{label}
+
+		<input
+			class="study-input"
+			type="search"
+			value={query}
+			oninput={(event) => search(event.currentTarget.value)}
+		/>
+	</label>
 
 	{#if fences.length + craftables.length === 0}
 		<p>No matching objects.</p>
@@ -1801,7 +1788,7 @@
 					class="selection"
 					bind:open={placementPickerOpen}
 				>
-					<summary>Search things to place</summary>
+					<summary>Search furniture, flooring, and terrain</summary>
 
 					{#if placementPickerOpen}
 						<BackpackItemPicker
@@ -2265,6 +2252,7 @@
 									(id) => (replaceObjectId = id),
 									sourceObjectSearch,
 									(query) => (sourceObjectSearch = query),
+									"Search objects to replace",
 								)}
 							</fieldset>
 						{/if}
@@ -2276,8 +2264,9 @@
 								{@render objectPalette(
 									placementObjectId,
 									(id) => (placementObjectId = id),
-									"",
-									undefined,
+									destinationObjectSearch,
+									(query) => (destinationObjectSearch = query),
+									"Search placeable objects",
 								)}
 
 								{#if selectedPlacementObject}

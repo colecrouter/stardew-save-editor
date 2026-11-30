@@ -8,7 +8,6 @@
 	import { uiAtlases } from "$lib/ui/uiAssets.ts";
 
 	import type { EditorModel } from "../editor-model.ts";
-	import { type CatalogChoice, catalogChoices } from "../item-catalog.ts";
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
@@ -67,7 +66,6 @@
 		wildTreeFrames,
 		type WorldFrame,
 	} from "../location-world-art.ts";
-	import BackpackItemPicker from "./BackpackItemPicker.svelte";
 	import ConfirmAction from "./ConfirmAction.svelte";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
@@ -140,7 +138,8 @@
 	// the new object while the user looks for the existing one.
 	let sourceObjectSearch = $state("");
 	let destinationObjectSearch = $state("");
-	let placementPickerOpen = $state(false);
+	let placementSearch = $state("");
+	let placementSearchInput = $state<HTMLInputElement>();
 	let catalogUsesGround = $state(false);
 	let furnitureChoice = $state<(typeof farmFurnitureChoices)[number]>();
 	let furnitureRotation = $state(0);
@@ -249,51 +248,18 @@
 			}));
 		}),
 	];
-	// Reuse inventory art and qualified IDs for real items. Map-only
-	// choices keep an operation-specific key so search can distinguish
-	// planting a seed from placing a mature tree.
-	const placementChoicesById = new SvelteMap<string, PlacementEntry>();
-	const inventoryChoicesById = new Map(
-		catalogChoices.map((entry) => [entry.qualifiedId, entry]),
-	);
-	const placementChoices: CatalogChoice[] = placementCatalog.map((entry) => {
-		const action = entry.kind === "ground" ? entry.action : entry.kind;
-		const id = `${action}:${entry.id}`;
-		placementChoicesById.set(id, entry);
-		const prefix =
-			entry.kind === "furniture"
-				? "F"
-				: action === "plant" || action === "plant-fruit-sapling"
-					? "O"
-					: undefined;
-		const qualifiedId =
-			prefix === undefined ? entry.id : `(${prefix})${entry.id}`;
-		const inventoryChoice = inventoryChoicesById.get(qualifiedId);
-		return {
-			id,
-			qualifiedId,
-			name:
-				entry.kind === "ground" && action !== "plant"
-					? `${entry.name} · ${entry.label}`
-					: entry.name,
-			kind:
-				entry.kind === "furniture"
-					? "Furniture"
-					: entry.kind === "flooring"
-						? "Flooring"
-						: "Ground",
-			description: inventoryChoice?.description ?? "",
-			visual: inventoryChoice?.visual,
-		};
+	// Match the action label as well as the item so seeds and mature trees
+	// stay distinguishable. Each result directly selects a placement.
+	const placementMatches = $derived.by(() => {
+		const query = placementSearch.trim().toLowerCase();
+		if (query === "") return [];
+		const terms = query.split(/\s+/);
+		return placementCatalog.filter((entry) => {
+			const label = entry.kind === "ground" ? entry.label : entry.kind;
+			const text = `${entry.name} ${entry.id} ${label}`.toLowerCase();
+			return terms.every((term) => text.includes(term));
+		});
 	});
-
-	async function chooseCatalogPlacement(id: string) {
-		const entry = placementChoicesById.get(id);
-		if (!entry || applyingAreaEdit) return false;
-		choosePlacement(entry);
-		placementPickerOpen = false;
-		return true;
-	}
 
 	function choosePlacement(entry: PlacementEntry) {
 		// Search picks a fresh placement by default. Existing Replace settings
@@ -316,6 +282,8 @@
 			toFloor = entry.id;
 			placeMode = "empty";
 		}
+		placementSearch = "";
+		placementSearchInput?.focus();
 	}
 
 	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
@@ -1784,20 +1752,40 @@
 			{/if}
 
 			{#if areaTool === "place"}
-				<details
-					class="selection"
-					bind:open={placementPickerOpen}
-				>
-					<summary>Search furniture, flooring, and terrain</summary>
-
-					{#if placementPickerOpen}
-						<BackpackItemPicker
-							placement
-							entries={placementChoices}
-							onadd={chooseCatalogPlacement}
+				<div class="selection placement-search">
+					<label>
+						Find a placement
+						<input
+							class="study-input"
+							type="search"
+							placeholder="Try Oak Bench or Apple"
+							bind:value={placementSearch}
+							bind:this={placementSearchInput}
+							disabled={applyingAreaEdit}
 						/>
+					</label>
+
+					{#if placementSearch.trim() !== ""}
+						{#if placementMatches.length === 0}
+							<p role="status">No matching placements.</p>
+						{:else}
+							<div class="sprite-palette placement-matches">
+								{#each placementMatches as entry (`${entry.kind}:${entry.kind === "ground" ? entry.action : ""}:${entry.id}`)}
+									<button
+										class="study-kit study-button"
+										type="button"
+										disabled={applyingAreaEdit}
+										onclick={() => choosePlacement(entry)}
+									>
+										{entry.name}{entry.kind === "ground"
+											? ` · ${entry.label}`
+											: ""}
+									</button>
+								{/each}
+							</div>
+						{/if}
 					{/if}
-				</details>
+				</div>
 			{/if}
 
 			{#if areaTool === "reclaim"}
@@ -2484,6 +2472,15 @@
 		gap: 8px 12px;
 		padding-top: 8px;
 		border-top: 1px solid #ba8c52;
+	}
+
+	.placement-search {
+		display: grid;
+	}
+
+	.placement-matches {
+		max-block-size: 10rem;
+		overflow: auto;
 	}
 
 	.area-action-status {

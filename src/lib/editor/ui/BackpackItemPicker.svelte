@@ -3,8 +3,7 @@
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 
 	interface Props {
-		slot?: number;
-		placement?: boolean;
+		slot: number;
 		inventoryKind?: "backpack" | "chest";
 		entries: readonly CatalogChoice[];
 		onadd: (id: string) => Promise<boolean>;
@@ -12,8 +11,7 @@
 		error?: string;
 	}
 	let {
-		slot = 0,
-		placement = false,
+		slot,
 		entries,
 		onadd,
 		oncancel,
@@ -96,19 +94,15 @@
 </script>
 
 <section
-	aria-label={placement
-		? "Choose a farm placement"
-		: inventoryKind === "chest"
-			? "Add chest item"
-			: "Add backpack item"}
+	aria-label={inventoryKind === "chest"
+		? "Add chest item"
+		: "Add backpack item"}
 	class="picker"
 >
 	<header>
 		<div>
-			<h2>{placement ? "Choose something to place" : "Add an item"}</h2>
-			{#if !placement}
-				<p>Choose an item for slot {slot + 1}.</p>
-			{/if}
+			<h2>Add an item</h2>
+			<p>Choose an item for slot {slot + 1}.</p>
 		</div>
 
 		{#if oncancel}
@@ -234,11 +228,8 @@
 				{/if}
 			{:else}
 				<p class="no-results">
-					Try another name or ID, or choose a different item type.
-					{#if !placement}
-						Specialized items such as chests and beds are not available to add
-						yet.
-					{/if}
+					Try another name or ID, or choose a different item type. Specialized
+					items such as chests and beds are not available to add yet.
 				</p>
 			{/if}
 		</div>
@@ -276,9 +267,7 @@
 						{selected.description ?? ""}
 					</div>
 
-					{#if !placement}
-						<p class="addition-note">New items start with quantity 1.</p>
-					{/if}
+					<p class="addition-note">New items start with quantity 1.</p>
 
 					<button
 						type="button"
@@ -286,11 +275,7 @@
 						onclick={() => void add()}
 						disabled={saving}
 					>
-						{placement
-							? "Choose for placement"
-							: saving
-								? "Adding…"
-								: `Add to slot ${slot + 1}`}
+						{saving ? "Adding…" : `Add to slot ${slot + 1}`}
 					</button>
 
 					<p

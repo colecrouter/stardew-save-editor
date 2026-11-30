@@ -83,6 +83,10 @@
   for wild seeds and mature trees. Clear map-approved ground is required.
   Seeds start at stage zero; mature trees start at stage five and keep one
   tile of space from existing or newly placed mature wild trees.
+- Fruit saplings and mature fruit trees are separate Ground actions. Both
+  require space between tree trunks, and saplings also need clear surrounding
+  ground. Saplings mature over 28 days. Mature trees start fruitless and
+  produce on the game's normal schedule.
 - Water changes dry ordinary soil to watered, preserving crops and fertilizer.
   The save retains the game's ordinary overnight moisture behavior.
 - Remove crops clears the crop while keeping its soil, moisture and fertilizer.

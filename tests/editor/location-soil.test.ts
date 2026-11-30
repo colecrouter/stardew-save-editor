@@ -547,3 +547,124 @@ it.effect(
 			]);
 		}),
 );
+
+it.effect(
+	"places fruit saplings and empty mature fruit trees at vanilla stages",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				terrainFeatures: [
+					{
+						key: { X: 0, Y: 1 },
+						value: {
+							$type: "StardewValley.TerrainFeatures.Tree",
+							growthStage: 0,
+						},
+					},
+					{
+						key: { X: 4, Y: 1 },
+						value: {
+							$type: "StardewValley.TerrainFeatures.Flooring",
+							whichFloor: "1",
+						},
+					},
+					{
+						key: { X: 7, Y: 1 },
+						value: { $type: "StardewValley.TerrainFeatures.HoeDirt", state: 0 },
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const map = {
+				width: 10,
+				height: 3,
+				placement: new Set([12, 13, 16, 17, 18]),
+				diggable: new Set<number>(),
+			};
+			const scope = { left: 2, top: 1, right: 8, bottom: 1 };
+			const occupancy = readFarmOccupancy(farm);
+			const planting = { seedId: "", season: undefined, vegetationId: "633" };
+			// Young wild trees reserve spacing too. Flooring can border a mature
+			// tree, while bare soil can surround a sapling without blocking growth.
+			const saplings = planFarmSoilEdit(
+				map,
+				occupancy,
+				[],
+				scope,
+				"plant-fruit-sapling",
+				planting,
+			);
+			const mature = planFarmSoilEdit(
+				map,
+				occupancy,
+				[],
+				scope,
+				"place-fruit-tree",
+				planting,
+			);
+			expect(saplings.tiles).toEqual([{ x: 6, y: 1 }]);
+			expect(mature.tiles).toEqual([
+				{ x: 3, y: 1 },
+				{ x: 6, y: 1 },
+			]);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const command = {
+				type: "farm-soil-edit",
+				locationIndex: 0,
+				vegetationId: "633",
+			} as const;
+			yield* session
+				.execute([
+					{
+						...command,
+						action: "place-fruit-tree",
+						tiles: [
+							{ x: 3, y: 1 },
+							{ x: 5, y: 1 },
+						],
+					},
+				])
+				.pipe(Effect.flip);
+			expect(yield* session.snapshot).toEqual(before);
+			yield* session.execute([
+				{ ...command, action: "place-fruit-tree", tiles: [{ x: 3, y: 1 }] },
+				{ ...command, action: "plant-fruit-sapling", tiles: saplings.tiles },
+			]);
+
+			const saved = parser.parse(
+				exportDocument((yield* session.snapshot).document),
+			).SaveGame.locations?.[0];
+			if (saved?.$type !== "StardewValley.Farm")
+				throw new Error("Missing farm");
+			const trees =
+				saved.terrainFeatures?.slice(-2).map(({ value }) => value) ?? [];
+			expect(trees).toMatchObject([
+				{
+					$type: "StardewValley.TerrainFeatures.FruitTree",
+					treeId: "633",
+					growthStage: 4,
+					daysUntilMature: 0,
+					health: 10,
+				},
+				{
+					$type: "StardewValley.TerrainFeatures.FruitTree",
+					treeId: "633",
+					growthStage: 0,
+					daysUntilMature: 28,
+					health: 10,
+				},
+			]);
+			for (const tree of trees) {
+				if (tree.$type !== "StardewValley.TerrainFeatures.FruitTree")
+					throw new Error("Missing fruit tree");
+				expect(tree.fruit ?? []).toEqual([]);
+			}
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);

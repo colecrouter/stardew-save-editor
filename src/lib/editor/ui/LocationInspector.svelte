@@ -46,6 +46,7 @@
 	import {
 		farmSeeds,
 		farmSeedsForSeason,
+		isFruitTreeAction,
 		planFarmSoilEdit,
 		soilActions,
 		vegetationChoices,
@@ -151,11 +152,16 @@
 	let seedId = $state("");
 	let grassStarterId = $state("");
 	let wildTreeId = $state("");
+	let fruitTreeId = $state("");
 	// Seed and mature-tree tools share the species choice. Grass remembers
 	// its own starter without changing the tree choice.
 	const vegetationOptions = $derived(vegetationChoices(soilTool.id));
 	const vegetationId = $derived(
-		soilTool.id === "plant-grass" ? grassStarterId : wildTreeId,
+		soilTool.id === "plant-grass"
+			? grassStarterId
+			: isFruitTreeAction(soilTool.id)
+				? fruitTreeId
+				: wildTreeId,
 	);
 	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
 	const seedAtlas = uiAtlases.objects;
@@ -1622,6 +1628,8 @@
 								onchange={(event) => {
 									if (soilTool.id === "plant-grass")
 										grassStarterId = event.currentTarget.value;
+									else if (isFruitTreeAction(soilTool.id))
+										fruitTreeId = event.currentTarget.value;
 									else wildTreeId = event.currentTarget.value;
 								}}
 							>

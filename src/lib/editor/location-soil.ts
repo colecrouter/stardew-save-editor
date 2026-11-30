@@ -27,6 +27,8 @@ export const soilActions = [
 	{ id: "plant-grass", label: "Plant grass starter" },
 	{ id: "plant-tree-seed", label: "Plant tree seed" },
 	{ id: "place-tree", label: "Place mature tree" },
+	{ id: "plant-fruit-sapling", label: "Plant fruit sapling" },
+	{ id: "place-fruit-tree", label: "Place mature fruit tree" },
 ] as const;
 type SoilAction = (typeof soilActions)[number]["id"];
 // Stable wild-tree species with a matching seed. Green Rain seeds can resolve
@@ -44,8 +46,25 @@ export const farmGrassStarters = [
 	{ id: "7", name: "Blue Grass Starter" },
 ] as const;
 
+// FruitTree saves the sapling item ID as treeId for the vanilla catalog.
+const farmFruitTrees = [
+	{ id: "628", name: "Cherry" },
+	{ id: "629", name: "Apricot" },
+	{ id: "630", name: "Orange" },
+	{ id: "631", name: "Peach" },
+	{ id: "632", name: "Pomegranate" },
+	{ id: "633", name: "Apple" },
+	{ id: "69", name: "Banana" },
+	{ id: "835", name: "Mango" },
+] as const;
+
+export function isFruitTreeAction(action: SoilAction) {
+	return action === "plant-fruit-sapling" || action === "place-fruit-tree";
+}
+
 export function vegetationChoices(action: SoilAction) {
 	if (action === "plant-grass") return farmGrassStarters;
+	if (isFruitTreeAction(action)) return farmFruitTrees;
 	if (action === "plant-tree-seed" || action === "place-tree")
 		return farmWildTrees;
 	return undefined;
@@ -264,18 +283,61 @@ function matureTreeTiles(occupancy: FarmOccupancy) {
 	);
 }
 
+/** Share spacing state between preview and Apply, including each accepted tile. */
+function vegetationSpacing(action: SoilAction, occupancy: FarmOccupancy) {
+	const fruit = isFruitTreeAction(action);
+	const trees = fruit
+		? new Set(
+				occupancy.blocked.flatMap(({ x, y, terrainKind }) =>
+					terrainKind === "fruit-tree" ||
+					terrainKind === "wild-tree" ||
+					terrainKind === "mature-wild-tree"
+						? [`${x},${y}`]
+						: [],
+				),
+			)
+		: matureTreeTiles(occupancy);
+	// Bare soil can surround a sapling; its own trunk still needs a free tile.
+	const growth = {
+		...occupancy,
+		blocked: occupancy.blocked.filter(
+			({ terrainKind }) => terrainKind !== "bare-soil",
+		),
+	};
+	return { trees, growth };
+}
+
 function vegetationProblem(
 	action: SoilAction,
 	occupancy: FarmOccupancy,
-	mature: ReadonlySet<string>,
+	spacing: ReturnType<typeof vegetationSpacing>,
 	tile: MapTile,
 ) {
 	const blocked = farmOccupancyProblem(occupancy, tile);
 	if (blocked !== undefined) return blocked;
+	if (isFruitTreeAction(action)) {
+		// Fruit planting keeps two clear tiles between tree trunks, including
+		// wild trees. Saplings also need their immediate growth area clear.
+		for (let dy = -2; dy <= 2; dy++)
+			for (let dx = -2; dx <= 2; dx++) {
+				const neighbor = { x: tile.x + dx, y: tile.y + dy };
+				if (spacing.trees.has(`${neighbor.x},${neighbor.y}`))
+					return "Too close to another tree";
+				if (
+					action === "plant-fruit-sapling" &&
+					Math.abs(dx) <= 1 &&
+					Math.abs(dy) <= 1 &&
+					farmOccupancyProblem(spacing.growth, neighbor) !== undefined
+				)
+					return "Fruit saplings need clear surrounding ground";
+			}
+		return undefined;
+	}
 	if (action !== "place-tree") return undefined;
 	for (let y = tile.y - 1; y <= tile.y + 1; y++)
 		for (let x = tile.x - 1; x <= tile.x + 1; x++)
-			if (mature.has(`${x},${y}`)) return "Too close to a mature wild tree";
+			if (spacing.trees.has(`${x},${y}`))
+				return "Too close to a mature wild tree";
 	return undefined;
 }
 
@@ -297,7 +359,7 @@ export function planFarmSoilEdit(
 	const vegetation = vegetationChoices(action);
 	if (vegetation) {
 		const chosen = vegetation.some(({ id }) => id === planting?.vegetationId);
-		const mature = matureTreeTiles(occupancy);
+		const spacing = vegetationSpacing(action, occupancy);
 		const forbidden = action === "plant-grass" ? map.noGrass : map.noTrees;
 		// Only clear, map-approved tiles are eligible. Retain existing terrain
 		// even where planting in-game could replace a tilled tile.
@@ -307,10 +369,11 @@ export function planFarmSoilEdit(
 				? "Choose a planting option"
 				: map.placement?.has(index) !== true || forbidden?.has(index) === true
 					? "The map blocks planting here"
-					: vegetationProblem(action, occupancy, mature, tile);
+					: vegetationProblem(action, occupancy, spacing, tile);
 			if (reason === undefined) {
 				tiles.push(tile);
-				if (action === "place-tree") mature.add(`${tile.x},${tile.y}`);
+				if (action === "place-tree" || isFruitTreeAction(action))
+					spacing.trees.add(`${tile.x},${tile.y}`);
 			} else skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
 		}
 		return { tiles, skipped };
@@ -404,7 +467,7 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 		if (!vegetation)
 			return Result.fail(new MutationError("Choose a planting option."));
 		const occupancy = readFarmOccupancy(farm);
-		const mature = matureTreeTiles(occupancy);
+		const spacing = vegetationSpacing(edit.action, occupancy);
 		const seen = new Set<string>();
 		// Validate the whole batch before writing and repeat the preview's
 		// spacing check against trees already accepted in this command.
@@ -419,10 +482,11 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 				return Result.fail(
 					new MutationError("The planting preview contains an invalid tile."),
 				);
-			const reason = vegetationProblem(edit.action, occupancy, mature, tile);
+			const reason = vegetationProblem(edit.action, occupancy, spacing, tile);
 			if (reason !== undefined) return Result.fail(new MutationError(reason));
 			seen.add(key);
-			if (edit.action === "place-tree") mature.add(key);
+			if (edit.action === "place-tree" || isFruitTreeAction(edit.action))
+				spacing.trees.add(key);
 		}
 		const entries = (farm.terrainFeatures ??= []);
 		for (const { x, y } of edit.tiles) {
@@ -437,12 +501,22 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 								grassType: Number(vegetation.id),
 								numberOfWeeds: 4,
 							}
-						: {
-								$type: "StardewValley.TerrainFeatures.Tree",
-								treeType: vegetation.id,
-								growthStage: edit.action === "place-tree" ? 5 : 0,
-								health: 10,
-							},
+						: isFruitTreeAction(edit.action)
+							? {
+									// A stage-four tree starts at age zero with no fruit.
+									$type: "StardewValley.TerrainFeatures.FruitTree",
+									treeId: vegetation.id,
+									growthStage: edit.action === "place-fruit-tree" ? 4 : 0,
+									daysUntilMature: edit.action === "place-fruit-tree" ? 0 : 28,
+									health: 10,
+									fruit: [],
+								}
+							: {
+									$type: "StardewValley.TerrainFeatures.Tree",
+									treeType: vegetation.id,
+									growthStage: edit.action === "place-tree" ? 5 : 0,
+									health: 10,
+								},
 			});
 		}
 		const label =

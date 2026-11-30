@@ -92,6 +92,13 @@ placement and are surfaced in the summary.
   `largeTerrainFeatures` and `resourceClumps`, which currently lack the
   explicit copy-state checks applied to objects, furniture and terrain features.
 
+### Hidden contents
+
+Tile inspection opens supported local inventories at their saved owner paths,
+including direct chests, machine-held chests, building-owned chests, and the
+Enricher's single fertilizer slot. Confirm edits that discard hidden contents or attachments. Replacing a
+sprinkler tier preserves its upgrade and the Enricher's fertilizer.
+
 ### Rotate a selection
 
 A follow-up tool should rotate the selected layout around an explicit pivot,

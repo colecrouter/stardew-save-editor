@@ -1,6 +1,10 @@
 import { Result } from "effect";
 
-import { chestOwnerId, placedObjectPath } from "./chest-storage.ts";
+import {
+	chestOwnerId,
+	placedObjectPath,
+	sprinklerEnricher,
+} from "./chest-storage.ts";
 import type { SaveDocument } from "./domain.ts";
 import type { InventoryIdentityState } from "./inventory-transition.ts";
 import {
@@ -148,6 +152,15 @@ export const farmObjectChoices = [
 	workbench,
 ];
 
+function isFarmSprinkler(value: SavedObject) {
+	return (
+		(value.$type === "StardewValley.Object" ||
+			value.$type === "StardewValley.Objects.ColoredObject") &&
+		value.bigCraftable !== true &&
+		sprinklerChoices.some(({ id }) => id === value.itemId)
+	);
+}
+
 /** Check occupied slots so empty gaps never prevent replacing a chest. */
 function chestReplacementProblem(
 	capacity: number,
@@ -202,6 +215,26 @@ function matchesPaletteObject(value: SavedObject) {
 export function objectRemovalProblem(value: SavedObject): string | undefined {
 	if (value.$type === "$unknown") return "Unknown object data.";
 	if ((value.modData?.length ?? 0) > 0) return "Contains custom data.";
+	if (isFarmSprinkler(value) && value.heldObject != null) {
+		// Only vanilla upgrade shapes can be assessed for loss or transferred.
+		const attachment = value.heldObject;
+		const enricher = sprinklerEnricher(value);
+		const nozzle =
+			attachment.$type === "StardewValley.Object" &&
+			attachment.itemId === "915" &&
+			attachment.bigCraftable !== true &&
+			attachment.heldObject == null;
+		if (nozzle && !hasUnsupportedOwnedState(attachment)) return undefined;
+		if (
+			enricher &&
+			attachment.$type !== "$unknown" &&
+			(attachment.modData?.length ?? 0) === 0 &&
+			(enricher.modData?.length ?? 0) === 0 &&
+			!hasUnsupportedOwnedState(enricher.items)
+		)
+			return undefined;
+		return "Contains an unsupported sprinkler attachment.";
+	}
 	if (isSharedFarmChest(value))
 		return value.heldObject == null ? undefined : "Contains unsupported state.";
 
@@ -215,13 +248,21 @@ export function objectRemovalProblem(value: SavedObject): string | undefined {
 		return "Contains custom or linked contents.";
 
 	// Other equipment may need a location cleanup hook before removal.
-	if (isMovableChest(value) || matchesPaletteObject(value)) return undefined;
+	if (
+		isFarmSprinkler(value) ||
+		isMovableChest(value) ||
+		matchesPaletteObject(value)
+	)
+		return undefined;
 	return "This object type is protected.";
 }
 
 export type ObjectDiscard =
 	| "chest slots"
 	| "attachments"
+	| "Enrichers"
+	| "Pressure Nozzles"
+	| "units of fertilizer"
 	| "sign displays"
 	| "sign messages"
 	| "machine batches"
@@ -256,7 +297,20 @@ export function objectDiscard(
 			(value.minutesUntilReady ?? 0) > 0)
 	)
 		discarded["machine batches"] = 1;
-	else if (value.heldObject != null) discarded.attachments = 1;
+	else if (value.heldObject != null) {
+		const enricher = sprinklerEnricher(value);
+		if (enricher) {
+			discarded.Enrichers = 1;
+			const fertilizer =
+				enricher.items?.reduce(
+					(count, item) =>
+						count + (item && item.$type !== "$unknown" ? (item.stack ?? 1) : 0),
+					0,
+				) ?? 0;
+			if (fertilizer > 0) discarded["units of fertilizer"] = fertilizer;
+		} else if (isFarmSprinkler(value)) discarded["Pressure Nozzles"] = 1;
+		else discarded.attachments = 1;
+	}
 	return discarded;
 }
 
@@ -264,7 +318,13 @@ export function objectDiscard(
 export function canReplaceFarmObject(source: string, destination: string) {
 	return (
 		source !== destination &&
-		[fenceChoices, machineChoices, decorChoices, chestChoices].some(
+		[
+			fenceChoices,
+			machineChoices,
+			decorChoices,
+			chestChoices,
+			sprinklerChoices,
+		].some(
 			(choices) =>
 				choices.some(({ id }) => id === source) &&
 				choices.some(({ id }) => id === destination),
@@ -328,7 +388,9 @@ export function planFarmObjectPlacement(
 	const chest = chestChoices.find(
 		({ id }) => id === replacement?.destinationId,
 	);
-	const sprinkler = sprinklerChoices.some(({ id }) => id === destinationId);
+	const sprinkler = sprinklerChoices.some(
+		({ id }) => id === (destinationId ?? replacement?.destinationId),
+	);
 
 	for (const tile of placementPatternTiles(map, scope, pattern)) {
 		const target = matching.get(`${tile.x},${tile.y}`);
@@ -367,7 +429,8 @@ export function planFarmObjectPlacement(
 					? {
 							...tile,
 							previous: replacement.itemId,
-							...(!chest &&
+							...(!sprinkler &&
+							!chest &&
 							target?.discard &&
 							Object.keys(target.discard).length > 0
 								? { discard: target.discard }
@@ -410,7 +473,7 @@ export function applyFarmObjectPlacement(
 	if (action.replaceItemId !== undefined) {
 		for (const [index, { key, value }] of (farm.objects ?? []).entries()) {
 			if (
-				matchesPaletteObject(value) &&
+				(matchesPaletteObject(value) || isFarmSprinkler(value)) &&
 				value.$type !== "$unknown" &&
 				value.itemId === action.replaceItemId
 			)
@@ -451,6 +514,7 @@ export function applyFarmObjectPlacement(
 			// confirmation can authorize the queued replacement.
 			if (
 				!("capacity" in choice) &&
+				!("sprinkler" in choice) &&
 				action.discardConfirmed !== true &&
 				Object.keys(discard).length > 0
 			)
@@ -557,6 +621,20 @@ export function applyFarmObjectPlacement(
 								}
 							: {}),
 					};
+		// Replacing a sprinkler keeps the complete upgrade, including its
+		// nested fertilizer slot and inventory identity at the same path.
+		if (
+			"sprinkler" in choice &&
+			source &&
+			source.$type !== "$unknown" &&
+			value.$type !== "$unknown"
+		) {
+			value.heldObject = source.heldObject ?? null;
+			value.minutesUntilReady = source.minutesUntilReady ?? 0;
+			if (source.SpecialVariable !== undefined)
+				value.SpecialVariable = source.SpecialVariable;
+		}
+
 		const entry = { key: { X: tile.x, Y: tile.y }, value };
 		moveObjectGeometry(entry, tile);
 		if (index === undefined) objects.push(entry);
@@ -576,7 +654,7 @@ export function applyFarmObjectPlacement(
 					);
 				}
 				identities[owner] = ids;
-			} else if (index !== undefined) {
+			} else if (index !== undefined && !("sprinkler" in choice)) {
 				// Non-chest replacements discard any outgoing Storage owners.
 				delete identities[owner];
 				delete identities[`${owner}.heldObject`];

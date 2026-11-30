@@ -1,6 +1,10 @@
 import { Result } from "effect";
 
-import { chestOwnerId, placedObjectPath } from "./chest-storage.ts";
+import {
+	chestOwnerId,
+	objectStorageSuffixes,
+	placedObjectPath,
+} from "./chest-storage.ts";
 import type { Location, SaveDocument } from "./domain.ts";
 import type { InventoryIdentityState } from "./inventory-transition.ts";
 import { flooringMaterialName } from "./location-flooring.ts";
@@ -316,7 +320,8 @@ export function describeObjectDiscard(
 	const details = [];
 	if (owned.size > 0) {
 		const summary = [...owned].map(
-			([kind, count]) => `${count} ${count === 1 ? kind.slice(0, -1) : kind}`,
+			([kind, count]) =>
+				`${count} ${count === 1 ? (kind === "units of fertilizer" ? "unit of fertilizer" : kind.slice(0, -1)) : kind}`,
 		);
 		details.push(`This will discard ${summary.join(", ")}.`);
 	}
@@ -397,13 +402,13 @@ export function applyFarmRemoval(
 		if (identities && oldIds) {
 			for (const index of farm.objects.keys()) {
 				const objectPath = placedObjectPath(path, index);
-				delete identities[chestOwnerId(objectPath)];
-				delete identities[chestOwnerId(`${objectPath}.heldObject`)];
+				for (const suffix of objectStorageSuffixes)
+					delete identities[chestOwnerId(objectPath + suffix)];
 			}
 			let next = 0;
 			for (const index of farm.objects.keys()) {
 				if (removedObjects.has(index)) continue;
-				for (const suffix of ["", ".heldObject"]) {
+				for (const suffix of objectStorageSuffixes) {
 					const before = chestOwnerId(placedObjectPath(path, index) + suffix);
 					const after = chestOwnerId(placedObjectPath(path, next) + suffix);
 					const ids = oldIds[before];

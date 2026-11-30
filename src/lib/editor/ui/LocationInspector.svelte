@@ -93,7 +93,6 @@
 	} | null>(null);
 	let moving = $state(false);
 	let moveError = $state("");
-	let contentsButton = $state<HTMLButtonElement>();
 	let backButton = $state<HTMLButtonElement>();
 
 	// An explicit area and a normal tile tap both feed the same area commands.
@@ -678,6 +677,21 @@
 		const tappedTile = singleTile
 			? { kind: "tile" as const, locationId: location.id, tile: singleTile }
 			: null;
+		if (selected.target.kind === "building") {
+			const index = selected.target.buildingIndex;
+			const previous = selected.location.buildings?.find(
+				(item) => item.index === index,
+			);
+			const current = location.buildings?.find((item) => item.index === index);
+			// Storage edits preserve a building's footprint and keep its panel open.
+			return previous &&
+				current &&
+				previous.name === current.name &&
+				previous.x === current.x &&
+				previous.y === current.y
+				? selected.target
+				: tappedTile;
+		}
 		if (selected.target.kind !== "object") return tappedTile;
 		const index = selected.target.objectIndex;
 		const source = selected.location.objects.find(
@@ -762,11 +776,27 @@
 			(owner) => owner.ownerId === selectedObject?.chestOwnerId,
 		),
 	);
-	const openChest = $derived(
-		panel.kind === "contents" && panel.container === selection
-			? chest
-			: undefined,
+	// Building-owned storage can have several distinct containers. Use the
+	// building path to include only its own chests, not unrelated map objects.
+	const buildingChests = $derived(
+		selectedBuilding && location
+			? (view.current?.chests ?? []).filter(
+					(owner) =>
+						owner.supported &&
+						owner.ownerId.startsWith(
+							`chest:locations.${location.id}.buildings.${selectedBuilding.index}.buildingChests.`,
+						),
+				)
+			: [],
 	);
+	const openChest = $derived.by(() => {
+		if (panel.kind !== "contents" || panel.container !== selection)
+			return undefined;
+		const ownerId = panel.ownerId;
+		return chest?.ownerId === ownerId && chest.supported
+			? chest
+			: buildingChests.find((owner) => owner.ownerId === ownerId);
+	});
 
 	const groupOperations = ["move", "copy"] as const;
 	const groupMemberLabels = {
@@ -1136,19 +1166,26 @@
 		}
 	}
 
-	async function showContents() {
-		if (selection?.kind !== "object" || !chest?.supported) return;
-		panel = { kind: "contents", container: selection };
+	async function showContents(ownerId: string) {
+		if (selection?.kind !== "object" && selection?.kind !== "building") return;
+		panel = { kind: "contents", container: selection, ownerId };
 		await tick();
 		backButton?.focus();
 	}
 
 	async function closeContents() {
 		// Finish any focused slot edit before removing its controls.
+		const ownerId = openChest?.ownerId;
 		await model.edits.endActive();
 		panel = { kind: "inspector" };
 		await tick();
-		contentsButton?.focus({ preventScroll: true });
+		// Returning recreates the inspector's buttons. Focus the new button
+		// for this exact owner instead of holding a detached DOM element.
+		Array.from(
+			document.querySelectorAll<HTMLButtonElement>("[data-storage-owner]"),
+		)
+			.find((button) => button.dataset["storageOwner"] === ownerId)
+			?.focus({ preventScroll: true });
 	}
 
 	function select(target: MapSelection) {
@@ -1557,12 +1594,12 @@
 
 					{#if chest?.supported}
 						<button
-							bind:this={contentsButton}
 							class="study-kit study-button"
 							type="button"
-							onclick={() => void showContents()}
+							data-storage-owner={chest.ownerId}
+							onclick={() => void showContents(chest.ownerId)}
 						>
-							Contents
+							Open container
 						</button>
 					{:else if chest?.reason}
 						<span>{chest.reason}</span>
@@ -1573,6 +1610,17 @@
 					<span>
 						{selectedBuilding.width} × {selectedBuilding.height} tiles
 					</span>
+					{#each buildingChests as owner (owner.ownerId)}
+						<button
+							class="study-kit study-button"
+							type="button"
+							data-storage-owner={owner.ownerId}
+							onclick={() => void showContents(owner.ownerId)}
+						>
+							Open {owner.name}
+						</button>
+					{/each}
+
 					{#if selectedBuilding.doors !== undefined}
 						<span>Keep both door approaches clear.</span>
 					{:else}

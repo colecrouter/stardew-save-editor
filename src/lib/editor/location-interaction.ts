@@ -48,7 +48,11 @@ export type LocationPanel =
 	| { readonly kind: "inspector" }
 	| {
 			readonly kind: "contents";
-			readonly container: Extract<MapSelection, { kind: "object" }>;
+			readonly container: Extract<
+				MapSelection,
+				{ kind: "object" | "building" }
+			>;
+			readonly ownerId: string;
 	  };
 
 /**

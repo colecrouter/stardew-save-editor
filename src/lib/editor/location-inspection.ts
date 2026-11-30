@@ -1,4 +1,8 @@
-import { chestOwnerId, placedObjectPath } from "./chest-storage.ts";
+import {
+	chestOwnerId,
+	objectStorage,
+	placedObjectPath,
+} from "./chest-storage.ts";
 import type { Location, SaveDocument } from "./domain.ts";
 import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
 import {
@@ -186,30 +190,31 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 			readable: location.objects !== undefined,
 			// The dictionary key supplies the saved tile coordinate. Keep missing
 			// values visible as unknown rather than guessing from the object payload.
-			objects: (location.objects ?? []).map(({ key, value }, index) => ({
-				index,
-				// A direct chest shares Storage's exact owner path. Labels and tiles
-				// can be duplicated, so neither is suitable for opening an inventory.
-				chestOwnerId:
-					value.$type === "StardewValley.Objects.Chest"
-						? chestOwnerId(placedObjectPath(path, index))
+			objects: (location.objects ?? []).map(({ key, value }, index) => {
+				const storage = objectStorage(value);
+				return {
+					index,
+					// Storage and the map use the same path for direct and nested containers.
+					chestOwnerId: storage
+						? chestOwnerId(placedObjectPath(path, index) + storage.suffix)
 						: undefined,
-				visual: farmMap === undefined ? undefined : readItemVisual(value),
-				worldFrame:
-					farmMap !== undefined && value.$type === "StardewValley.Fence"
-						? fenceFrame(value.itemId, value.whichType, value.isGate === true)
-						: undefined,
-				x: key.X,
-				y: key.Y,
-				name:
-					value.$type === "$unknown"
-						? "Unknown object"
-						: (value.name ?? value.itemId ?? "Unnamed object"),
-				type:
-					value.$type === "$unknown"
-						? "Unknown type"
-						: (savedType(value) ?? "Object"),
-			})),
+					visual: farmMap === undefined ? undefined : readItemVisual(value),
+					worldFrame:
+						farmMap !== undefined && value.$type === "StardewValley.Fence"
+							? fenceFrame(value.itemId, value.whichType, value.isGate === true)
+							: undefined,
+					x: key.X,
+					y: key.Y,
+					name:
+						value.$type === "$unknown"
+							? "Unknown object"
+							: (value.name ?? value.itemId ?? "Unnamed object"),
+					type:
+						value.$type === "$unknown"
+							? "Unknown type"
+							: (savedType(value) ?? "Object"),
+				};
+			}),
 		});
 		for (const [index, building] of (location.buildings ?? []).entries()) {
 			if (building && building.$type !== "$unknown" && building.indoors)

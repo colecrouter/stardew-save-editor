@@ -2,7 +2,9 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
+import { discoverPlacedChests } from "../../src/lib/editor/chest-storage.ts";
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
+import { readLocations } from "../../src/lib/editor/location-inspection.ts";
 import type { SavedObject } from "../../src/lib/editor/location-placement.ts";
 import {
 	countSharedChestEndpoints,
@@ -385,5 +387,113 @@ it.effect(
 			expect(saved.furniture).toEqual(farm.furniture.slice(2));
 			yield* session.undo;
 			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"opens sprinkler storage, preserves it on replacement and confirms its loss",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const fertilizer = {
+				$type: "StardewValley.Object",
+				itemId: "368",
+				category: -19,
+				stack: 7,
+			} as const;
+			const sprinkler = {
+				$type: "StardewValley.Object",
+				itemId: "599",
+				heldObject: {
+					$type: "StardewValley.Object",
+					itemId: "913",
+					heldObject: {
+						$type: "StardewValley.Objects.Chest",
+						specialChestType: "Enricher",
+						items: [fertilizer],
+					},
+				},
+			} satisfies SavedObject;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: [
+					{
+						key: { X: 0, Y: 0 },
+						value: {
+							$type: "StardewValley.Object",
+							itemId: "12",
+							bigCraftable: true,
+						},
+					},
+					{ key: { X: 1, Y: 0 }, value: sprinkler },
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const owner = "chest:locations.0.objects.1.heldObject.heldObject";
+			expect(readLocations(document)[0]?.objects[1]?.chestOwnerId).toBe(owner);
+			expect(discoverPlacedChests(document, owner)[0]).toMatchObject({
+				capacity: 1,
+				supported: true,
+				slots: [fertilizer],
+			});
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			yield* session.execute([
+				{ type: "item-remove", ownerId: owner, slot: 0 },
+			]);
+
+			yield* session
+				.execute([
+					{
+						type: "item-place",
+						ownerId: owner,
+						slot: 0,
+						item: {
+							$type: "StardewValley.Object",
+							itemId: "388",
+							category: -16,
+						},
+					},
+				])
+				.pipe(Effect.flip);
+			yield* session.undo;
+			yield* session.execute([
+				{
+					type: "farm-objects-place",
+					locationIndex: 0,
+					itemId: "645",
+					replaceItemId: "599",
+					tiles: [{ x: 1, y: 0 }],
+				},
+			]);
+			const replaced = yield* session.snapshot;
+			expect(discoverPlacedChests(replaced.document, owner)[0]?.slots).toEqual([
+				fertilizer,
+			]);
+			expect(replaced.identities[owner]).toEqual(before.identities[owner]);
+
+			const scope = { left: 1, right: 1, top: 0, bottom: 0 };
+			expect(
+				describeObjectDiscard(
+					planFarmRemoval(readRemovalTargets(farm), scope, ["objects"]),
+				),
+			).toBe("This will discard 1 Enricher, 7 units of fertilizer.");
+			const remove = {
+				type: "farm-obstacles-remove",
+				locationIndex: 0,
+				scope,
+				groups: ["objects"],
+			} as const;
+			yield* session.execute([remove]).pipe(Effect.flip);
+			yield* session.execute([{ ...remove, discardConfirmed: true }]);
+			expect(
+				discoverPlacedChests((yield* session.snapshot).document, owner),
+			).toEqual([]);
+			yield* session.undo;
+			expect((yield* session.snapshot).identities[owner]).toEqual(
+				before.identities[owner],
+			);
 		}),
 );

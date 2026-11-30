@@ -201,6 +201,16 @@ export function applyInventoryMutation(
 			const slots = ordered.map((pair) => pair.value ?? null);
 			if (!slots.every(isInventorySlot))
 				return invalid("Unsupported inventory slot representation");
+			// Enrichers accept only fertilizer in their single real slot.
+			if (
+				container.storage?.container.specialChestType === "Enricher" &&
+				slots.some(
+					(item) =>
+						item !== null &&
+						(item.$type !== "StardewValley.Object" || item.category !== -19),
+				)
+			)
+				return invalid("An Enricher only accepts fertilizer");
 			pending.push({ container, ordered, slots });
 		}
 		for (const { container, ordered, slots } of pending) {

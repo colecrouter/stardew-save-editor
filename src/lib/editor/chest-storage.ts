@@ -1,6 +1,7 @@
 import type { T_StardewValley_Objects_Chest as Chest } from "../../../generated/save-format/save.ts";
 import type { Location, SaveDocument } from "./domain.ts";
 import type { InventorySlot, InventoryValue } from "./inventory-values.ts";
+import type { SavedObject } from "./location-placement.ts";
 import { nonemptyText } from "./plain-data.ts";
 import { isKnownLocation } from "./saved-types.ts";
 
@@ -20,6 +21,63 @@ export interface PlacedChest {
 	serializedLength: number;
 }
 
+/** A vanilla sprinkler owns an Enricher and its one-slot local chest. */
+export function sprinklerEnricher(value: SavedObject) {
+	if (
+		(value.$type !== "StardewValley.Object" &&
+			value.$type !== "StardewValley.Objects.ColoredObject") ||
+		value.bigCraftable === true ||
+		!["599", "621", "645"].includes(value.itemId ?? "")
+	)
+		return undefined;
+	const attachment = value.heldObject;
+	const chest =
+		attachment?.$type === "StardewValley.Object" &&
+		attachment.itemId === "913" &&
+		attachment.bigCraftable !== true
+			? attachment.heldObject
+			: undefined;
+	return chest?.$type === "StardewValley.Objects.Chest" &&
+		chest.specialChestType === "Enricher" &&
+		nonemptyText(chest.globalInventoryId) === undefined
+		? chest
+		: undefined;
+}
+
+export const objectStorageSuffixes = [
+	"",
+	".heldObject",
+	".heldObject.heldObject",
+] as const;
+
+/** Keep discovery and tile inspection on the same saved owner path. */
+export function objectStorage(value: SavedObject) {
+	if (value.$type === "StardewValley.Objects.Chest")
+		return {
+			container: value,
+			suffix: objectStorageSuffixes[0],
+			source: "chest" as const,
+		};
+	if (
+		value.$type !== "$unknown" &&
+		value.heldObject?.$type === "StardewValley.Objects.Chest"
+	)
+		return {
+			container: value.heldObject,
+			suffix: objectStorageSuffixes[1],
+			source: "machine" as const,
+		};
+	const container = sprinklerEnricher(value);
+	if (container)
+		return {
+			container,
+			suffix: objectStorageSuffixes[2],
+			source: "machine" as const,
+			name: "Enricher",
+		};
+	return undefined;
+}
+
 /** Null slots are vacant; placed chests compact them only on an explicit edit. */
 export function emptyChestSlot(item: InventoryValue): boolean {
 	return item === null || item === undefined;
@@ -32,7 +90,10 @@ function describe(
 	source: PlacedChest["source"],
 	labelName?: string,
 ): PlacedChest {
-	const name = nonemptyText(container.name) ?? "Chest";
+	const name =
+		container.specialChestType === "Enricher"
+			? "Enricher"
+			: (nonemptyText(container.name) ?? "Chest");
 	const special = container.specialChestType;
 	const capacity =
 		special === "BigChest" ||
@@ -43,7 +104,9 @@ function describe(
 			? 70
 			: special === "MiniShippingBin"
 				? 9
-				: 36;
+				: special === "Enricher"
+					? 1
+					: 36;
 	let reason: string | undefined;
 	// Shared inventories are stored elsewhere in the save; their local item list
 	// is not a valid transfer target. Unknown special modes are equally conservative.
@@ -55,7 +118,12 @@ function describe(
 		special !== "" &&
 		special !== "None" &&
 		special !== "BigChest" &&
-		special !== "MiniShippingBin"
+		special !== "MiniShippingBin" &&
+		!(
+			special === "Enricher" &&
+			source === "machine" &&
+			labelName === "Enricher"
+		)
 	)
 		reason = "This special chest inventory is not supported.";
 	// A nonempty ID addresses shared storage rather than this local inventory.
@@ -64,8 +132,14 @@ function describe(
 
 	// The codec already supplies nullable Item slots at every cardinality.
 	const entries = container.items ?? [];
+	if (
+		special === "Enricher" &&
+		entries.filter((item) => item != null).length > 1
+	)
+		reason = "This Enricher contains more than one fertilizer stack.";
 	const supported = reason === undefined;
-	const slotCount = Math.max(capacity, entries.length);
+	const slotCount =
+		special === "Enricher" ? capacity : Math.max(capacity, entries.length);
 	return {
 		id,
 		name,
@@ -80,7 +154,13 @@ function describe(
 		// Virtual nils give every empty display target an identity without writing
 		// capacity-sized arrays into a compact chest just because it was inspected.
 		slots: supported
-			? Array.from({ length: slotCount }, (_, index) => entries[index] ?? null)
+			? Array.from(
+					{ length: slotCount },
+					(_, index) =>
+						(special === "Enricher"
+							? entries.find((item) => item != null)
+							: entries[index]) ?? null,
+				)
 			: [],
 	};
 }
@@ -153,21 +233,19 @@ export function discoverPlacedChests(
 			const { X: x, Y: y } = entry.key;
 			const tile = x !== undefined && y !== undefined ? ` (${x}, ${y})` : "";
 			const objectPath = placedObjectPath(path, index);
-			if (raw.$type === "StardewValley.Objects.Chest")
-				add(raw, objectPath, location, "chest", tile);
-			// Auto-grabbers and similar machines keep storage in heldObject. The old
-			// XML-wrapper field `Chest` is extension data, not a decoded storage root.
-			if (
-				raw.$type !== "$unknown" &&
-				raw.heldObject?.$type === "StardewValley.Objects.Chest"
-			)
+			const storage = objectStorage(raw);
+			if (storage)
 				add(
-					raw.heldObject,
-					`${objectPath}.heldObject`,
+					storage.container,
+					objectPath + storage.suffix,
 					location,
-					"machine",
+					storage.source,
 					tile,
-					nonemptyText(raw.name) ?? "Machine",
+					"name" in storage
+						? storage.name
+						: storage.source === "machine" && raw.$type !== "$unknown"
+							? (nonemptyText(raw.name) ?? "Machine")
+							: undefined,
 				);
 		});
 		const buildings = knownLocation.buildings ?? [];

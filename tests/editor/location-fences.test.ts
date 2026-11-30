@@ -336,3 +336,130 @@ it.effect(
 			});
 		}),
 );
+
+it.effect(
+	"places a local chest and preserves its contents and handles through replacement",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const items = Array.from({ length: 61 }, (_, slot) =>
+				slot === 60
+					? ({
+							$type: "StardewValley.Object",
+							itemId: "388",
+							stack: 7,
+						} as const)
+					: null,
+			);
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: [
+					{
+						key: { X: 0, Y: 0 },
+						value: {
+							$type: "StardewValley.Objects.Chest",
+							itemId: "BigChest",
+							playerChest: true,
+							specialChestType: "BigChest",
+							items,
+						},
+					},
+					{
+						key: { X: 1, Y: 0 },
+						value: {
+							$type: "StardewValley.Objects.Chest",
+							itemId: "BigChest",
+							playerChest: true,
+							specialChestType: "BigChest",
+							items: Array.from({ length: 37 }, () => ({
+								$type: "StardewValley.Object",
+								itemId: "388",
+							})),
+						},
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+
+			// Preview only chests whose occupied slots fit the destination.
+			const preview = planFarmObjectPlacement(
+				{ width: 3, height: 1, placement: new Set([0, 1, 2]) },
+				readFarmOccupancy(farm),
+				{ left: 0, top: 0, right: 2, bottom: 0 },
+				"area",
+				{
+					itemId: "BigChest",
+					destinationId: "232",
+					targets: readRemovalTargets(farm),
+				},
+			);
+			expect(preview).toEqual({
+				tiles: [{ x: 0, y: 0, previous: "BigChest" }],
+				blocked: 1,
+				problems: [
+					"The replacement chest holds 36 slots, but this chest uses 37.",
+				],
+			});
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const command = {
+				type: "farm-objects-place",
+				locationIndex: 0,
+				itemId: "232",
+			} as const;
+			// Direct commands also reject an over-capacity chest before writing any tile.
+			yield* session
+				.execute([
+					{
+						...command,
+						replaceItemId: "BigChest",
+						tiles: [
+							{ x: 0, y: 0 },
+							{ x: 1, y: 0 },
+						],
+					},
+				])
+				.pipe(Effect.flip);
+			expect(yield* session.snapshot).toEqual(before);
+
+			yield* session.execute([
+				{ ...command, replaceItemId: "BigChest", tiles: preview.tiles },
+			]);
+			const after = yield* session.snapshot;
+			const owner = "chest:locations.0.objects.0";
+			const replaced = after.document.SaveGame.locations?.[0];
+			if (replaced?.$type !== "StardewValley.Farm")
+				throw new Error("Missing farm");
+			expect(replaced.objects?.[0]?.value).toMatchObject({
+				$type: "StardewValley.Objects.Chest",
+				itemId: "232",
+				specialChestType: "None",
+				currentLidFrame: 233,
+				lidFrameCount: 5,
+				items: [items[60]],
+			});
+			expect(after.identities[owner]).toHaveLength(36);
+			expect(after.identities[owner]?.[0]).toBe(before.identities[owner]?.[60]);
+			yield* session.undo;
+			expect((yield* session.snapshot).identities).toEqual(before.identities);
+
+			yield* session.execute([
+				{ ...command, itemId: "BigStoneChest", tiles: [{ x: 2, y: 0 }] },
+			]);
+			const placed = yield* session.snapshot;
+			const roundTrip = parser.parse(exportDocument(placed.document)).SaveGame
+				.locations?.[0];
+			if (roundTrip?.$type !== "StardewValley.Farm")
+				throw new Error("Missing farm");
+			expect(roundTrip.objects?.[2]?.value).toMatchObject({
+				$type: "StardewValley.Objects.Chest",
+				itemId: "BigStoneChest",
+				playerChest: true,
+				specialChestType: "BigChest",
+				currentLidFrame: 329,
+			});
+			expect(placed.identities["chest:locations.0.objects.2"]).toHaveLength(70);
+		}),
+);

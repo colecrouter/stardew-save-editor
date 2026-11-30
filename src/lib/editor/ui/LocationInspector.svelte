@@ -272,6 +272,7 @@
 							replacingObjects
 								? {
 										itemId: replaceObjectId,
+										destinationId: selectedPlacementObject.id,
 										targets: location.removalTargets ?? [],
 									}
 								: undefined,

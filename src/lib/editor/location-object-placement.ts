@@ -69,7 +69,44 @@ const decorChoices = [
 		outdoorOnly: true,
 	},
 ] as const;
-export const craftableChoices = [...machineChoices, ...decorChoices];
+// The four local chest variants share the craftable atlas and use vanilla
+// capacities. Each palette entry also supplies the closed sprite for its lid.
+const chestChoices = [
+	{ id: "130", name: "Chest", spriteIndex: 130, price: 0, capacity: 36 },
+	{ id: "232", name: "Stone Chest", spriteIndex: 232, price: 0, capacity: 36 },
+	{
+		id: "BigChest",
+		name: "Big Chest",
+		spriteIndex: 304,
+		price: 0,
+		capacity: 70,
+	},
+	{
+		id: "BigStoneChest",
+		name: "Big Stone Chest",
+		spriteIndex: 328,
+		price: 0,
+		capacity: 70,
+	},
+] as const;
+export const craftableChoices = [
+	...machineChoices,
+	...decorChoices,
+	...chestChoices,
+];
+
+/** Check occupied slots so empty gaps never prevent replacing a chest. */
+function chestReplacementProblem(
+	capacity: number,
+	discard: RemovalTarget["discard"],
+) {
+	if (discard?.attachments !== undefined)
+		return "This chest has an attachment.";
+	const occupied = discard?.["chest slots"] ?? 0;
+	return occupied > capacity
+		? `The replacement chest holds ${capacity} slots, but this chest uses ${occupied}.`
+		: undefined;
+}
 
 function hasUnsupportedOwnedState(value: unknown): boolean {
 	if (Array.isArray(value)) return value.some(hasUnsupportedOwnedState);
@@ -88,6 +125,8 @@ function hasUnsupportedOwnedState(value: unknown): boolean {
 
 // Verify both class and ID before treating a record as a palette object.
 function matchesPaletteObject(value: SavedObject) {
+	if (value.$type === "StardewValley.Objects.Chest")
+		return isMovableChest(value);
 	if (value.$type === "StardewValley.Fence")
 		return fenceChoices.some(({ id }) => id === value.itemId);
 	return craftableChoices.some(
@@ -165,7 +204,7 @@ export function objectDiscard(
 export function canReplaceFarmObject(source: string, destination: string) {
 	return (
 		source !== destination &&
-		[fenceChoices, machineChoices, decorChoices].some(
+		[fenceChoices, machineChoices, decorChoices, chestChoices].some(
 			(choices) =>
 				choices.some(({ id }) => id === source) &&
 				choices.some(({ id }) => id === destination),
@@ -189,7 +228,11 @@ export function planFarmObjectPlacement(
 	occupancy: FarmOccupancy,
 	scope: TileArea,
 	pattern: FlooringFillMode,
-	replacement?: { itemId: string; targets: readonly RemovalTarget[] },
+	replacement?: {
+		itemId: string;
+		destinationId?: string;
+		targets: readonly RemovalTarget[];
+	},
 ): {
 	tiles: Array<
 		MapTile & { previous?: string; discard?: RemovalTarget["discard"] }
@@ -211,11 +254,21 @@ export function planFarmObjectPlacement(
 			matching.set(`${target.area.left},${target.area.top}`, target);
 	}
 	const problems = new Set<string>();
+	const chest = chestChoices.find(
+		({ id }) => id === replacement?.destinationId,
+	);
 	for (const tile of placementPatternTiles(map, scope, pattern)) {
 		const target = matching.get(`${tile.x},${tile.y}`);
 		if (replacement && !target) continue;
-		if (target?.blockedReason !== undefined) {
-			problems.add(target.blockedReason);
+		const problem =
+			target?.blockedReason ??
+			(chest
+				? target?.sharedKey !== undefined
+					? "Shared chests cannot be replaced with local storage."
+					: chestReplacementProblem(chest.capacity, target?.discard)
+				: undefined);
+		if (problem !== undefined) {
+			problems.add(problem);
 			blocked++;
 			continue;
 		}
@@ -231,7 +284,9 @@ export function planFarmObjectPlacement(
 					? {
 							...tile,
 							previous: replacement.itemId,
-							...(target?.discard && Object.keys(target.discard).length > 0
+							...(!chest &&
+							target?.discard &&
+							Object.keys(target.discard).length > 0
 								? { discard: target.discard }
 								: {}),
 						}
@@ -304,11 +359,18 @@ export function applyFarmObjectPlacement(
 			const protection = objectRemovalProblem(source);
 			if (protection !== undefined)
 				return Result.fail(new MutationError(protection));
+			const discard = objectDiscard(source);
+			if ("capacity" in choice) {
+				const problem = chestReplacementProblem(choice.capacity, discard);
+				if (problem !== undefined)
+					return Result.fail(new MutationError(problem));
+			}
 			// The preview may name discardable state, but only an explicit
 			// confirmation can authorize the queued replacement.
 			if (
+				!("capacity" in choice) &&
 				action.discardConfirmed !== true &&
-				Object.keys(objectDiscard(source)).length > 0
+				Object.keys(discard).length > 0
 			)
 				return Result.fail(
 					new MutationError(
@@ -331,10 +393,31 @@ export function applyFarmObjectPlacement(
 	// and Copy so all three agree on the tile anchor and saved pixel box.
 	const objects = (farm.objects ??= []);
 	const identities =
-		inventory && sourceIndexes.size > 0
+		inventory && (sourceIndexes.size > 0 || "capacity" in choice)
 			? { ...inventory.identities }
 			: undefined;
+	let nextIdentity = inventory?.nextIdentity ?? 0;
 	for (const tile of action.tiles) {
+		const index = sourceIndexes.get(`${tile.x},${tile.y}`);
+		const source = index === undefined ? undefined : objects[index]?.value;
+		const owner = chestOwnerId(
+			placedObjectPath(
+				`locations.${action.locationIndex}`,
+				index ?? objects.length,
+			),
+		);
+		// Keep the original slot positions when they fit. Only compact if an
+		// occupied slot would otherwise fall outside the smaller chest.
+		const oldItems =
+			"capacity" in choice && source && isMovableChest(source)
+				? (source.items ?? [])
+				: [];
+		const compact =
+			"capacity" in choice &&
+			oldItems.slice(choice.capacity).some((item) => item != null);
+		const sourceSlots = Array.from(oldItems.keys()).filter(
+			(slot) => !compact || oldItems[slot] != null,
+		);
 		const value: SavedObject =
 			"health" in choice
 				? {
@@ -353,9 +436,11 @@ export function applyFarmObjectPlacement(
 					}
 				: {
 						$type:
-							"sign" in choice
-								? "StardewValley.Objects.Sign"
-								: "StardewValley.Object",
+							"capacity" in choice
+								? "StardewValley.Objects.Chest"
+								: "sign" in choice
+									? "StardewValley.Objects.Sign"
+									: "StardewValley.Object",
 						itemId: choice.id,
 						name: choice.name,
 						type: "Crafting",
@@ -371,22 +456,46 @@ export function applyFarmObjectPlacement(
 						indexInTileSheet: choice.spriteIndex,
 						minutesUntilReady: 0,
 						readyForHarvest: false,
+						...("capacity" in choice
+							? {
+									playerChest: true,
+									specialChestType:
+										choice.capacity === 70
+											? ("BigChest" as const)
+											: ("None" as const),
+									// Stardew serializes the starting lid frame as currentLidFrame.
+									frameCounter: -1,
+									currentLidFrame: choice.spriteIndex + 1,
+									lidFrameCount: 5,
+									items: sourceSlots
+										.slice(0, choice.capacity)
+										.map((slot) => oldItems[slot] ?? null),
+								}
+							: {}),
 					};
 		const entry = { key: { X: tile.x, Y: tile.y }, value };
 		moveObjectGeometry(entry, tile);
-		const index = sourceIndexes.get(`${tile.x},${tile.y}`);
 		if (index === undefined) objects.push(entry);
-		else {
-			objects[index] = entry;
-			// The new record reuses the slot, but any outgoing Storage owner
-			// (including a held container) has been removed with its contents.
-			if (identities) {
-				const path = placedObjectPath(
-					`locations.${action.locationIndex}`,
-					index,
-				);
-				delete identities[chestOwnerId(path)];
-				delete identities[chestOwnerId(`${path}.heldObject`)];
+		else objects[index] = entry;
+
+		if (identities) {
+			if ("capacity" in choice) {
+				// Keep Storage handles paired with their stacks after compaction.
+				// New capacity and vacated slots get their own handles.
+				const oldIds = identities[owner];
+				const ids = [];
+				for (let slot = 0; slot < choice.capacity; slot++) {
+					const previous = compact ? sourceSlots[slot] : slot;
+					ids.push(
+						(previous === undefined ? undefined : oldIds?.[previous]) ??
+							`item:${++nextIdentity}`,
+					);
+				}
+				identities[owner] = ids;
+			} else if (index !== undefined) {
+				// Non-chest replacements discard any outgoing Storage owners.
+				delete identities[owner];
+				delete identities[`${owner}.heldObject`];
 			}
 		}
 	}
@@ -399,6 +508,8 @@ export function applyFarmObjectPlacement(
 					: `Place ${action.tiles.length} farm objects`,
 		review: "standalone" as const,
 		inventory:
-			inventory && identities ? { ...inventory, identities } : inventory,
+			inventory && identities
+				? { ...inventory, identities, nextIdentity }
+				: inventory,
 	});
 }

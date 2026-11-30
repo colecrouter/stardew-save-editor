@@ -10,6 +10,9 @@
 - Replace swaps an explicit source type for a different type in the same family
   (fences and gates, machines, or décor and signs). The replacement starts
   fresh and preserves flooring under the source.
+- Local chest replacement carries its item stacks into the new chest. The
+  preview excludes chests with more occupied slots than the destination holds
+  (36 regular, 70 large). Shared chests are outside local chest replacement.
 - Remove and Replace request one confirmation for the batch when it discards
   owned data, such as chest contents, a fence attachment, sign displays or
   messages, or a machine batch. A shared chest's team inventory persists.

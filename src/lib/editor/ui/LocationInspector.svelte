@@ -14,6 +14,7 @@
 		flooringMaterialName,
 		flooringMaterials,
 		flooringSourceChoices,
+		placementPatternTiles,
 		planFlooringPlacement,
 	} from "../location-flooring.ts";
 	import {
@@ -118,7 +119,7 @@
 	let chosenRemoveFloor = $state.raw<readonly string[]>();
 	let toFloor = $state("");
 	const placeCategories = ["flooring", "objects"] as const;
-	let placeCategory = $state<(typeof placeCategories)[number]>("flooring");
+	let placeCategory = $state<(typeof placeCategories)[number]>("objects");
 	// Fences and ordinary machines share a palette and can both sit on paths.
 	let placementObjectId = $state("");
 	const selectedPlacementObject = $derived(
@@ -134,9 +135,7 @@
 	] as const;
 	let objectPlaceMode = $state<"empty" | "replace">("empty");
 	let replaceObjectId = $state("");
-	// Keep source and destination filters independent so Replace never changes
-	// the new object while the user looks for the existing one.
-	let sourceObjectSearch = $state("");
+	// Keep the destination search in place while the placement controls change.
 	let destinationObjectSearch = $state("");
 	let catalogUsesGround = $state(false);
 	let furnitureChoice = $state<(typeof farmFurnitureChoices)[number]>();
@@ -146,10 +145,6 @@
 	);
 	const replacingObjects = $derived(
 		placeCategory === "objects" && objectPlaceMode === "replace",
-	);
-	const validObjectReplacement = $derived(
-		selectedPlacementObject !== undefined &&
-			canReplaceFarmObject(replaceObjectId, selectedPlacementObject.id),
 	);
 
 	const craftableAtlas = uiAtlases.craftables;
@@ -401,6 +396,55 @@
 			? []
 			: flooringSourceChoices(location?.terrain ?? [], areaScope, fillMode),
 	);
+	// Replace offers only source IDs on the selected footprint and pattern.
+	// A hidden or stale source cannot drive a replacement preview.
+	const objectSourceIds = $derived.by(() => {
+		const destination = selectedPlacementObject?.id;
+		if (
+			!replacingObjects ||
+			destination === undefined ||
+			!map ||
+			!areaScope ||
+			pickingArea
+		)
+			return [];
+		const tiles = new Set(
+			placementPatternTiles(map, areaScope, fillMode).map(
+				({ x, y }) => `${x},${y}`,
+			),
+		);
+		return [
+			...new Set(
+				(location?.removalTargets ?? []).flatMap((target) =>
+					target.collection === "objects" &&
+					target.group === "objects" &&
+					target.itemId !== undefined &&
+					canReplaceFarmObject(target.itemId, destination) &&
+					tiles.has(`${target.area.left},${target.area.top}`)
+						? [target.itemId]
+						: [],
+				),
+			),
+		];
+	});
+	const validObjectReplacement = $derived(
+		objectSourceIds.includes(replaceObjectId),
+	);
+	const supportsObjectReplacement = $derived(
+		selectedPlacementObject &&
+			[...fenceChoices, ...farmObjectChoices].some(({ id }) =>
+				canReplaceFarmObject(id, selectedPlacementObject.id),
+			),
+	);
+	const placementName = $derived(
+		furnitureChoice?.name ??
+			(catalogUsesGround
+				? placementCatalog.find(placementEntrySelected)?.name
+				: placeCategory === "objects"
+					? selectedPlacementObject?.name
+					: flooringMaterialName(toFloor)),
+	);
+
 	// A sole material starts selected. An explicit empty choice stays empty,
 	// so the player can also toggle that material off.
 	function materialSelection(
@@ -1346,17 +1390,24 @@
 	value: string,
 	choose: (id: string) => void,
 	query: string,
-	search: (query: string) => void,
+	search: ((query: string) => void) | undefined,
 	label: string,
 	includeAllPlacements = false,
+	allowedIds?: readonly string[],
 )}
 	{@const searchTerm = query.trim().toLowerCase()}
 	{@const matches = (name: string, id: string) =>
 		name.toLowerCase().includes(searchTerm) ||
 		id.toLowerCase().includes(searchTerm)}
-	{@const fences = fenceChoices.filter(({ name, id }) => matches(name, id))}
-	{@const craftables = farmObjectChoices.filter(({ name, id }) =>
-		matches(name, id),
+	{@const fences = fenceChoices.filter(
+		({ name, id }) =>
+			(allowedIds === undefined || allowedIds.includes(id)) &&
+			matches(name, id),
+	)}
+	{@const craftables = farmObjectChoices.filter(
+		({ name, id }) =>
+			(allowedIds === undefined || allowedIds.includes(id)) &&
+			matches(name, id),
 	)}
 	{@const otherPlacements = includeAllPlacements
 		? placementCatalog.filter((entry) =>
@@ -1368,16 +1419,18 @@
 			)
 		: []}
 
-	<label>
-		{label}
+	{#if search}
+		<label>
+			{label}
 
-		<input
-			class="study-input"
-			type="search"
-			value={query}
-			oninput={(event) => search(event.currentTarget.value)}
-		/>
-	</label>
+			<input
+				class="study-input"
+				type="search"
+				value={query}
+				oninput={(event) => search?.(event.currentTarget.value)}
+			/>
+		</label>
+	{/if}
 
 	{#if fences.length + craftables.length + otherPlacements.length === 0}
 		<p>No matching objects.</p>
@@ -1852,55 +1905,6 @@
 				</div>
 			{/if}
 
-			{#if areaTool === "place"}
-				{#if replacingObjects && !catalogUsesGround && !furnitureChoice}
-					<fieldset class="material-group">
-						<legend>Object to replace</legend>
-
-						{@render objectPalette(
-							replaceObjectId,
-							(id) => (replaceObjectId = id),
-							sourceObjectSearch,
-							(query) => (sourceObjectSearch = query),
-							"Search objects to replace",
-						)}
-					</fieldset>
-				{/if}
-
-				<fieldset
-					class="area-action-palette"
-					disabled={applyingAreaEdit}
-				>
-					<legend>Object to place</legend>
-
-					{@render objectPalette(
-						catalogUsesGround || furnitureChoice || placeCategory !== "objects"
-							? ""
-							: placementObjectId,
-						(id) => {
-							catalogUsesGround = false;
-							furnitureChoice = undefined;
-							placeCategory = "objects";
-							placementObjectId = id;
-						},
-						destinationObjectSearch,
-						(query) => (destinationObjectSearch = query),
-						"Search placeable objects",
-						true,
-					)}
-
-					{#if !catalogUsesGround && !furnitureChoice}
-						{@const name =
-							placeCategory === "objects"
-								? selectedPlacementObject?.name
-								: flooringMaterialName(toFloor)}
-						{#if name}
-							<p class="palette-summary">{name}</p>
-						{/if}
-					{/if}
-				</fieldset>
-			{/if}
-
 			{#if areaTool === "reclaim"}
 				<section
 					class="selection area-action-panel"
@@ -2043,47 +2047,7 @@
 						{/if}
 					</div>
 				</section>
-			{:else if areaTool === "place" && furnitureChoice}
-				<section
-					class="selection area-action-panel"
-					aria-label="Place furniture"
-				>
-					<p>{furnitureChoice.name}</p>
-
-					<button
-						class="study-kit study-button"
-						type="button"
-						disabled={applyingAreaEdit}
-						onclick={() => (furnitureRotation = (furnitureRotation + 1) % 4)}
-					>
-						Rotate
-					</button>
-					<span>{furnitureRotation * 90}°</span>
-
-					<div class="area-action-footer">
-						<p
-							class="area-action-status"
-							role="status"
-						>
-							{furniturePreview?.problem ??
-								(furniturePreview
-									? "Ready to place."
-									: "Select the top-left tile.")}
-						</p>
-
-						<button
-							class="study-kit study-button area-action-apply"
-							type="button"
-							disabled={applyingAreaEdit ||
-								!furniturePreview ||
-								furniturePreview.problem !== undefined}
-							onclick={() => void applyFurniture()}
-						>
-							Place furniture
-						</button>
-					</div>
-				</section>
-			{:else if groundActive}
+			{:else if areaTool === "ground"}
 				<section
 					class="selection area-action-panel"
 					aria-label="Ground"
@@ -2240,92 +2204,161 @@
 			{:else}
 				<section
 					class="selection area-action-panel"
-					aria-label={placeCategory === "flooring"
-						? "Place flooring"
-						: "Place objects"}
+					aria-label="Place"
 				>
 					<fieldset
 						class="area-action-palette"
-						disabled={areaScope === undefined ||
-							pickingArea ||
-							applyingAreaEdit}
+						disabled={applyingAreaEdit}
 					>
-						<legend>
-							{placeCategory === "flooring"
-								? "Place flooring"
-								: "Place objects"}
-						</legend>
+						<legend>Object to place</legend>
 
-						{#if placeCategory === "flooring"}
-							<fieldset class="material-group">
-								<legend>Placement behavior</legend>
+						{@render objectPalette(
+							catalogUsesGround ||
+								furnitureChoice ||
+								placeCategory !== "objects"
+								? ""
+								: placementObjectId,
+							(id) => {
+								catalogUsesGround = false;
+								furnitureChoice = undefined;
+								placeCategory = "objects";
+								if (
+									![...fenceChoices, ...farmObjectChoices].some((choice) =>
+										canReplaceFarmObject(choice.id, id),
+									)
+								)
+									objectPlaceMode = "empty";
+								if (placementObjectId !== id) replaceObjectId = "";
+								placementObjectId = id;
+							},
+							destinationObjectSearch,
+							(query) => (destinationObjectSearch = query),
+							"Search placeable objects",
+							true,
+						)}
 
-								<div class="sprite-palette">
-									{#each placeModes as mode (mode.id)}
-										<button
-											class="study-kit study-button area-mode-button"
-											type="button"
-											aria-pressed={placeMode === mode.id}
-											onclick={() => (placeMode = mode.id)}
-										>
-											{mode.label}
-										</button>
-									{/each}
-								</div>
-							</fieldset>
-						{:else}
-							<fieldset class="material-group">
-								<legend>Placement behavior</legend>
-
-								<div class="sprite-palette">
-									{#each objectPlaceModes as mode (mode.id)}
-										<button
-											class="study-kit study-button area-mode-button"
-											type="button"
-											aria-pressed={objectPlaceMode === mode.id}
-											onclick={() => (objectPlaceMode = mode.id)}
-										>
-											{mode.label}
-										</button>
-									{/each}
-								</div>
-							</fieldset>
-						{/if}
-
-						<fieldset class="material-group">
-							<legend>Pattern</legend>
-
-							<div class="sprite-palette">
-								{#each fillModes as mode (mode.id)}
-									<button
-										class="study-kit study-button area-mode-button"
-										type="button"
-										aria-pressed={fillMode === mode.id}
-										onclick={() => {
-											fillMode = mode.id;
-											chosenFromFloor = undefined;
-										}}
-									>
-										{mode.label}
-									</button>
-								{/each}
-							</div>
-						</fieldset>
-
-						{#if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length > 0}
-							<fieldset class="material-group">
-								<legend>Replace materials</legend>
-
-								{@render sourcePalette(
-									sourceChoices,
-									fromFloors,
-									(ids) => (chosenFromFloor = ids),
-								)}
-							</fieldset>
-						{/if}
+						<p class="palette-summary">
+							{placementName ?? "Choose an object to place."}
+						</p>
 					</fieldset>
+					{#if furnitureChoice}
+						<div class="sprite-palette">
+							<button
+								class="study-kit study-button"
+								type="button"
+								disabled={applyingAreaEdit}
+								onclick={() =>
+									(furnitureRotation = (furnitureRotation + 1) % 4)}
+							>
+								Rotate
+							</button>
+							<span>{furnitureRotation * 90}°</span>
+						</div>
+					{:else if placementName && !catalogUsesGround}
+						<fieldset
+							class="area-action-palette"
+							disabled={areaScope === undefined ||
+								pickingArea ||
+								applyingAreaEdit}
+						>
+							<legend>
+								{placeCategory === "flooring"
+									? "Place flooring"
+									: "Place objects"}
+							</legend>
 
-					{#if placementPreview.problems?.length}
+							{#if placeCategory === "flooring"}
+								<fieldset class="material-group">
+									<legend>Placement behavior</legend>
+
+									<div class="sprite-palette">
+										{#each placeModes as mode (mode.id)}
+											<button
+												class="study-kit study-button area-mode-button"
+												type="button"
+												aria-pressed={placeMode === mode.id}
+												onclick={() => (placeMode = mode.id)}
+											>
+												{mode.label}
+											</button>
+										{/each}
+									</div>
+								</fieldset>
+							{:else if supportsObjectReplacement}
+								<fieldset class="material-group">
+									<legend>Placement behavior</legend>
+
+									<div class="sprite-palette">
+										{#each objectPlaceModes as mode (mode.id)}
+											<button
+												class="study-kit study-button area-mode-button"
+												type="button"
+												aria-pressed={objectPlaceMode === mode.id}
+												onclick={() => (objectPlaceMode = mode.id)}
+											>
+												{mode.label}
+											</button>
+										{/each}
+									</div>
+								</fieldset>
+							{/if}
+
+							<fieldset class="material-group">
+								<legend>Pattern</legend>
+
+								<div class="sprite-palette">
+									{#each fillModes as mode (mode.id)}
+										<button
+											class="study-kit study-button area-mode-button"
+											type="button"
+											aria-pressed={fillMode === mode.id}
+											onclick={() => {
+												fillMode = mode.id;
+												chosenFromFloor = undefined;
+											}}
+										>
+											{mode.label}
+										</button>
+									{/each}
+								</div>
+							</fieldset>
+
+							{#if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length > 0}
+								<fieldset class="material-group">
+									<legend>Replace materials</legend>
+
+									{@render sourcePalette(
+										sourceChoices,
+										fromFloors,
+										(ids) => (chosenFromFloor = ids),
+									)}
+								</fieldset>
+							{/if}
+							{#if replacingObjects && objectSourceIds.length > 0}
+								<fieldset class="material-group">
+									<legend>Object to replace</legend>
+									{@render objectPalette(
+										replaceObjectId,
+										(id) => (replaceObjectId = id),
+										"",
+										undefined,
+										"",
+										false,
+										objectSourceIds,
+									)}
+								</fieldset>
+							{/if}
+						</fieldset>
+					{/if}
+					{#if catalogUsesGround && soilPreview && soilPreview.skipped.size > 0}
+						{@render placementProblems(
+							"Skipped placements",
+							Array.from(
+								soilPreview.skipped,
+								([reason, count]) => `${reason} (${count})`,
+							),
+						)}
+					{:else if placementPreview.problems?.length}
 						{@render placementProblems(
 							"Skipped placements",
 							placementPreview.problems,
@@ -2340,14 +2373,18 @@
 						>
 							{#if pickingArea || areaScope === undefined}
 								Select a tile or area to preview placement.
+							{:else if furnitureChoice}
+								{furniturePreview?.problem ?? "Ready to place."}
+							{:else if catalogUsesGround}
+								{soilPreview?.tiles.length ?? 0} to place.
 							{:else if location.farmOccupancy?.incomplete}
 								Some saved objects have unknown footprints.
 							{:else if placeCategory === "objects" && !selectedPlacementObject}
 								Choose an object to place.
-							{:else if replacingObjects && replaceObjectId === ""}
-								Choose an object to replace.
+							{:else if replacingObjects && objectSourceIds.length === 0}
+								No compatible objects in this selection.
 							{:else if replacingObjects && !validObjectReplacement}
-								Choose two different fences or two different machines.
+								Choose an object to replace.
 							{:else if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
 								No supported flooring matches the selection pattern.
 							{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.length === 0}
@@ -2378,6 +2415,7 @@
 									title="Replace objects?"
 									description={replacementConfirmation.description}
 									label="Replace objects"
+									triggerLabel="Apply"
 									triggerClass="study-kit study-button area-action-apply"
 									disabled={applyingAreaEdit}
 									commit={() => applyPlacement(true)}
@@ -2388,16 +2426,19 @@
 								class="study-kit study-button area-action-apply"
 								type="button"
 								disabled={applyingAreaEdit ||
-									placementPreview.tiles.length === 0}
-								onclick={() => void applyPlacement()}
+									(furnitureChoice
+										? !furniturePreview ||
+											furniturePreview.problem !== undefined
+										: catalogUsesGround
+											? !soilPreview?.tiles.length
+											: placementPreview.tiles.length === 0)}
+								onclick={() => {
+									if (furnitureChoice) void applyFurniture();
+									else if (catalogUsesGround) void applySoil();
+									else void applyPlacement();
+								}}
 							>
-								{applyingFlooring
-									? "Placing…"
-									: placeCategory === "objects"
-										? replacingObjects
-											? "Replace objects"
-											: "Place objects"
-										: "Place flooring"}
+								{applyingAreaEdit ? "Applying…" : "Apply"}
 							</button>
 						{/if}
 					</div>

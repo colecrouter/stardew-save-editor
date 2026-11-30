@@ -20,6 +20,8 @@ import {
 	readFarmOccupancy,
 	type SavedObject,
 } from "./location-placement.ts";
+import type { TileArea } from "./location-removal.ts";
+import type { TerrainMarker } from "./location-terrain.ts";
 import { MutationError } from "./mutation-error.ts";
 import { record } from "./plain-data.ts";
 
@@ -235,6 +237,60 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 			});
 	}
 	return members;
+}
+
+/** Account for the selection before a destination is chosen. */
+export function summarizeFarmGroupSelection(
+	scope: TileArea | "farm",
+	members: readonly FarmMoveMember[],
+	terrain: readonly TerrainMarker[],
+	occupancyIncomplete: boolean,
+) {
+	// A touched footprint participates as a whole, even if its anchor is outside
+	// the selection. Terrain uses the same bounds as the map's terrain markers.
+	const touches = ({
+		x,
+		y,
+		width,
+		height,
+	}: MapTile & { width: number; height: number }) =>
+		scope === "farm" ||
+		(x <= scope.right &&
+			x + width - 1 >= scope.left &&
+			y <= scope.bottom &&
+			y + height - 1 >= scope.top);
+	const selected = members.filter(touches);
+	// Count saved records separately from tiles so a whole building still
+	// counts once and a path under a chest counts as a separate record.
+	const counts = { object: 0, building: 0, flooring: 0, furniture: 0 };
+	for (const member of selected) counts[member.kind] += 1;
+	const staying = new Map<string, number>();
+	for (const marker of terrain) {
+		// Flooring already has a group member with its own eligibility checks.
+		if (marker.kind !== "flooring" && touches(marker))
+			staying.set(marker.label, (staying.get(marker.label) ?? 0) + 1);
+	}
+
+	function operationSummary(operation: FarmGroupOperation) {
+		// An unsupported member blocks the entire operation. List each distinct
+		// reason once so a large selection does not repeat the same explanation.
+		const problems = new Set<string>();
+		if (occupancyIncomplete)
+			problems.add("Some saved records have unknown footprints.");
+		for (const member of selected) {
+			const problem = farmGroupSourceProblem([member], operation);
+			if (problem !== undefined) problems.add(problem);
+		}
+		return { count: problems.size === 0 ? selected.length : 0, problems };
+	}
+
+	return {
+		members: selected,
+		counts,
+		staying,
+		move: operationSummary("move"),
+		copy: operationSummary("copy"),
+	};
 }
 
 /** Translate every saved footprint, including door approaches, by the same offset. */

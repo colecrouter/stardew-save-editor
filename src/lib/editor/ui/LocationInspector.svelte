@@ -19,8 +19,8 @@
 	import {
 		farmGroupMoveProblem,
 		type FarmGroupOperation,
-		farmGroupSourceProblem,
 		type FarmMoveMember,
+		summarizeFarmGroupSelection,
 	} from "../location-group-move.ts";
 	import { furnitureAtTile } from "../location-inspection.ts";
 	import type {
@@ -405,20 +405,24 @@
 			: undefined,
 	);
 
-	// Include whole saved footprints touching the area. The top-left of the
-	// selection anchors the move even when no record occupies that corner.
-	const moveMembers = $derived.by(() => {
-		const scope = areaScope;
-		if (!map || !location || scope === undefined || pickingArea) return [];
-		return (location.moveMembers ?? []).filter(
-			({ x, y, width, height }) =>
-				scope === "farm" ||
-				(x <= scope.right &&
-					x + width - 1 >= scope.left &&
-					y <= scope.bottom &&
-					y + height - 1 >= scope.top),
-		);
-	});
+	const groupOperations = ["move", "copy"] as const;
+	const groupMemberLabels = {
+		object: "placed objects",
+		building: "buildings",
+		flooring: "flooring tiles",
+		furniture: "furniture items",
+	} satisfies Record<FarmMoveMember["kind"], string>;
+	// Use one selection summary for the toolbar and the captured edit source.
+	const groupSelection = $derived(
+		map && location && areaScope !== undefined && !pickingArea
+			? summarizeFarmGroupSelection(
+					areaScope,
+					location.moveMembers ?? [],
+					location.terrain ?? [],
+					location.farmOccupancy?.incomplete !== false,
+				)
+			: undefined,
+	);
 	const placement = $derived(
 		draft?.locationId === location?.id &&
 			draft?.revision === view.current?.revision
@@ -441,24 +445,20 @@
 	function beginGroupEdit(operation: FarmGroupOperation) {
 		const revision = view.current?.revision;
 		const scope = areaScope;
+		const source = groupSelection;
 		if (
 			!location ||
 			scope === undefined ||
-			moveMembers.length === 0 ||
+			!source?.[operation].count ||
 			revision === undefined ||
 			applyingAreaEdit
 		)
 			return;
-		const problem = farmGroupSourceProblem(moveMembers, operation);
-		if (problem !== undefined || location.farmOccupancy?.incomplete !== false) {
-			moveError = problem ?? "Some saved records have unknown footprints.";
-			return;
-		}
 		// Capture the source records once. Destination taps only translate them.
 		moveError = "";
 		draft = {
 			locationId: location.id,
-			members: moveMembers,
+			members: source.members,
 			operation,
 			anchor:
 				scope === "farm" ? { x: 0, y: 0 } : { x: scope.left, y: scope.top },
@@ -1093,20 +1093,74 @@
 				<button
 					class="study-kit study-button"
 					type="button"
-					disabled={moveMembers.length === 0 || applyingAreaEdit}
+					disabled={!groupSelection?.move.count || applyingAreaEdit}
 					onclick={() => beginGroupEdit("move")}
 				>
-					Move{moveMembers.length > 0 ? ` (${moveMembers.length})` : ""}
+					Move{groupSelection?.move.count
+						? ` (${groupSelection.move.count})`
+						: ""}
 				</button>
 				<button
 					class="study-kit study-button"
 					type="button"
-					disabled={moveMembers.length === 0 || applyingAreaEdit}
+					disabled={!groupSelection?.copy.count || applyingAreaEdit}
 					onclick={() => beginGroupEdit("copy")}
 				>
-					Copy{moveMembers.length > 0 ? ` (${moveMembers.length})` : ""}
+					Copy{groupSelection?.copy.count
+						? ` (${groupSelection.copy.count})`
+						: ""}
 				</button>
 			</div>
+
+			{#if groupSelection}
+				<div
+					class="selection group-selection-summary"
+					role="group"
+					aria-label="Move and Copy selection"
+				>
+					{#if groupSelection.members.length > 0}
+						<p>
+							{Object.entries(groupSelection.counts)
+								.filter(([, count]) => count > 0)
+								.map(
+									([kind, count]) =>
+										`${count} ${groupMemberLabels[kind as FarmMoveMember["kind"]]}`,
+								)
+								.join(", ")} in selection.
+						</p>
+					{/if}
+
+					{#if groupSelection.members.length === 0 && groupSelection.staying.size === 0}
+						<p>No records with known footprints in selection.</p>
+					{/if}
+
+					{#if groupSelection.staying.size > 0}
+						<p>
+							Stays in place:
+							{Array.from(
+								groupSelection.staying,
+								([label, count]) => `${count} ${label.toLowerCase()}`,
+							).join(", ")}.
+						</p>
+					{/if}
+
+					{#each groupOperations as operation (operation)}
+						{#if groupSelection[operation].problems.size > 0}
+							<details>
+								<summary>
+									{operation === "move" ? "Move" : "Copy"} unavailable
+								</summary>
+
+								<ul>
+									{#each groupSelection[operation].problems as problem (problem)}
+										<li>{problem}</li>
+									{/each}
+								</ul>
+							</details>
+						{/if}
+					{/each}
+				</div>
+			{/if}
 
 			{#if areaTool === "reclaim"}
 				<section
@@ -1495,6 +1549,15 @@
 
 	button {
 		min-height: 44px;
+	}
+
+	.group-selection-summary {
+		display: grid;
+		gap: 4px;
+	}
+
+	.group-selection-summary p {
+		margin: 0;
 	}
 
 	.area-action-panel {

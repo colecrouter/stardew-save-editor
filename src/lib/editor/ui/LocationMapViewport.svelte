@@ -49,6 +49,7 @@
 		pickAreaTile,
 		removalTargets,
 		placementTargets,
+		placementArt,
 		floorSwatches,
 		pickDestination,
 		cancelMove,
@@ -73,6 +74,7 @@
 		placementTargets: readonly (FlooringPlacementTile & {
 			blocked?: boolean;
 		})[];
+		placementArt: readonly (MapTile & { frames: readonly WorldFrame[] })[];
 		floorSwatches: ReadonlyMap<string, { x: number; y: number }> | undefined;
 		pickDestination: (tile: MapTile | null) => void;
 		cancelMove: () => void;
@@ -209,6 +211,15 @@
 			};
 		}),
 	);
+	// Candidate coordinates change while dragging. Resolve each source by its
+	// saved index without scanning the entire map again for every member.
+	const ghostSources = $derived({
+		buildings: new Map(buildings.map((item) => [item.index, item])),
+		furniture: new Map(location.furniture?.map((item) => [item.index, item])),
+		objects: new Map(location.objects.map((item) => [item.index, item])),
+		terrain: new Map(terrainMarkers.map((item) => [item.id, item])),
+	});
+
 	// The farmhouse footprint includes porch tiles. Saved props on those tiles
 	// stand in front of the farmhouse art even when their anchor row is higher.
 	function porchDepth(x: number, y: number, depth: number) {
@@ -813,6 +824,131 @@
 			></div>
 		{/each}
 
+		<!-- Ghost art adds orientation and identity without intercepting taps.
+		     The footprint overlay remains the source of collision feedback. -->
+		<div
+			class="placement-ghosts"
+			aria-hidden="true"
+		>
+			{#if placement?.candidate}
+				{@const dx = placement.candidate.x - placement.anchor.x}
+				{@const dy = placement.candidate.y - placement.anchor.y}
+				{#each placement.members as member (`${member.kind}:${member.index}`)}
+					{#if member.kind === "furniture"}
+						{@const item = ghostSources.furniture.get(member.index)}
+						{#if item?.sprite}
+							{@const sprite = item.sprite}
+							{@render worldArt(
+								item.x + dx,
+								item.y + dy,
+								{
+									...sprite,
+									url: furnitureSheet,
+									offsetX: sprite.x - item.x,
+									offsetY: sprite.y - item.y,
+								},
+								"preview",
+								item.name,
+							)}
+						{/if}
+					{:else if member.kind === "building"}
+						{@const item = ghostSources.buildings.get(member.index)}
+						{#if item?.sprite}
+							{@const sprite = item.sprite}
+							{@render worldArt(
+								item.x + dx,
+								item.y + dy,
+								{
+									url: sprite.url,
+									sourceX: sprite.x,
+									sourceY: sprite.y,
+									width: sprite.width,
+									height: sprite.height,
+									offsetX: item.artX - item.x,
+									offsetY: item.artY - item.y,
+								},
+								"preview",
+								item.name,
+							)}
+						{/if}
+					{:else if member.kind === "object"}
+						{@const item = ghostSources.objects.get(member.index)}
+						{#if item}
+							{@const frame = objectFrame(item)}
+							{#if frame && (!item.worldFrame || loadedWorldSheets.get(frame.url))}
+								{@render worldArt(
+									member.x + dx,
+									member.y + dy,
+									frame,
+									"preview",
+									item.name,
+								)}
+							{:else if item.visual}
+								<div
+									class="marker"
+									style:left={`${(member.x + dx) * map.tileSize}px`}
+									style:top={`${(member.y + dy) * map.tileSize}px`}
+								>
+									<BackpackItemVisual
+										visual={item.visual}
+										size={map.tileSize}
+									/>
+								</div>
+							{/if}
+						{/if}
+					{:else}
+						{@const prefix =
+							member.kind === "clump"
+								? "clump"
+								: member.kind === "large-terrain"
+									? "bush"
+									: "terrain"}
+						{@const marker = ghostSources.terrain.get(
+							`${prefix}:${member.index}`,
+						)}
+						{#if marker}
+							{#each marker.frames ?? [] as frame, index (index)}
+								{@render worldArt(
+									marker.x + dx,
+									marker.y + dy,
+									frame,
+									"preview",
+									marker.label,
+								)}
+							{/each}
+							{@const swatch =
+								marker.material === undefined
+									? undefined
+									: floorSwatches?.get(marker.material)}
+							{#if swatch}
+								{@render worldArt(
+									marker.x + dx,
+									marker.y + dy,
+									{
+										url: "/content/TerrainFeatures/Flooring.png",
+										sourceX: swatch.x,
+										sourceY: swatch.y,
+										width: 16,
+										height: 16,
+										offsetX: 0,
+										offsetY: 0,
+									},
+									"preview",
+									marker.label,
+								)}
+							{/if}
+						{/if}
+					{/if}
+				{/each}
+			{:else if !placement}
+				{#each placementArt as tile (`${tile.x},${tile.y}`)}
+					{#each tile.frames as frame, index (index)}
+						{@render worldArt(tile.x, tile.y, frame, "preview", "")}
+					{/each}
+				{/each}
+			{/if}
+		</div>
+
 		{#if placement}
 			<!-- Show the full group at its source, including any coop clipped by the selection. -->
 			{#each placement.members as member (`${member.kind}:${member.index}`)}
@@ -1081,6 +1217,14 @@
 		box-sizing: border-box;
 		border: 1px dashed #664621;
 		background: #a87d4444;
+	}
+
+	.placement-ghosts {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		opacity: 0.55;
+		pointer-events: none;
 	}
 
 	.flooring-target {

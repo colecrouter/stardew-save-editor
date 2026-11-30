@@ -91,6 +91,13 @@ placement and are surfaced in the summary.
   `largeTerrainFeatures` and `resourceClumps`, which currently lack the
   explicit copy-state checks applied to objects, furniture and terrain features.
 
+### Rotate a selection
+
+A follow-up tool should rotate the selected layout around an explicit pivot,
+relocate objects to their rotated tiles, and advance furniture orientation where
+supported. Preview the resulting footprints and apply the rotation as one Undo
+step after validating the full destination.
+
 ## Remaining work in order
 
 1. **Account for the selection.** The toolbar summarizes touched records and

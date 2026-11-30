@@ -60,6 +60,20 @@ function furnitureGeometry(choice: FurnitureChoice, rotation: number) {
 	};
 }
 
+/** The preview and saved furniture share the same frame and overhang. */
+export function farmFurnitureFrame(choice: FurnitureChoice, rotation: number) {
+	const { sourceRect, height } = furnitureGeometry(choice, rotation);
+	return {
+		sourceX: sourceRect.X,
+		sourceY: sourceRect.Y,
+		width: sourceRect.Width,
+		height: sourceRect.Height,
+		offsetX: 0,
+		offsetY: height - sourceRect.Height / 16,
+		flipped: rotation === 3,
+	};
+}
+
 function furnitureFootprint(anchor: MapTile, width: number, height: number) {
 	return Array.from({ length: width * height }, (_, index) => ({
 		x: anchor.x + (index % width),

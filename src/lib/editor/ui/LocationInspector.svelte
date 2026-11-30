@@ -8,6 +8,7 @@
 	import { uiAtlases } from "$lib/ui/uiAssets.ts";
 
 	import type { EditorModel } from "../editor-model.ts";
+	import { type CatalogChoice, catalogChoices } from "../item-catalog.ts";
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
@@ -18,6 +19,7 @@
 	} from "../location-flooring.ts";
 	import {
 		farmFurnitureChoices,
+		farmFurnitureFrame,
 		previewFarmFurniture,
 	} from "../location-furniture-placement.ts";
 	import {
@@ -58,7 +60,14 @@
 		vegetationChoices,
 	} from "../location-soil.ts";
 	import { loadFloorSwatches } from "../location-terrain.ts";
-	import { fenceFrame } from "../location-world-art.ts";
+	import {
+		fenceFrame,
+		fruitTreeFrames,
+		springGrassFrames,
+		wildTreeFrames,
+		type WorldFrame,
+	} from "../location-world-art.ts";
+	import BackpackItemPicker from "./BackpackItemPicker.svelte";
 	import ConfirmAction from "./ConfirmAction.svelte";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
@@ -129,8 +138,7 @@
 	let objectPlaceMode = $state<"empty" | "replace">("empty");
 	let replaceObjectId = $state("");
 	let sourceObjectSearch = $state("");
-	let placementSearch = $state("");
-	let placementSearchInput = $state<HTMLInputElement>();
+	let placementPickerOpen = $state(false);
 	let catalogUsesGround = $state(false);
 	let furnitureChoice = $state<(typeof farmFurnitureChoices)[number]>();
 	let furnitureRotation = $state(0);
@@ -223,18 +231,57 @@
 			}));
 		}),
 	];
-	const placementTerms = $derived(
-		placementSearch.trim().toLowerCase().split(/\s+/),
+	// Reuse inventory art and qualified IDs for real items. Map-only
+	// choices keep an operation-specific key so search can distinguish
+	// planting a seed from placing a mature tree.
+	const placementChoicesById = new SvelteMap<string, PlacementEntry>();
+	const inventoryChoicesById = new Map(
+		catalogChoices.map((entry) => [entry.qualifiedId, entry]),
 	);
-	const placementMatches = $derived(
-		placementSearch.trim() === ""
-			? []
-			: placementCatalog.filter((entry) => {
-					const label = entry.kind === "ground" ? entry.label : entry.kind;
-					const text = `${entry.name} ${entry.id} ${label}`.toLowerCase();
-					return placementTerms.every((term) => text.includes(term));
-				}),
-	);
+	const placementChoices: CatalogChoice[] = placementCatalog.map((entry) => {
+		const action = entry.kind === "ground" ? entry.action : entry.kind;
+		const id = `${action}:${entry.id}`;
+		placementChoicesById.set(id, entry);
+		const prefix =
+			entry.kind === "furniture"
+				? "F"
+				: entry.kind === "objects"
+					? fenceChoices.some((fence) => fence.id === entry.id)
+						? "O"
+						: "BC"
+					: action === "plant" || action === "plant-fruit-sapling"
+						? "O"
+						: undefined;
+		const qualifiedId =
+			prefix === undefined ? entry.id : `(${prefix})${entry.id}`;
+		const inventoryChoice = inventoryChoicesById.get(qualifiedId);
+		return {
+			id,
+			qualifiedId,
+			name:
+				entry.kind === "ground" && action !== "plant"
+					? `${entry.name} · ${entry.label}`
+					: entry.name,
+			kind:
+				entry.kind === "furniture"
+					? "Furniture"
+					: entry.kind === "flooring"
+						? "Flooring"
+						: entry.kind === "ground"
+							? "Ground"
+							: "Objects",
+			description: inventoryChoice?.description ?? "",
+			visual: inventoryChoice?.visual,
+		};
+	});
+
+	async function chooseCatalogPlacement(id: string) {
+		const entry = placementChoicesById.get(id);
+		if (!entry || applyingAreaEdit) return false;
+		choosePlacement(entry);
+		placementPickerOpen = false;
+		return true;
+	}
 
 	function choosePlacement(entry: PlacementEntry) {
 		// Search picks a fresh placement by default. Existing Replace settings
@@ -262,9 +309,6 @@
 				placeMode = "empty";
 			}
 		}
-		// Results close after selection, so return keyboard focus to search.
-		placementSearch = "";
-		placementSearchInput?.focus();
 	}
 
 	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
@@ -464,6 +508,77 @@
 				"discard" in tile && tile.discard ? [{ discard: tile.discard }] : [],
 			),
 		),
+	});
+
+	// Placement uses the same sprite anchors as the saved map, with the
+	// collision highlight still supplied independently by the command preview.
+	const placementArt = $derived.by(() => {
+		if (furnitureChoice && furniturePreview)
+			return [
+				{
+					...furniturePreview.anchor,
+					frames: [
+						{
+							...farmFurnitureFrame(furnitureChoice, furnitureRotation),
+							url: asset("assets/furniture.png"),
+						},
+					],
+				},
+			];
+		let frames: readonly WorldFrame[] = [];
+		let tiles: readonly MapTile[] = placementPreview.tiles;
+		if (soilPreview) {
+			tiles = soilPreview.tiles;
+			if (soilTool.id === "place-tree" || soilTool.id === "plant-tree-seed")
+				frames = wildTreeFrames(
+					vegetationId,
+					soilTool.id === "place-tree" ? 5 : 0,
+					false,
+					false,
+				);
+			else if (isFruitTreeAction(soilTool.id))
+				frames = fruitTreeFrames(
+					vegetationId,
+					undefined,
+					soilTool.id === "place-fruit-tree" ? 4 : 0,
+					false,
+					false,
+				);
+			else if (soilTool.id === "plant-grass" && vegetationId === "1")
+				frames = springGrassFrames;
+		} else if (placeCategory === "objects" && selectedPlacementObject) {
+			const choice = selectedPlacementObject;
+			const frame =
+				"health" in choice
+					? fenceFrame(choice.id, undefined, choice.id === "325")
+					: {
+							url: craftableSheet,
+							sourceX: (choice.spriteIndex * 16) % craftableAtlas.width,
+							sourceY:
+								Math.floor((choice.spriteIndex * 16) / craftableAtlas.width) *
+								32,
+							width: 16,
+							height: 32,
+							offsetX: 0,
+							offsetY: -1,
+						};
+			if (frame) frames = [frame];
+		} else if (placeCategory === "flooring") {
+			const swatch = floorSwatches?.get(toFloor);
+			if (swatch)
+				frames = [
+					{
+						url: "/content/TerrainFeatures/Flooring.png",
+						sourceX: swatch.x,
+						sourceY: swatch.y,
+						width: 16,
+						height: 16,
+						offsetX: 0,
+						offsetY: 0,
+					},
+				];
+		}
+		return frames.length > 0 ? tiles.map((tile) => ({ ...tile, frames })) : [];
 	});
 
 	const replacements = $derived(
@@ -1379,6 +1494,7 @@
 								? soilPreview.tiles.flatMap(clumpFootprint)
 								: (soilPreview?.tiles ?? placementPreview.tiles)}
 					{floorSwatches}
+					{placementArt}
 					{placement}
 					{placementProblem}
 					blockedPlacementTiles={groupPlacementPreview?.blockedTiles}
@@ -1621,43 +1737,20 @@
 			{/if}
 
 			{#if areaTool === "place"}
-				<div class="selection">
-					<label>
-						Search things to place
+				<details
+					class="selection"
+					bind:open={placementPickerOpen}
+				>
+					<summary>Search things to place</summary>
 
-						<input
-							class="study-input"
-							type="search"
-							bind:value={placementSearch}
-							bind:this={placementSearchInput}
-							disabled={applyingAreaEdit}
+					{#if placementPickerOpen}
+						<BackpackItemPicker
+							placement
+							entries={placementChoices}
+							onadd={chooseCatalogPlacement}
 						/>
-					</label>
-
-					{#if placementSearch.trim() !== ""}
-						{#if placementMatches.length === 0}
-							<p>No matching placements.</p>
-						{:else}
-							<ul class="placement-search-results">
-								{#each placementMatches as entry (`${entry.kind}:${entry.kind === "ground" ? entry.action : ""}:${entry.id}`)}
-									<li>
-										<button
-											class="study-kit study-button"
-											type="button"
-											disabled={applyingAreaEdit}
-											onclick={() => choosePlacement(entry)}
-										>
-											{entry.name}
-											{#if entry.kind === "ground"}
-												<span>· {entry.label}</span>
-											{/if}
-										</button>
-									</li>
-								{/each}
-							</ul>
-						{/if}
 					{/if}
-				</div>
+				</details>
 			{/if}
 
 			{#if areaTool === "reclaim"}
@@ -2342,16 +2435,6 @@
 		gap: 8px 12px;
 		padding-top: 8px;
 		border-top: 1px solid #ba8c52;
-	}
-
-	.placement-search-results {
-		display: grid;
-		gap: 4px;
-		max-block-size: 16rem;
-		overflow: auto;
-		list-style: none;
-		padding: 4px;
-		margin: 0;
 	}
 
 	.area-action-status {

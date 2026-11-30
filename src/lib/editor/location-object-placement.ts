@@ -146,10 +146,43 @@ const workbench = {
 	price: 1000,
 	workbench: true,
 } as const;
+// Both fixtures need their saved subclasses for in-game interaction.
+const torch = {
+	id: "93",
+	name: "Torch",
+	spriteIndex: 93,
+	price: 5,
+	torch: true,
+} as const;
+const gardenPot = {
+	id: "62",
+	name: "Garden Pot",
+	spriteIndex: 62,
+	price: 1000,
+	gardenPot: true,
+	outdoorOnly: true,
+} as const;
+
+// Crab Pots use the ordinary object atlas but have their own water placement rule.
+const crabPot = {
+	id: "710",
+	name: "Crab Pot",
+	spriteIndex: 710,
+	price: 50,
+	crabPot: true,
+} as const;
+
+export function isSmallFarmObject(choice: (typeof farmObjectChoices)[number]) {
+	return "sprinkler" in choice || "torch" in choice || "crabPot" in choice;
+}
+
 export const farmObjectChoices = [
 	...craftableChoices,
 	...sprinklerChoices,
 	workbench,
+	torch,
+	gardenPot,
+	crabPot,
 ];
 
 function isFarmSprinkler(value: SavedObject) {
@@ -198,6 +231,27 @@ function matchesPaletteObject(value: SavedObject) {
 		return isMovableChest(value);
 	if (value.$type === "StardewValley.Objects.Workbench")
 		return value.itemId === workbench.id && value.bigCraftable === true;
+	if (value.$type === "StardewValley.Torch")
+		return value.itemId === torch.id && value.bigCraftable !== true;
+	if (value.$type === "StardewValley.Objects.IndoorPot")
+		return (
+			value.itemId === gardenPot.id &&
+			value.bigCraftable === true &&
+			value.hoeDirt?.crop == null &&
+			value.bush == null &&
+			value.heldObject == null &&
+			(value.hoeDirt?.modData?.length ?? 0) === 0 &&
+			["", "0"].includes(value.hoeDirt?.fertilizer ?? "")
+		);
+
+	if (value.$type === "StardewValley.Objects.CrabPot")
+		return (
+			value.itemId === crabPot.id &&
+			value.bigCraftable !== true &&
+			value.bait == null &&
+			value.heldObject == null
+		);
+
 	if (value.$type === "StardewValley.Fence")
 		return fenceChoices.some(({ id }) => id === value.itemId);
 	return craftableChoices.some(
@@ -343,9 +397,30 @@ export type PlaceFarmObjects = (
 	readonly tiles: readonly MapTile[];
 };
 
+function canPlaceCrabPot(
+	map: Pick<LocationMap, "width" | "height"> &
+		Partial<Pick<LocationMap, "water" | "noCrabPots">>,
+	{ x, y }: MapTile,
+) {
+	// The game requires water on both sides along at least one axis.
+	// Bounds checks prevent row-edge neighbors from wrapping in the mask.
+	const water = (tx: number, ty: number) =>
+		tx >= 0 &&
+		tx < map.width &&
+		ty >= 0 &&
+		ty < map.height &&
+		map.water?.has(ty * map.width + tx) === true;
+	return (
+		water(x, y) &&
+		map.noCrabPots?.has(y * map.width + x) === false &&
+		((water(x - 1, y) && water(x + 1, y)) ||
+			(water(x, y - 1) && water(x, y + 1)))
+	);
+}
+
 export function planFarmObjectPlacement(
 	map: Pick<LocationMap, "width" | "height" | "placement"> &
-		Partial<Pick<LocationMap, "noSprinklers">>,
+		Partial<Pick<LocationMap, "noSprinklers" | "water" | "noCrabPots">>,
 	occupancy: FarmOccupancy,
 	scope: TileArea,
 	pattern: FlooringFillMode,
@@ -392,6 +467,8 @@ export function planFarmObjectPlacement(
 		({ id }) => id === (destinationId ?? replacement?.destinationId),
 	);
 
+	const waterPlacement = destinationId === crabPot.id;
+
 	for (const tile of placementPatternTiles(map, scope, pattern)) {
 		const target = matching.get(`${tile.x},${tile.y}`);
 		if (replacement && !target) continue;
@@ -413,12 +490,22 @@ export function planFarmObjectPlacement(
 			// Require the map's sprinkler mask to authorize an otherwise clear tile.
 			problems.add("The map blocks sprinklers on some tiles.");
 			blocked++;
-		} else if (!farmMapAllowsPlacement(map, tile)) {
+		} else if (waterPlacement && !canPlaceCrabPot(map, tile)) {
+			problems.add(
+				"Crab Pots need water with water on both sides along one axis.",
+			);
+			blocked++;
+		} else if (!waterPlacement && !farmMapAllowsPlacement(map, tile)) {
 			problems.add("The map blocks placement on some tiles.");
 			blocked++;
 		} else if (
-			farmOccupancyProblem(occupancy, tile, undefined, true, target?.index) !==
-			undefined
+			farmOccupancyProblem(
+				occupancy,
+				tile,
+				undefined,
+				!waterPlacement,
+				target?.index,
+			) !== undefined
 		) {
 			// Group collisions into one explanation even for a large selection.
 			problems.add("Some tiles are already occupied.");
@@ -543,6 +630,14 @@ export function applyFarmObjectPlacement(
 			? { ...inventory.identities }
 			: undefined;
 	let nextIdentity = inventory?.nextIdentity ?? 0;
+	// Outdoor pots start watered in the Farm's current rain, matching the
+	// game's constructor. The legacy rain flag covers older saves.
+	const raining =
+		document.SaveGame.locationWeather?.find(({ key }) => key === "Default")
+			?.value.isRaining ??
+		document.SaveGame.isRaining ??
+		false;
+
 	for (const tile of action.tiles) {
 		const index = sourceIndexes.get(`${tile.x},${tile.y}`);
 		const source = index === undefined ? undefined : objects[index]?.value;
@@ -588,22 +683,38 @@ export function applyFarmObjectPlacement(
 									? "StardewValley.Objects.Sign"
 									: "workbench" in choice
 										? "StardewValley.Objects.Workbench"
-										: "StardewValley.Object",
+										: "torch" in choice
+											? "StardewValley.Torch"
+											: "gardenPot" in choice
+												? "StardewValley.Objects.IndoorPot"
+												: "crabPot" in choice
+													? "StardewValley.Objects.CrabPot"
+													: "StardewValley.Object",
 						itemId: choice.id,
 						name: choice.name,
-						type: "Crafting",
-						category: "sprinkler" in choice ? -8 : -9,
+						type: "crabPot" in choice ? "interactive" : "Crafting",
+						category:
+							"sprinkler" in choice ? -8 : isSmallFarmObject(choice) ? 0 : -9,
 						stack: 1,
 						price: choice.price,
-						bigCraftable: !("sprinkler" in choice),
+						bigCraftable: !isSmallFarmObject(choice),
 						setOutdoors: true,
 						setIndoors: !("outdoorOnly" in choice),
 						canBeSetDown: true,
-						canBeGrabbed: true,
+						canBeGrabbed: !("crabPot" in choice),
 						parentSheetIndex: choice.spriteIndex,
 						indexInTileSheet: choice.spriteIndex,
 						minutesUntilReady: 0,
 						readyForHarvest: false,
+						...("crabPot" in choice
+							? { owner: document.SaveGame.player.UniqueMultiplayerID }
+							: {}),
+						...("gardenPot" in choice
+							? {
+									hoeDirt: { state: raining ? 1 : 0 },
+									showNextIndex: raining,
+								}
+							: {}),
 						...("capacity" in choice
 							? {
 									playerChest: true,

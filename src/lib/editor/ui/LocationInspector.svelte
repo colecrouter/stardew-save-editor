@@ -39,6 +39,7 @@
 		canReplaceFarmObject,
 		farmObjectChoices,
 		fenceChoices,
+		isSmallFarmObject,
 		planFarmObjectPlacement,
 	} from "../location-object-placement.ts";
 	import {
@@ -149,12 +150,12 @@
 
 	const craftableAtlas = uiAtlases.craftables;
 	const craftableSheet = asset(craftableAtlas.path);
-	// Ordinary sprinklers use the 16-pixel object sheet; big craftables
+	// Ordinary objects use the 16-pixel object sheet; big craftables
 	// use double-height sprites with one tile of overhang.
 	function farmObjectFrame(
 		choice: (typeof farmObjectChoices)[number],
 	): WorldFrame {
-		const small = "sprinkler" in choice;
+		const small = isSmallFarmObject(choice);
 		const atlas = small ? uiAtlases.objects : craftableAtlas;
 		const height = small ? 16 : 32;
 		return {

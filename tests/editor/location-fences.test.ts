@@ -531,3 +531,88 @@ it.effect("places sprinklers and workbenches with their own save fields", () =>
 		expect((yield* session.snapshot).document).toEqual(before.document);
 	}),
 );
+
+it.effect("places a vanilla torch and a rain-watered empty Garden Pot", () =>
+	Effect.gen(function* () {
+		const document = tinyFixture();
+		document.SaveGame.isRaining = true;
+		document.SaveGame.locations = [
+			{ $type: "StardewValley.Farm", name: "Farm" },
+		];
+		const session = yield* makeHistorySession(document);
+		const before = yield* session.snapshot;
+		yield* session.execute([
+			{
+				type: "farm-objects-place",
+				locationIndex: 0,
+				itemId: "93",
+				tiles: [{ x: 0, y: 0 }],
+			},
+			{
+				type: "farm-objects-place",
+				locationIndex: 0,
+				itemId: "62",
+				tiles: [{ x: 1, y: 0 }],
+			},
+		]);
+		const farm = parser.parse(
+			exportDocument((yield* session.snapshot).document),
+		).SaveGame.locations?.[0];
+		if (farm?.$type !== "StardewValley.Farm") throw new Error("Missing farm");
+		expect(farm.objects?.map(({ value }) => value)).toMatchObject([
+			{ $type: "StardewValley.Torch", itemId: "93", bigCraftable: false },
+			{
+				$type: "StardewValley.Objects.IndoorPot",
+				itemId: "62",
+				showNextIndex: true,
+				hoeDirt: { state: 1 },
+			},
+		]);
+		yield* session.undo;
+		expect((yield* session.snapshot).document).toEqual(before.document);
+	}),
+);
+
+it.effect("places a Crab Pot only on a valid run of water", () =>
+	Effect.gen(function* () {
+		const document = tinyFixture();
+		const farm = { $type: "StardewValley.Farm", name: "Farm" } as const;
+		document.SaveGame.locations = [farm];
+		const preview = planFarmObjectPlacement(
+			{
+				width: 4,
+				height: 1,
+				placement: new Set([3]),
+				water: new Set([0, 1, 2]),
+				noCrabPots: new Set<number>(),
+			},
+			readFarmOccupancy(farm),
+			{ left: 0, top: 0, right: 3, bottom: 0 },
+			"area",
+			undefined,
+			"710",
+		);
+		expect(preview.tiles).toEqual([{ x: 1, y: 0 }]);
+		expect(preview.blocked).toBe(3);
+		const session = yield* makeHistorySession(document);
+		yield* session.execute([
+			{
+				type: "farm-objects-place",
+				locationIndex: 0,
+				itemId: "710",
+				tiles: preview.tiles,
+			},
+		]);
+		const saved = parser.parse(
+			exportDocument((yield* session.snapshot).document),
+		).SaveGame.locations?.[0];
+		if (saved?.$type !== "StardewValley.Farm") throw new Error("Missing farm");
+		expect(saved.objects?.[0]?.value).toMatchObject({
+			$type: "StardewValley.Objects.CrabPot",
+			itemId: "710",
+			type: "interactive",
+			category: 0,
+			owner: document.SaveGame.player.UniqueMultiplayerID,
+		});
+	}),
+);

@@ -12,6 +12,8 @@ export interface LocationMap {
 	/** Passable Back-layer tiles marked Diggable and clear of static scenery. */
 	readonly diggable: ReadonlySet<number>;
 	readonly water: ReadonlySet<number>;
+	/** Buildings-layer Passable tiles prevent crab-pot placement on water. */
+	readonly noCrabPots: ReadonlySet<number>;
 	/** Back-layer NoSpawn restrictions for wild vegetation. */
 	readonly noTrees: ReadonlySet<number>;
 	readonly noGrass: ReadonlySet<number>;
@@ -71,6 +73,7 @@ export async function loadFarmMap(
 	const buildable = new Set<number>();
 	const diggable = new Set<number>();
 	const water = new Set<number>();
+	const noCrabPots = new Set<number>();
 	const noTrees = new Set<number>();
 	const noGrass = new Set<number>();
 	const noSprinklers = new Set<number>();
@@ -117,6 +120,11 @@ export async function loadFarmMap(
 						'tile:has(property[name="NoSprinklers"][value="T"])',
 					),
 				].map((tile) => Number(tile.getAttribute("id"))),
+			);
+			const passableIds = new Set(
+				[...sheet.querySelectorAll('tile:has(property[name="Passable"])')].map(
+					(tile) => Number(tile.getAttribute("id")),
+				),
 			);
 			const waterIds = new Set(
 				[...sheet.querySelectorAll("tile")]
@@ -177,6 +185,7 @@ export async function loadFarmMap(
 				buildableIds,
 				diggableIds,
 				waterIds,
+				passableIds,
 				noSprinklerIds,
 				noSpawn,
 			});
@@ -213,7 +222,11 @@ export async function loadFarmMap(
 						ground.add(index);
 						if (set.buildableIds.has(tile)) buildable.add(index);
 					}
-				} else overlays.add(index);
+				} else {
+					overlays.add(index);
+					if (layerName === "Buildings" && set.passableIds.has(tile))
+						noCrabPots.add(index);
+				}
 				context.drawImage(
 					set.image,
 					(tile % set.columns) * tileSize,
@@ -258,6 +271,7 @@ export async function loadFarmMap(
 		buildable,
 		diggable,
 		water,
+		noCrabPots,
 		noTrees,
 		noGrass,
 		noSprinklers,

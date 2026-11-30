@@ -47,7 +47,7 @@
 		pickingArea,
 		pickAreaTile,
 		removalTargets,
-		flooringTargets,
+		placementTargets,
 		floorSwatches,
 		pickDestination,
 		cancelMove,
@@ -68,7 +68,7 @@
 		pickingArea: boolean;
 		pickAreaTile: (tile: MapTile) => void;
 		removalTargets: readonly RemovalTarget[];
-		flooringTargets: readonly FlooringPlacementTile[];
+		placementTargets: readonly FlooringPlacementTile[];
 		floorSwatches: ReadonlyMap<string, { x: number; y: number }> | undefined;
 		pickDestination: (tile: MapTile | null) => void;
 		cancelMove: () => void;
@@ -640,6 +640,7 @@
 				data-terrain={marker.kind}
 				class:planted={marker.planted === true}
 				class:hidden-soil={marker.hiddenSoil === true}
+				class:watered-soil={marker.soil?.moisture === 1}
 				class:swatch={swatch !== undefined}
 				style:--floor-position={swatch
 					? `${-swatch.x}px ${-swatch.y}px`
@@ -798,7 +799,7 @@
 
 		<!-- Mark the matching tiles above scenery so previews stay readable
 		     wherever a placed object or canopy overlaps a path. -->
-		{#each flooringTargets as tile (`${tile.x},${tile.y}`)}
+		{#each placementTargets as tile (`${tile.x},${tile.y}`)}
 			<div
 				class="flooring-target"
 				class:replace={tile.previous !== undefined}
@@ -1032,6 +1033,11 @@
 
 	.terrain-marker[data-terrain="soil"]:not(.hidden-soil) {
 		background: #9b5d2f var(--soil-image) no-repeat;
+	}
+
+	.terrain-marker[data-terrain="soil"].watered-soil {
+		background-color: #62402c;
+		background-blend-mode: multiply;
 	}
 
 	.terrain-marker[data-terrain="flooring"]::after,

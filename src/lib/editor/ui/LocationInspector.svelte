@@ -42,6 +42,7 @@
 		removalGroups,
 		type TileArea,
 	} from "../location-removal.ts";
+	import { planFarmSoilEdit, soilActions } from "../location-soil.ts";
 	import { loadFloorSwatches } from "../location-terrain.ts";
 	import { fenceFrame } from "../location-world-art.ts";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
@@ -91,7 +92,7 @@
 		$state<(typeof removalCategories)[number]["id"]>("obstacles");
 	let groups = $state<RemovalGroup[]>([]);
 	let applyingRemoval = $state(false);
-	let areaTool = $state<"reclaim" | "place">("reclaim");
+	let areaTool = $state<"reclaim" | "place" | "ground">("reclaim");
 	let chosenFromFloor = $state.raw<readonly string[]>();
 	let chosenRemoveFloor = $state.raw<readonly string[]>();
 	let toFloor = $state("");
@@ -134,7 +135,11 @@
 		{ id: "perimeter", label: "Perimeter" },
 	] as const;
 	let applyingFlooring = $state(false);
-	const applyingAreaEdit = $derived(applyingRemoval || applyingFlooring);
+	let applyingSoil = $state(false);
+	const applyingAreaEdit = $derived(
+		applyingRemoval || applyingFlooring || applyingSoil,
+	);
+	let soilTool = $state<(typeof soilActions)[number]>(soilActions[0]);
 
 	let selected = $state.raw<{
 		location: NonNullable<typeof location>;
@@ -278,6 +283,23 @@
 					)
 			: { tiles: [], blocked: 0 },
 	);
+	// Soil previews use the same area and revision as the other map edits.
+	const soilPreview = $derived(
+		areaTool === "ground" &&
+			!pickingArea &&
+			areaScope !== undefined &&
+			map &&
+			location?.farmOccupancy
+			? planFarmSoilEdit(
+					map,
+					location.farmOccupancy,
+					location.terrain ?? [],
+					areaScope,
+					soilTool.id,
+				)
+			: undefined,
+	);
+
 	const replacements = $derived(
 		placementPreview.tiles.filter(
 			(tile) => "previous" in tile && tile.previous !== undefined,
@@ -671,6 +693,43 @@
 		}
 	}
 
+	async function applySoil() {
+		const revision = view.current?.revision;
+		const tiles = soilPreview?.tiles;
+		if (
+			!location ||
+			revision === undefined ||
+			!tiles?.length ||
+			applyingAreaEdit
+		)
+			return;
+
+		// Capture the action and its exact preview before applying one batch.
+		const { id, label } = soilTool;
+		applyingSoil = true;
+		try {
+			const result = await model.commands.execute(
+				[
+					{
+						type: "farm-soil-edit",
+						locationIndex: Number(location.id),
+						action: id,
+						tiles,
+					},
+				],
+				revision,
+			);
+			if (result && Result.isSuccess(result))
+				model.showNotice(
+					`${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+					"success",
+				);
+			else if (result) model.showNotice(result.failure.message, "error");
+		} finally {
+			applyingSoil = false;
+		}
+	}
+
 	async function applyPlacement() {
 		const revision = view.current?.revision;
 		const { tiles } = placementPreview;
@@ -1035,7 +1094,9 @@
 					{pickingArea}
 					{pickAreaTile}
 					removalTargets={placement ? [] : removalTargets}
-					flooringTargets={placement ? [] : placementPreview.tiles}
+					placementTargets={placement
+						? []
+						: (soilPreview?.tiles ?? placementPreview.tiles)}
 					{floorSwatches}
 					{placement}
 					{placementProblem}
@@ -1192,6 +1253,16 @@
 				>
 					Place
 				</button>
+				<button
+					class="study-kit study-button area-mode-button"
+					type="button"
+					aria-pressed={areaTool === "ground"}
+					disabled={applyingAreaEdit}
+					onclick={() => (areaTool = "ground")}
+				>
+					Ground
+				</button>
+
 				<button
 					class="study-kit study-button"
 					type="button"
@@ -1390,6 +1461,67 @@
 									: removalCategory === "objects"
 										? "Remove objects"
 										: "Reclaim"}
+						</button>
+					</div>
+				</section>
+			{:else if areaTool === "ground"}
+				<section
+					class="selection area-action-panel"
+					aria-label="Ground"
+				>
+					<fieldset
+						class="area-action-palette"
+						disabled={applyingAreaEdit}
+					>
+						<legend>Ground action</legend>
+
+						<div class="sprite-palette">
+							{#each soilActions as action (action.id)}
+								<button
+									class="study-kit study-button area-mode-button"
+									type="button"
+									aria-pressed={soilTool.id === action.id}
+									onclick={() => (soilTool = action)}
+								>
+									{action.label}
+								</button>
+							{/each}
+						</div>
+					</fieldset>
+
+					{#if soilPreview && soilPreview.skipped.size > 0}
+						<details>
+							<summary>Skipped tiles</summary>
+
+							<ul>
+								{#each soilPreview.skipped as [reason, count] (reason)}
+									<li>{reason} ({count})</li>
+								{/each}
+							</ul>
+						</details>
+					{/if}
+
+					<div class="area-action-footer">
+						<p
+							class="area-action-status"
+							role="status"
+						>
+							{#if soilPreview}
+								{soilPreview.tiles.length} eligible, {Array.from(
+									soilPreview.skipped.values(),
+								).reduce((sum, count) => sum + count, 0)} skipped.
+							{:else}
+								Select a tile or area.
+							{/if}
+						</p>
+
+						<button
+							class="study-kit study-button area-action-apply"
+							type="button"
+							disabled={applyingAreaEdit || !soilPreview?.tiles.length}
+							onclick={() => void applySoil()}
+						>
+							{applyingSoil ? "Applying…" : soilTool.label}
 						</button>
 					</div>
 				</section>

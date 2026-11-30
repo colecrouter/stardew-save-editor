@@ -1,4 +1,5 @@
 import type { readFarmOccupancy } from "./location-placement.ts";
+import { readSoilState, type SoilState } from "./location-soil.ts";
 import {
 	bushFrames,
 	fruitTreeFrames,
@@ -29,6 +30,7 @@ export interface TerrainMarker {
 	readonly material?: string;
 	readonly frames?: readonly WorldFrame[];
 	readonly planted?: boolean;
+	readonly soil?: SoilState;
 	readonly hiddenSoil?: boolean;
 }
 
@@ -85,12 +87,14 @@ export function readFarmTerrain(farm: Farm): TerrainMarker[] {
 				break;
 			case "StardewValley.TerrainFeatures.HoeDirt": {
 				// State 2 suppresses the dirt art in Stardew even if a crop is present.
-				const planted = value.crop != null;
+				const soil = readSoilState(value);
+				const { planted } = soil;
 				add(
 					{
 						id,
 						kind: "soil",
 						label: planted ? "Planted soil" : "Tilled soil",
+						soil,
 						planted,
 						hiddenSoil: value.state === 2,
 					},

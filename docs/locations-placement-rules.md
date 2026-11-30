@@ -36,3 +36,10 @@
 - Copy leaves source footprints occupied. Unsupported records, including
   shared storage and custom state the editor cannot duplicate independently,
   or a blocked destination stop the whole copy.
+
+- Till adds dry soil on clear Back-layer tiles marked `Diggable`. Saved
+  flooring, tree seeds, and other occupied tiles require a separate edit.
+- Water changes dry ordinary soil to watered, preserving crops and fertilizer.
+  The save retains the game's ordinary overnight moisture behavior.
+- Untill removes bare, unfertilized soil in either ordinary moisture state.
+  Planted, fertilized, and special or custom soil stay in place.

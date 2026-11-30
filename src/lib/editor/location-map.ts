@@ -9,6 +9,8 @@ export interface LocationMap {
 	/** Tiles cleared by the base map. Saved records are checked separately. */
 	readonly placement: ReadonlySet<number>;
 	readonly buildable: ReadonlySet<number>;
+	/** Passable Back-layer tiles marked Diggable and clear of static scenery. */
+	readonly diggable: ReadonlySet<number>;
 }
 
 /** Load a supported farm and its tilesheets from the dev server's workspace export. */
@@ -62,6 +64,7 @@ export async function loadFarmMap(
 	);
 	const ground = new Set<number>();
 	const buildable = new Set<number>();
+	const diggable = new Set<number>();
 	const overlays = new Set<number>();
 	const sheets = [...map.querySelectorAll(":scope > tileset")];
 	const images: ImageBitmap[] = [];
@@ -98,6 +101,19 @@ export async function loadFarmMap(
 					)
 					.map((tile) => Number(tile.getAttribute("id"))),
 			);
+			// The hoe requires Diggable and passable ground. NoFurniture only
+			// restricts object placement, so it does not disqualify soil.
+			const diggableIds = new Set(
+				[...sheet.querySelectorAll("tile")]
+					.filter(
+						(tile) =>
+							tile.querySelector('property[name="Diggable"]') !== null &&
+							tile.querySelector(
+								'property[name="Water"], property[name="Passable"]',
+							) === null,
+					)
+					.map((tile) => Number(tile.getAttribute("id"))),
+			);
 			// Stardew accepts explicitly buildable ground or diggable ground
 			// unless the tileset explicitly marks it unbuildable.
 			const buildableIds = new Set(
@@ -112,12 +128,20 @@ export async function loadFarmMap(
 							property === "true" ||
 							(property !== "f" &&
 								property !== "false" &&
-								tile.querySelector('property[name="Diggable"]') !== null)
+								diggableIds.has(Number(tile.getAttribute("id"))))
 						);
 					})
 					.map((tile) => Number(tile.getAttribute("id"))),
 			);
-			tilesets.push({ first, count, columns, image, restricted, buildableIds });
+			tilesets.push({
+				first,
+				count,
+				columns,
+				image,
+				restricted,
+				buildableIds,
+				diggableIds,
+			});
 		}
 		if (layers.length === 0) throw new Error("The map has no scenery layers.");
 		for (const layer of layers) {
@@ -138,11 +162,13 @@ export async function loadFarmMap(
 				if (!set || !Number.isInteger(gid))
 					throw new Error("The map contains an unsupported tile.");
 				const tile = gid - set.first;
-				if (layerName === "Back" && !set.restricted.has(tile)) {
-					ground.add(index);
-					if (set.buildableIds.has(tile)) buildable.add(index);
-				}
-				if (layerName !== "Back") overlays.add(index);
+				if (layerName === "Back") {
+					if (set.diggableIds.has(tile)) diggable.add(index);
+					if (!set.restricted.has(tile)) {
+						ground.add(index);
+						if (set.buildableIds.has(tile)) buildable.add(index);
+					}
+				} else overlays.add(index);
 				context.drawImage(
 					set.image,
 					(tile % set.columns) * tileSize,
@@ -176,6 +202,15 @@ export async function loadFarmMap(
 	for (const index of overlays) {
 		ground.delete(index);
 		buildable.delete(index);
+		diggable.delete(index);
 	}
-	return { canvas, width, height, tileSize, placement: ground, buildable };
+	return {
+		canvas,
+		width,
+		height,
+		tileSize,
+		placement: ground,
+		buildable,
+		diggable,
+	};
 }

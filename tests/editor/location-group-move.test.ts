@@ -556,3 +556,138 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );
+
+it.effect(
+	"moves and copies wild and fruit trees with their saved state and tapper",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const tapped = {
+				$type: "StardewValley.TerrainFeatures.Tree",
+				treeType: "1",
+				growthStage: 5,
+				tapped: true,
+			} as const;
+			const stump = {
+				$type: "StardewValley.TerrainFeatures.Tree",
+				treeType: "2",
+				growthStage: 5,
+				stump: true,
+			} as const;
+			const fruit = {
+				$type: "StardewValley.TerrainFeatures.FruitTree",
+				treeId: "632",
+				daysUntilMature: 15,
+				growthStage: 2,
+			} as const;
+			const tapper = {
+				$type: "StardewValley.Object",
+				itemId: "105",
+				bigCraftable: true,
+				minutesUntilReady: 30,
+				heldObject: { $type: "StardewValley.Object", itemId: "725" },
+			} as const;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: [{ key: { X: 1, Y: 1 }, value: { ...tapper } }],
+				terrainFeatures: [
+					{ key: { X: 1, Y: 1 }, value: tapped },
+					{ key: { X: 2, Y: 1 }, value: stump },
+					{ key: { X: 5, Y: 5 }, value: fruit },
+					{
+						key: { X: 14, Y: 13 },
+						value: { $type: "StardewValley.TerrainFeatures.HoeDirt" },
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const members = readFarmMoveMembers(farm).filter(
+				({ kind }) => kind !== "soil",
+			);
+			const anchor = { x: 1, y: 1 };
+			const destination = { x: 10, y: 10 };
+			const occupancy = readFarmOccupancy(farm);
+			// The tapper cannot be detached by a partial command. At the full
+			// destination, bare soil is fine but a nearby fruit tree blocks growth.
+			expect(
+				previewFarmGroupMove(
+					members.slice(0, 1),
+					anchor,
+					destination,
+					occupancy,
+				).problem,
+			).toContain("must travel with its tree");
+			expect(
+				previewFarmGroupMove(members, anchor, destination, occupancy).problem,
+			).toBeUndefined();
+			const blocked = previewFarmGroupMove(members, anchor, destination, {
+				...occupancy,
+				blocked: [
+					...occupancy.blocked,
+					{
+						x: 16,
+						y: 14,
+						width: 1,
+						height: 1,
+						label: "Fruit tree",
+						terrainKind: "fruit-tree",
+					},
+				],
+			});
+			expect([...blocked.blockedTiles]).toEqual(["14,14"]);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			yield* session.execute([
+				{
+					type: "farm-group-move",
+					locationIndex: 0,
+					sources: members,
+					anchor,
+					destination,
+				},
+			]);
+			const moved = yield* session.snapshot;
+			const movedFarm = moved.document.SaveGame.locations?.[0];
+			if (movedFarm?.$type !== "StardewValley.Farm")
+				throw Error("Missing farm");
+			expect(movedFarm.terrainFeatures?.slice(0, 3)).toEqual([
+				{ key: { X: 10, Y: 10 }, value: tapped },
+				{ key: { X: 11, Y: 10 }, value: stump },
+				{ key: { X: 14, Y: 14 }, value: fruit },
+			]);
+			expect(movedFarm.objects?.[0]).toMatchObject({
+				key: { X: 10, Y: 10 },
+				value: tapper,
+			});
+			yield* session.execute([
+				{
+					type: "farm-group-copy",
+					locationIndex: 0,
+					sources: readFarmMoveMembers(movedFarm).filter(
+						({ kind }) => kind !== "soil",
+					),
+					anchor: destination,
+					destination: { x: 20, y: 20 },
+				},
+			]);
+			const copiedFarm = (yield* session.snapshot).document.SaveGame
+				.locations?.[0];
+			if (copiedFarm?.$type !== "StardewValley.Farm")
+				throw Error("Missing farm");
+			expect(copiedFarm.terrainFeatures?.slice(4)).toEqual([
+				{ key: { X: 20, Y: 20 }, value: tapped },
+				{ key: { X: 21, Y: 20 }, value: stump },
+				{ key: { X: 24, Y: 24 }, value: fruit },
+			]);
+			expect(copiedFarm.objects?.[1]).toMatchObject({
+				key: { X: 20, Y: 20 },
+				value: tapper,
+			});
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(moved.document);
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);

@@ -45,6 +45,7 @@ export interface FarmOccupancy {
 		buildingIndex?: number;
 		objectIndex?: number;
 		terrainIndex?: number;
+		terrainKind?: "bare-soil" | "fruit-tree";
 		furnitureIndex?: number;
 	}[];
 	readonly incomplete: boolean;
@@ -69,6 +70,7 @@ export function readFarmOccupancy(
 		objectIndex?: number,
 		terrainIndex?: number,
 		furnitureIndex?: number,
+		terrainKind?: "bare-soil" | "fruit-tree",
 	) {
 		if (
 			x === undefined ||
@@ -89,6 +91,7 @@ export function readFarmOccupancy(
 			...(flooring ? { flooring } : {}),
 			...(objectIndex === undefined ? {} : { objectIndex }),
 			...(terrainIndex === undefined ? {} : { terrainIndex }),
+			...(terrainKind === undefined ? {} : { terrainKind }),
 			...(furnitureIndex === undefined ? {} : { furnitureIndex }),
 			...(buildingIndex === undefined ? {} : { buildingIndex }),
 		});
@@ -120,7 +123,28 @@ export function readFarmOccupancy(
 				: value.$type === "StardewValley.TerrainFeatures.Grass"
 					? "grass"
 					: "a terrain feature";
-		reserve(label, key.X, key.Y, 1, 1, undefined, flooring, undefined, index);
+		// Bare soil does not obstruct fruit-tree growth. Fruit trees also need
+		// extra separation from other fruit trees when establishing a sapling.
+		const kind =
+			value.$type === "StardewValley.TerrainFeatures.FruitTree"
+				? "fruit-tree"
+				: value.$type === "StardewValley.TerrainFeatures.HoeDirt" &&
+					  value.crop == null
+					? "bare-soil"
+					: undefined;
+		reserve(
+			label,
+			key.X,
+			key.Y,
+			1,
+			1,
+			undefined,
+			flooring,
+			undefined,
+			index,
+			undefined,
+			kind,
+		);
 	}
 	for (const [index, building] of (farm.buildings ?? []).entries()) {
 		// A building may slide partly over its original footprint.

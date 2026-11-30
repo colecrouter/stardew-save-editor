@@ -32,6 +32,10 @@
   with the bare soil they already share. Existing soil at the destination
   blocks placement unless the Move vacates that tile. Special and custom
   soils are protected.
+- Move and Copy preserve vanilla wild and fruit trees, including growth, stump
+  state, fruit and an attached tapper's production state. A tapper and its tree
+  travel together. Young fruit trees need clear surrounding ground and space
+  from other fruit trees. Temporary trees and unsupported records stay protected.
 - Copy keeps state that belongs to the selected record. A chest includes its
   contents, a machine includes its current batch and timer, and a fence or gate
   includes its condition and attachments. Copies get separate storage identities.

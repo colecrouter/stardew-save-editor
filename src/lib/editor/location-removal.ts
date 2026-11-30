@@ -40,7 +40,7 @@ type Collection = "objects" | "terrainFeatures" | "resourceClumps";
 
 // IDs in the vanilla WildTrees data. A mod can add a tree using the same
 // saved class, so the class alone is insufficient for a removal preset.
-const vanillaWildTreeIds = new Set([
+export const vanillaWildTreeIds = new Set([
 	"1",
 	"2",
 	"3",

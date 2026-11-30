@@ -21,14 +21,20 @@ import {
 	readFarmOccupancy,
 	type SavedObject,
 } from "./location-placement.ts";
-import type { TileArea } from "./location-removal.ts";
+import { type TileArea, vanillaWildTreeIds } from "./location-removal.ts";
 import { readSoilState } from "./location-soil.ts";
 import type { TerrainMarker } from "./location-terrain.ts";
 import { MutationError } from "./mutation-error.ts";
 import { record } from "./plain-data.ts";
 
 export interface FarmMoveMember extends MapTile {
-	readonly kind: "object" | "building" | "flooring" | "soil" | "furniture";
+	readonly kind:
+		| "object"
+		| "building"
+		| "flooring"
+		| "soil"
+		| "tree"
+		| "furniture";
 	readonly index: number;
 	readonly name: string;
 	readonly width: number;
@@ -37,6 +43,8 @@ export interface FarmMoveMember extends MapTile {
 	readonly moveReason?: string | undefined;
 	readonly allowsFlooring?: boolean;
 	readonly bareSoil?: boolean;
+	readonly companion?: { kind: "object" | "tree"; index: number };
+	readonly fruitTree?: "young" | "mature";
 	readonly copyable?: boolean;
 }
 
@@ -54,6 +62,26 @@ export type EditFarmGroup = (
 	readonly anchor: MapTile;
 	readonly destination: MapTile;
 };
+
+function isFarmTapper(value: SavedObject) {
+	return (
+		value.$type === "StardewValley.Object" &&
+		value.bigCraftable === true &&
+		(value.itemId === "105" || value.itemId === "264")
+	);
+}
+
+const fruitTreeIds = new Set([
+	"69",
+	"628",
+	"629",
+	"630",
+	"631",
+	"632",
+	"633",
+	"835",
+]);
+const legacyFruitTreeIds = new Set(["0", "1", "2", "3", "4", "5", "7", "8"]);
 
 /** Accept placed records whose existing state travels with their tile anchor. */
 export function isMovableFarmObject(value: SavedObject) {
@@ -169,10 +197,27 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 			members.push({ ...marker, kind: "building", copyable });
 		}
 	}
+	// Resolve tapper/tree dependencies by their shared dictionary coordinate.
+	// Both records still have separate identities and must be in the command.
+	const tapperAt = new Map<string, number>();
+	const tappedTreeAt = new Map<string, number>();
+	for (const [index, { key, value }] of (farm.objects ?? []).entries())
+		if (isFarmTapper(value)) tapperAt.set(`${key.X},${key.Y}`, index);
+	for (const [index, { key, value }] of (farm.terrainFeatures ?? []).entries())
+		if (
+			value.$type === "StardewValley.TerrainFeatures.Tree" &&
+			value.tapped === true
+		)
+			tappedTreeAt.set(`${key.X},${key.Y}`, index);
 	for (const [index, { key, value }] of (farm.objects ?? []).entries()) {
 		if (key.X === undefined || key.Y === undefined) continue;
 		const name =
 			value.$type === "$unknown" ? "Unknown object" : (value.name ?? "Object");
+		const isTapper = isFarmTapper(value);
+		const treeIndex = isTapper
+			? tappedTreeAt.get(`${key.X},${key.Y}`)
+			: undefined;
+		const attached = treeIndex !== undefined && hasIndependentCopyState(value);
 		members.push({
 			kind: "object",
 			index,
@@ -181,18 +226,23 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 			y: key.Y,
 			width: 1,
 			height: 1,
+			...(treeIndex === undefined
+				? {}
+				: { companion: { kind: "tree" as const, index: treeIndex } }),
 			copyable:
-				hasIndependentCopyState(value) &&
-				isMovableFarmObject(value) &&
-				(value.$type === "StardewValley.Fence" ||
-					isMovableChest(value) ||
-					(value.$type === "StardewValley.Object" &&
-						value.bigCraftable === true &&
-						value.itemId !== undefined &&
-						copyableMachines.has(value.itemId))),
-			moveReason: isMovableFarmObject(value)
-				? undefined
-				: "This object needs its current location or has unsupported saved data.",
+				attached ||
+				(hasIndependentCopyState(value) &&
+					isMovableFarmObject(value) &&
+					(value.$type === "StardewValley.Fence" ||
+						isMovableChest(value) ||
+						(value.$type === "StardewValley.Object" &&
+							value.bigCraftable === true &&
+							value.itemId !== undefined &&
+							copyableMachines.has(value.itemId)))),
+			moveReason:
+				attached || isMovableFarmObject(value)
+					? undefined
+					: "This object needs its current location or has unsupported saved data.",
 		});
 	}
 	for (const [index, { key, value }] of (
@@ -219,6 +269,57 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 				moveReason: supported
 					? undefined
 					: "This soil has unsupported saved data.",
+			});
+			continue;
+		}
+		if (
+			value.$type === "StardewValley.TerrainFeatures.Tree" ||
+			value.$type === "StardewValley.TerrainFeatures.FruitTree"
+		) {
+			const fruit = value.$type === "StardewValley.TerrainFeatures.FruitTree";
+			const tapper = tapperAt.get(`${key.X},${key.Y}`);
+			const known = fruit
+				? value.treeId !== undefined
+					? fruitTreeIds.has(value.treeId)
+					: value.treeType !== undefined &&
+						(legacyFruitTreeIds.has(value.treeType) ||
+							fruitTreeIds.has(value.treeType))
+				: value.treeType !== undefined &&
+					vanillaWildTreeIds.has(value.treeType);
+			const supported =
+				known &&
+				hasIndependentCopyState(value) &&
+				(fruit
+					? value.greenHouseTileTree !== true
+					: value.isTemporaryGreenRainTree !== true &&
+						(value.tapped === true) === (tapper !== undefined));
+			members.push({
+				kind: "tree",
+				index,
+				name: fruit
+					? "Fruit tree"
+					: tapper !== undefined
+						? "Tapped tree"
+						: "Wild tree",
+				x: key.X,
+				y: key.Y,
+				width: 1,
+				height: 1,
+				copyable: supported,
+				moveReason: supported
+					? undefined
+					: "This tree has unsupported saved data or attachments.",
+				...(fruit
+					? {
+							fruitTree:
+								(value.daysUntilMature ?? (value.growthStage === 4 ? 0 : 1)) > 0
+									? ("young" as const)
+									: ("mature" as const),
+						}
+					: {}),
+				...(!fruit && tapper !== undefined
+					? { companion: { kind: "object" as const, index: tapper } }
+					: {}),
 			});
 			continue;
 		}
@@ -284,15 +385,31 @@ export function summarizeFarmGroupSelection(
 	const selected = members.filter(touches);
 	// Count saved records separately from tiles so a whole building still
 	// counts once and a path under a chest counts as a separate record.
-	const counts = { object: 0, building: 0, flooring: 0, soil: 0, furniture: 0 };
+	const counts = {
+		object: 0,
+		building: 0,
+		flooring: 0,
+		soil: 0,
+		tree: 0,
+		furniture: 0,
+	};
 	for (const member of selected) counts[member.kind] += 1;
 	const staying = new Map<string, number>();
 	for (const marker of terrain) {
-		// Flooring and soil already have group members with eligibility checks.
-		if (marker.kind !== "flooring" && marker.kind !== "soil" && touches(marker))
+		// These terrain records already have group members with eligibility checks.
+		if (
+			marker.kind !== "flooring" &&
+			marker.kind !== "soil" &&
+			marker.kind !== "tree" &&
+			marker.kind !== "fruit-tree" &&
+			touches(marker)
+		)
 			staying.set(marker.label, (staying.get(marker.label) ?? 0) + 1);
 	}
 
+	const selectedIds = new Set(
+		selected.map(({ kind, index }) => `${kind}:${index}`),
+	);
 	function operationSummary(operation: FarmGroupOperation) {
 		// An unsupported member blocks the entire operation. List each distinct
 		// reason once so a large selection does not repeat the same explanation.
@@ -300,7 +417,7 @@ export function summarizeFarmGroupSelection(
 		if (occupancyIncomplete)
 			problems.add("Some saved records have unknown footprints.");
 		for (const member of selected) {
-			const problem = farmGroupSourceProblem([member], operation);
+			const problem = farmGroupMemberProblem(member, operation, selectedIds);
 			if (problem !== undefined) problems.add(problem);
 		}
 		return { count: problems.size === 0 ? selected.length : 0, problems };
@@ -336,12 +453,26 @@ export function farmGroupSourceProblem(
 	members: readonly FarmMoveMember[],
 	operation: FarmGroupOperation,
 ) {
+	const ids = new Set(members.map(({ kind, index }) => `${kind}:${index}`));
 	for (const member of members) {
-		if (operation === "copy" && member.copyable !== true)
-			return `${member.name} is not supported by Copy.`;
-		if (member.moveReason !== undefined)
-			return `${member.name}: ${member.moveReason}`;
+		const problem = farmGroupMemberProblem(member, operation, ids);
+		if (problem !== undefined) return problem;
 	}
+	return undefined;
+}
+
+function farmGroupMemberProblem(
+	member: FarmMoveMember,
+	operation: FarmGroupOperation,
+	ids: ReadonlySet<string>,
+) {
+	if (member.moveReason !== undefined)
+		return `${member.name}: ${member.moveReason}`;
+	if (operation === "copy" && member.copyable !== true)
+		return `${member.name} is not supported by Copy.`;
+	const companion = member.companion;
+	if (companion && !ids.has(`${companion.kind}:${companion.index}`))
+		return `${member.name} must travel with its ${companion.kind === "tree" ? "tree" : "tapper"}.`;
 	return undefined;
 }
 
@@ -383,6 +514,7 @@ export function previewFarmGroupMove(
 				!ids.has(`building:${buildingIndex}`) &&
 				!ids.has(`flooring:${terrainIndex}`) &&
 				!ids.has(`soil:${terrainIndex}`) &&
+				!ids.has(`tree:${terrainIndex}`) &&
 				!ids.has(`furniture:${furnitureIndex}`),
 		),
 	};
@@ -398,10 +530,11 @@ export function previewFarmGroupMove(
 	const claimed = new Map<
 		string,
 		{
-			solid: "object" | "bare-soil" | "other" | null;
+			solid: FarmMoveMember | null;
 			door: boolean;
 			floor: boolean;
 			blocksFloor: boolean;
+			paired: boolean;
 		}
 	>();
 	// Destination decorations use tile coordinates rather than member IDs.
@@ -412,7 +545,8 @@ export function previewFarmGroupMove(
 		firstProblem ??= reason;
 	}
 
-	for (const cell of farmMoveCells(members, anchor, destination)) {
+	const cells = farmMoveCells(members, anchor, destination);
+	for (const cell of cells) {
 		const { x, y, door, member } = cell;
 		const key = `${x},${y}`;
 		const label = door ? `${member.name} door approach` : member.name;
@@ -429,6 +563,7 @@ export function previewFarmGroupMove(
 		}
 		const buildingTile = member.kind === "building" && !door;
 		const soil = member.kind === "soil";
+		const tree = member.kind === "tree";
 		// Cultivated soil needs the same ground the Till tool can use.
 		const placementMask = soil
 			? map?.diggable
@@ -442,7 +577,10 @@ export function previewFarmGroupMove(
 			floor ? floorOccupancy : remaining,
 			cell,
 			undefined,
-			!floor && !soil && (!buildingTile || member.allowsFlooring === true),
+			!floor &&
+				!soil &&
+				!tree &&
+				(!buildingTile || member.allowsFlooring === true),
 		);
 		if (problem !== undefined) markBlocked(key, `${label}: ${problem}`);
 
@@ -453,36 +591,84 @@ export function previewFarmGroupMove(
 			door: false,
 			floor: false,
 			blocksFloor: false,
+			paired: false,
 		};
 		const blocksFloor =
-			soil || (buildingTile && member.allowsFlooring !== true);
-		const solid =
-			floor || door
-				? null
-				: member.kind === "object"
-					? "object"
-					: member.bareSoil === true
-						? "bare-soil"
-						: "other";
-		// Preserve an object already placed on bare tilled soil when both
-		// records travel together. Neither may overlap a third solid record.
+			soil || tree || (buildingTile && member.allowsFlooring !== true);
+		const solid = floor || door ? null : member;
+		// Only the verified tapper pair may share a tree's tile. An object
+		// already on bare soil can likewise keep its existing layer.
+		const previousSolid = prior.solid;
 		const sharesBareSoil =
-			(solid === "object" && prior.solid === "bare-soil") ||
-			(solid === "bare-soil" && prior.solid === "object");
+			previousSolid !== null &&
+			((member.kind === "object" && previousSolid.bareSoil === true) ||
+				(member.bareSoil === true && previousSolid.kind === "object"));
+		const sharesTapper =
+			previousSolid !== null &&
+			member.companion?.kind === previousSolid.kind &&
+			member.companion?.index === previousSolid.index &&
+			previousSolid.companion?.kind === member.kind &&
+			previousSolid.companion?.index === member.index;
+		const sharesTile = !prior.paired && (sharesBareSoil || sharesTapper);
 		if (
 			floor
 				? prior.floor || prior.blocksFloor
-				: (prior.solid !== null && !sharesBareSoil) ||
+				: (prior.solid !== null && !sharesTile) ||
 					(!door && prior.door) ||
 					(blocksFloor && prior.floor)
 		)
 			markBlocked(key, `${label} overlaps the moving group at (${x}, ${y}).`);
 		claimed.set(key, {
-			solid: sharesBareSoil ? "other" : (solid ?? prior.solid),
+			solid: solid ?? prior.solid,
+			paired: prior.paired || sharesTile,
 			floor: prior.floor || floor,
 			door: prior.door || door,
 			blocksFloor: prior.blocksFloor || blocksFloor,
 		});
+	}
+	// Check young fruit trees against the final arrangement. Bare soil may
+	// surround them, and a second fruit tree needs at least three tiles of
+	// separation on one axis. Mature trees no longer need growth space.
+	if (members.some(({ fruitTree }) => fruitTree === "young")) {
+		const growthOccupancy = {
+			...remaining,
+			blocked: remaining.blocked.filter(
+				({ terrainKind }) => terrainKind !== "bare-soil",
+			),
+		};
+		const existingFruit = new Set(
+			remaining.blocked.flatMap(({ terrainKind, x, y }) =>
+				terrainKind === "fruit-tree" ? [`${x},${y}`] : [],
+			),
+		);
+		for (const { x, y, member } of cells) {
+			if (member.fruitTree !== "young" || blockedTiles.has(`${x},${y}`))
+				continue;
+			let obstructed = false;
+			for (let dy = -2; dy <= 2 && !obstructed; dy++)
+				for (let dx = -2; dx <= 2 && !obstructed; dx++) {
+					if (dx === 0 && dy === 0) continue;
+					const tile = { x: x + dx, y: y + dy };
+					const key = `${tile.x},${tile.y}`;
+					const neighbor = claimed.get(key);
+					if (
+						existingFruit.has(key) ||
+						neighbor?.solid?.fruitTree !== undefined
+					)
+						obstructed = true;
+					else if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1)
+						obstructed =
+							(neighbor?.solid != null && neighbor.solid.bareSoil !== true) ||
+							neighbor?.paired === true ||
+							neighbor?.floor === true ||
+							farmOccupancyProblem(growthOccupancy, tile) !== undefined;
+				}
+			if (obstructed)
+				markBlocked(
+					`${x},${y}`,
+					`Fruit tree at (${x}, ${y}) needs clear ground around it to grow.`,
+				);
+		}
 	}
 	return { problem: firstProblem, blockedTiles };
 }
@@ -569,7 +755,11 @@ export function applyFarmGroupEdit(
 				moveObjectGeometry(value, target);
 				if (copying) farm.objects?.push(value);
 			}
-		} else if (member.kind === "flooring" || member.kind === "soil") {
+		} else if (
+			member.kind === "flooring" ||
+			member.kind === "soil" ||
+			member.kind === "tree"
+		) {
 			const entry = farm.terrainFeatures?.[member.index];
 			if (entry) {
 				const value = copying ? structuredClone(entry) : entry;

@@ -31,6 +31,7 @@ export interface TerrainMarker {
 	readonly frames?: readonly WorldFrame[];
 	readonly planted?: boolean;
 	readonly soil?: SoilState;
+	readonly terrainIndex?: number;
 	readonly hiddenSoil?: boolean;
 }
 
@@ -95,6 +96,7 @@ export function readFarmTerrain(farm: Farm): TerrainMarker[] {
 						kind: "soil",
 						label: planted ? "Planted soil" : "Tilled soil",
 						soil,
+						terrainIndex: index,
 						planted,
 						hiddenSoil: value.state === 2,
 					},

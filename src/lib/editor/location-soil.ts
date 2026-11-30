@@ -1,5 +1,10 @@
 import { Result } from "effect";
 
+import cropCatalog from "$generated/farm-seeds.json";
+
+import { SEASONS } from "../calendar.ts";
+import { CalendarSeason } from "../calendarSeason.ts";
+import { createGameRandom } from "../game-random.ts";
 import type { SaveDocument } from "./domain.ts";
 import { placementPatternTiles } from "./location-flooring.ts";
 import type { MapTile } from "./location-interaction.ts";
@@ -15,6 +20,7 @@ import { MutationError } from "./mutation-error.ts";
 
 export const soilActions = [
 	{ id: "till", label: "Till" },
+	{ id: "plant", label: "Plant" },
 	{ id: "water", label: "Water" },
 	{ id: "untill", label: "Untill" },
 ] as const;
@@ -24,6 +30,164 @@ type Soil = Extract<
 	NonNullable<Farm["terrainFeatures"]>[number]["value"],
 	{ $type: "StardewValley.TerrainFeatures.HoeDirt" }
 >;
+
+type Season = (typeof SEASONS)[number];
+
+const cropBySeed = new Map(cropCatalog.map((seed) => [seed.id, seed]));
+type FarmSeed = (typeof cropCatalog)[number];
+const mixedCrops: Readonly<
+	Record<string, Partial<Record<Season, readonly string[]>>>
+> = {
+	"770": {
+		[CalendarSeason.Spring]: ["472", "472", "474", "475"],
+		[CalendarSeason.Summer]: ["487", "483", "482", "484"],
+		[CalendarSeason.Fall]: ["487", "488", "489", "490"],
+	},
+	MixedFlowerSeeds: {
+		[CalendarSeason.Spring]: ["427", "429"],
+		[CalendarSeason.Summer]: ["455", "453", "431"],
+		[CalendarSeason.Fall]: ["431", "425"],
+	},
+};
+
+export const farmSeeds = [
+	...cropCatalog,
+	{
+		id: "770",
+		name: "Mixed Seeds",
+		sprite: 770,
+		sheet: "objects",
+		seasons: ["Spring", "Summer", "Fall"],
+	},
+	{
+		id: "MixedFlowerSeeds",
+		name: "Mixed Flower Seeds",
+		sprite: 8,
+		sheet: "objects2",
+		seasons: ["Spring", "Summer", "Fall"],
+	},
+].sort((left, right) => left.name.localeCompare(right.name));
+type FarmSeedChoice = (typeof farmSeeds)[number];
+
+/** Only seed options that can actually be planted on this outdoor farm. */
+export function farmSeedsForSeason(season: Season | undefined) {
+	return farmSeeds.filter(
+		(seed) => plantingProblem(seed, season) === undefined,
+	);
+}
+
+/** Older saves may store a numeric season instead of its name. */
+export function farmPlantingSeason(value: string | undefined) {
+	const text = value?.trim().toLowerCase() ?? "";
+	const number = /^-?\d+$/.test(text) ? Number(text) : Number.NaN;
+	return (
+		SEASONS[number] ?? SEASONS.find((season) => season.toLowerCase() === text)
+	);
+}
+
+function plantingProblem(
+	seed: FarmSeedChoice | undefined,
+	season: Season | undefined,
+) {
+	if (!seed) return "Choose a supported seed";
+	if (season === undefined) return "The saved season is unknown";
+	// The cactus data denies outdoor planting outside Ginger Island.
+	if (seed.id === "802") return "Cactus Seeds cannot be planted on this farm";
+	if (
+		!seed.seasons.some(
+			(allowed) => allowed.toLowerCase() === season.toLowerCase(),
+		)
+	)
+		return "Seed is out of season";
+	return undefined;
+}
+
+/** Paddy crops are watered within three tiles of Back-layer water. */
+function isPaddyTile(
+	map: Pick<LocationMap, "width" | "height"> &
+		Partial<Pick<LocationMap, "water">>,
+	tile: MapTile,
+) {
+	for (
+		let y = Math.max(0, tile.y - 3);
+		y <= Math.min(map.height - 1, tile.y + 3);
+		y++
+	)
+		for (
+			let x = Math.max(0, tile.x - 3);
+			x <= Math.min(map.width - 1, tile.x + 3);
+			x++
+		)
+			if (map.water?.has(y * map.width + x) === true) return true;
+	return false;
+}
+
+function cropTint(value: string) {
+	// Red is the only named tint in the vanilla crop catalog. Hex values are RGB.
+	const hex = value === "Red" ? "#FF0000" : value;
+	const R = Number.parseInt(hex.slice(1, 3), 16);
+	const G = Number.parseInt(hex.slice(3, 5), 16);
+	const B = Number.parseInt(hex.slice(5, 7), 16);
+	return {
+		R,
+		G,
+		B,
+		A: 255,
+		PackedValue: ((255 << 24) | (B << 16) | (G << 8) | R) >>> 0,
+	};
+}
+
+function makePlantedCrop(
+	seed: FarmSeed,
+	soil: Soil,
+	agriculturist: boolean,
+	paddy: boolean,
+	tint: string | undefined,
+): NonNullable<Soil["crop"]> {
+	// Stardew applies Speed-Gro and the planting farmer's Agriculturist
+	// bonus at planting time. The editor uses the host as the planter.
+	const fertilizer = soil.fertilizer?.replace(/^\(O\)/, "");
+	const boost =
+		fertilizer === "465"
+			? 0.1
+			: fertilizer === "466"
+				? 0.25
+				: fertilizer === "918"
+					? 0.33
+					: 0;
+	const speed = Math.fround(
+		Math.fround(Math.fround(boost) + (paddy ? 0.25 : 0)) +
+			Math.fround(agriculturist ? 0.1 : 0),
+	);
+	const phases: number[] = [...seed.phases];
+	const days = phases.reduce((sum, phase) => sum + phase, 0);
+	let remaining = Math.ceil(Math.fround(days * speed));
+	for (let pass = 0; pass < 3 && remaining > 0; pass++) {
+		for (const [index, phase] of phases.entries()) {
+			if (phase <= (index === 0 ? 1 : 0)) continue;
+			phases[index] = phase - 1;
+			if (--remaining === 0) break;
+		}
+	}
+
+	// The last phase is the game's maturity sentinel, never shortened.
+	return {
+		// Seasonal forage crops identify their seed separately from ordinary crops.
+		...(seed.row === 23
+			? { whichForageCrop: seed.id }
+			: { seedIndex: seed.id }),
+		...(seed.raised ? { raisedSeeds: true } : {}),
+		...(tint === undefined
+			? {}
+			: { tintColor: cropTint(tint), programColored: true }),
+		indexOfHarvest: seed.harvest,
+		rowInSpriteSheet: seed.row,
+		phaseDays: [...phases, 99999],
+		currentPhase: 0,
+		dayOfCurrentPhase: 0,
+		phaseToShow: -1,
+	};
+}
 
 export interface SoilState {
 	readonly moisture: number;
@@ -44,7 +208,7 @@ export function readSoilState(soil: Soil): SoilState {
 }
 
 function soilEditProblem(action: SoilAction, soil: SoilState | undefined) {
-	// Till is additive. Water and Untill only operate on ordinary saved soil.
+	// Till is additive. Other ground actions require an ordinary saved soil record.
 	if (action === "till") return soil ? "Already tilled" : undefined;
 	if (!soil) return "No tilled soil";
 	if (soil.custom || (soil.moisture !== 0 && soil.moisture !== 1))
@@ -52,47 +216,92 @@ function soilEditProblem(action: SoilAction, soil: SoilState | undefined) {
 	if (action === "water")
 		return soil.moisture === 1 ? "Already watered" : undefined;
 	if (soil.planted) return "Planted soil";
+	if (action === "plant") return undefined;
 	if (soil.fertilized) return "Fertilized soil";
 	return undefined;
 }
 
 export function planFarmSoilEdit(
-	map: Pick<LocationMap, "width" | "height" | "diggable">,
+	map: Pick<LocationMap, "width" | "height" | "diggable"> &
+		Partial<Pick<LocationMap, "water">>,
 	occupancy: FarmOccupancy,
 	terrain: readonly TerrainMarker[],
 	scope: TileArea | "farm",
 	action: SoilAction,
+	planting?: { seedId: string; season: Season | undefined },
 ) {
-	const tiles: MapTile[] = [];
+	const tiles: SoilEditTile[] = [];
 	const skipped = new Map<string, number>();
 	const soil = new Map(
 		terrain.flatMap((marker) =>
-			marker.soil ? [[`${marker.x},${marker.y}`, marker.soil] as const] : [],
+			marker.soil ? [[`${marker.x},${marker.y}`, marker] as const] : [],
 		),
 	);
+	// Planting uses existing soil, but other saved occupancy still blocks it.
+	const occupied =
+		action === "plant"
+			? withoutSoil(
+					occupancy,
+					new Set(
+						Array.from(
+							soil.values(),
+							({ terrainIndex }) => terrainIndex,
+						).filter((index) => index !== undefined),
+					),
+				)
+			: occupancy;
+	const seed = farmSeeds.find(({ id }) => id === planting?.seedId);
+	const seedProblem =
+		action === "plant" ? plantingProblem(seed, planting?.season) : undefined;
 	for (const tile of placementPatternTiles(map, scope, "area")) {
-		let reason = soilEditProblem(action, soil.get(`${tile.x},${tile.y}`));
-		// Watering and untilling operate on existing records regardless of the
-		// base map property. Tilling also checks static ground and all occupancy.
-		if (action === "till" && reason === undefined) {
-			if (!map.diggable.has(tile.y * map.width + tile.x))
+		let reason =
+			seedProblem ??
+			soilEditProblem(action, soil.get(`${tile.x},${tile.y}`)?.soil);
+		// Only Till creates new soil and requires Diggable. Plant uses the
+		// existing soil record but cannot put a crop under another occupant.
+		if ((action === "till" || action === "plant") && reason === undefined) {
+			if (action === "till" && !map.diggable.has(tile.y * map.width + tile.x))
 				reason = "Ground cannot be tilled";
-			else if (occupancy.incomplete)
+			else if (occupied.incomplete)
 				reason = "Some saved footprints are unknown";
-			else if (farmOccupancyProblem(occupancy, tile) !== undefined)
+			else if (farmOccupancyProblem(occupied, tile) !== undefined)
 				reason = "Occupied ground";
 		}
-		if (reason === undefined) tiles.push(tile);
+		if (reason === undefined)
+			tiles.push(
+				action === "plant" &&
+					cropBySeed.get(seed?.id ?? "")?.paddy === true &&
+					isPaddyTile(map, tile)
+					? { ...tile, paddyWater: true }
+					: tile,
+			);
 		else skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
 	}
 	return { tiles, skipped };
+}
+
+/** Ignore the soil records themselves while retaining every other blocker. */
+function withoutSoil(occupancy: FarmOccupancy, indexes: ReadonlySet<number>) {
+	return {
+		...occupancy,
+		blocked: occupancy.blocked.filter(
+			({ terrainIndex }) =>
+				terrainIndex === undefined || !indexes.has(terrainIndex),
+		),
+	};
+}
+
+interface SoilEditTile extends MapTile {
+	/** Static water proximity from the revision-bound map preview. */
+	readonly paddyWater?: boolean;
 }
 
 export interface EditFarmSoil {
 	readonly type: "farm-soil-edit";
 	readonly locationIndex: number;
 	readonly action: SoilAction;
-	readonly tiles: readonly MapTile[];
+	readonly seedId?: string;
+	readonly tiles: readonly SoilEditTile[];
 }
 
 export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
@@ -104,6 +313,13 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 	)
 		return Result.fail(new MutationError("No eligible soil edit."));
 
+	const seed = farmSeeds.find(({ id }) => id === edit.seedId);
+	const season = farmPlantingSeason(document.SaveGame.currentSeason);
+	if (edit.action === "plant") {
+		const problem = plantingProblem(seed, season);
+		if (problem !== undefined) return Result.fail(new MutationError(problem));
+	}
+
 	// Validate saved state for the full preview before writing. The editor
 	// command binds the preview's static map and selection to its revision.
 	const entries = farm.terrainFeatures ?? [];
@@ -112,10 +328,17 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 		if (value.$type === "StardewValley.TerrainFeatures.HoeDirt")
 			soil.set(`${key.X},${key.Y}`, { value, index });
 	const occupancy =
-		edit.action === "till" ? readFarmOccupancy(farm) : undefined;
+		edit.action === "till"
+			? readFarmOccupancy(farm)
+			: edit.action === "plant"
+				? withoutSoil(
+						readFarmOccupancy(farm),
+						new Set(Array.from(soil.values(), ({ index }) => index)),
+					)
+				: undefined;
 	const seen = new Set<string>();
 	const removals = new Set<number>();
-	const watering: Soil[] = [];
+	const affectedSoil: { value: Soil; tile: SoilEditTile }[] = [];
 	for (const tile of edit.tiles) {
 		const key = `${tile.x},${tile.y}`;
 		if (
@@ -136,14 +359,15 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 		const blocked = occupancy && farmOccupancyProblem(occupancy, tile);
 		if (blocked !== undefined) return Result.fail(new MutationError(blocked));
 		if (entry) {
-			if (edit.action === "water") watering.push(entry.value);
+			if (edit.action === "water" || edit.action === "plant")
+				affectedSoil.push({ value: entry.value, tile });
 			else removals.add(entry.index);
 		}
 		seen.add(key);
 	}
 
-	// Tilling adds bare, dry soil. Water changes only moisture, and Untill
-	// removes only the validated records, leaving all other terrain intact.
+	// Till adds dry records, Water and Plant each change just one soil
+	// field, and Untill removes the validated bare soil records.
 	if (edit.action === "till") {
 		farm.terrainFeatures = entries;
 		for (const { x, y } of edit.tiles)
@@ -152,7 +376,49 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 				value: { $type: "StardewValley.TerrainFeatures.HoeDirt", state: 0 },
 			});
 	} else if (edit.action === "water") {
-		for (const value of watering) value.state = 1;
+		for (const { value } of affectedSoil) value.state = 1;
+	} else if (edit.action === "plant" && seed && season !== undefined) {
+		const game = document.SaveGame;
+		const agriculturist = game.player.professions?.includes(5) === true;
+		const legacy = game.useLegacyRandom === true;
+		const day = game.dayOfMonth ?? 1;
+		const mix = mixedCrops[seed.id]?.[season];
+		// Mixes use a reproducible per-save/day/tile roll. Flower colors follow
+		// the game's own planting coordinates and day seed.
+		const crops = affectedSoil.map(({ tile, value }) => {
+			const roll = createGameRandom(
+				legacy,
+				Number(game.uniqueIDForThisGame ?? 0n),
+				day,
+				tile.x,
+				tile.y,
+			);
+			const cropId = mix === undefined ? seed.id : mix[roll.next(mix.length)];
+			const crop = cropBySeed.get(cropId ?? "");
+			if (!crop) return undefined;
+			const paddy = crop.paddy && tile.paddyWater === true;
+			const tint =
+				crop.tints.length === 0
+					? undefined
+					: crop.tints[
+							createGameRandom(legacy, tile.x * 1000, tile.y, day).next(
+								crop.tints.length,
+							)
+						];
+			return {
+				value,
+				paddy,
+				crop: makePlantedCrop(crop, value, agriculturist, paddy, tint),
+			};
+		});
+		// Resolve all mixed crops before mutating any soil in the batch.
+		if (crops.some((crop) => crop === undefined))
+			return Result.fail(new MutationError("A seed could not be resolved."));
+		for (const result of crops) {
+			if (result === undefined) continue;
+			result.value.crop = result.crop;
+			if (result.paddy) result.value.state = 1;
+		}
 	} else {
 		farm.terrainFeatures = entries.filter((_, index) => !removals.has(index));
 	}

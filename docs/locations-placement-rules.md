@@ -39,6 +39,13 @@
 
 - Till adds dry soil on clear Back-layer tiles marked `Diggable`. Saved
   flooring, tree seeds, and other occupied tiles require a separate edit.
+- Plant adds a fresh crop from the vanilla seasonal palette to empty ordinary soil
+  in season. Existing crops and occupied tiles stay untouched. Moisture and
+  fertilizer stay in place, and growth phases account for Speed-Gro and the
+  host's Agriculturist profession. Trellises, seasonal forage, flower colors
+  and paddies use their crop-specific save fields. Paddy crops near water start
+  watered and receive the paddy growth bonus. Mixed seeds resolve to an in-season
+  crop per tile. Cactus Seeds require a location that permits them.
 - Water changes dry ordinary soil to watered, preserving crops and fertilizer.
   The save retains the game's ordinary overnight moisture behavior.
 - Untill removes bare, unfertilized soil in either ordinary moisture state.

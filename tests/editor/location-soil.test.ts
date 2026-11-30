@@ -4,7 +4,11 @@ import { expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/location-placement.ts";
-import { planFarmSoilEdit } from "../../src/lib/editor/location-soil.ts";
+import {
+	farmPlantingSeason,
+	farmSeedsForSeason,
+	planFarmSoilEdit,
+} from "../../src/lib/editor/location-soil.ts";
 import { readFarmTerrain } from "../../src/lib/editor/location-terrain.ts";
 import {
 	exportDocument,
@@ -135,5 +139,208 @@ it.effect(
 			yield* session.undo;
 			yield* session.undo;
 			expect((yield* session.snapshot).document).toEqual(original.document);
+		}),
+);
+
+it.effect(
+	"plants eligible seasonal seeds as fresh crops without changing soil moisture or fertilizer",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			document.SaveGame.currentSeason = "1";
+			document.SaveGame.player.professions = [5];
+			const dirt = { $type: "StardewValley.TerrainFeatures.HoeDirt" } as const;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				terrainFeatures: [
+					{
+						key: { X: 0, Y: 0 },
+						value: { ...dirt, state: 1, fertilizer: "466" },
+					},
+					{
+						key: { X: 1, Y: 0 },
+						value: { ...dirt, crop: { seedIndex: "481" } },
+					},
+					{ key: { X: 2, Y: 0 }, value: dirt },
+					{ key: { X: 3, Y: 0 }, value: { ...dirt, state: 2 } },
+					{ key: { X: 4, Y: 0 }, value: { ...dirt, state: 0 } },
+				],
+				objects: [
+					{
+						key: { X: 2, Y: 0 },
+						value: { $type: "StardewValley.Object", itemId: "13" },
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+
+			// Plant reads existing soil, including soil on a tile with no static
+			// Diggable flag. The machine and other saved soil states block it.
+			const season = farmPlantingSeason(document.SaveGame.currentSeason);
+			const plan = (seedId: string) =>
+				planFarmSoilEdit(
+					{ width: 6, height: 1, diggable: new Set<number>() },
+					readFarmOccupancy(farm),
+					readFarmTerrain(farm),
+					"farm",
+					"plant",
+					{ seedId, season },
+				);
+			const preview = plan("479");
+			expect(preview.tiles).toEqual([
+				{ x: 0, y: 0 },
+				{ x: 4, y: 0 },
+			]);
+			expect(preview.skipped.get("Occupied ground")).toBe(1);
+			expect(preview.skipped.get("Planted soil")).toBe(1);
+			expect(preview.skipped.get("Special or custom soil")).toBe(1);
+			expect(preview.skipped.get("No tilled soil")).toBe(1);
+			expect(plan("490").skipped.get("Seed is out of season")).toBe(6);
+			expect(plan("487").tiles).toEqual(preview.tiles);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const command = {
+				type: "farm-soil-edit",
+				locationIndex: 0,
+				action: "plant",
+				seedId: "479",
+				tiles: preview.tiles,
+			} as const;
+
+			// The command repeats selection and season validation atomically.
+			yield* session.execute([{ ...command, seedId: "490" }]).pipe(Effect.flip);
+			yield* session
+				.execute([
+					{
+						...command,
+						tiles: [...preview.tiles, { x: 2, y: 0 }],
+					},
+				])
+				.pipe(Effect.flip);
+			expect((yield* session.snapshot).document).toEqual(before.document);
+
+			yield* session.execute([command]);
+			const planted = (yield* session.snapshot).document;
+			const reloaded = parser.parse(exportDocument(planted)).SaveGame
+				.locations?.[0];
+			if (reloaded?.$type !== "StardewValley.Farm") throw Error("Missing farm");
+
+			// Deluxe phases aren't shared with unfertilized soil. Both profiles
+			// include the host Agriculturist bonus and keep the maturity sentinel.
+			expect(reloaded.terrainFeatures?.[0]?.value).toMatchObject({
+				state: 1,
+				fertilizer: "466",
+				crop: {
+					seedIndex: "479",
+					indexOfHarvest: "254",
+					rowInSpriteSheet: 7,
+					phaseDays: [1, 0, 2, 2, 2, 99999],
+					currentPhase: 0,
+					dayOfCurrentPhase: 0,
+				},
+			});
+			expect(reloaded.terrainFeatures?.[1]?.value).toMatchObject({
+				crop: { seedIndex: "481" },
+			});
+			expect(reloaded.terrainFeatures?.[4]?.value).toMatchObject({
+				state: 0,
+				crop: { phaseDays: [1, 1, 2, 3, 3, 99999] },
+			});
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"round-trips trellises, paddy crops, seasonal forage and mixed flowers",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			document.SaveGame.currentSeason = "spring";
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				terrainFeatures: [0, 1, 2, 3, 6, 7].map((X) => ({
+					key: { X, Y: 0 },
+					value: { $type: "StardewValley.TerrainFeatures.HoeDirt" } as const,
+				})),
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+
+			const season = farmPlantingSeason(document.SaveGame.currentSeason);
+			const seedIds = farmSeedsForSeason(season).map(({ id }) => id);
+			expect(seedIds).toContain("770");
+			expect(seedIds).not.toContain("802");
+			expect(
+				farmSeedsForSeason(farmPlantingSeason("winter")).map(({ id }) => id),
+			).toEqual(
+				expect.arrayContaining(["498", "885", "890", "PowdermelonSeeds"]),
+			);
+
+			// Water within three tiles irrigates a rice shoot. The shoot four
+			// tiles away retains its original soil moisture.
+			const rice = planFarmSoilEdit(
+				{
+					width: 8,
+					height: 1,
+					diggable: new Set<number>(),
+					water: new Set([4]),
+				},
+				readFarmOccupancy(farm),
+				readFarmTerrain(farm),
+				{ left: 0, top: 0, right: 2, bottom: 0 },
+				"plant",
+				{ seedId: "273", season },
+			);
+			expect(rice.tiles).toEqual([
+				{ x: 0, y: 0 },
+				{ x: 1, y: 0, paddyWater: true },
+				{ x: 2, y: 0, paddyWater: true },
+			]);
+
+			const session = yield* makeHistorySession(document);
+			const plant = {
+				type: "farm-soil-edit",
+				locationIndex: 0,
+				action: "plant",
+			} as const;
+			yield* session
+				.execute([{ ...plant, seedId: "802", tiles: [{ x: 0, y: 0 }] }])
+				.pipe(Effect.flip);
+			yield* session.execute([
+				{ ...plant, seedId: "273", tiles: rice.tiles.slice(0, 2) },
+				{ ...plant, seedId: "473", tiles: [{ x: 2, y: 0 }] },
+				{ ...plant, seedId: "495", tiles: [{ x: 3, y: 0 }] },
+				{ ...plant, seedId: "MixedFlowerSeeds", tiles: [{ x: 6, y: 0 }] },
+				{ ...plant, seedId: "770", tiles: [{ x: 7, y: 0 }] },
+			]);
+
+			const reloaded = parser.parse(
+				exportDocument((yield* session.snapshot).document),
+			).SaveGame.locations?.[0];
+			if (reloaded?.$type !== "StardewValley.Farm") throw Error("Missing farm");
+			const soil = reloaded.terrainFeatures?.map(({ value }) => value);
+			expect(soil?.[0]).toMatchObject({
+				crop: { seedIndex: "273", phaseDays: [1, 2, 2, 3, 99999] },
+			});
+			expect(soil?.[1]).toMatchObject({
+				state: 1,
+				crop: { seedIndex: "273", phaseDays: [1, 1, 1, 3, 99999] },
+			});
+			expect(soil?.[2]).toMatchObject({
+				crop: { seedIndex: "473", raisedSeeds: true },
+			});
+			expect(soil?.[3]).toMatchObject({
+				crop: { whichForageCrop: "495", rowInSpriteSheet: 23 },
+			});
+			expect(soil?.[4]).toMatchObject({
+				crop: { programColored: true, tintColor: { A: 255 } },
+			});
+			const mixed = soil?.[5];
+			if (mixed?.$type !== "StardewValley.TerrainFeatures.HoeDirt")
+				throw Error("Missing soil");
+			expect(["472", "474", "475"]).toContain(mixed.crop?.seedIndex);
 		}),
 );

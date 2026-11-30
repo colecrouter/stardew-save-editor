@@ -42,7 +42,12 @@
 		removalGroups,
 		type TileArea,
 	} from "../location-removal.ts";
-	import { planFarmSoilEdit, soilActions } from "../location-soil.ts";
+	import {
+		farmSeeds,
+		farmSeedsForSeason,
+		planFarmSoilEdit,
+		soilActions,
+	} from "../location-soil.ts";
 	import { loadFloorSwatches } from "../location-terrain.ts";
 	import { fenceFrame } from "../location-world-art.ts";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
@@ -140,6 +145,12 @@
 		applyingRemoval || applyingFlooring || applyingSoil,
 	);
 	let soilTool = $state<(typeof soilActions)[number]>(soilActions[0]);
+	let seedId = $state("");
+	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
+	const seedAtlas = uiAtlases.objects;
+	const seedSheet = asset(seedAtlas.path);
+	// Newer seed items use the eight-column Objects_2 sheet.
+	const newerSeedSheet = asset("assets/Objects_2.png");
 
 	let selected = $state.raw<{
 		location: NonNullable<typeof location>;
@@ -296,6 +307,7 @@
 					location.terrain ?? [],
 					areaScope,
 					soilTool.id,
+					{ seedId, season: location.farmSeason },
 				)
 			: undefined,
 	);
@@ -706,6 +718,7 @@
 
 		// Capture the action and its exact preview before applying one batch.
 		const { id, label } = soilTool;
+		const seed = selectedSeed;
 		applyingSoil = true;
 		try {
 			const result = await model.commands.execute(
@@ -714,6 +727,7 @@
 						type: "farm-soil-edit",
 						locationIndex: Number(location.id),
 						action: id,
+						...(id === "plant" ? { seedId } : {}),
 						tiles,
 					},
 				],
@@ -721,7 +735,9 @@
 			);
 			if (result && Result.isSuccess(result))
 				model.showNotice(
-					`${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+					id === "plant" && seed
+						? `Planted ${seed.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
+						: `${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
 					"success",
 				);
 			else if (result) model.showNotice(result.failure.message, "error");
@@ -1489,6 +1505,45 @@
 						</div>
 					</fieldset>
 
+					{#if soilTool.id === "plant"}
+						<fieldset
+							class="area-action-palette"
+							disabled={applyingAreaEdit}
+						>
+							<legend>
+								Seed to plant{location.farmSeason
+									? ` · ${location.farmSeason}`
+									: ""}
+							</legend>
+
+							<div class="sprite-palette">
+								{#each farmSeedsForSeason(location.farmSeason) as seed (seed.id)}
+									{@const newer = seed.sheet === "objects2"}
+									{@const sheetWidth = newer ? 128 : seedAtlas.width}
+									<LocationSpriteButton
+										name={`${seed.name} (${seed.seasons.join("/")})`}
+										pressed={seed.id === seedId}
+										sprite={{
+											url: newer ? newerSeedSheet : seedSheet,
+											x: (seed.sprite * 16) % sheetWidth,
+											y: Math.floor((seed.sprite * 16) / sheetWidth) * 16,
+											width: 16,
+											height: 16,
+										}}
+										fallback={seed.name}
+										choose={() => (seedId = seed.id)}
+									/>
+								{/each}
+							</div>
+
+							{#if selectedSeed}
+								<p class="palette-summary">
+									{selectedSeed.name} · {selectedSeed.seasons.join("/")}
+								</p>
+							{/if}
+						</fieldset>
+					{/if}
+
 					{#if soilPreview && soilPreview.skipped.size > 0}
 						<details>
 							<summary>Skipped tiles</summary>
@@ -1506,7 +1561,13 @@
 							class="area-action-status"
 							role="status"
 						>
-							{#if soilPreview}
+							{#if soilTool.id === "plant" && location.farmSeason === undefined}
+								The saved season is unknown.
+							{:else if soilTool.id === "plant" && seedId === ""}
+								Choose a seed to plant.
+							{:else if soilTool.id === "plant" && soilPreview?.skipped.has("Seed is out of season")}
+								This seed cannot be planted in {location.farmSeason}.
+							{:else if soilPreview}
 								{soilPreview.tiles.length} eligible, {Array.from(
 									soilPreview.skipped.values(),
 								).reduce((sum, count) => sum + count, 0)} skipped.

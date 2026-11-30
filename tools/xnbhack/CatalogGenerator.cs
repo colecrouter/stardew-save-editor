@@ -81,7 +81,23 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         // Completion uses collection membership flags which are intentionally
         // absent from the inventory catalog; retain them in a small dedicated lookup.
         Write("progress", ProgressCatalog.Build(Read("Data/Objects"), Read("Data/Characters"), Read("Data/MonsterSlayerQuests"), Read("Data/Achievements")));
-        Write("achievement-requirements", ProgressCatalog.AchievementRequirements(Read("Data/Objects"), Read("Data/Crops")));
+        var cropData = Read("Data/Crops");
+        Write("achievement-requirements", ProgressCatalog.AchievementRequirements(Read("Data/Objects"), cropData));
+        var seedObjects = Read("Data/Objects");
+        // Save construction needs crop phases, seed art and the fields which
+        // differ for trellises, paddies and colored flowers.
+        Write("farm-seeds", Entries(cropData).Select(p =>
+        {
+            var crop = p.Value!;
+            var seed = seedObjects[p.Key]!;
+            return Object(
+                ("id", p.Key), ("name", seed["Name"]), ("sprite", seed["SpriteIndex"]),
+                ("sheet", Text(seed["Texture"]) == "TileSheets\\Objects_2" ? "objects2" : "objects"),
+                ("seasons", crop["Seasons"]), ("harvest", crop["HarvestItemId"]),
+                ("row", crop["SpriteIndex"]), ("phases", crop["DaysInPhase"]),
+                ("raised", crop["IsRaised"]), ("paddy", crop["IsPaddyCrop"]),
+                ("tints", crop["TintColors"]));
+        }));
         Write("quests", Entries(Read("Data/Quests")).Select(p => ParseQuest(p.Key, Text(p.Value))).OfType<JObject>());
         Write("qiquests", SpecialOrders(Read("Data/SpecialOrders"), Read("Strings/SpecialOrderStrings")));
         // Building dimensions come from the selected texture copies; weather

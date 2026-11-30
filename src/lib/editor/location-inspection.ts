@@ -15,6 +15,7 @@ import {
 	readFarmOccupancy,
 } from "./location-placement.ts";
 import { readRemovalTargets, type RemovalTarget } from "./location-removal.ts";
+import { farmPlantingSeason } from "./location-soil.ts";
 import { readFarmTerrain, type TerrainMarker } from "./location-terrain.ts";
 import { fenceFrame, type WorldFrame } from "./location-world-art.ts";
 import { isKnownLocation, savedType } from "./saved-types.ts";
@@ -44,6 +45,7 @@ export interface LocationInspection {
 	readable: boolean;
 	farmMap?: FarmMap | undefined;
 	farmLayout?: string | undefined;
+	farmSeason?: ReturnType<typeof farmPlantingSeason>;
 	terrain?: readonly TerrainMarker[] | undefined;
 	removalTargets?: readonly RemovalTarget[] | undefined;
 	greenhouseRepaired?: boolean | undefined;
@@ -124,6 +126,9 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 			name: label,
 			farmMap,
 			farmLayout,
+			farmSeason: isFarm
+				? farmPlantingSeason(document.SaveGame.currentSeason)
+				: undefined,
 			terrain:
 				isFarm && farmMap !== undefined ? readFarmTerrain(location) : undefined,
 			moveMembers:

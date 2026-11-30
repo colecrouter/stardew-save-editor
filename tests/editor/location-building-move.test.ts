@@ -3,8 +3,14 @@ import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
+import { previewFarmBuilding } from "../../src/lib/editor/location-building-move.ts";
+import { readFarmOccupancy } from "../../src/lib/editor/location-placement.ts";
 import { coopXml, withAnimalBuildings } from "../helpers/animalBuildings.ts";
-import { parser } from "../helpers/editor-document.ts";
+import {
+	exportDocument,
+	parser,
+	tinyFixture,
+} from "../helpers/editor-document.ts";
 import { fixtureXml } from "./fixtures";
 
 it.effect(
@@ -76,6 +82,71 @@ it.effect(
 			).toEqual(farm.terrainFeatures);
 			expect(moved.identities).toEqual(before.identities);
 
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"places a finished coop with a fresh empty interior and charges no materials or gold",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const farm = { $type: "StardewValley.Farm", name: "Farm" } as const;
+			document.SaveGame.locations = [farm];
+			const anchor = { x: 1, y: 1 };
+			const grid = new Set(Array.from({ length: 100 }, (_, index) => index));
+			const map = {
+				width: 10,
+				height: 10,
+				buildable: grid,
+				placement: new Set(grid),
+			};
+			const occupancy = readFarmOccupancy(farm);
+			map.placement.delete(42);
+			expect(
+				previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem,
+			).toContain("entrance");
+			map.placement.add(42);
+			expect(
+				previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem,
+			).toBeUndefined();
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const command = {
+				type: "farm-building-place",
+				locationIndex: 0,
+				buildingType: "Coop",
+				anchor,
+			} as const;
+			yield* session.execute([command]);
+			// Reusing the same anchor rejects the whole second operation.
+			yield* session.execute([command]).pipe(Effect.flip);
+			const saved = parser.parse(
+				exportDocument((yield* session.snapshot).document),
+			);
+			const placed = saved.SaveGame.locations?.[0];
+			if (placed?.$type !== "StardewValley.Farm")
+				throw new Error("Missing farm");
+			expect(placed.buildings).toHaveLength(1);
+			expect(placed.buildings?.[0]).toMatchObject({
+				$type: "StardewValley.Buildings.Building",
+				buildingType: "Coop",
+				daysOfConstructionLeft: 0,
+				daysUntilUpgrade: 0,
+				currentOccupants: 0,
+				tileX: 1,
+				tileY: 1,
+				indoors: {
+					$type: "StardewValley.AnimalHouse",
+					animalLimit: 4,
+					objects: [{ key: { X: 3, Y: 3 }, value: { itemId: "99" } }],
+				},
+			});
+			expect((yield* session.snapshot).document.SaveGame.player).toEqual(
+				before.document.SaveGame.player,
+			);
 			yield* session.undo;
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),

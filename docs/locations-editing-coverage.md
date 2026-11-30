@@ -21,7 +21,7 @@ and the [placed object audit](locations-object-requirements.md) for item-specifi
 | Furniture classes stored in the object dictionary                                                       | Needed                                   | Needed                                                                 | Unsupported by the object handler                                       | Unsupported by the object handler                                             |
 
 Place search includes supported objects, flooring, seeds, trees, grass, large
-obstacles and outdoor seating. Selecting a result opens the matching placement controls
+obstacles, outdoor seating, and starter buildings. Selecting a result opens the matching placement controls
 using the current map selection. Placement gaps
 from the game data and placement handlers include:
 
@@ -83,9 +83,11 @@ placement and are surfaced in the summary.
 - **Move and Copy still need a policy.** `Cabin`, `Farmhouse`, `Greenhouse`,
   `Shipping Bin` and `Pet Bowl`. Review player homes, map-bound entrances,
   shipping access, and pet ownership individually.
-- **Place and Remove.** No general building tools. Specify construction and
-  upgrade state, unique buildings, interior contents, references and residents
-  before allowing creation or demolition.
+- **Place.** Coop, Barn, Shed, Silo, and Well can be placed as completed
+  buildings without spending gold or materials. New interiors start empty
+  except for built-in fixtures such as the feed hopper.
+- **Remove.** Demolition still needs rules for interior contents, residents,
+  shared resources, and references.
 - **Saved classes to cover.** `Building`, `Barn`, `Coop`, `FishPond`,
   `GreenhouseBuilding`, `JunimoHut`, `Mill`, `PetBowl`, `ShippingBin` and
   `Stable`. Exercise the definitions carried by the base class individually.

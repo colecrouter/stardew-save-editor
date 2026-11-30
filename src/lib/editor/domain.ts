@@ -15,8 +15,10 @@ import {
 } from "./inventory-transition.ts";
 import type { SavedItem } from "./inventory-values.ts";
 import {
+	applyFarmBuildingPlacement,
 	applyFarmCoopMove,
 	type MoveFarmCoop,
+	type PlaceFarmBuilding,
 } from "./location-building-move.ts";
 import {
 	applyFarmFlooringPlacement,
@@ -116,6 +118,7 @@ export type ResolvedMutation =
 	| EditFarmSoil
 	| PlaceFarmObjects
 	| PlaceFarmFurniture
+	| PlaceFarmBuilding
 	| { type: "bundle-complete"; bundleId: 13 }
 	| { type: "item-place"; ownerId: string; slot: number; item: SavedItem }
 	| {
@@ -220,6 +223,8 @@ export function applyResult(
 		mutation.type === "farm-objects-place"
 	)
 		return applyFarmObjectPlacement(document, mutation, inventory);
+	if (mutation.type === "farm-building-place")
+		return applyFarmBuildingPlacement(document, mutation);
 	if (mutation.type === "farm-furniture-place")
 		return applyFarmFurniture(document, mutation);
 	if (mutation.type === "farm-soil-edit")

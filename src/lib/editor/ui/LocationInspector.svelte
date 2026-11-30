@@ -5,9 +5,14 @@
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
+	import { readBuildingSprite } from "$lib/ui/building-sprite.ts";
 	import { uiAtlases } from "$lib/ui/uiAssets.ts";
 
 	import type { EditorModel } from "../editor-model.ts";
+	import {
+		farmBuildingChoices,
+		previewFarmBuilding,
+	} from "../location-building-move.ts";
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
@@ -139,6 +144,7 @@
 	// Keep the destination search in place while the placement controls change.
 	let destinationObjectSearch = $state("");
 	let catalogUsesGround = $state(false);
+	let buildingChoice = $state<(typeof farmBuildingChoices)[number]>();
 	let furnitureChoice = $state<(typeof farmFurnitureChoices)[number]>();
 	let furnitureRotation = $state(0);
 	const groundActive = $derived(
@@ -206,6 +212,7 @@
 	// intermediate category or action choice.
 	type PlacementEntry = { id: string; name: string } & (
 		| { kind: "flooring" }
+		| { kind: "building"; name: (typeof farmBuildingChoices)[number] }
 		| { kind: "furniture"; choice: (typeof farmFurnitureChoices)[number] }
 		| {
 				kind: "ground";
@@ -214,6 +221,9 @@
 		  }
 	);
 	const placementCatalog: PlacementEntry[] = [
+		...farmBuildingChoices.map(
+			(name) => ({ kind: "building", id: name, name }) as const,
+		),
 		...farmFurnitureChoices.map(
 			(choice) =>
 				({
@@ -251,11 +261,13 @@
 	}
 
 	function placementEntrySelected(entry: PlacementEntry) {
+		if (entry.kind === "building") return buildingChoice === entry.name;
 		if (entry.kind === "furniture") return furnitureChoice?.id === entry.id;
 		if (entry.kind === "flooring")
 			return (
 				!catalogUsesGround &&
 				!furnitureChoice &&
+				!buildingChoice &&
 				placeCategory === "flooring" &&
 				toFloor === entry.id
 			);
@@ -271,6 +283,8 @@
 	}
 
 	function placementEntrySprite(entry: PlacementEntry) {
+		if (entry.kind === "building") return readBuildingSprite(entry.name);
+
 		if (entry.kind === "flooring") {
 			const swatch = floorSwatches?.get(entry.id);
 			return (
@@ -353,6 +367,7 @@
 		// remain available in the matching placement controls.
 		catalogUsesGround = entry.kind === "ground";
 		furnitureChoice = entry.kind === "furniture" ? entry.choice : undefined;
+		buildingChoice = entry.kind === "building" ? entry.name : undefined;
 		if (entry.kind === "furniture") {
 			furnitureRotation = 0;
 		} else if (entry.kind === "ground") {
@@ -364,7 +379,7 @@
 			else if (action.id === "plant-grass") grassStarterId = entry.id;
 			else if (isFruitTreeAction(action.id)) fruitTreeId = entry.id;
 			else wildTreeId = entry.id;
-		} else {
+		} else if (entry.kind === "flooring") {
 			placeCategory = "flooring";
 			toFloor = entry.id;
 		}
@@ -438,7 +453,8 @@
 			),
 	);
 	const placementName = $derived(
-		furnitureChoice?.name ??
+		buildingChoice ??
+			furnitureChoice?.name ??
 			(catalogUsesGround
 				? placementCatalog.find(placementEntrySelected)?.name
 				: placeCategory === "objects"
@@ -552,6 +568,22 @@
 		},
 	};
 	// All modes preview the exact tiles that the same command will apply.
+	const buildingPreview = $derived(
+		areaTool === "place" &&
+			buildingChoice &&
+			map &&
+			location?.farmOccupancy &&
+			areaScope &&
+			!pickingArea
+			? previewFarmBuilding(
+					map,
+					location.farmOccupancy,
+					{ x: areaScope.left, y: areaScope.top },
+					buildingChoice,
+				)
+			: undefined,
+	);
+
 	const furniturePreview = $derived(
 		areaTool === "place" &&
 			furnitureChoice &&
@@ -572,6 +604,7 @@
 		areaTool === "place" &&
 			!catalogUsesGround &&
 			!furnitureChoice &&
+			!buildingChoice &&
 			!pickingArea &&
 			areaScope !== undefined &&
 			map &&
@@ -648,6 +681,32 @@
 	// Placement uses the same sprite anchors as the saved map, with the
 	// collision highlight still supplied independently by the command preview.
 	const placementArt = $derived.by(() => {
+		if (buildingChoice && buildingPreview) {
+			const sprite = readBuildingSprite(buildingChoice);
+			if (!sprite) return [];
+			const body = buildingPreview.tiles.filter(({ door }) => !door);
+			const width =
+				Math.max(...body.map(({ x }) => x)) - buildingPreview.anchor.x + 1;
+			const height =
+				Math.max(...body.map(({ y }) => y)) - buildingPreview.anchor.y + 1;
+			return [
+				{
+					...buildingPreview.anchor,
+					frames: [
+						{
+							url: sprite.url,
+							sourceX: sprite.x,
+							sourceY: sprite.y,
+							width: sprite.width,
+							height: sprite.height,
+							offsetX: (width - sprite.width / 16) / 2,
+							offsetY: height - sprite.height / 16,
+						},
+					],
+				},
+			];
+		}
+
 		if (furnitureChoice && furniturePreview)
 			return [
 				{
@@ -1180,6 +1239,40 @@
 		}
 	}
 
+	async function applyBuilding() {
+		const revision = view.current?.revision;
+		const preview = buildingPreview;
+		if (
+			!location ||
+			revision === undefined ||
+			!preview ||
+			preview.problem !== undefined ||
+			!buildingChoice ||
+			applyingAreaEdit
+		)
+			return;
+		const buildingType = buildingChoice;
+		applyingFlooring = true;
+		try {
+			const result = await model.commands.execute(
+				[
+					{
+						type: "farm-building-place",
+						locationIndex: Number(location.id),
+						buildingType,
+						anchor: preview.anchor,
+					},
+				],
+				revision,
+			);
+			if (result && Result.isSuccess(result))
+				model.showNotice(`Placed ${buildingType}.`, "success");
+			else if (result) model.showNotice(result.failure.message, "error");
+		} finally {
+			applyingFlooring = false;
+		}
+	}
+
 	async function applyFurniture() {
 		const revision = view.current?.revision;
 		const preview = furniturePreview;
@@ -1670,14 +1763,19 @@
 					removalTargets={placement ? [] : removalTargets}
 					placementTargets={placement
 						? []
-						: furniturePreview
-							? furniturePreview.tiles.map((tile) => ({
+						: buildingPreview
+							? buildingPreview.tiles.map((tile) => ({
 									...tile,
-									blocked: furniturePreview?.problem !== undefined,
+									blocked: buildingPreview?.problem !== undefined,
 								}))
-							: soilPreview && soilTool.id === "place-clump"
-								? soilPreview.tiles.flatMap(clumpFootprint)
-								: (soilPreview?.tiles ?? placementPreview.tiles)}
+							: furniturePreview
+								? furniturePreview.tiles.map((tile) => ({
+										...tile,
+										blocked: furniturePreview?.problem !== undefined,
+									}))
+								: soilPreview && soilTool.id === "place-clump"
+									? soilPreview.tiles.flatMap(clumpFootprint)
+									: (soilPreview?.tiles ?? placementPreview.tiles)}
 					{floorSwatches}
 					{placementArt}
 					{placement}
@@ -1847,6 +1945,7 @@
 						if (areaTool !== "place") {
 							catalogUsesGround = false;
 							furnitureChoice = undefined;
+							buildingChoice = undefined;
 						}
 						areaTool = "place";
 					}}
@@ -2241,6 +2340,7 @@
 
 						{@render objectPalette(
 							catalogUsesGround ||
+								buildingChoice ||
 								furnitureChoice ||
 								placeCategory !== "objects"
 								? ""
@@ -2248,6 +2348,7 @@
 							(id) => {
 								catalogUsesGround = false;
 								furnitureChoice = undefined;
+								buildingChoice = undefined;
 								placeCategory = "objects";
 								if (
 									![...fenceChoices, ...farmObjectChoices].some((choice) =>
@@ -2281,7 +2382,7 @@
 							</button>
 							<span>{furnitureRotation * 90}°</span>
 						</div>
-					{:else if placementName && !catalogUsesGround}
+					{:else if placementName && !catalogUsesGround && !buildingChoice}
 						<fieldset
 							class="area-action-palette"
 							disabled={areaScope === undefined ||
@@ -2400,6 +2501,8 @@
 						>
 							{#if pickingArea || areaScope === undefined}
 								Select a tile or area to preview placement.
+							{:else if buildingChoice}
+								{buildingPreview?.problem ?? "Ready to place."}
 							{:else if furnitureChoice}
 								{furniturePreview?.problem ?? "Ready to place."}
 							{:else if catalogUsesGround}
@@ -2453,14 +2556,17 @@
 								class="study-kit study-button area-action-apply"
 								type="button"
 								disabled={applyingAreaEdit ||
-									(furnitureChoice
-										? !furniturePreview ||
-											furniturePreview.problem !== undefined
-										: catalogUsesGround
-											? !soilPreview?.tiles.length
-											: placementPreview.tiles.length === 0)}
+									(buildingChoice
+										? !buildingPreview || buildingPreview.problem !== undefined
+										: furnitureChoice
+											? !furniturePreview ||
+												furniturePreview.problem !== undefined
+											: catalogUsesGround
+												? !soilPreview?.tiles.length
+												: placementPreview.tiles.length === 0)}
 								onclick={() => {
-									if (furnitureChoice) void applyFurniture();
+									if (buildingChoice) void applyBuilding();
+									else if (furnitureChoice) void applyFurniture();
 									else if (catalogUsesGround) void applySoil();
 									else void applyPlacement();
 								}}

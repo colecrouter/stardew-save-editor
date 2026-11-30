@@ -2,9 +2,13 @@ import { Result } from "effect";
 
 import catalog from "$generated/buildings.json";
 
+import { placeIndoorItems } from "./animal-buildings.ts";
 import type { SaveDocument } from "./domain.ts";
 import type { MapTile } from "./location-interaction.ts";
+import type { LocationMap } from "./location-map.ts";
 import {
+	farmMapAllowsPlacement,
+	type FarmOccupancy,
 	farmOccupancyProblem,
 	readFarmOccupancy,
 } from "./location-placement.ts";
@@ -251,4 +255,180 @@ export function describeGroupMoveBuilding(
 		moveReason: undefined,
 		allowsFlooring: marker.name !== "Well",
 	};
+}
+
+// Starter buildings have a verified vanilla footprint and either no interior
+// or an interior we can initialize from the existing upgrade catalog.
+export const farmBuildingChoices = [
+	"Coop",
+	"Barn",
+	"Shed",
+	"Silo",
+	"Well",
+] as const;
+type FarmBuildingChoice = (typeof farmBuildingChoices)[number];
+
+function buildingPlacementChoice(name: string) {
+	if (!farmBuildingChoices.some((choice) => choice === name)) return undefined;
+	const data = buildingCatalog.get(name);
+	if (!data?.footprint) return undefined;
+	const animalHouse = name === "Coop" || name === "Barn";
+	const doors: MapTile[] = [];
+	// Approaches are immediately outside the footprint. The Barn has a
+	// double-width animal door, so both of its approach tiles stay clear.
+	if (data.humanDoor)
+		doors.push({ x: data.humanDoor.X, y: data.humanDoor.Y + 1 });
+	if (data.animalDoor) {
+		doors.push({ x: data.animalDoor.X, y: data.animalDoor.Y + 1 });
+		if (name === "Barn")
+			doors.push({ x: data.animalDoor.X + 1, y: data.animalDoor.Y + 1 });
+	}
+	return {
+		data,
+		animalHouse,
+		marker: {
+			index: -1,
+			name,
+			x: 0,
+			y: 0,
+			width: data.footprint.X,
+			height: data.footprint.Y,
+			doors,
+			allowsFlooring: name !== "Well",
+		},
+	};
+}
+
+export function previewFarmBuilding(
+	map: Pick<LocationMap, "width" | "height" | "buildable" | "placement">,
+	occupancy: FarmOccupancy,
+	anchor: MapTile,
+	name: FarmBuildingChoice,
+) {
+	const choice = buildingPlacementChoice(name);
+	if (!choice) return undefined;
+	const tiles = buildingDestinationTiles(choice.marker, anchor);
+	for (const tile of tiles) {
+		if (
+			tile.x < 0 ||
+			tile.y < 0 ||
+			tile.x >= map.width ||
+			tile.y >= map.height ||
+			!farmMapAllowsPlacement(
+				map,
+				tile,
+				tile.door ? map.placement : map.buildable,
+			)
+		)
+			return {
+				anchor,
+				tiles,
+				problem: tile.door
+					? "The map blocks an entrance approach."
+					: "The map blocks this footprint.",
+			};
+		const problem = farmOccupancyProblem(
+			occupancy,
+			tile,
+			undefined,
+			tile.door || choice.marker.allowsFlooring,
+		);
+		if (problem !== undefined) return { anchor, tiles, problem };
+	}
+	return { anchor, tiles, problem: undefined };
+}
+
+export interface PlaceFarmBuilding {
+	readonly type: "farm-building-place";
+	readonly locationIndex: number;
+	readonly buildingType: string;
+	readonly anchor: MapTile;
+}
+
+export function applyFarmBuildingPlacement(
+	document: SaveDocument,
+	action: PlaceFarmBuilding,
+) {
+	const farm = document.SaveGame.locations?.[action.locationIndex];
+	const choice = buildingPlacementChoice(action.buildingType);
+	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm" || !choice)
+		return Result.fail(new MutationError("No eligible building placement."));
+
+	// Recheck saved collisions at the queued revision. Static map restrictions
+	// are checked by the preview that supplies the command's anchor.
+	const { marker, data, animalHouse } = choice;
+	const occupancy = readFarmOccupancy(farm);
+	for (const tile of buildingDestinationTiles(marker, action.anchor)) {
+		if (
+			![tile.x, tile.y].every(
+				(value) => Number.isInteger(value) && value >= 0 && value < 110,
+			)
+		)
+			return Result.fail(
+				new MutationError(
+					"The building and its entrances must fit on the farm.",
+				),
+			);
+		const problem = farmOccupancyProblem(
+			occupancy,
+			tile,
+			undefined,
+			tile.door || marker.allowsFlooring,
+		);
+		if (problem !== undefined) return Result.fail(new MutationError(problem));
+	}
+
+	const id = globalThis.crypto.randomUUID();
+	const interiorBase = {
+		name: data.name,
+		uniqueName: `${data.name}${id}`,
+		isFarm: true,
+		isStructure: true,
+		isOutdoors: false,
+		objects: [],
+	};
+	const indoors = animalHouse
+		? {
+				$type: "StardewValley.AnimalHouse" as const,
+				...interiorBase,
+				animalLimit: data.maxOccupants,
+				animals: [],
+				animalsThatLiveHere: [],
+			}
+		: data.name === "Shed"
+			? { $type: "StardewValley.Shed" as const, ...interiorBase }
+			: undefined;
+	// Empty animal buildings still need the game's built-in feed hopper.
+	if (indoors && placeIndoorItems(indoors, data.indoorItems).length > 0)
+		return Result.fail(
+			new MutationError(
+				"The building’s default interior could not be initialized.",
+			),
+		);
+
+	(farm.buildings ??= []).push({
+		$type: "StardewValley.Buildings.Building",
+		id,
+		buildingType: data.name,
+		tileX: action.anchor.x,
+		tileY: action.anchor.y,
+		tilesWide: marker.width,
+		tilesHigh: marker.height,
+		humanDoor: data.humanDoor ?? { X: -1, Y: -1 },
+		animalDoor: data.animalDoor ?? { X: -1, Y: -1 },
+		hayCapacity: data.hayCapacity,
+		...(data.maxOccupants === undefined
+			? {}
+			: { maxOccupants: data.maxOccupants }),
+		owner: document.SaveGame.player.UniqueMultiplayerID,
+		currentOccupants: 0,
+		daysOfConstructionLeft: 0,
+		daysUntilUpgrade: 0,
+		fadeWhenPlayerIsBehind: true,
+		...(indoors ? { indoors } : {}),
+	});
+	return Result.succeed({
+		label: `Place ${data.name}`,
+		review: "standalone" as const,
+	});
 }

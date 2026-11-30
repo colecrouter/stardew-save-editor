@@ -691,3 +691,135 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );
+
+it.effect(
+	"moves and copies grass, bushes and large terrain using full footprints",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const bush = {
+				$type: "StardewValley.TerrainFeatures.Bush",
+				tilePosition: { X: 3, Y: 1 },
+				size: 2,
+				tileSheetOffset: 1,
+			} as const;
+			const log = {
+				$type: "StardewValley.TerrainFeatures.ResourceClump",
+				tile: { X: 1, Y: 3 },
+				width: 2,
+				height: 2,
+				parentSheetIndex: 602,
+				health: 4,
+			} as const;
+			const giant = {
+				$type: "StardewValley.TerrainFeatures.GiantCrop",
+				tile: { X: 5, Y: 4 },
+				id: "Melon",
+				width: 3,
+				height: 3,
+				health: 2,
+			} as const;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				terrainFeatures: [
+					{
+						key: { X: 1, Y: 1 },
+						value: {
+							$type: "StardewValley.TerrainFeatures.Grass",
+							grassType: 7,
+							numberOfWeeds: 4,
+						},
+					},
+					{
+						key: { X: 4, Y: 3 },
+						value: { ...bush, tilePosition: { X: 4, Y: 3 }, size: 1 },
+					},
+					{
+						key: { X: 5, Y: 4 },
+						value: { $type: "StardewValley.TerrainFeatures.HoeDirt", state: 1 },
+					},
+				],
+				largeTerrainFeatures: [bush],
+				resourceClumps: [log, giant],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const anchor = { x: 1, y: 1 };
+			const destination = { x: 2, y: 1 };
+			const members = readFarmMoveMembers(farm);
+			const occupancy = readFarmOccupancy(farm);
+			// Moving by one tile reuses the group's own footprints. A blocker on
+			// the far edge of a giant crop still invalidates the whole operation.
+			expect(
+				previewFarmGroupMove(members, anchor, destination, occupancy).problem,
+			).toBeUndefined();
+			const blocked = previewFarmGroupMove(members, anchor, destination, {
+				...occupancy,
+				blocked: [
+					...occupancy.blocked,
+					{ x: 8, y: 6, width: 1, height: 1, label: "an object" },
+				],
+			});
+			expect([...blocked.blockedTiles]).toEqual(["8,6"]);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			yield* session.execute([
+				{
+					type: "farm-group-move",
+					locationIndex: 0,
+					sources: members,
+					anchor,
+					destination,
+				},
+			]);
+			const moved = yield* session.snapshot;
+			const afterMove = moved.document.SaveGame.locations?.[0];
+			if (afterMove?.$type !== "StardewValley.Farm")
+				throw Error("Missing farm");
+			expect(afterMove.terrainFeatures?.[0]).toEqual({
+				key: { X: 2, Y: 1 },
+				value: farm.terrainFeatures[0]?.value,
+			});
+			expect(afterMove.terrainFeatures?.[1]).toMatchObject({
+				key: { X: 5, Y: 3 },
+				value: { tilePosition: { X: 5, Y: 3 }, size: 1 },
+			});
+			expect(afterMove.largeTerrainFeatures).toEqual([
+				{ ...bush, tilePosition: { X: 4, Y: 1 } },
+			]);
+			expect(afterMove.resourceClumps).toEqual([
+				{ ...log, tile: { X: 2, Y: 3 } },
+				{ ...giant, tile: { X: 6, Y: 4 } },
+			]);
+			yield* session.execute([
+				{
+					type: "farm-group-copy",
+					locationIndex: 0,
+					sources: readFarmMoveMembers(afterMove),
+					anchor: destination,
+					destination: { x: 12, y: 11 },
+				},
+			]);
+			const afterCopy = (yield* session.snapshot).document.SaveGame
+				.locations?.[0];
+			if (afterCopy?.$type !== "StardewValley.Farm")
+				throw Error("Missing farm");
+			expect(afterCopy.largeTerrainFeatures?.[1]).toEqual({
+				...bush,
+				tilePosition: { X: 14, Y: 11 },
+			});
+			expect(afterCopy.resourceClumps?.[3]).toEqual({
+				...giant,
+				tile: { X: 16, Y: 14 },
+			});
+			expect(afterCopy.terrainFeatures?.[5]).toMatchObject({
+				key: { X: 16, Y: 14 },
+				value: { state: 1 },
+			});
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(moved.document);
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);

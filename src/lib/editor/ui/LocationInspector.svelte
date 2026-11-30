@@ -500,6 +500,9 @@
 		flooring: "flooring tiles",
 		soil: "tilled tiles",
 		tree: "trees",
+		terrain: "terrain features",
+		"large-terrain": "bushes",
+		clump: "large obstacles and crops",
 		furniture: "furniture items",
 	} satisfies Record<FarmMoveMember["kind"], string>;
 	// Use one selection summary for the toolbar and the captured edit source.

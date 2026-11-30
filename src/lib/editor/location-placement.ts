@@ -33,6 +33,17 @@ export function isMovableChest(value: SavedObject): value is Chest {
 	);
 }
 
+/** Vanilla bush collision width. Unknown sizes keep a conservative footprint. */
+export function bushWidth(size: number | undefined) {
+	return size === 2
+		? 3
+		: size === 1 || size === 4
+			? 2
+			: size === 0 || size === 3
+				? 1
+				: 4;
+}
+
 /** Rectangles in saved tiles. Missing bounds prevent placement for this farm. */
 export interface FarmOccupancy {
 	readonly blocked: readonly {
@@ -46,6 +57,8 @@ export interface FarmOccupancy {
 		objectIndex?: number;
 		terrainIndex?: number;
 		terrainKind?: "bare-soil" | "fruit-tree";
+		clumpIndex?: number;
+		largeTerrainIndex?: number;
 		furnitureIndex?: number;
 	}[];
 	readonly incomplete: boolean;
@@ -71,6 +84,7 @@ export function readFarmOccupancy(
 		terrainIndex?: number,
 		furnitureIndex?: number,
 		terrainKind?: "bare-soil" | "fruit-tree",
+		source?: { clumpIndex: number } | { largeTerrainIndex: number },
 	) {
 		if (
 			x === undefined ||
@@ -94,6 +108,7 @@ export function readFarmOccupancy(
 			...(terrainKind === undefined ? {} : { terrainKind }),
 			...(furnitureIndex === undefined ? {} : { furnitureIndex }),
 			...(buildingIndex === undefined ? {} : { buildingIndex }),
+			...source,
 		});
 	}
 
@@ -132,12 +147,26 @@ export function readFarmOccupancy(
 					  value.crop == null
 					? "bare-soil"
 					: undefined;
+		// Some saves store bushes and clumps in the tile dictionary. Use
+		// their full footprint there just as in the dedicated collections.
+		const clump =
+			value.$type === "StardewValley.TerrainFeatures.ResourceClump" ||
+			value.$type === "StardewValley.TerrainFeatures.GiantCrop";
+		if (clump && (value.width === undefined || value.height === undefined)) {
+			incomplete = true;
+			continue;
+		}
+		const width = clump
+			? value.width
+			: value.$type === "StardewValley.TerrainFeatures.Bush"
+				? bushWidth(value.size)
+				: 1;
 		reserve(
 			label,
 			key.X,
 			key.Y,
-			1,
-			1,
+			width,
+			clump ? value.height : 1,
 			undefined,
 			flooring,
 			undefined,
@@ -165,7 +194,7 @@ export function readFarmOccupancy(
 				index,
 			);
 	}
-	for (const clump of farm.resourceClumps ?? []) {
+	for (const [index, clump] of (farm.resourceClumps ?? []).entries()) {
 		if (clump === null) continue;
 		if (
 			clump.$type === "$unknown" ||
@@ -180,14 +209,33 @@ export function readFarmOccupancy(
 				clump.tile?.Y,
 				clump.width,
 				clump.height,
+				undefined,
+				false,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				{ clumpIndex: index },
 			);
 	}
-	for (const bush of farm.largeTerrainFeatures ?? []) {
+	for (const [index, bush] of (farm.largeTerrainFeatures ?? []).entries()) {
 		if (bush === null) continue;
 		if (bush.$type === "$unknown") incomplete = true;
-		// Reserve the maximum vanilla bush width so a placement cannot overlap
-		// its footprint even where seasonal and size rules change the collision.
-		else reserve("a bush", bush.tilePosition?.X, bush.tilePosition?.Y, 4);
+		else
+			reserve(
+				"a bush",
+				bush.tilePosition?.X,
+				bush.tilePosition?.Y,
+				bushWidth(bush.size),
+				1,
+				undefined,
+				false,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				{ largeTerrainIndex: index },
+			);
 	}
 	for (const [index, furniture] of (farm.furniture ?? []).entries()) {
 		if (furniture === null) continue;

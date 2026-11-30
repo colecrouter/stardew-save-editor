@@ -36,6 +36,7 @@ it("accounts for the full footprints of records touched by the selection", () =>
 			{
 				$type: "StardewValley.TerrainFeatures.ResourceClump",
 				tile: { X: 2, Y: 3 },
+				parentSheetIndex: 600,
 				width: 2,
 				height: 2,
 			},
@@ -45,15 +46,16 @@ it("accounts for the full footprints of records touched by the selection", () =>
 	const terrain = readFarmTerrain(farm);
 	const scope = { left: 3, top: 2, right: 3, bottom: 3 };
 
-	// Flooring shares the torch's tile. The touched edge of the clump stays
-	// behind and the torch blocks the whole copy, including the flooring.
+	// Flooring shares the torch's tile. Touching the clump edge selects the
+	// full clump, and the torch still blocks the whole copy.
 	const summary = summarizeFarmGroupSelection(scope, members, terrain, false);
 	expect(summary.members.map(({ kind }) => kind)).toEqual([
 		"object",
 		"flooring",
+		"clump",
 	]);
-	expect([...summary.staying]).toEqual([["Large obstacle", 1]]);
-	expect(summary.move.count).toBe(2);
+	expect(summary.staying.size).toBe(0);
+	expect(summary.move.count).toBe(3);
 	expect(summary.copy.count).toBe(0);
 	expect([...summary.copy.problems]).toEqual([
 		"Torch is not supported by Copy.",
@@ -66,7 +68,7 @@ it("accounts for the full footprints of records touched by the selection", () =>
 		terrain,
 		true,
 	);
-	expect([...incomplete.staying]).toContainEqual(["Grass", 1]);
+	expect(incomplete.counts.terrain).toBe(1);
 	expect(incomplete.move.count).toBe(0);
 	expect([...incomplete.move.problems]).toContain(
 		"Some saved records have unknown footprints.",

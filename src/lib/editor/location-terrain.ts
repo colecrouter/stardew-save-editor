@@ -1,4 +1,4 @@
-import type { readFarmOccupancy } from "./location-placement.ts";
+import { bushWidth, type readFarmOccupancy } from "./location-placement.ts";
 import { readSoilState, type SoilState } from "./location-soil.ts";
 import {
 	bushFrames,
@@ -33,11 +33,6 @@ export interface TerrainMarker {
 	readonly soil?: SoilState;
 	readonly terrainIndex?: number;
 	readonly hiddenSoil?: boolean;
-}
-
-// The game uses one, two, or three adjacent tiles for known bush sizes.
-function bushWidth(size: number | undefined) {
-	return size === 2 ? 3 : size === 1 || size === 4 ? 2 : 1;
 }
 
 /** Project saved terrain regardless of its editing or removal eligibility. */

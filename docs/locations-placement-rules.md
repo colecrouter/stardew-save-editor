@@ -36,6 +36,10 @@
   state, fruit and an attached tapper's production state. A tapper and its tree
   travel together. Young fruit trees need clear surrounding ground and space
   from other fruit trees. Temporary trees and unsupported records stay protected.
+- Move and Copy include vanilla grass, outdoor bushes, resource clumps and
+  giant crops. Multi-tile records use their full saved collision footprint.
+  Grass can travel with an object already on it, and a giant crop can travel
+  with selected bare soil underneath it. Custom terrain stays protected.
 - Copy keeps state that belongs to the selected record. A chest includes its
   contents, a machine includes its current batch and timer, and a fence or gate
   includes its condition and attachments. Copies get separate storage identities.

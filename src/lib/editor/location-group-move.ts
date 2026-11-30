@@ -12,6 +12,7 @@ import type { MapTile } from "./location-interaction.ts";
 import type { LocationMap } from "./location-map.ts";
 import { fenceChoices } from "./location-object-placement.ts";
 import {
+	bushWidth,
 	farmFurnitureBounds,
 	farmMapAllowsPlacement,
 	type FarmOccupancy,
@@ -34,6 +35,9 @@ export interface FarmMoveMember extends MapTile {
 		| "flooring"
 		| "soil"
 		| "tree"
+		| "terrain"
+		| "large-terrain"
+		| "clump"
 		| "furniture";
 	readonly index: number;
 	readonly name: string;
@@ -43,6 +47,8 @@ export interface FarmMoveMember extends MapTile {
 	readonly moveReason?: string | undefined;
 	readonly allowsFlooring?: boolean;
 	readonly bareSoil?: boolean;
+	readonly grass?: boolean;
+	readonly giantCrop?: boolean;
 	readonly companion?: { kind: "object" | "tree"; index: number };
 	readonly fruitTree?: "young" | "mature";
 	readonly copyable?: boolean;
@@ -170,6 +176,86 @@ function hasIndependentCopyState(value: unknown): boolean {
 }
 
 /** Identify saved records involved in an area move, including unsupported members. */
+type GroundFeature = NonNullable<Farm["terrainFeatures"]>[number]["value"];
+const vanillaClumpSprites = new Set([
+	148, 600, 602, 622, 672, 752, 754, 756, 758,
+]);
+const vanillaGiantCrops = new Set([
+	"Cauliflower",
+	"Melon",
+	"Pumpkin",
+	"Powdermelon",
+	"QiFruit",
+]);
+const legacyGiantCropSprites = new Set([190, 254, 276]);
+
+/** Match vanilla terrain records while retaining their saved collision dimensions. */
+function groundMoveMember(
+	value: GroundFeature,
+	kind: "terrain" | "large-terrain" | "clump",
+	index: number,
+	x: number | undefined,
+	y: number | undefined,
+): FarmMoveMember | undefined {
+	if (x === undefined || y === undefined) return undefined;
+	let name: string;
+	let width = 1;
+	let height = 1;
+	let known: boolean;
+	const giant = value.$type === "StardewValley.TerrainFeatures.GiantCrop";
+	const grass = value.$type === "StardewValley.TerrainFeatures.Grass";
+	if (grass) {
+		name = "Grass";
+		const type = value.grassType ?? 1;
+		known = Number.isInteger(type) && type >= 1 && type <= 7;
+	} else if (value.$type === "StardewValley.TerrainFeatures.Bush") {
+		name = "Bush";
+		width = bushWidth(value.size);
+		known = width < 4 && value.inPot !== true && value.townBush !== true;
+	} else if (
+		giant ||
+		value.$type === "StardewValley.TerrainFeatures.ResourceClump"
+	) {
+		if (
+			value.width === undefined ||
+			value.height === undefined ||
+			![value.width, value.height].every(
+				(size) => Number.isInteger(size) && size > 0 && size <= 110,
+			)
+		)
+			return undefined;
+		width = value.width;
+		height = value.height;
+		name = giant ? "Giant crop" : "Large obstacle";
+		known =
+			(value.textureName == null || value.textureName === "") &&
+			(giant && value.id !== undefined && value.id !== ""
+				? vanillaGiantCrops.has(value.id)
+				: value.parentSheetIndex !== undefined &&
+					(giant ? legacyGiantCropSprites : vanillaClumpSprites).has(
+						value.parentSheetIndex,
+					));
+	} else {
+		return undefined;
+	}
+	const supported = known && hasIndependentCopyState(value);
+	return {
+		kind,
+		index,
+		x,
+		y,
+		name,
+		width,
+		height,
+		...(grass ? { grass: true } : {}),
+		...(giant ? { giantCrop: true } : {}),
+		copyable: supported,
+		moveReason: supported
+			? undefined
+			: "This terrain has unsupported saved data.",
+	};
+}
+
 export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 	const members: FarmMoveMember[] = [];
 	for (const [index, building] of (farm.buildings ?? []).entries()) {
@@ -323,6 +409,8 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 			});
 			continue;
 		}
+		const ground = groundMoveMember(value, "terrain", index, key.X, key.Y);
+		if (ground) members.push(ground);
 		if (value.$type !== "StardewValley.TerrainFeatures.Flooring") continue;
 		const name = flooringMaterialName(value.whichFloor);
 		members.push({
@@ -339,6 +427,28 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 					? "This flooring has unsupported saved data."
 					: undefined,
 		});
+	}
+	for (const [index, clump] of (farm.resourceClumps ?? []).entries()) {
+		if (!clump || clump.$type === "$unknown") continue;
+		const member = groundMoveMember(
+			clump,
+			"clump",
+			index,
+			clump.tile?.X,
+			clump.tile?.Y,
+		);
+		if (member) members.push(member);
+	}
+	for (const [index, bush] of (farm.largeTerrainFeatures ?? []).entries()) {
+		if (!bush || bush.$type === "$unknown") continue;
+		const member = groundMoveMember(
+			bush,
+			"large-terrain",
+			index,
+			bush.tilePosition?.X,
+			bush.tilePosition?.Y,
+		);
+		if (member) members.push(member);
 	}
 	for (const [index, item] of (farm.furniture ?? []).entries()) {
 		if (!item || item.$type === "$unknown") continue;
@@ -391,21 +501,32 @@ export function summarizeFarmGroupSelection(
 		flooring: 0,
 		soil: 0,
 		tree: 0,
+		terrain: 0,
+		"large-terrain": 0,
+		clump: 0,
 		furniture: 0,
 	};
 	for (const member of selected) counts[member.kind] += 1;
+	// Match the saved record identity so unsupported cosmetic plants stay
+	// visible even though they use the same map art category as grass.
+	const travellingTerrain = new Set(
+		selected.flatMap(({ kind, index }) => {
+			if (kind === "clump") return [`clump:${index}`];
+			if (kind === "large-terrain") return [`bush:${index}`];
+			if (
+				kind === "flooring" ||
+				kind === "soil" ||
+				kind === "tree" ||
+				kind === "terrain"
+			)
+				return [`terrain:${index}`];
+			return [];
+		}),
+	);
 	const staying = new Map<string, number>();
-	for (const marker of terrain) {
-		// These terrain records already have group members with eligibility checks.
-		if (
-			marker.kind !== "flooring" &&
-			marker.kind !== "soil" &&
-			marker.kind !== "tree" &&
-			marker.kind !== "fruit-tree" &&
-			touches(marker)
-		)
+	for (const marker of terrain)
+		if (!travellingTerrain.has(marker.id) && touches(marker))
 			staying.set(marker.label, (staying.get(marker.label) ?? 0) + 1);
-	}
 
 	const selectedIds = new Set(
 		selected.map(({ kind, index }) => `${kind}:${index}`),
@@ -509,12 +630,22 @@ export function previewFarmGroupMove(
 	const remaining = {
 		...occupancy,
 		blocked: occupancy.blocked.filter(
-			({ objectIndex, buildingIndex, terrainIndex, furnitureIndex }) =>
+			({
+				objectIndex,
+				buildingIndex,
+				terrainIndex,
+				furnitureIndex,
+				clumpIndex,
+				largeTerrainIndex,
+			}) =>
 				!ids.has(`object:${objectIndex}`) &&
 				!ids.has(`building:${buildingIndex}`) &&
 				!ids.has(`flooring:${terrainIndex}`) &&
 				!ids.has(`soil:${terrainIndex}`) &&
 				!ids.has(`tree:${terrainIndex}`) &&
+				!ids.has(`terrain:${terrainIndex}`) &&
+				!ids.has(`clump:${clumpIndex}`) &&
+				!ids.has(`large-terrain:${largeTerrainIndex}`) &&
 				!ids.has(`furniture:${furnitureIndex}`),
 		),
 	};
@@ -563,7 +694,12 @@ export function previewFarmGroupMove(
 		}
 		const buildingTile = member.kind === "building" && !door;
 		const soil = member.kind === "soil";
-		const tree = member.kind === "tree";
+		const terrainBlocksFloor =
+			soil ||
+			member.kind === "tree" ||
+			member.kind === "terrain" ||
+			member.kind === "large-terrain" ||
+			member.kind === "clump";
 		// Cultivated soil needs the same ground the Till tool can use.
 		const placementMask = soil
 			? map?.diggable
@@ -578,8 +714,7 @@ export function previewFarmGroupMove(
 			cell,
 			undefined,
 			!floor &&
-				!soil &&
-				!tree &&
+				!terrainBlocksFloor &&
 				(!buildingTile || member.allowsFlooring === true),
 		);
 		if (problem !== undefined) markBlocked(key, `${label}: ${problem}`);
@@ -594,22 +729,27 @@ export function previewFarmGroupMove(
 			paired: false,
 		};
 		const blocksFloor =
-			soil || tree || (buildingTile && member.allowsFlooring !== true);
+			terrainBlocksFloor || (buildingTile && member.allowsFlooring !== true);
 		const solid = floor || door ? null : member;
 		// Only the verified tapper pair may share a tree's tile. An object
-		// already on bare soil can likewise keep its existing layer.
+		// already on bare soil or grass can keep its layer. Giant crops
+		// form on top of bare soil, so both saved records travel together.
 		const previousSolid = prior.solid;
-		const sharesBareSoil =
+		const sharesExistingGround =
 			previousSolid !== null &&
-			((member.kind === "object" && previousSolid.bareSoil === true) ||
-				(member.bareSoil === true && previousSolid.kind === "object"));
+			((member.kind === "object" &&
+				(previousSolid.bareSoil === true || previousSolid.grass === true)) ||
+				((member.bareSoil === true || member.grass === true) &&
+					previousSolid.kind === "object") ||
+				(member.giantCrop === true && previousSolid.bareSoil === true) ||
+				(member.bareSoil === true && previousSolid.giantCrop === true));
 		const sharesTapper =
 			previousSolid !== null &&
 			member.companion?.kind === previousSolid.kind &&
 			member.companion?.index === previousSolid.index &&
 			previousSolid.companion?.kind === member.kind &&
 			previousSolid.companion?.index === member.index;
-		const sharesTile = !prior.paired && (sharesBareSoil || sharesTapper);
+		const sharesTile = !prior.paired && (sharesExistingGround || sharesTapper);
 		if (
 			floor
 				? prior.floor || prior.blocksFloor
@@ -755,10 +895,29 @@ export function applyFarmGroupEdit(
 				moveObjectGeometry(value, target);
 				if (copying) farm.objects?.push(value);
 			}
+		} else if (member.kind === "clump") {
+			const source = farm.resourceClumps?.[member.index];
+			if (source && source.$type !== "$unknown") {
+				const value = copying ? structuredClone(source) : source;
+				value.tile = { ...value.tile, X: target.x, Y: target.y };
+				if (copying) farm.resourceClumps?.push(value);
+			}
+		} else if (member.kind === "large-terrain") {
+			const source = farm.largeTerrainFeatures?.[member.index];
+			if (source && source.$type !== "$unknown") {
+				const value = copying ? structuredClone(source) : source;
+				value.tilePosition = {
+					...value.tilePosition,
+					X: target.x,
+					Y: target.y,
+				};
+				if (copying) farm.largeTerrainFeatures?.push(value);
+			}
 		} else if (
 			member.kind === "flooring" ||
 			member.kind === "soil" ||
-			member.kind === "tree"
+			member.kind === "tree" ||
+			member.kind === "terrain"
 		) {
 			const entry = farm.terrainFeatures?.[member.index];
 			if (entry) {
@@ -771,6 +930,22 @@ export function applyFarmGroupEdit(
 					value.value.Tile != null
 				)
 					value.value.Tile = { ...value.value.Tile, X: target.x, Y: target.y };
+				if (
+					value.value.$type === "StardewValley.TerrainFeatures.Bush" &&
+					value.value.tilePosition != null
+				)
+					value.value.tilePosition = {
+						...value.value.tilePosition,
+						X: target.x,
+						Y: target.y,
+					};
+				if (
+					(value.value.$type ===
+						"StardewValley.TerrainFeatures.ResourceClump" ||
+						value.value.$type === "StardewValley.TerrainFeatures.GiantCrop") &&
+					value.value.tile != null
+				)
+					value.value.tile = { ...value.value.tile, X: target.x, Y: target.y };
 				if (copying) farm.terrainFeatures?.push(value);
 			}
 		} else {

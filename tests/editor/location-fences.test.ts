@@ -125,7 +125,7 @@ it.effect(
 			const command = {
 				type: "farm-objects-place",
 				locationIndex: 0,
-				itemId: "13",
+				itemId: "24",
 			} as const;
 			yield* session
 				.execute([
@@ -156,7 +156,7 @@ it.effect(
 				const value = after.objects?.[index + 1]?.value;
 				expect(value).toMatchObject({
 					$type: "StardewValley.Object",
-					itemId: "13",
+					itemId: "24",
 					bigCraftable: true,
 					minutesUntilReady: 0,
 					readyForHarvest: false,
@@ -177,7 +177,7 @@ it.effect(
 );
 
 it.effect(
-	"replaces only matching unprotected objects in place and undoes the whole batch",
+	"confirms a fence attachment discard before replacing the matching batch with gates",
 	() =>
 		Effect.gen(function* () {
 			const document = tinyFixture();
@@ -211,7 +211,7 @@ it.effect(
 			document.SaveGame.locations = [farm];
 
 			// Empty tiles and other materials are outside Replace. An attached
-			// torch is reported and stays in place even during a bulk swap.
+			// torch counts toward the confirmation for the whole batch.
 			const preview = planFarmObjectPlacement(
 				{ width: 5, height: 1, placement: new Set([0, 1, 2, 3, 4]) },
 				readFarmOccupancy(farm),
@@ -222,10 +222,10 @@ it.effect(
 			expect(preview).toEqual({
 				tiles: [
 					{ x: 1, y: 0, previous: "322" },
+					{ x: 2, y: 0, previous: "322", discard: { attachments: 1 } },
 					{ x: 4, y: 0, previous: "322" },
 				],
-				blocked: 1,
-				problems: ["Wood Fence: Has an attachment."],
+				blocked: 0,
 			});
 
 			const session = yield* makeHistorySession(document);
@@ -233,7 +233,7 @@ it.effect(
 			const command = {
 				type: "farm-fences-place",
 				locationIndex: 0,
-				itemId: "323",
+				itemId: "325",
 				replaceItemId: "322",
 			} as const;
 			// The command retests protections and rejects the entire invalid
@@ -261,7 +261,9 @@ it.effect(
 				.pipe(Effect.flip);
 			expect((yield* session.snapshot).document).toEqual(before.document);
 
-			yield* session.execute([{ ...command, tiles: preview.tiles }]);
+			yield* session.execute([
+				{ ...command, tiles: preview.tiles, discardConfirmed: true },
+			]);
 			const after = (yield* session.snapshot).document.SaveGame.locations?.[0];
 			if (after?.$type !== "StardewValley.Farm")
 				throw new Error("Missing farm");
@@ -269,14 +271,68 @@ it.effect(
 			expect(
 				after.objects?.map(({ key, value }) => [key.X, value.itemId]),
 			).toEqual([
-				[1, "323"],
-				[2, "322"],
+				[1, "325"],
+				[2, "325"],
 				[3, "324"],
-				[4, "323"],
+				[4, "325"],
 			]);
-			expect(after.objects?.[0]?.value).toMatchObject({ health: 120 });
-			expect(after.objects?.[1]).toEqual(farm.objects[1]);
+			expect(after.objects?.[0]?.value).toMatchObject({
+				$type: "StardewValley.Fence",
+				health: 400,
+				maxHealth: 200,
+				isGate: true,
+				gatePosition: 0,
+			});
+			expect(after.objects?.[1]?.value).not.toHaveProperty("heldObject");
 			yield* session.undo;
 			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"replaces a decorated sign with a fresh sign after confirmation",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: [
+					{
+						key: { X: 1, Y: 0 },
+						value: {
+							$type: "StardewValley.Objects.Sign",
+							itemId: "37",
+							bigCraftable: true,
+							displayItem: { $type: "StardewValley.Object", itemId: "388" },
+						},
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+
+			const session = yield* makeHistorySession(document);
+			const command = {
+				type: "farm-objects-place",
+				locationIndex: 0,
+				itemId: "38",
+				replaceItemId: "37",
+				tiles: [{ x: 1, y: 0 }],
+			} as const;
+			// Sign replacement discards its owned display without converting the
+			// destination to an ordinary Object that would lose sign behavior.
+			yield* session.execute([command]).pipe(Effect.flip);
+			yield* session.execute([{ ...command, discardConfirmed: true }]);
+			const placed = (yield* session.snapshot).document;
+			const after = parser.parse(exportDocument(placed)).SaveGame
+				.locations?.[0];
+			if (after?.$type !== "StardewValley.Farm")
+				throw new Error("Missing farm");
+			expect(after.objects?.[0]?.value).toMatchObject({
+				$type: "StardewValley.Objects.Sign",
+				itemId: "38",
+				bigCraftable: true,
+				displayItem: null,
+			});
 		}),
 );

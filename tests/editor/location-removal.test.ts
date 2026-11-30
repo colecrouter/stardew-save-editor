@@ -5,6 +5,8 @@ import { expect } from "vitest";
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import type { SavedObject } from "../../src/lib/editor/location-placement.ts";
 import {
+	countSharedChestEndpoints,
+	describeObjectDiscard,
 	planFarmRemoval,
 	readRemovalTargets,
 } from "../../src/lib/editor/location-removal.ts";
@@ -160,7 +162,7 @@ it.effect(
 );
 
 it.effect(
-	"removes plain fences and idle machines while reporting protected objects and preserving flooring",
+	"discards owned state only after confirmation and preserves flooring and custom objects",
 	() =>
 		Effect.gen(function* () {
 			const document = tinyFixture();
@@ -184,7 +186,19 @@ it.effect(
 				{ ...fence, heldObject: { $type: "StardewValley.Torch" } },
 				{ ...machine, minutesUntilReady: 60 },
 				{ ...machine, readyForHarvest: true },
-				{ $type: "StardewValley.Objects.Chest", name: "Chest" },
+				{
+					$type: "StardewValley.Objects.Chest",
+					itemId: "130",
+					playerChest: true,
+					items: [null, { $type: "StardewValley.Object", itemId: "388" }],
+				},
+				{
+					$type: "StardewValley.Objects.Sign",
+					itemId: "37",
+					bigCraftable: true,
+					displayItem: { $type: "StardewValley.Object", itemId: "388" },
+				},
+				{ ...machine, modData: [{ key: "mod/custom", value: "1" }] },
 				machine,
 			];
 			const farm = {
@@ -205,7 +219,7 @@ it.effect(
 
 			// Only the preview includes the protected objects. The final machine
 			// falls outside the selection and does not participate in either plan.
-			const scope = { left: 0, top: 0, right: 5, bottom: 0 };
+			const scope = { left: 0, top: 0, right: 7, bottom: 0 };
 			const candidates = readRemovalTargets(farm);
 			expect(
 				planFarmRemoval(
@@ -217,32 +231,89 @@ it.effect(
 				).flatMap(({ blockedReason }) =>
 					blockedReason === undefined ? [] : [blockedReason],
 				),
-			).toEqual([
-				"Wood Fence: Has an attachment.",
-				"Keg: A batch is in progress.",
-				"Keg: Contains a machine batch.",
-				"Chest: This object type is protected.",
-			]);
+			).toEqual(["Keg: Contains custom data."]);
 			expect(
 				planFarmRemoval(candidates, scope, ["objects"]).map(
 					({ index }) => index,
 				),
-			).toEqual([0, 1]);
+			).toEqual([0, 1, 2, 3, 4, 5, 6]);
+			expect(
+				describeObjectDiscard(planFarmRemoval(candidates, scope, ["objects"])),
+			).toBe(
+				"This will discard 1 attachment, 2 machine batches, 1 chest slot, 1 sign display.",
+			);
 
 			const session = yield* makeHistorySession(document);
 			const before = yield* session.snapshot;
-			yield* session.execute([
-				{
-					type: "farm-obstacles-remove",
-					locationIndex: 0,
-					scope,
-					groups: ["objects"],
-				},
-			]);
+			const command = {
+				type: "farm-obstacles-remove",
+				locationIndex: 0,
+				scope,
+				groups: ["objects"],
+			} as const;
+			yield* session.execute([command]).pipe(Effect.flip);
+			expect(yield* session.snapshot).toEqual(before);
+			yield* session.execute([{ ...command, discardConfirmed: true }]);
 			const after = (yield* session.snapshot).document.SaveGame.locations?.[0];
-			expect(after?.objects).toEqual(farm.objects.slice(2));
+			expect(after?.objects).toEqual(farm.objects.slice(7));
 			expect(after?.terrainFeatures).toEqual(farm.terrainFeatures);
 			yield* session.undo;
 			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"preserves team storage when the last placed endpoint is removed",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const chest = {
+				$type: "StardewValley.Objects.Chest",
+				itemId: "256",
+				playerChest: true,
+				specialChestType: "JunimoChest",
+			} as const;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: [0, 1].map((X) => ({ key: { X, Y: 0 }, value: { ...chest } })),
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			document.SaveGame.globalInventories = [
+				{
+					key: "JunimoChests",
+					value: [{ $type: "StardewValley.Object", itemId: "388", stack: 7 }],
+				},
+			];
+
+			const session = yield* makeHistorySession(document);
+			const command = {
+				type: "farm-obstacles-remove",
+				locationIndex: 0,
+				groups: ["objects"],
+				scope: { left: 0, top: 0, right: 0, bottom: 0 },
+			} as const;
+			const targets = readRemovalTargets(farm);
+			const endpoints = countSharedChestEndpoints(document);
+			// Confirmation depends on the total endpoints removed by the batch.
+			expect(describeObjectDiscard(targets.slice(0, 1), endpoints)).toBe("");
+			expect(describeObjectDiscard(targets, endpoints)).toContain(
+				"last placed access",
+			);
+			yield* session.execute([command]);
+			const beforeLast = yield* session.snapshot;
+			const last = {
+				...command,
+				scope: { ...command.scope, left: 1, right: 1 },
+			};
+			yield* session.execute([last]).pipe(Effect.flip);
+			yield* session.execute([{ ...last, discardConfirmed: true }]);
+			const saved = (yield* session.snapshot).document.SaveGame;
+			expect(saved.locations?.[0]?.objects).toEqual([]);
+			expect(saved.globalInventories).toEqual(
+				document.SaveGame.globalInventories,
+			);
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(beforeLast.document);
 		}),
 );

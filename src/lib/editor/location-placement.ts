@@ -33,6 +33,36 @@ export function isMovableChest(value: SavedObject): value is Chest {
 	);
 }
 
+/** Match the key used by the game's chest inventory lookup. */
+export function sharedChestKey(value: SavedObject) {
+	if (value.$type !== "StardewValley.Objects.Chest") return undefined;
+	return (
+		nonemptyText(value.globalInventoryId) ??
+		(value.specialChestType === "JunimoChest" ? "JunimoChests" : undefined)
+	);
+}
+
+/** Recognize player chest endpoints without assuming ownership of team items. */
+export function isSharedFarmChest(value: SavedObject) {
+	if (
+		value.$type !== "StardewValley.Objects.Chest" ||
+		value.playerChest !== true ||
+		value.fridge === true ||
+		value.giftbox === true ||
+		(value.modData?.length ?? 0) > 0 ||
+		value.items?.some((item) => item != null) === true
+	)
+		return false;
+
+	const special = value.specialChestType;
+	if (special === "JunimoChest") return value.itemId === "256";
+	// Shipping and automation variants have additional placement rules.
+	return (
+		nonemptyText(value.globalInventoryId) !== undefined &&
+		(special === undefined || special === "None" || special === "BigChest")
+	);
+}
+
 /** Vanilla bush collision width. Unknown sizes keep a conservative footprint. */
 export function bushWidth(size: number | undefined) {
 	return size === 2

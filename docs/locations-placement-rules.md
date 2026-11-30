@@ -3,14 +3,19 @@
 - Flooring and placed objects occupy separate save dictionaries. An ordinary
   placed object can share a tile with flooring when the map and other saved
   footprints allow it. Moving a chest or placing a fence preserves the path.
-- A tile has one placed-object slot. The Objects palette places plain fence
-  segments, Kegs, Furnaces and Preserves Jars into empty slots, including along
-  a selection perimeter. New machines start idle. Existing fences, gates,
-  attached torches and other object records stay intact.
-- Replace only swaps one selected source type for a different type in the same
-  family. It supports plain fences and the three idle palette machines. Remove
-  and Replace share their protections for attachments, active batches, and
-  custom data. Replacements keep the object slot and any flooring beneath it.
+- A tile has one placed-object slot. The Objects palette places fences, closed
+  gates, simple décor, signs and verified outdoor machines into empty slots,
+  including along a selection perimeter. Gates need adjacent fences to operate
+  in game. Machines start idle and signs empty.
+- Replace swaps an explicit source type for a different type in the same family
+  (fences and gates, machines, or décor and signs). The replacement starts
+  fresh and preserves flooring under the source.
+- Remove and Replace request one confirmation for the batch when it discards
+  owned data, such as chest contents, a fence attachment, sign displays or
+  messages, or a machine batch. A shared chest's team inventory persists.
+  Removing the last known placed access point to that inventory also asks for
+  confirmation. Custom or unrecognized data and objects that require unsupported
+  location cleanup stay protected.
 - Trees, crops, furniture, buildings, and other saved footprints can block that
   slot. Special items use their own rules, such as a tapper requiring a tree.
   Building footprints and door approaches have their own placement checks.

@@ -214,7 +214,7 @@ export function applyResult(
 		mutation.type === "farm-fences-place" ||
 		mutation.type === "farm-objects-place"
 	)
-		return applyFarmObjectPlacement(document, mutation);
+		return applyFarmObjectPlacement(document, mutation, inventory);
 	if (mutation.type === "farm-soil-edit")
 		return applyFarmSoilEdit(document, mutation);
 	if (mutation.type === "farm-flooring-place")

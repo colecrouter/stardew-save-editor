@@ -1,13 +1,21 @@
 import { Result } from "effect";
 
 import { chestOwnerId, placedObjectPath } from "./chest-storage.ts";
-import type { SaveDocument } from "./domain.ts";
+import type { Location, SaveDocument } from "./domain.ts";
 import type { InventoryIdentityState } from "./inventory-transition.ts";
 import { flooringMaterialName } from "./location-flooring.ts";
 import type { MapTile } from "./location-interaction.ts";
-import { objectRemovalProblem } from "./location-object-placement.ts";
-import type { readFarmOccupancy } from "./location-placement.ts";
+import {
+	objectDiscard,
+	type ObjectDiscard,
+	objectRemovalProblem,
+} from "./location-object-placement.ts";
+import {
+	type readFarmOccupancy,
+	sharedChestKey,
+} from "./location-placement.ts";
 import { MutationError } from "./mutation-error.ts";
+import { isKnownLocation } from "./saved-types.ts";
 
 /** Selection bounds include both corner tiles. */
 export interface TileArea {
@@ -61,7 +69,14 @@ export interface RemovalTarget {
 	readonly material?: string;
 	readonly blockedReason?: string;
 	readonly itemId?: string;
+	readonly discard?: Partial<Record<ObjectDiscard, number>>;
+	readonly sharedKey?: string;
 	readonly area: TileArea;
+}
+
+function sharedEndpoint(value: Parameters<typeof sharedChestKey>[0]) {
+	const sharedKey = sharedChestKey(value);
+	return sharedKey === undefined ? {} : { sharedKey };
 }
 
 /** Project removable records and the reasons protected objects stay put. */
@@ -78,6 +93,7 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 		material?: string,
 		blockedReason?: string,
 		itemId?: string,
+		impact?: Pick<RemovalTarget, "discard" | "sharedKey">,
 	) {
 		if (
 			x === undefined ||
@@ -94,6 +110,7 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 			...(material === undefined ? {} : { material }),
 			...(blockedReason === undefined ? {} : { blockedReason }),
 			...(itemId === undefined ? {} : { itemId }),
+			...impact,
 			area: { left: x, top: y, right: x + width - 1, bottom: y + height - 1 },
 		});
 	}
@@ -132,6 +149,9 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 				undefined,
 				problem === undefined ? undefined : `${name}: ${problem}`,
 				value.$type === "$unknown" ? undefined : value.itemId,
+				problem === undefined
+					? { discard: objectDiscard(value), ...sharedEndpoint(value) }
+					: undefined,
 			);
 		}
 	}
@@ -214,12 +234,68 @@ export function planFarmRemoval(
 	);
 }
 
+/** Count access points across saved maps, including building interiors. */
+export function countSharedChestEndpoints(document: SaveDocument) {
+	const counts = new Map<string, number>();
+	function visit(location: Location | null) {
+		if (!isKnownLocation(location)) return;
+		for (const { value } of location.objects ?? []) {
+			const key = sharedChestKey(value);
+			if (key !== undefined) counts.set(key, (counts.get(key) ?? 0) + 1);
+		}
+		for (const building of location.buildings ?? []) {
+			if (building && building.$type !== "$unknown" && building.indoors)
+				visit(building.indoors);
+		}
+	}
+	for (const location of document.SaveGame.locations ?? []) visit(location);
+	return Object.fromEntries(counts);
+}
+
+/** Describe only state lost by this batch and inventories losing their last endpoint. */
+export function describeObjectDiscard(
+	targets: readonly Pick<RemovalTarget, "discard" | "sharedKey">[],
+	endpoints?: Readonly<Partial<Record<string, number>>>,
+): string {
+	const owned = new Map<string, number>();
+	const removedEndpoints = new Map<string, number>();
+	for (const { discard, sharedKey } of targets) {
+		for (const [kind, count] of Object.entries(discard ?? {}))
+			owned.set(kind, (owned.get(kind) ?? 0) + count);
+		if (sharedKey !== undefined)
+			removedEndpoints.set(
+				sharedKey,
+				(removedEndpoints.get(sharedKey) ?? 0) + 1,
+			);
+	}
+	const details = [];
+	if (owned.size > 0) {
+		const summary = [...owned].map(
+			([kind, count]) => `${count} ${count === 1 ? kind.slice(0, -1) : kind}`,
+		);
+		details.push(`This will discard ${summary.join(", ")}.`);
+	}
+	// Compare the whole batch to the world count. Two endpoints selected
+	// together can remove all access even if neither is the only endpoint.
+	const last = [...removedEndpoints].filter(
+		([key, count]) =>
+			count >=
+			(endpoints && Object.hasOwn(endpoints, key) ? (endpoints[key] ?? 0) : 0),
+	);
+	if (last.length > 0)
+		details.push(
+			"This removes the last placed access point for shared storage. Its contents stay in the save.",
+		);
+	return details.join(" ");
+}
+
 export interface RemoveFarmObstacles {
 	readonly type: "farm-obstacles-remove";
 	readonly locationIndex: number;
 	readonly scope: TileArea;
 	readonly groups: readonly RemovalGroup[];
 	readonly materials?: readonly string[];
+	readonly discardConfirmed?: boolean;
 }
 
 export function applyFarmRemoval(
@@ -243,6 +319,20 @@ export function applyFarmRemoval(
 		return Result.fail(
 			new MutationError("Nothing removable matches this selection."),
 		);
+	// A direct command must pass the same confirmation gate as the inspector.
+	if (
+		action.discardConfirmed !== true &&
+		describeObjectDiscard(
+			targets,
+			targets.some(({ sharedKey }) => sharedKey !== undefined)
+				? countSharedChestEndpoints(document)
+				: undefined,
+		) !== ""
+	)
+		return Result.fail(
+			new MutationError("Confirm the consequences of removing these objects."),
+		);
+
 	const indices = (collection: Collection) =>
 		new Set(
 			targets

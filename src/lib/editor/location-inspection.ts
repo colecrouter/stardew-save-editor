@@ -14,7 +14,11 @@ import {
 	type FarmOccupancy,
 	readFarmOccupancy,
 } from "./location-placement.ts";
-import { readRemovalTargets, type RemovalTarget } from "./location-removal.ts";
+import {
+	countSharedChestEndpoints,
+	readRemovalTargets,
+	type RemovalTarget,
+} from "./location-removal.ts";
 import { farmPlantingSeason } from "./location-soil.ts";
 import { readFarmTerrain, type TerrainMarker } from "./location-terrain.ts";
 import { fenceFrame, type WorldFrame } from "./location-world-art.ts";
@@ -47,6 +51,7 @@ export interface LocationInspection {
 	farmLayout?: string | undefined;
 	farmSeason?: ReturnType<typeof farmPlantingSeason>;
 	terrain?: readonly TerrainMarker[] | undefined;
+	sharedChestEndpoints?: Readonly<Partial<Record<string, number>>> | undefined;
 	removalTargets?: readonly RemovalTarget[] | undefined;
 	greenhouseRepaired?: boolean | undefined;
 	furniture?:
@@ -87,6 +92,9 @@ export interface LocationInspection {
 
 export function readLocations(document: SaveDocument): LocationInspection[] {
 	const locations: LocationInspection[] = [];
+	let sharedChestEndpoints:
+		| Readonly<Partial<Record<string, number>>>
+		| undefined;
 	function visit(
 		location: Location | null,
 		id: string,
@@ -161,6 +169,11 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 							(building, index) =>
 								describeGroupMoveBuilding(building, index) ?? [],
 						)
+					: undefined,
+			// Build the world counts once for previews that can remove an endpoint.
+			sharedChestEndpoints:
+				isFarm && farmMap !== undefined
+					? (sharedChestEndpoints ??= countSharedChestEndpoints(document))
 					: undefined,
 			removalTargets:
 				isFarm && farmMap !== undefined

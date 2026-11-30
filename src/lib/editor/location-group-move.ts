@@ -18,6 +18,7 @@ import {
 	type FarmOccupancy,
 	farmOccupancyProblem,
 	isMovableChest,
+	isSharedFarmChest,
 	moveObjectGeometry,
 	readFarmOccupancy,
 	type SavedObject,
@@ -126,29 +127,6 @@ function isStandaloneObjectSubclass(value: SavedObject) {
 			value.hoeDirt?.crop == null &&
 			value.bush == null &&
 			value.heldObject == null)
-	);
-}
-
-/** A placed endpoint can share team storage without owning any item slots. */
-function isSharedFarmChest(value: SavedObject) {
-	if (
-		value.$type !== "StardewValley.Objects.Chest" ||
-		value.playerChest !== true ||
-		value.fridge === true ||
-		value.giftbox === true ||
-		(value.modData?.length ?? 0) > 0 ||
-		value.items?.some((item) => item != null) === true
-	)
-		return false;
-
-	const special = value.specialChestType;
-	if (special === "JunimoChest") return value.itemId === "256";
-	// An explicit team inventory ID also works on ordinary player chests.
-	// Shipping and automation variants have additional placement rules.
-	return (
-		value.globalInventoryId != null &&
-		value.globalInventoryId !== "" &&
-		(special === undefined || special === "None" || special === "BigChest")
 	);
 }
 

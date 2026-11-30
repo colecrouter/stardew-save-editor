@@ -8,6 +8,7 @@
 		description: string;
 		label: string;
 		triggerLabel?: string;
+		triggerClass?: string;
 		disabled?: boolean;
 		prepare?: () => void;
 		commit: () => Promise<CommandResult<unknown, { message: string }>>;
@@ -18,6 +19,7 @@
 		description,
 		label,
 		triggerLabel,
+		triggerClass = "ui-control ui-button",
 		disabled = false,
 		prepare = () => {},
 		commit,
@@ -49,7 +51,7 @@
 </script>
 
 <button
-	class="ui-control ui-button"
+	class={triggerClass}
 	type="button"
 	{disabled}
 	aria-label={label}
@@ -121,6 +123,18 @@
 		min-height: 44px;
 		padding: 6px 12px;
 		cursor: pointer;
+	}
+	/* Keep Cancel lightly outlined and use the dialog palette to emphasize
+	   the action that commits the change. */
+	form button[type="button"] {
+		background: transparent;
+		border-color: var(--confirm-border, #70401d);
+		color: var(--confirm-ink, #351b0e);
+	}
+	form button[type="submit"] {
+		background: var(--confirm-ink, #351b0e);
+		border-color: var(--confirm-ink, #351b0e);
+		color: var(--confirm-surface, #ffe2aa);
 	}
 	button:disabled {
 		cursor: default;

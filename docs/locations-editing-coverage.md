@@ -9,16 +9,16 @@ and the [placed object audit](locations-object-requirements.md) for item-specifi
 
 ## Placed objects and furniture
 
-| Saved class or item family                                                                              | Place                                                | Remove                           | Move                                                                    | Copy                                                                          |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `Object`, `ColoredObject`                                                                               | Keg, Furnace and Preserves Jar in empty object slots | Debris and idle palette machines | Ordinary records and attached tappers supported. Custom data excluded   | Verified machines, sprinklers and décor, including colored variants           |
-| `Fence` including gates                                                                                 | Plain fences on empty tiles                          | Plain fences without attachments | Known fences and gates, including a supported torch attachment          | Same, with condition, gate state and attachment preserved                     |
-| `Torch`                                                                                                 | Needed                                               | Needed                           | Supported                                                               | Standalone and fence attachments supported                                    |
-| `Chest`                                                                                                 | Needed                                               | Contents policy needed           | Local wood, stone and large chests, plus shared endpoints               | Separate storage for local chests. Shared endpoints keep their inventory link |
-| `WoodChipper`, `Cask`, `CrabPot`, `IndoorPot`, `MiniJukebox`                                            | Needed                                               | Needed                           | Wood Chipper, empty Garden Pot, and Mini-Jukebox supported              | Wood Chipper, empty Garden Pot, and Mini-Jukebox supported                    |
-| `BreakableContainer`, `ItemPedestal`, `Mannequin`, `Phone`, `Sign`, `Workbench`, `Trinket`, `Wallpaper` | Confirm which are valid Farm placements              | Needed for valid placements      | Wood, stone and dark signs, Phone and Workbench supported               | Wood, stone and dark signs, Phone and Workbench supported                     |
-| `Furniture`, `BedFurniture`, `FishTankFurniture`, `RandomizedPlantFurniture`, `StorageFurniture`, `TV`  | Needed                                               | Contents policy needed           | Supported in the furniture list with readable bounds and no custom data | Portable furniture with independent contents. Beds need location rules        |
-| Furniture classes stored in the object dictionary                                                       | Needed                                               | Needed                           | Unsupported by the object handler                                       | Unsupported by the object handler                                             |
+| Saved class or item family                                                                              | Place                               | Remove                                                           | Move                                                                    | Copy                                                                          |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Object`, `ColoredObject`                                                                               | Verified outdoor machines and décor | Debris and supported palette objects                             | Ordinary records and attached tappers supported. Custom data excluded   | Verified machines, sprinklers and décor, including colored variants           |
+| `Fence` including gates                                                                                 | Fences and gates                    | Fences and gates, with attachment confirmation                   | Known fences and gates, including a supported torch attachment          | Same, with condition, gate state and attachment preserved                     |
+| `Torch`                                                                                                 | Needed                              | Needed                                                           | Supported                                                               | Standalone and fence attachments supported                                    |
+| `Chest`                                                                                                 | Needed                              | Local chests and shared endpoints, with confirmation when needed | Local wood, stone and large chests, plus shared endpoints               | Separate storage for local chests. Shared endpoints keep their inventory link |
+| `WoodChipper`, `Cask`, `CrabPot`, `IndoorPot`, `MiniJukebox`                                            | Needed                              | Needed                                                           | Wood Chipper, empty Garden Pot, and Mini-Jukebox supported              | Wood Chipper, empty Garden Pot, and Mini-Jukebox supported                    |
+| `BreakableContainer`, `ItemPedestal`, `Mannequin`, `Phone`, `Sign`, `Workbench`, `Trinket`, `Wallpaper` | Wood, stone and dark signs          | Wood, stone and dark signs, with owned state confirmation        | Wood, stone and dark signs, Phone and Workbench supported               | Wood, stone and dark signs, Phone and Workbench supported                     |
+| `Furniture`, `BedFurniture`, `FishTankFurniture`, `RandomizedPlantFurniture`, `StorageFurniture`, `TV`  | Needed                              | Contents policy needed                                           | Supported in the furniture list with readable bounds and no custom data | Portable furniture with independent contents. Beds need location rules        |
+| Furniture classes stored in the object dictionary                                                       | Needed                              | Needed                                                           | Unsupported by the object handler                                       | Unsupported by the object handler                                             |
 
 The [group operations](../src/lib/editor/location-group-move.ts) preserve owned
 state for Wood Chippers, signs, storage furniture and fish tanks. Bee Houses,
@@ -83,12 +83,11 @@ placement and are surfaced in the summary.
    lists the reasons an operation is unavailable before picking a destination.
    The coverage test checks new generated save classes and building definitions
    against this inventory. Add item-specific policies as support expands.
-2. **Finish everyday object editing.** Plain fences and the three idle palette
-   machines support Place, Remove, and same-family Replace. Expand the palette
-   and add ordinary object and furniture removal with owned-contents behavior.
-   Expand Move and Copy together for ordinary décor, torches, furniture
-   subtypes, and production machines where their state permits it. Add gate
-   placement and decide how replacement handles attachments.
+2. **Finish everyday object editing.** Place and same-family Replace cover
+   fences, gates, a verified machine palette, and simple décor and signs.
+   Remove covers those families, local chests and shared endpoints. Both tools
+   confirm consequential batches. Extend coverage to additional equipment and
+   furniture as their location and ownership rules are verified.
 3. **Finish ground editing.** Ground supports Till, seasonal Plant, Water, Remove crops, and safe Untill.
    Move should carry everything in the selected area. Cultivated plots move
    and copy with crops, growth, moisture and fertilizer to clear diggable ground. Objects over the

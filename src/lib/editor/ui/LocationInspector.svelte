@@ -31,12 +31,13 @@
 	import type { LocationMap } from "../location-map.ts";
 	import {
 		canReplaceFarmObject,
+		craftableChoices,
 		fenceChoices,
-		machineChoices,
 		planFarmObjectPlacement,
 	} from "../location-object-placement.ts";
 	import {
 		areaBetween,
+		describeObjectDiscard,
 		planFarmRemoval,
 		type RemovalGroup,
 		removalGroups,
@@ -50,6 +51,7 @@
 	} from "../location-soil.ts";
 	import { loadFloorSwatches } from "../location-terrain.ts";
 	import { fenceFrame } from "../location-world-art.ts";
+	import ConfirmAction from "./ConfirmAction.svelte";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
 	import StoragePanel from "./StoragePanel.svelte";
@@ -106,7 +108,7 @@
 	// Fences and ordinary machines share a palette and can both sit on paths.
 	let placementObjectId = $state("");
 	const selectedPlacementObject = $derived(
-		[...fenceChoices, ...machineChoices].find(
+		[...fenceChoices, ...craftableChoices].find(
 			({ id }) => id === placementObjectId,
 		),
 	);
@@ -126,8 +128,8 @@
 			canReplaceFarmObject(replaceObjectId, selectedPlacementObject.id),
 	);
 
-	const machineAtlas = uiAtlases.craftables;
-	const machineSheet = asset(machineAtlas.path);
+	const craftableAtlas = uiAtlases.craftables;
+	const craftableSheet = asset(craftableAtlas.path);
 	let placeMode = $state<"empty" | "overwrite" | "replace">("empty");
 	const placeModes = [
 		{ id: "empty", label: "Empty tiles" },
@@ -305,6 +307,26 @@
 				)
 			: undefined,
 	);
+
+	// If the revision or preview changes while a dialog is open, close it
+	// with its old preview so a new batch requires its own confirmation.
+	const removalConfirmation = $derived({
+		revision: view.current?.revision,
+		targets: removalTargets,
+		description: describeObjectDiscard(
+			removalTargets,
+			location?.sharedChestEndpoints,
+		),
+	});
+	const replacementConfirmation = $derived({
+		revision: view.current?.revision,
+		destination: selectedPlacementObject?.id,
+		description: describeObjectDiscard(
+			placementPreview.tiles.flatMap((tile) =>
+				"discard" in tile && tile.discard ? [{ discard: tile.discard }] : [],
+			),
+		),
+	});
 
 	const replacements = $derived(
 		placementPreview.tiles.filter(
@@ -644,7 +666,7 @@
 		pickingArea = false;
 	}
 
-	async function applyRemoval() {
+	async function applyRemoval(discardConfirmed = false) {
 		const revision = view.current?.revision;
 		const scope = areaScope;
 		const count = removalTargets.length;
@@ -661,8 +683,8 @@
 			count === 0 ||
 			applyingRemoval
 		)
-			return;
-		// Reject a changed revision so Apply always matches the visible preview.
+			return null;
+		// Reject a changed revision so Apply always matches the confirmed preview.
 		applyingRemoval = true;
 		if (removalCategory === "flooring") chosenRemoveFloor = removeFloors;
 		try {
@@ -673,6 +695,7 @@
 						locationIndex: Number(location.id),
 						scope,
 						groups: [...activeRemovalGroups],
+						discardConfirmed,
 						...(removalCategory === "flooring"
 							? { materials: removeFloors }
 							: {}),
@@ -692,7 +715,9 @@
 					.filter(Boolean)
 					.join(" and ");
 				model.showNotice(`Removed ${summary}.`, "success");
-			} else if (result) model.showNotice(result.failure.message, "error");
+			} else if (result && !discardConfirmed)
+				model.showNotice(result.failure.message, "error");
+			return result;
 		} finally {
 			applyingRemoval = false;
 		}
@@ -741,7 +766,7 @@
 		}
 	}
 
-	async function applyPlacement() {
+	async function applyPlacement(discardConfirmed = false) {
 		const revision = view.current?.revision;
 		const { tiles } = placementPreview;
 		const replacing = replacingObjects;
@@ -751,7 +776,7 @@
 			tiles.length === 0 ||
 			applyingAreaEdit
 		)
-			return;
+			return null;
 
 		// Bind additions and replacements to the same revision and Undo entry.
 		applyingFlooring = true;
@@ -771,7 +796,12 @@
 										: "farm-objects-place",
 								locationIndex,
 								itemId: placedObject.id,
-								...(replacing ? { replaceItemId: replaceObjectId } : {}),
+								...(replacing
+									? {
+											replaceItemId: replaceObjectId,
+											discardConfirmed,
+										}
+									: {}),
 								tiles,
 							}
 						: {
@@ -792,7 +822,9 @@
 						: `Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
 					"success",
 				);
-			else if (result) model.showNotice(result.failure.message, "error");
+			else if (result && !discardConfirmed)
+				model.showNotice(result.failure.message, "error");
+			return result;
 		} finally {
 			applyingFlooring = false;
 		}
@@ -925,7 +957,7 @@
 {#snippet objectPalette(value: string, choose: (id: string) => void)}
 	<div class="sprite-palette">
 		{#each fenceChoices as fence (fence.id)}
-			{@const frame = fenceFrame(fence.id, undefined, false)}
+			{@const frame = fenceFrame(fence.id, undefined, fence.id === "325")}
 			<LocationSpriteButton
 				name={fence.name}
 				pressed={fence.id === value}
@@ -940,19 +972,21 @@
 				choose={() => choose(fence.id)}
 			/>
 		{/each}
-		{#each machineChoices as machine (machine.id)}
+		{#each craftableChoices as craftable (craftable.id)}
 			<LocationSpriteButton
-				name={machine.name}
-				pressed={machine.id === value}
+				name={craftable.name}
+				pressed={craftable.id === value}
 				sprite={{
-					url: machineSheet,
-					x: (machine.spriteIndex * 16) % machineAtlas.width,
-					y: Math.floor((machine.spriteIndex * 16) / machineAtlas.width) * 32,
+					url: craftableSheet,
+					x: (craftable.spriteIndex * 16) % craftableAtlas.width,
+					y:
+						Math.floor((craftable.spriteIndex * 16) / craftableAtlas.width) *
+						32,
 					width: 16,
 					height: 32,
 				}}
-				fallback={machine.name}
-				choose={() => choose(machine.id)}
+				fallback={craftable.name}
+				choose={() => choose(craftable.id)}
 			/>
 		{/each}
 	</div>
@@ -1474,20 +1508,33 @@
 							{/if}
 						</p>
 
-						<button
-							class="study-kit study-button area-action-apply"
-							type="button"
-							disabled={applyingRemoval || removalTargets.length === 0}
-							onclick={() => void applyRemoval()}
-						>
-							{applyingRemoval
-								? "Removing…"
-								: removalCategory === "flooring"
-									? "Remove flooring"
-									: removalCategory === "objects"
-										? "Remove objects"
-										: "Reclaim"}
-						</button>
+						{#if removalConfirmation.description !== ""}
+							{#key removalConfirmation}
+								<ConfirmAction
+									title="Remove objects?"
+									description={removalConfirmation.description}
+									label="Remove objects"
+									triggerClass="study-kit study-button area-action-apply"
+									disabled={applyingAreaEdit}
+									commit={() => applyRemoval(true)}
+								/>
+							{/key}
+						{:else}
+							<button
+								class="study-kit study-button area-action-apply"
+								type="button"
+								disabled={applyingRemoval || removalTargets.length === 0}
+								onclick={() => void applyRemoval()}
+							>
+								{applyingRemoval
+									? "Removing…"
+									: removalCategory === "flooring"
+										? "Remove flooring"
+										: removalCategory === "objects"
+											? "Remove objects"
+											: "Reclaim"}
+							</button>
+						{/if}
 					</div>
 				</section>
 			{:else if areaTool === "ground"}
@@ -1799,20 +1846,34 @@
 							{/if}
 						</p>
 
-						<button
-							class="study-kit study-button area-action-apply"
-							type="button"
-							disabled={applyingAreaEdit || placementPreview.tiles.length === 0}
-							onclick={() => void applyPlacement()}
-						>
-							{applyingFlooring
-								? "Placing…"
-								: placeCategory === "objects"
-									? replacingObjects
-										? "Replace objects"
-										: "Place objects"
-									: "Place flooring"}
-						</button>
+						{#if replacementConfirmation.description !== ""}
+							{#key replacementConfirmation}
+								<ConfirmAction
+									title="Replace objects?"
+									description={replacementConfirmation.description}
+									label="Replace objects"
+									triggerClass="study-kit study-button area-action-apply"
+									disabled={applyingAreaEdit}
+									commit={() => applyPlacement(true)}
+								/>
+							{/key}
+						{:else}
+							<button
+								class="study-kit study-button area-action-apply"
+								type="button"
+								disabled={applyingAreaEdit ||
+									placementPreview.tiles.length === 0}
+								onclick={() => void applyPlacement()}
+							>
+								{applyingFlooring
+									? "Placing…"
+									: placeCategory === "objects"
+										? replacingObjects
+											? "Replace objects"
+											: "Place objects"
+										: "Place flooring"}
+							</button>
+						{/if}
 					</div>
 				</section>
 			{/if}
@@ -1946,7 +2007,8 @@
 	}
 
 	.area-action-status span,
-	.area-action-apply {
+	.area-action-apply,
+	.area-action-footer :global(.area-action-apply) {
 		white-space: nowrap;
 	}
 

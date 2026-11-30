@@ -46,7 +46,7 @@ it.effect(
 			const preview = planFarmObjectPlacement(
 				{ width: 2, height: 1, placement: new Set([0, 1]) },
 				readFarmOccupancy(farm),
-				"farm",
+				{ left: 0, top: 0, right: 1, bottom: 0 },
 				"perimeter",
 			);
 			expect(preview).toEqual({ tiles: [{ x: 0, y: 0 }], blocked: 1 });
@@ -110,7 +110,7 @@ it.effect(
 			const preview = planFarmObjectPlacement(
 				{ width: 4, height: 1, placement: new Set([0, 1, 2]) },
 				readFarmOccupancy(farm),
-				"farm",
+				{ left: 0, top: 0, right: 3, bottom: 0 },
 				"area",
 			);
 			expect(preview).toEqual({
@@ -215,7 +215,7 @@ it.effect(
 			const preview = planFarmObjectPlacement(
 				{ width: 5, height: 1, placement: new Set([0, 1, 2, 3, 4]) },
 				readFarmOccupancy(farm),
-				"farm",
+				{ left: 0, top: 0, right: 4, bottom: 0 },
 				"area",
 				{ itemId: "322", targets: readRemovalTargets(farm) },
 			);

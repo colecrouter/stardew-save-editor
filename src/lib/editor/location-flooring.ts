@@ -75,25 +75,24 @@ export function flooringMaterialName(id: string | undefined) {
 /** Find the flooring records eligible for choice in the selected area. */
 function flooringInScope(
 	terrain: readonly TerrainMarker[],
-	scope: TileArea | "farm",
+	scope: TileArea,
 	pattern: FlooringFillMode,
 ) {
 	return terrain.filter(
 		({ kind, x, y }) =>
 			kind === "flooring" &&
-			(scope === "farm" ||
-				(x >= scope.left &&
-					x <= scope.right &&
-					y >= scope.top &&
-					y <= scope.bottom &&
-					inPattern(x, y, scope, pattern))),
+			x >= scope.left &&
+			x <= scope.right &&
+			y >= scope.top &&
+			y <= scope.bottom &&
+			inPattern(x, y, scope, pattern),
 	);
 }
 
 /** Count each selectable source material within the current scope. */
 export function flooringSourceChoices(
 	terrain: readonly TerrainMarker[],
-	scope: TileArea | "farm",
+	scope: TileArea,
 	pattern: FlooringFillMode,
 ) {
 	return flooringMaterialChoices(
@@ -123,24 +122,20 @@ export function flooringMaterialChoices(
  */
 export function* placementPatternTiles(
 	map: Pick<LocationMap, "width" | "height">,
-	scope: TileArea | "farm",
+	scope: TileArea,
 	pattern: FlooringFillMode,
 ) {
-	const bounds =
-		scope === "farm"
-			? { left: 0, top: 0, right: map.width - 1, bottom: map.height - 1 }
-			: scope;
 	for (
-		let y = Math.max(0, bounds.top);
-		y <= Math.min(map.height - 1, bounds.bottom);
+		let y = Math.max(0, scope.top);
+		y <= Math.min(map.height - 1, scope.bottom);
 		y++
 	)
 		for (
-			let x = Math.max(0, bounds.left);
-			x <= Math.min(map.width - 1, bounds.right);
+			let x = Math.max(0, scope.left);
+			x <= Math.min(map.width - 1, scope.right);
 			x++
 		)
-			if (inPattern(x, y, bounds, pattern)) yield { x, y };
+			if (inPattern(x, y, scope, pattern)) yield { x, y };
 }
 
 /** Preview additions and replacements together, using one placement pattern. */
@@ -148,7 +143,7 @@ export function planFlooringPlacement(
 	map: Pick<LocationMap, "width" | "height" | "placement">,
 	occupancy: FarmOccupancy,
 	terrain: readonly TerrainMarker[],
-	scope: TileArea | "farm",
+	scope: TileArea,
 	material: string,
 	mode: FlooringPlacementMode,
 	pattern: FlooringFillMode = "area",
@@ -162,18 +157,14 @@ export function planFlooringPlacement(
 	)
 		return { tiles, blocked };
 
-	const bounds =
-		scope === "farm"
-			? { left: 0, top: 0, right: map.width - 1, bottom: map.height - 1 }
-			: scope;
 	const flooring = new Map(
-		flooringInScope(terrain, bounds, pattern).map((tile) => [
+		flooringInScope(terrain, scope, pattern).map((tile) => [
 			`${tile.x},${tile.y}`,
 			tile,
 		]),
 	);
 
-	for (const { x, y } of placementPatternTiles(map, bounds, pattern)) {
+	for (const { x, y } of placementPatternTiles(map, scope, pattern)) {
 		const floor = flooring.get(`${x},${y}`);
 		const previous = floor?.material;
 		// A source filter limits Replace only to matching floors. The

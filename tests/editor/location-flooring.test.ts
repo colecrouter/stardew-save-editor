@@ -95,7 +95,7 @@ it.effect(
 				{ width: 5, height: 1, placement: new Set([0, 1, 2, 4]) },
 				readFarmOccupancy(farm),
 				readFarmTerrain(farm),
-				"farm",
+				{ left: 0, top: 0, right: 4, bottom: 0 },
 				"8",
 				{ kind: "empty" },
 			);
@@ -144,7 +144,7 @@ it("fills perimeter tiles without filling the interior or occupied corners", () 
 		map,
 		occupancy,
 		[],
-		"farm",
+		{ left: 0, top: 0, right: 2, bottom: 2 },
 		"8",
 		{ kind: "empty" },
 		"perimeter",
@@ -157,8 +157,14 @@ it("fills perimeter tiles without filling the interior or occupied corners", () 
 	expect(edge).not.toContainEqual({ x: 0, y: 0 });
 	expect(edge).not.toContainEqual({ x: 2, y: 2 });
 	expect(
-		planFlooringPlacement(map, occupancy, [], "farm", "8", { kind: "empty" })
-			.tiles,
+		planFlooringPlacement(
+			map,
+			occupancy,
+			[],
+			{ left: 0, top: 0, right: 2, bottom: 2 },
+			"8",
+			{ kind: "empty" },
+		).tiles,
 	).toHaveLength(7);
 	expect(
 		planFlooringPlacement(
@@ -197,7 +203,7 @@ it.effect(
 				{ width: 3, height: 1, placement: new Set([0, 1]) },
 				readFarmOccupancy(farm),
 				readFarmTerrain(farm),
-				"farm",
+				{ left: 0, top: 0, right: 2, bottom: 0 },
 				"8",
 				{ kind: "overwrite" },
 			);

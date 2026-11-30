@@ -67,7 +67,7 @@ it("accounts for the full footprints of records touched by the selection", () =>
 
 	// Unknown geometry blocks the whole operation, even when known members fit.
 	const incomplete = summarizeFarmGroupSelection(
-		"farm",
+		{ left: 0, top: 0, right: 7, bottom: 7 },
 		members,
 		terrain,
 		true,

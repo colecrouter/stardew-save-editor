@@ -86,7 +86,7 @@ export type PlaceFarmObjects = (
 export function planFarmObjectPlacement(
 	map: Pick<LocationMap, "width" | "height" | "placement">,
 	occupancy: FarmOccupancy,
-	scope: TileArea | "farm",
+	scope: TileArea,
 	pattern: FlooringFillMode,
 	replacement?: { itemId: string; targets: readonly RemovalTarget[] },
 ): {

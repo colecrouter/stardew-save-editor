@@ -593,7 +593,7 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 
 /** Account for the selection before a destination is chosen. */
 export function summarizeFarmGroupSelection(
-	scope: TileArea | "farm",
+	scope: TileArea,
 	members: readonly FarmMoveMember[],
 	terrain: readonly TerrainMarker[],
 	occupancyIncomplete: boolean,
@@ -606,11 +606,10 @@ export function summarizeFarmGroupSelection(
 		width,
 		height,
 	}: MapTile & { width: number; height: number }) =>
-		scope === "farm" ||
-		(x <= scope.right &&
-			x + width - 1 >= scope.left &&
-			y <= scope.bottom &&
-			y + height - 1 >= scope.top);
+		x <= scope.right &&
+		x + width - 1 >= scope.left &&
+		y <= scope.bottom &&
+		y + height - 1 >= scope.top;
 	const selected = members.filter(touches);
 	// Count saved records separately from tiles so a whole building still
 	// counts once and a path under a chest counts as a separate record.

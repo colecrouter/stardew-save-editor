@@ -77,7 +77,7 @@ it.effect(
 					map,
 					readFarmOccupancy(location),
 					readFarmTerrain(location),
-					"farm",
+					{ left: 0, top: 0, right: 6, bottom: 0 },
 					action,
 				);
 			const till = plan(farm, "till");
@@ -183,7 +183,7 @@ it.effect(
 					{ width: 6, height: 1, diggable: new Set<number>() },
 					readFarmOccupancy(farm),
 					readFarmTerrain(farm),
-					"farm",
+					{ left: 0, top: 0, right: 5, bottom: 0 },
 					"plant",
 					{ seedId, season },
 				);
@@ -378,7 +378,7 @@ it.effect(
 				{ width: 3, height: 1, diggable: new Set<number>() },
 				readFarmOccupancy(farm),
 				readFarmTerrain(farm),
-				"farm",
+				{ left: 0, top: 0, right: 2, bottom: 0 },
 				"remove-crops",
 			);
 			expect(preview.tiles).toEqual([{ x: 0, y: 0 }]);

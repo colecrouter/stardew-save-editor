@@ -78,7 +78,7 @@
 
 	// An explicit area and a normal tile tap both feed the same area commands.
 	// Keep the tapped tile through revisions even if its inspected object is removed.
-	let area = $state.raw<TileArea | "farm">();
+	let area = $state.raw<TileArea>();
 	let singleTile = $state.raw<MapTile>();
 	const areaScope = $derived(
 		area ?? (singleTile && areaBetween(singleTile, singleTile)),
@@ -171,13 +171,7 @@
 	const sourceChoices = $derived(
 		areaScope === undefined || placeMode !== "replace" || !map
 			? []
-			: flooringSourceChoices(
-					location?.terrain ?? [],
-					areaScope === "farm"
-						? { left: 0, top: 0, right: map.width - 1, bottom: map.height - 1 }
-						: areaScope,
-					fillMode,
-				),
+			: flooringSourceChoices(location?.terrain ?? [], areaScope, fillMode),
 	);
 	// A sole material starts selected. An explicit empty choice stays empty,
 	// so the player can also toggle that material off.
@@ -328,14 +322,7 @@
 	const areaOverlay = $derived(
 		pickingArea
 			? firstCorner && areaBetween(firstCorner, firstCorner)
-			: area === "farm"
-				? map && {
-						left: 0,
-						top: 0,
-						right: map.width - 1,
-						bottom: map.height - 1,
-					}
-				: (area ??
+			: (area ??
 					(!selected && singleTile
 						? areaBetween(singleTile, singleTile)
 						: undefined)),
@@ -555,8 +542,7 @@
 			locationId: location.id,
 			members: source.members,
 			operation,
-			anchor:
-				scope === "farm" ? { x: 0, y: 0 } : { x: scope.left, y: scope.top },
+			anchor: { x: scope.left, y: scope.top },
 			candidate: null,
 			revision,
 		};
@@ -1053,32 +1039,42 @@
 								disabled={applyingAreaEdit || placement !== null}
 								onclick={beginArea}
 							>
-								{area && area !== "farm" ? "Adjust area" : "Select area"}
+								{area ? "Adjust area" : "Select area"}
 							</button>
-							{#if area !== "farm"}
-								<button
-									class="study-kit study-button"
-									type="button"
-									disabled={applyingAreaEdit || placement !== null}
-									onclick={() => {
-										area = "farm";
-										chosenRemoveFloor = undefined;
-										singleTile = undefined;
-										chosenFromFloor = undefined;
-										selected = undefined;
-									}}
-								>
-									Select entire farm
-								</button>
+							{#if map}
+								<details>
+									<summary>More selection options</summary>
+
+									<button
+										class="study-kit study-button"
+										type="button"
+										disabled={applyingAreaEdit || placement !== null}
+										onclick={() => {
+											if (!map) return;
+											// Use the rendered map bounds so the shortcut follows
+											// the same footprint rules as a hand-drawn selection.
+											area = {
+												left: 0,
+												top: 0,
+												right: map.width - 1,
+												bottom: map.height - 1,
+											};
+											chosenRemoveFloor = undefined;
+											singleTile = undefined;
+											chosenFromFloor = undefined;
+											selected = undefined;
+										}}
+									>
+										Select entire farm
+									</button>
+								</details>
 							{/if}
 						{/if}
 						{#if areaScope && !pickingArea}
 							<strong>
-								{areaScope === "farm"
-									? "Entire farm selected"
-									: singleTile
-										? `Tile ${singleTile.x}, ${singleTile.y} selected`
-										: `${areaScope.right - areaScope.left + 1} × ${areaScope.bottom - areaScope.top + 1} tiles selected`}
+								{singleTile
+									? `Tile ${singleTile.x}, ${singleTile.y} selected`
+									: `${areaScope.right - areaScope.left + 1} × ${areaScope.bottom - areaScope.top + 1} tiles selected`}
 							</strong>
 							<button
 								class="study-kit study-button"

@@ -234,7 +234,7 @@ export function planFarmSoilEdit(
 		Partial<Pick<LocationMap, "water">>,
 	occupancy: FarmOccupancy,
 	terrain: readonly TerrainMarker[],
-	scope: TileArea | "farm",
+	scope: TileArea,
 	action: SoilAction,
 	planting?: { seedId: string; season: Season | undefined },
 ) {

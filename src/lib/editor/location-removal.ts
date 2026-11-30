@@ -195,7 +195,7 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 /** Use the same footprint and category rules in the preview and queued command. */
 export function planFarmRemoval(
 	targets: readonly RemovalTarget[],
-	scope: TileArea | "farm",
+	scope: TileArea,
 	groups: readonly RemovalGroup[],
 	materials?: readonly string[],
 	includeProtected = false,
@@ -207,18 +207,17 @@ export function planFarmRemoval(
 			(group !== "flooring" ||
 				materials === undefined ||
 				(material !== undefined && materials.includes(material))) &&
-			(scope === "farm" ||
-				(area.left >= scope.left &&
-					area.top >= scope.top &&
-					area.right <= scope.right &&
-					area.bottom <= scope.bottom)),
+			area.left >= scope.left &&
+			area.top >= scope.top &&
+			area.right <= scope.right &&
+			area.bottom <= scope.bottom,
 	);
 }
 
 export interface RemoveFarmObstacles {
 	readonly type: "farm-obstacles-remove";
 	readonly locationIndex: number;
-	readonly scope: TileArea | "farm";
+	readonly scope: TileArea;
 	readonly groups: readonly RemovalGroup[];
 	readonly materials?: readonly string[];
 }

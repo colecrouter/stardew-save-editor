@@ -138,8 +138,6 @@
 	// the new object while the user looks for the existing one.
 	let sourceObjectSearch = $state("");
 	let destinationObjectSearch = $state("");
-	let placementSearch = $state("");
-	let placementSearchInput = $state<HTMLInputElement>();
 	let catalogUsesGround = $state(false);
 	let furnitureChoice = $state<(typeof farmFurnitureChoices)[number]>();
 	let furnitureRotation = $state(0);
@@ -248,18 +246,111 @@
 			}));
 		}),
 	];
-	// Match the action label as well as the item so seeds and mature trees
-	// stay distinguishable. Each result directly selects a placement.
-	const placementMatches = $derived.by(() => {
-		const query = placementSearch.trim().toLowerCase();
-		if (query === "") return [];
-		const terms = query.split(/\s+/);
-		return placementCatalog.filter((entry) => {
-			const label = entry.kind === "ground" ? entry.label : entry.kind;
-			const text = `${entry.name} ${entry.id} ${label}`.toLowerCase();
-			return terms.every((term) => text.includes(term));
-		});
-	});
+	// Match the placement action too so saplings and mature trees can be
+	// found and selected independently in the same destination palette.
+	function placementLabel(entry: PlacementEntry) {
+		return entry.kind === "ground"
+			? `${entry.name} · ${entry.label}`
+			: entry.name;
+	}
+
+	function placementEntrySelected(entry: PlacementEntry) {
+		if (entry.kind === "furniture") return furnitureChoice?.id === entry.id;
+		if (entry.kind === "flooring")
+			return (
+				!catalogUsesGround &&
+				!furnitureChoice &&
+				placeCategory === "flooring" &&
+				toFloor === entry.id
+			);
+		if (!catalogUsesGround || soilTool.id !== entry.action) return false;
+		return (
+			entry.id ===
+			(entry.action === "plant"
+				? seedId
+				: entry.action === "place-clump"
+					? clumpId
+					: vegetationId)
+		);
+	}
+
+	function placementEntrySprite(entry: PlacementEntry) {
+		if (entry.kind === "flooring") {
+			const swatch = floorSwatches?.get(entry.id);
+			return (
+				swatch && {
+					...swatch,
+					url: "/content/TerrainFeatures/Flooring.png",
+					width: 16,
+					height: 16,
+				}
+			);
+		}
+		if (entry.kind === "furniture") {
+			const frame = farmFurnitureFrame(entry.choice, 0);
+			return {
+				url: asset("assets/furniture.png"),
+				x: frame.sourceX,
+				y: frame.sourceY,
+				width: frame.width,
+				height: frame.height,
+			};
+		}
+		if (entry.action === "plant") {
+			const seed = farmSeeds.find(({ id }) => id === entry.id);
+			if (!seed) return undefined;
+			const newer = seed.sheet === "objects2";
+			const width = newer ? 128 : seedAtlas.width;
+			return {
+				url: newer ? newerSeedSheet : seedSheet,
+				x: (seed.sprite * 16) % width,
+				y: Math.floor((seed.sprite * 16) / width) * 16,
+				width: 16,
+				height: 16,
+			};
+		}
+		if (entry.action === "place-clump") {
+			const index = Number(entry.id);
+			return {
+				url: seedSheet,
+				x: (index * 16) % seedAtlas.width,
+				y: Math.floor((index * 16) / seedAtlas.width) * 16,
+				width: 32,
+				height: 32,
+			};
+		}
+
+		const frame =
+			entry.action === "plant-grass"
+				? entry.id === "1"
+					? springGrassFrames[0]
+					: undefined
+				: isFruitTreeAction(entry.action)
+					? fruitTreeFrames(
+							entry.id,
+							undefined,
+							entry.action === "place-fruit-tree" ? 4 : 0,
+							false,
+							false,
+						).at(-1)
+					: entry.action === "plant-tree-seed" || entry.action === "place-tree"
+						? wildTreeFrames(
+								entry.id,
+								entry.action === "place-tree" ? 5 : 0,
+								false,
+								false,
+							).at(-1)
+						: undefined;
+		return (
+			frame && {
+				url: frame.url,
+				x: frame.sourceX,
+				y: frame.sourceY,
+				width: frame.width,
+				height: frame.height,
+			}
+		);
+	}
 
 	function choosePlacement(entry: PlacementEntry) {
 		// Search picks a fresh placement by default. Existing Replace settings
@@ -280,10 +371,7 @@
 		} else {
 			placeCategory = "flooring";
 			toFloor = entry.id;
-			placeMode = "empty";
 		}
-		placementSearch = "";
-		placementSearchInput?.focus();
 	}
 
 	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
@@ -1242,16 +1330,6 @@
 	{/if}
 {/snippet}
 
-{#snippet destinationPalette(value: string, choose: (id: string) => void)}
-	<div class="sprite-palette">
-		{#each flooringMaterials as material (material.id)}
-			{@render materialButton(material, value === material.id, false, () =>
-				choose(material.id),
-			)}
-		{/each}
-	</div>
-{/snippet}
-
 {#snippet placementProblems(label: string, problems: Iterable<string>)}
 	<details>
 		<summary>{label}</summary>
@@ -1270,6 +1348,7 @@
 	query: string,
 	search: (query: string) => void,
 	label: string,
+	includeAllPlacements = false,
 )}
 	{@const searchTerm = query.trim().toLowerCase()}
 	{@const matches = (name: string, id: string) =>
@@ -1279,6 +1358,16 @@
 	{@const craftables = farmObjectChoices.filter(({ name, id }) =>
 		matches(name, id),
 	)}
+	{@const otherPlacements = includeAllPlacements
+		? placementCatalog.filter((entry) =>
+				searchTerm
+					.split(/\s+/)
+					.every((term) =>
+						`${placementLabel(entry)} ${entry.id}`.toLowerCase().includes(term),
+					),
+			)
+		: []}
+
 	<label>
 		{label}
 
@@ -1290,11 +1379,14 @@
 		/>
 	</label>
 
-	{#if fences.length + craftables.length === 0}
+	{#if fences.length + craftables.length + otherPlacements.length === 0}
 		<p>No matching objects.</p>
 	{/if}
 
-	<div class="sprite-palette">
+	<div
+		class="sprite-palette"
+		class:placement-matches={includeAllPlacements}
+	>
 		{#each fences as fence (fence.id)}
 			{@const frame = fenceFrame(fence.id, undefined, fence.id === "325")}
 			<LocationSpriteButton
@@ -1325,6 +1417,15 @@
 				}}
 				fallback={craftable.name}
 				choose={() => choose(craftable.id)}
+			/>
+		{/each}
+		{#each otherPlacements as entry (`${entry.kind}:${entry.kind === "ground" ? entry.action : ""}:${entry.id}`)}
+			<LocationSpriteButton
+				name={placementLabel(entry)}
+				pressed={placementEntrySelected(entry)}
+				sprite={placementEntrySprite(entry)}
+				fallback={entry.name}
+				choose={() => choosePlacement(entry)}
 			/>
 		{/each}
 	</div>
@@ -1752,40 +1853,52 @@
 			{/if}
 
 			{#if areaTool === "place"}
-				<div class="selection placement-search">
-					<label>
-						Find a placement
-						<input
-							class="study-input"
-							type="search"
-							placeholder="Try Oak Bench or Apple"
-							bind:value={placementSearch}
-							bind:this={placementSearchInput}
-							disabled={applyingAreaEdit}
-						/>
-					</label>
+				{#if replacingObjects && !catalogUsesGround && !furnitureChoice}
+					<fieldset class="material-group">
+						<legend>Object to replace</legend>
 
-					{#if placementSearch.trim() !== ""}
-						{#if placementMatches.length === 0}
-							<p role="status">No matching placements.</p>
-						{:else}
-							<div class="sprite-palette placement-matches">
-								{#each placementMatches as entry (`${entry.kind}:${entry.kind === "ground" ? entry.action : ""}:${entry.id}`)}
-									<button
-										class="study-kit study-button"
-										type="button"
-										disabled={applyingAreaEdit}
-										onclick={() => choosePlacement(entry)}
-									>
-										{entry.name}{entry.kind === "ground"
-											? ` · ${entry.label}`
-											: ""}
-									</button>
-								{/each}
-							</div>
+						{@render objectPalette(
+							replaceObjectId,
+							(id) => (replaceObjectId = id),
+							sourceObjectSearch,
+							(query) => (sourceObjectSearch = query),
+							"Search objects to replace",
+						)}
+					</fieldset>
+				{/if}
+
+				<fieldset
+					class="area-action-palette"
+					disabled={applyingAreaEdit}
+				>
+					<legend>Object to place</legend>
+
+					{@render objectPalette(
+						catalogUsesGround || furnitureChoice || placeCategory !== "objects"
+							? ""
+							: placementObjectId,
+						(id) => {
+							catalogUsesGround = false;
+							furnitureChoice = undefined;
+							placeCategory = "objects";
+							placementObjectId = id;
+						},
+						destinationObjectSearch,
+						(query) => (destinationObjectSearch = query),
+						"Search placeable objects",
+						true,
+					)}
+
+					{#if !catalogUsesGround && !furnitureChoice}
+						{@const name =
+							placeCategory === "objects"
+								? selectedPlacementObject?.name
+								: flooringMaterialName(toFloor)}
+						{#if name}
+							<p class="palette-summary">{name}</p>
 						{/if}
 					{/if}
-				</div>
+				</fieldset>
 			{/if}
 
 			{#if areaTool === "reclaim"}
@@ -1997,7 +2110,7 @@
 						</fieldset>
 					{/if}
 
-					{#if soilTool.id === "plant"}
+					{#if areaTool === "ground" && soilTool.id === "plant"}
 						<fieldset
 							class="area-action-palette"
 							disabled={applyingAreaEdit}
@@ -2036,7 +2149,7 @@
 						</fieldset>
 					{/if}
 
-					{#if soilTool.id === "place-clump"}
+					{#if areaTool === "ground" && soilTool.id === "place-clump"}
 						<label>
 							Large obstacle
 
@@ -2053,7 +2166,7 @@
 						</label>
 					{/if}
 
-					{#if vegetationOptions}
+					{#if areaTool === "ground" && vegetationOptions}
 						<label>
 							{soilTool.id === "plant-grass" ? "Grass starter" : "Tree species"}
 
@@ -2133,26 +2246,6 @@
 				>
 					<fieldset
 						class="area-action-palette"
-						disabled={applyingAreaEdit}
-					>
-						<legend>Place category</legend>
-
-						<div class="sprite-palette">
-							{#each placeCategories as category (category)}
-								<button
-									class="study-kit study-button area-mode-button"
-									type="button"
-									aria-pressed={placeCategory === category}
-									onclick={() => (placeCategory = category)}
-								>
-									{category === "flooring" ? "Flooring" : "Objects"}
-								</button>
-							{/each}
-						</div>
-					</fieldset>
-
-					<fieldset
-						class="area-action-palette"
 						disabled={areaScope === undefined ||
 							pickingArea ||
 							applyingAreaEdit}
@@ -2228,50 +2321,6 @@
 									fromFloors,
 									(ids) => (chosenFromFloor = ids),
 								)}
-							</fieldset>
-						{/if}
-
-						{#if replacingObjects}
-							<fieldset class="material-group">
-								<legend>Object to replace</legend>
-
-								{@render objectPalette(
-									replaceObjectId,
-									(id) => (replaceObjectId = id),
-									sourceObjectSearch,
-									(query) => (sourceObjectSearch = query),
-									"Search objects to replace",
-								)}
-							</fieldset>
-						{/if}
-
-						{#if placeCategory === "objects"}
-							<fieldset class="material-group">
-								<legend>Object to place</legend>
-
-								{@render objectPalette(
-									placementObjectId,
-									(id) => (placementObjectId = id),
-									destinationObjectSearch,
-									(query) => (destinationObjectSearch = query),
-									"Search placeable objects",
-								)}
-
-								{#if selectedPlacementObject}
-									<p class="palette-summary">{selectedPlacementObject.name}</p>
-								{/if}
-							</fieldset>
-						{:else}
-							<fieldset class="material-group">
-								<legend>Material to place</legend>
-
-								{@render destinationPalette(toFloor, (id) => {
-									toFloor = id;
-								})}
-
-								{#if toFloor !== ""}
-									<p class="palette-summary">{flooringMaterialName(toFloor)}</p>
-								{/if}
 							</fieldset>
 						{/if}
 					</fieldset>
@@ -2474,13 +2523,10 @@
 		border-top: 1px solid #ba8c52;
 	}
 
-	.placement-search {
-		display: grid;
-	}
-
 	.placement-matches {
-		max-block-size: 10rem;
+		max-block-size: 14rem;
 		overflow: auto;
+		padding: 2px;
 	}
 
 	.area-action-status {

@@ -23,6 +23,10 @@ import {
 	type PlaceFarmFlooring,
 } from "./location-flooring.ts";
 import {
+	applyFarmFurniture,
+	type PlaceFarmFurniture,
+} from "./location-furniture-placement.ts";
+import {
 	applyFarmGroupEdit,
 	type EditFarmGroup,
 } from "./location-group-move.ts";
@@ -111,6 +115,7 @@ export type ResolvedMutation =
 	| PlaceFarmFlooring
 	| EditFarmSoil
 	| PlaceFarmObjects
+	| PlaceFarmFurniture
 	| { type: "bundle-complete"; bundleId: 13 }
 	| { type: "item-place"; ownerId: string; slot: number; item: SavedItem }
 	| {
@@ -215,6 +220,8 @@ export function applyResult(
 		mutation.type === "farm-objects-place"
 	)
 		return applyFarmObjectPlacement(document, mutation, inventory);
+	if (mutation.type === "farm-furniture-place")
+		return applyFarmFurniture(document, mutation);
 	if (mutation.type === "farm-soil-edit")
 		return applyFarmSoilEdit(document, mutation);
 	if (mutation.type === "farm-flooring-place")

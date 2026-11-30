@@ -17,6 +17,10 @@
 		planFlooringPlacement,
 	} from "../location-flooring.ts";
 	import {
+		farmFurnitureChoices,
+		previewFarmFurniture,
+	} from "../location-furniture-placement.ts";
+	import {
 		type FarmGroupOperation,
 		type FarmMoveMember,
 		previewFarmGroupMove,
@@ -128,6 +132,8 @@
 	let placementSearch = $state("");
 	let placementSearchInput = $state<HTMLInputElement>();
 	let catalogUsesGround = $state(false);
+	let furnitureChoice = $state<(typeof farmFurnitureChoices)[number]>();
+	let furnitureRotation = $state(0);
 	const groundActive = $derived(
 		areaTool === "ground" || (areaTool === "place" && catalogUsesGround),
 	);
@@ -178,6 +184,7 @@
 	// intermediate category or action choice.
 	type PlacementEntry = { id: string; name: string } & (
 		| { kind: "objects" | "flooring" }
+		| { kind: "furniture"; choice: (typeof farmFurnitureChoices)[number] }
 		| {
 				kind: "ground";
 				action: (typeof soilActions)[number]["id"];
@@ -185,6 +192,15 @@
 		  }
 	);
 	const placementCatalog: PlacementEntry[] = [
+		...farmFurnitureChoices.map(
+			(choice) =>
+				({
+					kind: "furniture",
+					id: choice.id,
+					name: choice.name,
+					choice,
+				}) as const,
+		),
 		...[...fenceChoices, ...craftableChoices].map(
 			({ id, name }) => ({ kind: "objects", id, name }) as const,
 		),
@@ -224,7 +240,10 @@
 		// Search picks a fresh placement by default. Existing Replace settings
 		// remain available in the matching placement controls.
 		catalogUsesGround = entry.kind === "ground";
-		if (entry.kind === "ground") {
+		furnitureChoice = entry.kind === "furniture" ? entry.choice : undefined;
+		if (entry.kind === "furniture") {
+			furnitureRotation = 0;
+		} else if (entry.kind === "ground") {
 			const action = soilActions.find(({ id }) => id === entry.action);
 			if (!action) return;
 			soilTool = action;
@@ -355,9 +374,26 @@
 		},
 	};
 	// All modes preview the exact tiles that the same command will apply.
+	const furniturePreview = $derived(
+		areaTool === "place" &&
+			furnitureChoice &&
+			map &&
+			location?.farmOccupancy &&
+			areaScope &&
+			!pickingArea
+			? previewFarmFurniture(
+					map,
+					location.farmOccupancy,
+					areaScope,
+					furnitureChoice,
+					furnitureRotation,
+				)
+			: undefined,
+	);
 	const placementPreview = $derived<ReturnType<typeof planFarmObjectPlacement>>(
 		areaTool === "place" &&
 			!catalogUsesGround &&
+			!furnitureChoice &&
 			!pickingArea &&
 			areaScope !== undefined &&
 			map &&
@@ -872,6 +908,42 @@
 		}
 	}
 
+	async function applyFurniture() {
+		const revision = view.current?.revision;
+		const preview = furniturePreview;
+		const choice = furnitureChoice;
+		if (
+			!location ||
+			revision === undefined ||
+			!preview ||
+			preview.problem !== undefined ||
+			!choice ||
+			applyingAreaEdit
+		)
+			return;
+		// Commit the rotation and anchor from this preview as one undoable edit.
+		applyingFlooring = true;
+		try {
+			const result = await model.commands.execute(
+				[
+					{
+						type: "farm-furniture-place",
+						locationIndex: Number(location.id),
+						itemId: choice.id,
+						rotation: furnitureRotation,
+						anchor: preview.anchor,
+					},
+				],
+				revision,
+			);
+			if (result && Result.isSuccess(result))
+				model.showNotice(`Placed ${choice.name}.`, "success");
+			else if (result) model.showNotice(result.failure.message, "error");
+		} finally {
+			applyingFlooring = false;
+		}
+	}
+
 	async function applyPlacement(discardConfirmed = false) {
 		const revision = view.current?.revision;
 		const { tiles } = placementPreview;
@@ -1298,9 +1370,14 @@
 					removalTargets={placement ? [] : removalTargets}
 					placementTargets={placement
 						? []
-						: soilPreview && soilTool.id === "place-clump"
-							? soilPreview.tiles.flatMap(clumpFootprint)
-							: (soilPreview?.tiles ?? placementPreview.tiles)}
+						: furniturePreview
+							? furniturePreview.tiles.map((tile) => ({
+									...tile,
+									blocked: furniturePreview?.problem !== undefined,
+								}))
+							: soilPreview && soilTool.id === "place-clump"
+								? soilPreview.tiles.flatMap(clumpFootprint)
+								: (soilPreview?.tiles ?? placementPreview.tiles)}
 					{floorSwatches}
 					{placement}
 					{placementProblem}
@@ -1455,7 +1532,10 @@
 					aria-pressed={areaTool === "place"}
 					disabled={applyingAreaEdit}
 					onclick={() => {
-						if (areaTool !== "place") catalogUsesGround = false;
+						if (areaTool !== "place") {
+							catalogUsesGround = false;
+							furnitureChoice = undefined;
+						}
 						areaTool = "place";
 					}}
 				>
@@ -1720,6 +1800,46 @@
 											: "Reclaim"}
 							</button>
 						{/if}
+					</div>
+				</section>
+			{:else if areaTool === "place" && furnitureChoice}
+				<section
+					class="selection area-action-panel"
+					aria-label="Place furniture"
+				>
+					<p>{furnitureChoice.name}</p>
+
+					<button
+						class="study-kit study-button"
+						type="button"
+						disabled={applyingAreaEdit}
+						onclick={() => (furnitureRotation = (furnitureRotation + 1) % 4)}
+					>
+						Rotate
+					</button>
+					<span>{furnitureRotation * 90}°</span>
+
+					<div class="area-action-footer">
+						<p
+							class="area-action-status"
+							role="status"
+						>
+							{furniturePreview?.problem ??
+								(furniturePreview
+									? "Ready to place."
+									: "Select the top-left tile.")}
+						</p>
+
+						<button
+							class="study-kit study-button area-action-apply"
+							type="button"
+							disabled={applyingAreaEdit ||
+								!furniturePreview ||
+								furniturePreview.problem !== undefined}
+							onclick={() => void applyFurniture()}
+						>
+							Place furniture
+						</button>
 					</div>
 				</section>
 			{:else if groundActive}

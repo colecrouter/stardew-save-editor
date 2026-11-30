@@ -70,7 +70,9 @@
 		pickingArea: boolean;
 		pickAreaTile: (tile: MapTile) => void;
 		removalTargets: readonly RemovalTarget[];
-		placementTargets: readonly FlooringPlacementTile[];
+		placementTargets: readonly (FlooringPlacementTile & {
+			blocked?: boolean;
+		})[];
 		floorSwatches: ReadonlyMap<string, { x: number; y: number }> | undefined;
 		pickDestination: (tile: MapTile | null) => void;
 		cancelMove: () => void;
@@ -805,6 +807,7 @@
 			<div
 				class="flooring-target"
 				class:replace={tile.previous !== undefined}
+				class:blocked={tile.blocked === true}
 				style:left={`${tile.x * map.tileSize}px`}
 				style:top={`${tile.y * map.tileSize}px`}
 			></div>
@@ -1089,6 +1092,11 @@
 		border: 1px solid #b0fcff;
 		background: #35bdc266;
 		pointer-events: none;
+	}
+
+	.flooring-target.blocked {
+		background: #a9233c66;
+		outline: 1px solid #9e3040;
 	}
 
 	.flooring-target.replace {

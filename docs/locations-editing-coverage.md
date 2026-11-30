@@ -35,8 +35,8 @@ for location or world state. Shared chests keep their team inventory link on Mov
 | Saved class                  | Place                                                       | Remove                                                 | Move and Copy                                                               |
 | ---------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `Flooring`                   | Known materials, with empty, overwrite and replace behavior | Selected known materials                               | Known materials without custom data                                         |
-| `Grass`                      | Needed                                                      | Supported for eligible grass                           | Move and Copy preserve type and density                                     |
-| `Tree`                       | Needed                                                      | Eligible untapped wild trees                           | Move and Copy include the attached tapper                                   |
+| `Grass`                      | Regular and blue grass starters                             | Supported for eligible grass                           | Move and Copy preserve type and density                                     |
+| `Tree`                       | Wild seeds and mature trees                                 | Eligible untapped wild trees                           | Move and Copy include the attached tapper                                   |
 | `FruitTree`                  | Needed                                                      | Needed                                                 | Move and Copy preserve growth and fruit. Saplings need clearance            |
 | `HoeDirt` and embedded crops | Till and vanilla outdoor seed palette supported             | Remove crops preserves soil. Bare soil can be untilled | Move and Copy carry crops, growth, moisture and fertilizer                  |
 | `ResourceClump`              | Decide which clumps can be placed                           | Eligible debris clumps                                 | Move and Copy use the saved footprint                                       |
@@ -91,8 +91,8 @@ placement and are surfaced in the summary.
 3. **Finish ground editing.** Ground supports Till, seasonal Plant, Water, Remove crops, and safe Untill.
    Move should carry everything in the selected area. Cultivated plots move
    and copy with crops, growth, moisture and fertilizer to clear diggable ground. Objects over the
-   farmhouse remain an open placement case. Extend ground tools to tree,
-   grass and multi-tile terrain edits. Keep the obstacle presets and
+   farmhouse remain an open placement case. Grass starters and wild trees can be planted. Extend ground tools to fruit trees and
+   multi-tile terrain edits. Keep the obstacle presets and
    flooring controls within the shared selection workflow.
 4. **Finish building editing.** Extend Copy to buildings with well-understood
    ownership first. Specify special-building movement, creation and demolition

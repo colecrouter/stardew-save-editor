@@ -12,6 +12,9 @@ export interface LocationMap {
 	/** Passable Back-layer tiles marked Diggable and clear of static scenery. */
 	readonly diggable: ReadonlySet<number>;
 	readonly water: ReadonlySet<number>;
+	/** Back-layer NoSpawn restrictions for wild vegetation. */
+	readonly noTrees: ReadonlySet<number>;
+	readonly noGrass: ReadonlySet<number>;
 	readonly noSprinklers: ReadonlySet<number>;
 }
 
@@ -68,6 +71,8 @@ export async function loadFarmMap(
 	const buildable = new Set<number>();
 	const diggable = new Set<number>();
 	const water = new Set<number>();
+	const noTrees = new Set<number>();
+	const noGrass = new Set<number>();
 	const noSprinklers = new Set<number>();
 	const overlays = new Set<number>();
 	const sheets = [...map.querySelectorAll(":scope > tileset")];
@@ -152,6 +157,17 @@ export async function loadFarmMap(
 					})
 					.map((tile) => Number(tile.getAttribute("id"))),
 			);
+			// NoSpawn may name a single feature or prohibit spawning entirely.
+			const noSpawn = new Map(
+				[...sheet.querySelectorAll('tile:has(property[name="NoSpawn"])')].map(
+					(tile) => [
+						Number(tile.getAttribute("id")),
+						tile
+							.querySelector('property[name="NoSpawn"]')
+							?.getAttribute("value") ?? "",
+					],
+				),
+			);
 			tilesets.push({
 				first,
 				count,
@@ -162,6 +178,7 @@ export async function loadFarmMap(
 				diggableIds,
 				waterIds,
 				noSprinklerIds,
+				noSpawn,
 			});
 		}
 		if (layers.length === 0) throw new Error("The map has no scenery layers.");
@@ -187,6 +204,11 @@ export async function loadFarmMap(
 					if (set.diggableIds.has(tile)) diggable.add(index);
 					if (set.waterIds.has(tile)) water.add(index);
 					if (set.noSprinklerIds.has(tile)) noSprinklers.add(index);
+					const spawn = set.noSpawn.get(tile);
+					if (spawn !== undefined && spawn.toLowerCase() !== "false") {
+						if (spawn !== "Grass") noTrees.add(index);
+						if (spawn !== "Tree") noGrass.add(index);
+					}
 					if (!set.restricted.has(tile)) {
 						ground.add(index);
 						if (set.buildableIds.has(tile)) buildable.add(index);
@@ -236,6 +258,8 @@ export async function loadFarmMap(
 		buildable,
 		diggable,
 		water,
+		noTrees,
+		noGrass,
 		noSprinklers,
 	};
 }

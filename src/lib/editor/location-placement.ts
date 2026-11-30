@@ -86,7 +86,7 @@ export interface FarmOccupancy {
 		buildingIndex?: number;
 		objectIndex?: number;
 		terrainIndex?: number;
-		terrainKind?: "bare-soil" | "fruit-tree";
+		terrainKind?: "bare-soil" | "fruit-tree" | "mature-wild-tree";
 		clumpIndex?: number;
 		largeTerrainIndex?: number;
 		furnitureIndex?: number;
@@ -113,7 +113,7 @@ export function readFarmOccupancy(
 		objectIndex?: number,
 		terrainIndex?: number,
 		furnitureIndex?: number,
-		terrainKind?: "bare-soil" | "fruit-tree",
+		terrainKind?: "bare-soil" | "fruit-tree" | "mature-wild-tree",
 		source?: { clumpIndex: number } | { largeTerrainIndex: number },
 	) {
 		if (
@@ -173,10 +173,13 @@ export function readFarmOccupancy(
 		const kind =
 			value.$type === "StardewValley.TerrainFeatures.FruitTree"
 				? "fruit-tree"
-				: value.$type === "StardewValley.TerrainFeatures.HoeDirt" &&
-					  value.crop == null
-					? "bare-soil"
-					: undefined;
+				: value.$type === "StardewValley.TerrainFeatures.Tree" &&
+					  (value.growthStage ?? 0) >= 5
+					? "mature-wild-tree"
+					: value.$type === "StardewValley.TerrainFeatures.HoeDirt" &&
+						  value.crop == null
+						? "bare-soil"
+						: undefined;
 		// Some saves store bushes and clumps in the tile dictionary. Use
 		// their full footprint there just as in the dedicated collections.
 		const clump =

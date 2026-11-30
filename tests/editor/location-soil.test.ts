@@ -417,3 +417,133 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );
+
+it.effect(
+	"plants grass and wild tree seeds separately from placing spaced mature trees",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				terrainFeatures: [
+					{
+						key: { X: 0, Y: 0 },
+						value: {
+							$type: "StardewValley.TerrainFeatures.Tree",
+							treeType: "1",
+							growthStage: 5,
+						},
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const scope = { left: 0, top: 0, right: 6, bottom: 0 };
+			const map = {
+				width: 7,
+				height: 1,
+				diggable: new Set<number>(),
+				placement: new Set([0, 1, 2, 3, 4, 5, 6]),
+				noTrees: new Set([4]),
+				noGrass: new Set([5]),
+			};
+			const occupancy = readFarmOccupancy(farm);
+			const planting = { seedId: "", season: undefined, vegetationId: "2" };
+			const trees = planFarmSoilEdit(
+				map,
+				occupancy,
+				[],
+				scope,
+				"place-tree",
+				planting,
+			);
+			const seeds = planFarmSoilEdit(
+				map,
+				occupancy,
+				[],
+				scope,
+				"plant-tree-seed",
+				planting,
+			);
+			const grass = planFarmSoilEdit(map, occupancy, [], scope, "plant-grass", {
+				...planting,
+				vegetationId: "7",
+			});
+			// Mature spacing includes trees accepted by this preview. Seeds can
+			// sit nearby and let the game decide whether they grow.
+			expect(trees.tiles.map(({ x }) => x)).toEqual([2, 5]);
+			expect(seeds.tiles.map(({ x }) => x)).toEqual([1, 2, 3, 5, 6]);
+			expect(grass.tiles.map(({ x }) => x)).toEqual([1, 2, 3, 4, 6]);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const command = { type: "farm-soil-edit", locationIndex: 0 } as const;
+			yield* session
+				.execute([
+					{
+						...command,
+						action: "place-tree",
+						vegetationId: "2",
+						tiles: [
+							{ x: 2, y: 0 },
+							{ x: 3, y: 0 },
+						],
+					},
+				])
+				.pipe(Effect.flip);
+			expect(yield* session.snapshot).toEqual(before);
+
+			yield* session.execute([
+				{
+					...command,
+					action: "place-tree",
+					vegetationId: "2",
+					tiles: trees.tiles,
+				},
+				{
+					...command,
+					action: "plant-tree-seed",
+					vegetationId: "7",
+					tiles: [{ x: 1, y: 0 }],
+				},
+				{
+					...command,
+					action: "plant-grass",
+					vegetationId: "7",
+					tiles: [{ x: 6, y: 0 }],
+				},
+			]);
+			const saved = parser.parse(
+				exportDocument((yield* session.snapshot).document),
+			).SaveGame.locations?.[0];
+			if (saved?.$type !== "StardewValley.Farm")
+				throw new Error("Missing farm");
+			expect(
+				saved.terrainFeatures?.slice(1).map(({ value }) => value),
+			).toMatchObject([
+				{
+					$type: "StardewValley.TerrainFeatures.Tree",
+					treeType: "2",
+					growthStage: 5,
+					health: 10,
+				},
+				{
+					$type: "StardewValley.TerrainFeatures.Tree",
+					treeType: "2",
+					growthStage: 5,
+					health: 10,
+				},
+				{
+					$type: "StardewValley.TerrainFeatures.Tree",
+					treeType: "7",
+					growthStage: 0,
+					health: 10,
+				},
+				{
+					$type: "StardewValley.TerrainFeatures.Grass",
+					grassType: 7,
+					numberOfWeeds: 4,
+				},
+			]);
+		}),
+);

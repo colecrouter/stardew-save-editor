@@ -79,6 +79,10 @@
   and paddies use their crop-specific save fields. Paddy crops near water start
   watered and receive the paddy growth bonus. Mixed seeds resolve to an in-season
   crop per tile. Cactus Seeds require a location that permits them.
+- Ground places regular and blue grass starters and offers distinct actions
+  for wild seeds and mature trees. Clear map-approved ground is required.
+  Seeds start at stage zero; mature trees start at stage five and keep one
+  tile of space from existing or newly placed mature wild trees.
 - Water changes dry ordinary soil to watered, preserving crops and fertilizer.
   The save retains the game's ordinary overnight moisture behavior.
 - Remove crops clears the crop while keeping its soil, moisture and fertilizer.

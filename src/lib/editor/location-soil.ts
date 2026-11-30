@@ -24,8 +24,33 @@ export const soilActions = [
 	{ id: "water", label: "Water" },
 	{ id: "remove-crops", label: "Remove crops" },
 	{ id: "untill", label: "Untill" },
+	{ id: "plant-grass", label: "Plant grass starter" },
+	{ id: "plant-tree-seed", label: "Plant tree seed" },
+	{ id: "place-tree", label: "Place mature tree" },
 ] as const;
 type SoilAction = (typeof soilActions)[number]["id"];
+// Stable wild-tree species with a matching seed. Green Rain seeds can resolve
+// to multiple species, so they need their own policy before joining the palette.
+export const farmWildTrees = [
+	{ id: "1", name: "Oak" },
+	{ id: "2", name: "Maple" },
+	{ id: "3", name: "Pine" },
+	{ id: "7", name: "Mahogany" },
+	{ id: "8", name: "Mushroom" },
+	{ id: "13", name: "Mystic" },
+] as const;
+export const farmGrassStarters = [
+	{ id: "1", name: "Grass Starter" },
+	{ id: "7", name: "Blue Grass Starter" },
+] as const;
+
+export function vegetationChoices(action: SoilAction) {
+	if (action === "plant-grass") return farmGrassStarters;
+	if (action === "plant-tree-seed" || action === "place-tree")
+		return farmWildTrees;
+	return undefined;
+}
+
 type Farm = Parameters<typeof readFarmOccupancy>[0];
 type Soil = Extract<
 	NonNullable<Farm["terrainFeatures"]>[number]["value"],
@@ -106,7 +131,7 @@ function plantingProblem(
 /** Paddy crops are watered within three tiles of Back-layer water. */
 function isPaddyTile(
 	map: Pick<LocationMap, "width" | "height"> &
-		Partial<Pick<LocationMap, "water">>,
+		Partial<Pick<LocationMap, "water" | "placement" | "noTrees" | "noGrass">>,
 	tile: MapTile,
 ) {
 	for (
@@ -229,17 +254,68 @@ function soilEditProblem(action: SoilAction, soil: SoilState | undefined) {
 	return undefined;
 }
 
+// Mature wild trees have a one-tile trunk, but a neighbouring mature tree
+// prevents ordinary growth. Apply that spacing to existing and newly placed trees.
+function matureTreeTiles(occupancy: FarmOccupancy) {
+	return new Set(
+		occupancy.blocked.flatMap(({ x, y, terrainKind }) =>
+			terrainKind === "mature-wild-tree" ? [`${x},${y}`] : [],
+		),
+	);
+}
+
+function vegetationProblem(
+	action: SoilAction,
+	occupancy: FarmOccupancy,
+	mature: ReadonlySet<string>,
+	tile: MapTile,
+) {
+	const blocked = farmOccupancyProblem(occupancy, tile);
+	if (blocked !== undefined) return blocked;
+	if (action !== "place-tree") return undefined;
+	for (let y = tile.y - 1; y <= tile.y + 1; y++)
+		for (let x = tile.x - 1; x <= tile.x + 1; x++)
+			if (mature.has(`${x},${y}`)) return "Too close to a mature wild tree";
+	return undefined;
+}
+
 export function planFarmSoilEdit(
 	map: Pick<LocationMap, "width" | "height" | "diggable"> &
-		Partial<Pick<LocationMap, "water">>,
+		Partial<Pick<LocationMap, "water" | "placement" | "noTrees" | "noGrass">>,
 	occupancy: FarmOccupancy,
 	terrain: readonly TerrainMarker[],
 	scope: TileArea,
 	action: SoilAction,
-	planting?: { seedId: string; season: Season | undefined },
+	planting?: {
+		seedId: string;
+		season: Season | undefined;
+		vegetationId?: string;
+	},
 ) {
 	const tiles: SoilEditTile[] = [];
 	const skipped = new Map<string, number>();
+	const vegetation = vegetationChoices(action);
+	if (vegetation) {
+		const chosen = vegetation.some(({ id }) => id === planting?.vegetationId);
+		const mature = matureTreeTiles(occupancy);
+		const forbidden = action === "plant-grass" ? map.noGrass : map.noTrees;
+		// Only clear, map-approved tiles are eligible. Retain existing terrain
+		// even where planting in-game could replace a tilled tile.
+		for (const tile of placementPatternTiles(map, scope, "area")) {
+			const index = tile.y * map.width + tile.x;
+			const reason = !chosen
+				? "Choose a planting option"
+				: map.placement?.has(index) !== true || forbidden?.has(index) === true
+					? "The map blocks planting here"
+					: vegetationProblem(action, occupancy, mature, tile);
+			if (reason === undefined) {
+				tiles.push(tile);
+				if (action === "place-tree") mature.add(`${tile.x},${tile.y}`);
+			} else skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
+		}
+		return { tiles, skipped };
+	}
+
 	const soil = new Map(
 		terrain.flatMap((marker) =>
 			marker.soil ? [[`${marker.x},${marker.y}`, marker] as const] : [],
@@ -309,6 +385,7 @@ export interface EditFarmSoil {
 	readonly locationIndex: number;
 	readonly action: SoilAction;
 	readonly seedId?: string;
+	readonly vegetationId?: string;
 	readonly tiles: readonly SoilEditTile[];
 }
 
@@ -320,6 +397,61 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 		edit.tiles.length === 0
 	)
 		return Result.fail(new MutationError("No eligible soil edit."));
+
+	const choices = vegetationChoices(edit.action);
+	if (choices) {
+		const vegetation = choices.find(({ id }) => id === edit.vegetationId);
+		if (!vegetation)
+			return Result.fail(new MutationError("Choose a planting option."));
+		const occupancy = readFarmOccupancy(farm);
+		const mature = matureTreeTiles(occupancy);
+		const seen = new Set<string>();
+		// Validate the whole batch before writing and repeat the preview's
+		// spacing check against trees already accepted in this command.
+		for (const tile of edit.tiles) {
+			const key = `${tile.x},${tile.y}`;
+			if (
+				seen.has(key) ||
+				![tile.x, tile.y].every(
+					(value) => Number.isInteger(value) && value >= 0 && value < 110,
+				)
+			)
+				return Result.fail(
+					new MutationError("The planting preview contains an invalid tile."),
+				);
+			const reason = vegetationProblem(edit.action, occupancy, mature, tile);
+			if (reason !== undefined) return Result.fail(new MutationError(reason));
+			seen.add(key);
+			if (edit.action === "place-tree") mature.add(key);
+		}
+		const entries = (farm.terrainFeatures ??= []);
+		for (const { x, y } of edit.tiles) {
+			// The grass starter constructor uses four tufts. Wild tree seeds
+			// use stage zero and mature trees use stage five.
+			entries.push({
+				key: { X: x, Y: y },
+				value:
+					edit.action === "plant-grass"
+						? {
+								$type: "StardewValley.TerrainFeatures.Grass",
+								grassType: Number(vegetation.id),
+								numberOfWeeds: 4,
+							}
+						: {
+								$type: "StardewValley.TerrainFeatures.Tree",
+								treeType: vegetation.id,
+								growthStage: edit.action === "place-tree" ? 5 : 0,
+								health: 10,
+							},
+			});
+		}
+		const label =
+			soilActions.find(({ id }) => id === edit.action)?.label ?? "Plant";
+		return Result.succeed({
+			label: `${label} on ${edit.tiles.length} tiles`,
+			review: "standalone" as const,
+		});
+	}
 
 	const seed = farmSeeds.find(({ id }) => id === edit.seedId);
 	const season = farmPlantingSeason(document.SaveGame.currentSeason);

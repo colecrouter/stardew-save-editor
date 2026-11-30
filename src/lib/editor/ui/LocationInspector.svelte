@@ -48,6 +48,7 @@
 		farmSeedsForSeason,
 		planFarmSoilEdit,
 		soilActions,
+		vegetationChoices,
 	} from "../location-soil.ts";
 	import { loadFloorSwatches } from "../location-terrain.ts";
 	import { fenceFrame } from "../location-world-art.ts";
@@ -148,6 +149,14 @@
 	);
 	let soilTool = $state<(typeof soilActions)[number]>(soilActions[0]);
 	let seedId = $state("");
+	let grassStarterId = $state("");
+	let wildTreeId = $state("");
+	// Seed and mature-tree tools share the species choice. Grass remembers
+	// its own starter without changing the tree choice.
+	const vegetationOptions = $derived(vegetationChoices(soilTool.id));
+	const vegetationId = $derived(
+		soilTool.id === "plant-grass" ? grassStarterId : wildTreeId,
+	);
 	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
 	const seedAtlas = uiAtlases.objects;
 	const seedSheet = asset(seedAtlas.path);
@@ -304,7 +313,7 @@
 					location.terrain ?? [],
 					areaScope,
 					soilTool.id,
-					{ seedId, season: location.farmSeason },
+					{ seedId, season: location.farmSeason, vegetationId },
 				)
 			: undefined,
 	);
@@ -747,6 +756,7 @@
 						locationIndex: Number(location.id),
 						action: id,
 						...(id === "plant" ? { seedId } : {}),
+						...(vegetationOptions ? { vegetationId } : {}),
 						tiles,
 					},
 				],
@@ -1600,6 +1610,28 @@
 								</p>
 							{/if}
 						</fieldset>
+					{/if}
+
+					{#if vegetationOptions}
+						<label>
+							{soilTool.id === "plant-grass" ? "Grass starter" : "Tree species"}
+
+							<select
+								class="study-input"
+								value={vegetationId}
+								onchange={(event) => {
+									if (soilTool.id === "plant-grass")
+										grassStarterId = event.currentTarget.value;
+									else wildTreeId = event.currentTarget.value;
+								}}
+							>
+								<option value="">Choose an option</option>
+
+								{#each vegetationOptions as option (option.id)}
+									<option value={option.id}>{option.name}</option>
+								{/each}
+							</select>
+						</label>
 					{/if}
 
 					{#if soilPreview && soilPreview.skipped.size > 0}

@@ -317,3 +317,73 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(beforeLast.document);
 		}),
 );
+
+it.effect(
+	"removes complete furniture footprints and confirms owned contents",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const held = {
+				$type: "StardewValley.Object",
+				itemId: "388",
+				stack: 7,
+			} as const;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				furniture: [
+					{
+						$type: "StardewValley.Objects.Furniture",
+						boundingBox: { X: 0, Y: 0, Width: 64, Height: 64 },
+					},
+					{
+						$type: "StardewValley.Objects.StorageFurniture",
+						boundingBox: { X: 64, Y: 0, Width: 128, Height: 64 },
+						heldItems: [held],
+						heldObject: held,
+					},
+					{
+						$type: "StardewValley.Objects.BedFurniture",
+						boundingBox: { X: 192, Y: 0, Width: 64, Height: 64 },
+					},
+					{
+						$type: "StardewValley.Objects.Furniture",
+						boundingBox: { X: 256, Y: 0, Width: 64, Height: 64 },
+						modData: [{ key: "mod/linked", value: "1" }],
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const targets = readRemovalTargets(farm);
+			const scope = { left: 0, top: 0, right: 4, bottom: 0 };
+			const groups = ["objects"] as const;
+			// Selection needs both tiles of the storage fixture, and even a
+			// confirmed batch must leave the bed and custom furniture in place.
+			expect(
+				planFarmRemoval(targets, { ...scope, right: 1 }, groups).map(
+					({ index }) => index,
+				),
+			).toEqual([0]);
+			expect(
+				describeObjectDiscard(planFarmRemoval(targets, scope, groups)),
+			).toBe("This will discard 1 furniture display, 1 stored furniture item.");
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const command = {
+				type: "farm-obstacles-remove",
+				locationIndex: 0,
+				scope,
+				groups,
+			} as const;
+			yield* session.execute([command]).pipe(Effect.flip);
+			expect(yield* session.snapshot).toEqual(before);
+			yield* session.execute([{ ...command, discardConfirmed: true }]);
+			const saved = (yield* session.snapshot).document.SaveGame.locations?.[0];
+			if (saved?.$type !== "StardewValley.Farm")
+				throw new Error("Missing farm");
+			expect(saved.furniture).toEqual(farm.furniture.slice(2));
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);

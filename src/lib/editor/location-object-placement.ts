@@ -108,7 +108,7 @@ function chestReplacementProblem(
 		: undefined;
 }
 
-function hasUnsupportedOwnedState(value: unknown): boolean {
+export function hasUnsupportedOwnedState(value: unknown): boolean {
 	if (Array.isArray(value)) return value.some(hasUnsupportedOwnedState);
 	if (!record(value)) return false;
 	// Owned data can contain its own custom records or storage dependencies.
@@ -118,7 +118,10 @@ function hasUnsupportedOwnedState(value: unknown): boolean {
 		(value["$type"] === "StardewValley.Objects.Chest" &&
 			((value["globalInventoryId"] != null &&
 				value["globalInventoryId"] !== "") ||
-				value["specialChestType"] === "JunimoChest")) ||
+				(value["specialChestType"] != null &&
+					value["specialChestType"] !== "" &&
+					value["specialChestType"] !== "None" &&
+					value["specialChestType"] !== "BigChest"))) ||
 		Object.values(value).some(hasUnsupportedOwnedState)
 	);
 }
@@ -166,7 +169,9 @@ export type ObjectDiscard =
 	| "attachments"
 	| "sign displays"
 	| "sign messages"
-	| "machine batches";
+	| "machine batches"
+	| "furniture displays"
+	| "stored furniture items";
 
 /** Count owned state that disappears with a supported object record. */
 export function objectDiscard(
@@ -250,7 +255,11 @@ export function planFarmObjectPlacement(
 	// are outside Replace, while protected matching records get a reason.
 	const matching = new Map<string, RemovalTarget>();
 	for (const target of replacement?.targets ?? []) {
-		if (target.group === "objects" && target.itemId === replacement?.itemId)
+		if (
+			target.collection === "objects" &&
+			target.group === "objects" &&
+			target.itemId === replacement?.itemId
+		)
 			matching.set(`${target.area.left},${target.area.top}`, target);
 	}
 	const problems = new Set<string>();

@@ -19,6 +19,9 @@
   Removing the last known placed access point to that inventory also asks for
   confirmation. Custom or unrecognized data and objects that require unsupported
   location cleanup stay protected.
+- Remove Objects includes portable furniture saved in the furniture list when
+  the full footprint is selected. The same batch confirmation names displayed
+  and stored items. Beds and fixtures with custom or linked state stay protected.
 - Trees, crops, furniture, buildings, and other saved footprints can block that
   slot. Special items use their own rules, such as a tapper requiring a tree.
   Building footprints and door approaches have their own placement checks.

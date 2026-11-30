@@ -6,11 +6,13 @@ import type { InventoryIdentityState } from "./inventory-transition.ts";
 import { flooringMaterialName } from "./location-flooring.ts";
 import type { MapTile } from "./location-interaction.ts";
 import {
+	hasUnsupportedOwnedState,
 	objectDiscard,
 	type ObjectDiscard,
 	objectRemovalProblem,
 } from "./location-object-placement.ts";
 import {
+	farmFurnitureBounds,
 	type readFarmOccupancy,
 	sharedChestKey,
 } from "./location-placement.ts";
@@ -44,7 +46,11 @@ export const removalGroups = [
 
 export type RemovalGroup = (typeof removalGroups)[number]["id"];
 type Farm = Parameters<typeof readFarmOccupancy>[0];
-type Collection = "objects" | "terrainFeatures" | "resourceClumps";
+type Collection =
+	| "objects"
+	| "terrainFeatures"
+	| "resourceClumps"
+	| "furniture";
 
 // IDs in the vanilla WildTrees data. A mod can add a tree using the same
 // saved class, so the class alone is insufficient for a removal preset.
@@ -155,6 +161,45 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 			);
 		}
 	}
+	// Furniture is saved separately from placed objects. Use its full
+	// collision footprint so partially selected furniture stays in place.
+	for (const [index, item] of (farm.furniture ?? []).entries()) {
+		if (!item || item.$type === "$unknown") continue;
+		const bounds = farmFurnitureBounds(item);
+		if (!bounds) continue;
+		const name = item.name ?? "Furniture";
+		const problem =
+			item.$type === "StardewValley.Objects.BedFurniture"
+				? `${name}: Beds need separate removal rules.`
+				: hasUnsupportedOwnedState(item)
+					? `${name}: Contains custom or linked data.`
+					: undefined;
+		// A displayed object lives in heldObject, while tanks and storage
+		// furniture save their inventory as a separate list of held items.
+		const discard: Partial<Record<ObjectDiscard, number>> = {};
+		if (item.heldObject != null) discard["furniture displays"] = 1;
+		if (
+			item.$type === "StardewValley.Objects.FishTankFurniture" ||
+			item.$type === "StardewValley.Objects.StorageFurniture"
+		) {
+			const count = item.heldItems?.length ?? 0;
+			if (count > 0) discard["stored furniture items"] = count;
+		}
+		add(
+			"furniture",
+			index,
+			"objects",
+			bounds.x,
+			bounds.y,
+			bounds.width,
+			bounds.height,
+			undefined,
+			problem,
+			undefined,
+			{ discard },
+		);
+	}
+
 	for (const [index, { key, value }] of (
 		farm.terrainFeatures ?? []
 	).entries()) {
@@ -370,6 +415,14 @@ export function applyFarmRemoval(
 		}
 		farm.objects = remaining;
 	}
+	// Furniture inventories are embedded in the fixture and have no separate
+	// Storage handles. Filtering this list keeps all other dictionaries intact.
+	const removedFurniture = indices("furniture");
+	if (farm.furniture && removedFurniture.size > 0)
+		farm.furniture = farm.furniture.filter(
+			(_, index) => !removedFurniture.has(index),
+		);
+
 	const removedTerrain = indices("terrainFeatures");
 	if (farm.terrainFeatures && removedTerrain.size > 0)
 		farm.terrainFeatures = farm.terrainFeatures.filter(

@@ -1,5 +1,7 @@
 import { Result } from "effect";
 
+import catalog from "$generated/buildings.json";
+
 import type { SaveDocument } from "./domain.ts";
 import type { MapTile } from "./location-interaction.ts";
 import {
@@ -18,6 +20,7 @@ export interface FarmBuildingMarker extends MapTile {
 	readonly height: number;
 	readonly doors?: readonly MapTile[] | undefined;
 	readonly moveReason?: string | undefined;
+	readonly allowsFlooring?: boolean;
 }
 
 const coopTiers = new Set(["Coop", "Big Coop", "Deluxe Coop"]);
@@ -161,4 +164,91 @@ export function applyFarmCoopMove(
 		label: `Move ${marker.name}`,
 		review: "standalone" as const,
 	});
+}
+
+// These vanilla structures have a verified rectangular footprint and no
+// additional map tiles outside it, apart from their configured door approaches.
+const ordinaryBuildings = new Set([
+	"Barn",
+	"Big Barn",
+	"Deluxe Barn",
+	"Shed",
+	"Big Shed",
+	"Silo",
+	"Well",
+	"Mill",
+	"Stable",
+	"Fish Pond",
+	"Slime Hutch",
+	"Junimo Hut",
+	"Earth Obelisk",
+	"Water Obelisk",
+	"Desert Obelisk",
+	"Island Obelisk",
+	"Gold Clock",
+]);
+const buildingCatalog = new Map<string, (typeof catalog)[number]>(
+	catalog.map((row) => [row.name, row]),
+);
+
+export function describeGroupMoveBuilding(
+	building: Building | null,
+	index: number,
+) {
+	const marker = describeFarmBuilding(building, index);
+	if (!marker || !building || building.$type === "$unknown") return marker;
+	if (coopTiers.has(marker.name)) return { ...marker, allowsFlooring: true };
+	const data = buildingCatalog.get(marker.name);
+	if (!ordinaryBuildings.has(marker.name) || !data)
+		return {
+			...marker,
+			moveReason: "This building’s map requirements are not supported by Move.",
+		};
+	if (
+		(building.daysOfConstructionLeft ?? 0) !== 0 ||
+		(building.daysUntilUpgrade ?? 0) !== 0
+	)
+		return {
+			...marker,
+			moveReason:
+				"Finish construction or upgrading before moving this building.",
+		};
+	if (
+		(building.modData?.length ?? 0) > 0 ||
+		data.footprint?.X !== marker.width ||
+		data.footprint.Y !== marker.height
+	)
+		return {
+			...marker,
+			moveReason: "This building has custom placement data.",
+		};
+	// Confirm saved door positions against the vanilla layout. Animal doors on
+	// barns span two tiles, so reserve both approach tiles for the group.
+	const doors: MapTile[] = [];
+	const human = data.humanDoor;
+	const animal = data.animalDoor;
+	if (
+		(human &&
+			(human.X !== building.humanDoor?.X ||
+				human.Y !== building.humanDoor.Y)) ||
+		(animal &&
+			(animal.X !== building.animalDoor?.X ||
+				animal.Y !== building.animalDoor.Y))
+	)
+		return {
+			...marker,
+			moveReason: "This building’s saved doors do not match its layout.",
+		};
+	if (human) doors.push({ x: human.X, y: marker.height });
+	if (animal)
+		doors.push(
+			{ x: animal.X, y: marker.height },
+			{ x: animal.X + 1, y: marker.height },
+		);
+	return {
+		...marker,
+		doors,
+		moveReason: undefined,
+		allowsFlooring: marker.name !== "Well",
+	};
 }

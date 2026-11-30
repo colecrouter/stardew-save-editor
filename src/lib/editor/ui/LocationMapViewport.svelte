@@ -9,6 +9,10 @@
 
 	import type { FlooringPlacementTile } from "../location-flooring.ts";
 	import {
+		farmMoveCells,
+		type FarmMoveMember,
+	} from "../location-group-move.ts";
+	import {
 		furnitureAtTile,
 		type LocationInspection,
 	} from "../location-inspection.ts";
@@ -16,7 +20,6 @@
 		type MapCamera,
 		type MapSelection,
 		type MapTile,
-		type PlacementDraft,
 		tileToViewport,
 		type ViewportPoint,
 		viewportToTile,
@@ -38,7 +41,6 @@
 		select,
 		placement,
 		placementProblem,
-		dropOutside,
 		area,
 		areaPrompt,
 		pickingArea,
@@ -46,19 +48,19 @@
 		removalTargets,
 		flooringTargets,
 		floorSwatches,
-		movable,
-		beginMove,
 		pickDestination,
-		dropDestination,
 		cancelMove,
 	}: {
 		map: LocationMap;
 		location: LocationInspection;
 		selection: MapSelection | null;
 		select: (target: MapSelection) => void;
-		placement: PlacementDraft | null;
+		placement: {
+			members: readonly FarmMoveMember[];
+			anchor: MapTile;
+			candidate: MapTile | null;
+		} | null;
 		placementProblem: string | undefined;
-		dropOutside: boolean;
 		area: TileArea | undefined;
 		areaPrompt: string;
 		pickingArea: boolean;
@@ -66,10 +68,7 @@
 		removalTargets: readonly RemovalTarget[];
 		flooringTargets: readonly FlooringPlacementTile[];
 		floorSwatches: ReadonlyMap<string, { x: number; y: number }> | undefined;
-		movable: boolean;
-		beginMove: () => void;
 		pickDestination: (tile: MapTile | null) => void;
-		dropDestination: (tile: MapTile | null) => void;
 		cancelMove: () => void;
 	} = $props();
 
@@ -82,11 +81,7 @@
 	$effect(() => {
 		if (!pickingArea) areaCursor = undefined;
 	});
-	let drag = $state<{
-		pointerId: number;
-		start: ViewportPoint;
-		started: boolean;
-	}>();
+
 	const furnitureSheet = asset("assets/furniture.png");
 	const craftableSheet = asset(uiAtlases.craftables.path);
 	const scale = $derived(camera.pixelsPerTile / map.tileSize);
@@ -339,51 +334,6 @@
 			: null;
 	}
 
-	function startHandle(event: PointerEvent) {
-		// Only the explicit handle claims an object drag. Swipes starting
-		// over the map or its sprites continue to pan on touch screens.
-		event.stopPropagation();
-		if (event.button !== 0 || drag || pointers.size !== 0) return;
-		if (event.currentTarget instanceof Element)
-			event.currentTarget.setPointerCapture(event.pointerId);
-		drag = {
-			pointerId: event.pointerId,
-			start: localPoint(event),
-			started: false,
-		};
-	}
-
-	function moveHandle(event: PointerEvent) {
-		event.stopPropagation();
-		if (drag?.pointerId !== event.pointerId) return;
-		if (!drag.started) {
-			const point = localPoint(event);
-			if (Math.hypot(point.x - drag.start.x, point.y - drag.start.y) < 6)
-				return;
-			drag.started = true;
-			beginMove();
-		}
-		pickDestination(pointerTile(event));
-	}
-
-	function endHandle(event: PointerEvent) {
-		event.stopPropagation();
-		if (drag?.pointerId !== event.pointerId) return;
-		const started = drag.started;
-		drag = undefined;
-		if (!started) {
-			if (event.type === "pointerup" && !placement) {
-				beginMove();
-				focusMap();
-			}
-			return;
-		}
-		// A cancelled pointer releases the draft without committing. A drop
-		// submits the same candidate and validation path as Move here.
-		if (event.type === "pointerup") dropDestination(pointerTile(event));
-		else cancelMove();
-	}
-
 	function zoom(anchor: ViewportPoint, factor: number) {
 		// Cap zoom so the viewport remains usable with both small and large maps.
 		camera = zoomAt(
@@ -415,7 +365,7 @@
 	}
 
 	function down(event: PointerEvent) {
-		if (event.button !== 0 || pointers.size >= 2 || drag) return;
+		if (event.button !== 0 || pointers.size >= 2) return;
 		const point = localPoint(event);
 		// Any second pointer turns the gesture into navigation for its full lifetime.
 		tapOrigin = pointers.size === 0 ? point : undefined;
@@ -607,7 +557,7 @@
 		if (placement && !event.shiftKey) {
 			// Arrow keys pick in one-tile increments during placement. Holding
 			// Shift retains the map's ordinary camera navigation.
-			const source = placement.candidate ?? selectedTile;
+			const source = placement.candidate ?? placement.anchor;
 			if (!source) return;
 			const tile = {
 				x: source.x - Math.sign(delta.x),
@@ -855,32 +805,29 @@
 			></div>
 		{/each}
 
-		{#if placement?.candidate}
-			<div
-				class="candidate"
-				class:blocked={placementProblem !== undefined}
-				style:left={`${placement.candidate.x * map.tileSize}px`}
-				style:top={`${placement.candidate.y * map.tileSize}px`}
-				style:width={selectedBuilding
-					? `${selectedBuilding.width * map.tileSize}px`
-					: undefined}
-				style:height={selectedBuilding
-					? `${selectedBuilding.height * map.tileSize}px`
-					: undefined}
-			>
-				{#if !selectedBuilding}<BackpackItemVisual
-						visual={selectedMarker?.object.visual}
-						size={map.tileSize}
-					/>{/if}
-			</div>
-			{#each selectedBuilding?.doors ?? [] as door (`${door.x},${door.y}`)}
+		{#if placement}
+			<!-- Show the full group at its source, including any coop clipped by the selection. -->
+			{#each placement.members as member (`${member.kind}:${member.index}`)}
 				<div
-					class="candidate door-approach"
-					class:blocked={placementProblem !== undefined}
-					style:left={`${(placement.candidate.x + door.x) * map.tileSize}px`}
-					style:top={`${(placement.candidate.y + door.y) * map.tileSize}px`}
+					class="selected"
+					style:left={`${member.x * map.tileSize}px`}
+					style:top={`${member.y * map.tileSize}px`}
+					style:width={`${member.width * map.tileSize}px`}
+					style:height={`${member.height * map.tileSize}px`}
 				></div>
 			{/each}
+
+			{#if placement.candidate}
+				{#each farmMoveCells(placement.members, placement.anchor, placement.candidate) as cell (`${cell.member.kind}:${cell.member.index}:${cell.x},${cell.y}`)}
+					<div
+						class="candidate"
+						class:door-approach={cell.door}
+						class:blocked={placementProblem !== undefined}
+						style:left={`${cell.x * map.tileSize}px`}
+						style:top={`${cell.y * map.tileSize}px`}
+					></div>
+				{/each}
+			{/if}
 		{/if}
 
 		{#if pickingArea && areaCursor}
@@ -929,44 +876,19 @@
 			role="status"
 		>
 			<strong>
-				Move {selectedBuilding?.name ?? selectedMarker?.object.name ?? "chest"}
+				Move {placement.members.length === 1
+					? placement.members[0]?.name
+					: `${placement.members.length} items`}
 			</strong>
 			{#if placement.candidate}
 				<span>Tile {placement.candidate.x}, {placement.candidate.y}</span>
 				{#if placementProblem}<span>
 						{placementProblem} Choose another tile.
 					</span>{/if}
-			{:else if dropOutside}
-				<span>Drop landed outside the farm. Choose a tile on the map.</span>
 			{:else}
-				<span>Choose a destination tile.</span>
+				<span>Choose the top-left destination tile.</span>
 			{/if}
 		</div>
-	{/if}
-
-	{#if movable && selectedTile && !selectedBuilding}
-		{@const anchor = tileToViewport(camera, selectedTile)}
-		<button
-			class="study-kit study-button move-handle"
-			type="button"
-			aria-label="Drag chest"
-			style:left={`${anchor.x + camera.pixelsPerTile / 2}px`}
-			style:top={`${anchor.y + camera.pixelsPerTile}px`}
-			hidden={placement !== null && !drag?.started}
-			onpointerdown={startHandle}
-			onpointermove={moveHandle}
-			onpointerup={endHandle}
-			onpointercancel={endHandle}
-			onlostpointercapture={endHandle}
-			onclick={(event) => {
-				if (event.detail === 0 && !placement) {
-					beginMove();
-					focusMap();
-				}
-			}}
-		>
-			Move
-		</button>
 	{/if}
 </div>
 
@@ -1231,19 +1153,6 @@
 
 	.placement-status span {
 		display: block;
-	}
-
-	.move-handle {
-		position: absolute;
-		width: 44px;
-		padding-inline: 0;
-		transform: translateX(-50%);
-		touch-action: none;
-		cursor: grab;
-	}
-
-	.move-handle[hidden] {
-		display: none;
 	}
 
 	.controls {

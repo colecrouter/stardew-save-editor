@@ -2,13 +2,16 @@ import { chestOwnerId, placedObjectPath } from "./chest-storage.ts";
 import type { Location, SaveDocument } from "./domain.ts";
 import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
 import {
-	describeFarmBuilding,
+	describeGroupMoveBuilding,
 	type FarmBuildingMarker,
 } from "./location-building-move.ts";
 import {
+	type FarmMoveMember,
+	readFarmMoveMembers,
+} from "./location-group-move.ts";
+import {
 	farmFurnitureBounds,
 	type FarmOccupancy,
-	isMovableChest,
 	readFarmOccupancy,
 } from "./location-placement.ts";
 import { readRemovalTargets, type RemovalTarget } from "./location-removal.ts";
@@ -67,6 +70,7 @@ export interface LocationInspection {
 		| undefined;
 	buildings?: readonly FarmBuildingMarker[] | undefined;
 	farmOccupancy?: FarmOccupancy | undefined;
+	moveMembers?: readonly FarmMoveMember[] | undefined;
 	objects: readonly {
 		index: number;
 		x?: number | undefined;
@@ -74,7 +78,6 @@ export interface LocationInspection {
 		name: string;
 		type: string;
 		chestOwnerId?: string | undefined;
-		movable?: boolean | undefined;
 		visual?: ItemVisual | undefined;
 		worldFrame?: WorldFrame | undefined;
 	}[];
@@ -123,6 +126,10 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 			farmLayout,
 			terrain:
 				isFarm && farmMap !== undefined ? readFarmTerrain(location) : undefined,
+			moveMembers:
+				isFarm && farmMap !== undefined
+					? readFarmMoveMembers(location)
+					: undefined,
 			greenhouseRepaired: isFarm ? location.greenhouseUnlocked : undefined,
 			// Use the same saved bounds as placement so furniture covers exactly
 			// the tiles it reserves, including any change from rotation.
@@ -146,7 +153,8 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 			buildings:
 				isFarm && farmMap !== undefined
 					? (location.buildings ?? []).flatMap(
-							(building, index) => describeFarmBuilding(building, index) ?? [],
+							(building, index) =>
+								describeGroupMoveBuilding(building, index) ?? [],
 						)
 					: undefined,
 			removalTargets:
@@ -162,7 +170,6 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 			// values visible as unknown rather than guessing from the object payload.
 			objects: (location.objects ?? []).map(({ key, value }, index) => ({
 				index,
-				movable: farmMap !== undefined && isMovableChest(value),
 				// A direct chest shares Storage's exact owner path. Labels and tiles
 				// can be duplicated, so neither is suitable for opening an inventory.
 				chestOwnerId:

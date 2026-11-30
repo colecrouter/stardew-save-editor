@@ -10,19 +10,23 @@ type Farm = Extract<
 	{ $type: "StardewValley.Farm" }
 >;
 
-type SavedObject = NonNullable<Farm["objects"]>[number]["value"];
+export type SavedObject = NonNullable<Farm["objects"]>[number]["value"];
 type Chest = Extract<SavedObject, { $type: "StardewValley.Objects.Chest" }>;
 
-/** This first save edit supports local, ordinary player chests. */
+/** Move supports vanilla player chests with local storage, including large variants. */
 export function isMovableChest(value: SavedObject): value is Chest {
 	return (
 		value.$type === "StardewValley.Objects.Chest" &&
-		value.itemId === "130" &&
 		value.playerChest === true &&
 		value.fridge !== true &&
 		value.giftbox !== true &&
-		(value.specialChestType === undefined ||
-			value.specialChestType === "None") &&
+		// Stone chests share ordinary storage. Large chests use BigChest
+		// metadata for capacity, while linked and automated variants stay put.
+		(value.itemId === "130" || value.itemId === "232"
+			? value.specialChestType === undefined ||
+				value.specialChestType === "None"
+			: (value.itemId === "BigChest" || value.itemId === "BigStoneChest") &&
+				value.specialChestType === "BigChest") &&
 		(value.globalInventoryId == null || value.globalInventoryId === "") &&
 		(value.modData?.length ?? 0) === 0
 	);
@@ -38,6 +42,9 @@ export interface FarmOccupancy {
 		label: string;
 		flooring?: boolean;
 		buildingIndex?: number;
+		objectIndex?: number;
+		terrainIndex?: number;
+		furnitureIndex?: number;
 	}[];
 	readonly incomplete: boolean;
 }
@@ -58,6 +65,9 @@ export function readFarmOccupancy(
 		height = 1,
 		buildingIndex?: number,
 		flooring = false,
+		objectIndex?: number,
+		terrainIndex?: number,
+		furnitureIndex?: number,
 	) {
 		if (
 			x === undefined ||
@@ -76,19 +86,29 @@ export function readFarmOccupancy(
 			height,
 			label,
 			...(flooring ? { flooring } : {}),
+			...(objectIndex === undefined ? {} : { objectIndex }),
+			...(terrainIndex === undefined ? {} : { terrainIndex }),
+			...(furnitureIndex === undefined ? {} : { furnitureIndex }),
 			...(buildingIndex === undefined ? {} : { buildingIndex }),
 		});
 	}
 
-	for (const { key, value } of farm.objects ?? [])
+	for (const [index, { key, value }] of (farm.objects ?? []).entries())
 		reserve(
 			value.$type === "$unknown"
 				? "an unknown object"
 				: (nonemptyText(value.name) ?? "a placed object"),
 			key.X,
 			key.Y,
+			1,
+			1,
+			undefined,
+			false,
+			index,
 		);
-	for (const { key, value } of farm.terrainFeatures ?? []) {
+	for (const [index, { key, value }] of (
+		farm.terrainFeatures ?? []
+	).entries()) {
 		// Keep flooring beneath the footprint intact. The two door approaches
 		// may use saved flooring as a walkable path.
 		const flooring = value.$type === "StardewValley.TerrainFeatures.Flooring";
@@ -99,7 +119,7 @@ export function readFarmOccupancy(
 				: value.$type === "StardewValley.TerrainFeatures.Grass"
 					? "grass"
 					: "a terrain feature";
-		reserve(label, key.X, key.Y, 1, 1, undefined, flooring);
+		reserve(label, key.X, key.Y, 1, 1, undefined, flooring, undefined, index);
 	}
 	for (const [index, building] of (farm.buildings ?? []).entries()) {
 		// A building may slide partly over its original footprint.
@@ -144,11 +164,23 @@ export function readFarmOccupancy(
 		// its footprint even where seasonal and size rules change the collision.
 		else reserve("a bush", bush.tilePosition?.X, bush.tilePosition?.Y, 4);
 	}
-	for (const furniture of farm.furniture ?? []) {
+	for (const [index, furniture] of (farm.furniture ?? []).entries()) {
 		if (furniture === null) continue;
 		const bounds = farmFurnitureBounds(furniture);
 		if (bounds === undefined) incomplete = true;
-		else reserve("furniture", bounds.x, bounds.y, bounds.width, bounds.height);
+		else
+			reserve(
+				"furniture",
+				bounds.x,
+				bounds.y,
+				bounds.width,
+				bounds.height,
+				undefined,
+				false,
+				undefined,
+				undefined,
+				index,
+			);
 	}
 	return { blocked, incomplete };
 }
@@ -247,8 +279,37 @@ export function applyFarmChestMove(
 	);
 	if (reason !== undefined) return Result.fail(new MutationError(reason));
 
+	moveObjectGeometry(entry, destination);
+
+	return Result.succeed({
+		label: "Move farm chest",
+		review: "standalone" as const,
+	});
+}
+
+/** Keep the dictionary key, saved anchor and pixel bounds aligned after a move. */
+export function moveObjectGeometry(
+	entry: NonNullable<Farm["objects"]>[number],
+	destination: MapTile,
+) {
 	const value = entry.value;
+	if (value.$type === "$unknown") return;
 	entry.key = { ...entry.key, X: destination.x, Y: destination.y };
+	movePlacedObjectAnchor(value, destination);
+
+	// Fence torches use the fence's world coordinates. Held machine contents
+	// remain inventory records, so their internal fields stay as saved.
+	if (
+		value.$type === "StardewValley.Fence" &&
+		value.heldObject?.$type === "StardewValley.Torch"
+	)
+		movePlacedObjectAnchor(value.heldObject, destination);
+}
+
+function movePlacedObjectAnchor(
+	value: Exclude<SavedObject, { $type: "$unknown" }>,
+	destination: MapTile,
+) {
 	value.tileLocation = {
 		...value.tileLocation,
 		X: destination.x,
@@ -267,9 +328,4 @@ export function applyFarmChestMove(
 		Location: { ...value.boundingBox?.Location, X: x, Y: y },
 		Size: { ...value.boundingBox?.Size, X: 64, Y: 64 },
 	};
-
-	return Result.succeed({
-		label: "Move farm chest",
-		review: "standalone" as const,
-	});
 }

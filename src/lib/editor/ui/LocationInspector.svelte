@@ -7,7 +7,6 @@
 	import { uiAtlases } from "$lib/ui/uiAssets.ts";
 
 	import type { EditorModel } from "../editor-model.ts";
-	import { buildingDestinationTiles } from "../location-building-move.ts";
 	import { fenceChoices, planFencePlacement } from "../location-fences.ts";
 	import {
 		type FlooringFillMode,
@@ -17,15 +16,17 @@
 		flooringSourceChoices,
 		planFlooringPlacement,
 	} from "../location-flooring.ts";
+	import {
+		farmGroupMoveProblem,
+		type FarmMoveMember,
+	} from "../location-group-move.ts";
 	import { furnitureAtTile } from "../location-inspection.ts";
 	import type {
 		LocationPanel,
 		MapSelection,
 		MapTile,
-		PlacementDraft,
 	} from "../location-interaction.ts";
 	import type { LocationMap } from "../location-map.ts";
-	import { farmOccupancyProblem } from "../location-placement.ts";
 	import {
 		areaBetween,
 		planFarmRemoval,
@@ -48,12 +49,15 @@
 	let mapStatus = $state("");
 	let viewport = $state<ReturnType<typeof LocationMapViewport>>();
 	let panel = $state.raw<LocationPanel>({ kind: "inspector" });
-	let draft = $state.raw<
-		(PlacementDraft & { readonly revision: number }) | null
-	>(null);
+	let draft = $state.raw<{
+		locationId: string;
+		members: readonly FarmMoveMember[];
+		anchor: MapTile;
+		candidate: MapTile | null;
+		revision: number;
+	} | null>(null);
 	let moving = $state(false);
 	let moveError = $state("");
-	let dropOutside = $state(false);
 	let contentsButton = $state<HTMLButtonElement>();
 	let backButton = $state<HTMLButtonElement>();
 
@@ -398,114 +402,102 @@
 			: undefined,
 	);
 
+	// Include whole saved footprints touching the area. The top-left of the
+	// selection anchors the move even when no record occupies that corner.
+	const moveMembers = $derived.by(() => {
+		const scope = areaScope;
+		if (!map || !location || scope === undefined || pickingArea) return [];
+		return (location.moveMembers ?? []).filter(
+			({ x, y, width, height }) =>
+				scope === "farm" ||
+				(x <= scope.right &&
+					x + width - 1 >= scope.left &&
+					y <= scope.bottom &&
+					y + height - 1 >= scope.top),
+		);
+	});
 	const placement = $derived(
-		draft?.source === selection && draft?.revision === view.current?.revision
+		draft?.locationId === location?.id &&
+			draft?.revision === view.current?.revision
 			? draft
 			: null,
 	);
-	const movable = $derived(
-		map !== undefined &&
-			location?.farmOccupancy?.incomplete === false &&
-			(selectedBuilding?.doors !== undefined ||
-				(selectedObject?.movable === true &&
-					selectedObject.x !== undefined &&
-					selectedObject.y !== undefined)),
-	);
 	const placementProblem = $derived(
-		placement?.candidate ? destinationProblem(placement.candidate) : undefined,
+		placement?.candidate && map && location?.farmOccupancy
+			? farmGroupMoveProblem(
+					placement.members,
+					placement.anchor,
+					placement.candidate,
+					location.farmOccupancy,
+					map,
+				)
+			: undefined,
 	);
-
-	function destinationProblem(tile: MapTile) {
-		if (!map || !location?.farmOccupancy)
-			return "Choose a tile inside the farm.";
-
-		// Both shapes use the same picking interaction. Buildings need buildable
-		// ground under their whole footprint and clear approaches at both doors.
-		const footprint = selectedBuilding
-			? buildingDestinationTiles(selectedBuilding, tile)
-			: [{ ...tile, door: false }];
-		for (const cell of footprint) {
-			if (
-				cell.x < 0 ||
-				cell.y < 0 ||
-				cell.x >= map.width ||
-				cell.y >= map.height
-			)
-				return "The destination must fit on the farm.";
-			const allowed =
-				selectedBuilding && !cell.door ? map.buildable : map.placement;
-			if (!allowed.has(cell.y * map.width + cell.x))
-				return cell.door
-					? `Door approach (${cell.x}, ${cell.y}) is blocked by the map.`
-					: `Tile (${cell.x}, ${cell.y}) is blocked by the farm map.`;
-			const occupied = farmOccupancyProblem(
-				location.farmOccupancy,
-				cell,
-				selectedBuilding?.index,
-				!selectedBuilding || cell.door,
-			);
-			if (occupied !== undefined) return occupied;
-		}
-		return undefined;
-	}
 
 	function beginMove() {
-		// Both gestures bind the current object and revision before picking tiles.
 		const revision = view.current?.revision;
+		const scope = areaScope;
 		if (
-			!movable ||
-			!selection ||
-			selection.kind === "tile" ||
-			revision === undefined
+			!location ||
+			scope === undefined ||
+			moveMembers.length === 0 ||
+			revision === undefined ||
+			applyingAreaEdit
 		)
 			return;
+		const unsupported = moveMembers.find(
+			({ moveReason }) => moveReason !== undefined,
+		);
+		if (unsupported || location.farmOccupancy?.incomplete !== false) {
+			moveError = unsupported
+				? `${unsupported.name}: ${unsupported.moveReason}`
+				: "Some saved records have unknown footprints.";
+			return;
+		}
+		// Capture the source records once. Destination taps only translate them.
 		moveError = "";
-		dropOutside = false;
-		draft = { source: selection, candidate: null, revision };
+		draft = {
+			locationId: location.id,
+			members: moveMembers,
+			anchor:
+				scope === "farm" ? { x: 0, y: 0 } : { x: scope.left, y: scope.top },
+			candidate: null,
+			revision,
+		};
+		viewport?.focusMap();
 	}
 
 	function pickDestination(tile: MapTile | null) {
 		if (!placement || moving) return;
 		moveError = "";
-		dropOutside = false;
 		draft = { ...placement, candidate: tile };
 	}
 
 	async function confirmMove() {
 		const active = placement;
-		const destination = active?.candidate;
-		const { x, y } = selectedBuilding ?? selectedObject ?? {};
 		if (
 			!active ||
-			!destination ||
-			x === undefined ||
-			y === undefined ||
-			moving ||
-			destinationProblem(destination) !== undefined
+			!active.candidate ||
+			placementProblem !== undefined ||
+			moving
 		)
 			return;
-
-		// The queued transaction owns the only write. Keep the preview on
-		// failure so the user can choose a different target or cancel.
 		moving = true;
 		try {
 			const result = await model.commands.execute(
 				[
-					active.source.kind === "building"
-						? {
-								type: "farm-coop-move",
-								locationIndex: Number(active.source.locationId),
-								buildingIndex: active.source.buildingIndex,
-								source: { x, y },
-								destination,
-							}
-						: {
-								type: "farm-chest-move",
-								locationIndex: Number(active.source.locationId),
-								objectIndex: active.source.objectIndex,
-								source: { x, y },
-								destination,
-							},
+					{
+						type: "farm-group-move",
+						locationIndex: Number(active.locationId),
+						anchor: active.anchor,
+						sources: active.members.map(({ kind, index, x, y }) => ({
+							kind,
+							index,
+							x,
+							y,
+						})),
+						destination: active.candidate,
+					},
 				],
 				active.revision,
 			);
@@ -516,25 +508,27 @@
 				return;
 			}
 			draft = null;
+			// Select the destination anchor on the published save. The old
+			// selection must not silently become another move source.
 			await tick();
-			// The entry keeps its index. Rebind selection to the committed projection.
-			select(active.source);
+			select({
+				kind: "tile",
+				locationId: active.locationId,
+				tile: active.candidate,
+			});
+			model.showNotice(
+				`Moved ${active.members.length} ${active.members.length === 1 ? "item" : "items"}.`,
+				"success",
+			);
 		} finally {
 			moving = false;
 		}
 	}
 
-	function dropDestination(tile: MapTile | null) {
-		pickDestination(tile);
-		// A missed drop leaves the same draft active for tap-to-retry.
-		dropOutside = tile === null;
-		void confirmMove();
-	}
-
 	function cancelMove() {
+		if (moving) return;
 		draft = null;
 		moveError = "";
-		dropOutside = false;
 	}
 
 	function beginArea() {
@@ -856,8 +850,7 @@
 					</label>
 				{/if}
 				{#if location.removalTargets !== undefined}
-					<!-- Keep toolbar height stable during a captured chest drag so
-					     the viewport does not move under the pointer. -->
+					<!-- Keep the source selection visible while picking a move destination. -->
 					<div
 						class="selection"
 						role="group"
@@ -935,16 +928,12 @@
 					{areaPrompt}
 					{pickingArea}
 					{pickAreaTile}
-					{removalTargets}
-					flooringTargets={placementPreview.tiles}
+					removalTargets={placement ? [] : removalTargets}
+					flooringTargets={placement ? [] : placementPreview.tiles}
 					{floorSwatches}
 					{placement}
 					{placementProblem}
-					{dropOutside}
-					movable={movable && !pickingArea}
-					{beginMove}
 					{pickDestination}
-					{dropDestination}
 					{cancelMove}
 				/>
 			{:else}
@@ -1007,7 +996,7 @@
 					<span>
 						{selectedBuilding.width} × {selectedBuilding.height} tiles
 					</span>
-					{#if movable}
+					{#if selectedBuilding.doors !== undefined}
 						<span>Keep both door approaches clear.</span>
 					{:else}
 						<span>
@@ -1067,19 +1056,6 @@
 								: `Flooring (material ${marker.material})`)}
 					</span>
 				{/each}
-				{#if movable || selectedBuilding}
-					<button
-						disabled={!movable}
-						class="study-kit study-button"
-						type="button"
-						onclick={() => {
-							beginMove();
-							viewport?.focusMap();
-						}}
-					>
-						Move
-					</button>
-				{/if}
 			</div>
 		{/if}
 
@@ -1109,6 +1085,14 @@
 					onclick={() => (areaTool = "place")}
 				>
 					Place
+				</button>
+				<button
+					class="study-kit study-button"
+					type="button"
+					disabled={moveMembers.length === 0 || applyingAreaEdit}
+					onclick={beginMove}
+				>
+					Move{moveMembers.length > 0 ? ` (${moveMembers.length})` : ""}
 				</button>
 			</div>
 

@@ -1,6 +1,8 @@
 import { Result } from "effect";
 
 import type { SaveDocument } from "./domain.ts";
+import { inventoryContainers } from "./inventory-containers.ts";
+import type { InventoryIdentityState } from "./inventory-transition.ts";
 import {
 	buildingDestinationTiles,
 	describeGroupMoveBuilding,
@@ -19,6 +21,7 @@ import {
 	type SavedObject,
 } from "./location-placement.ts";
 import { MutationError } from "./mutation-error.ts";
+import { record } from "./plain-data.ts";
 
 export interface FarmMoveMember extends MapTile {
 	readonly kind: "object" | "building" | "flooring" | "furniture";
@@ -29,10 +32,15 @@ export interface FarmMoveMember extends MapTile {
 	readonly doors?: readonly MapTile[] | undefined;
 	readonly moveReason?: string | undefined;
 	readonly allowsFlooring?: boolean;
+	readonly copyable?: boolean;
 }
 
-export interface MoveFarmGroup {
-	readonly type: "farm-group-move";
+export type FarmGroupOperation = "move" | "copy";
+
+export type EditFarmGroup = (
+	| { readonly type: "farm-group-move" }
+	| { readonly type: "farm-group-copy" }
+) & {
 	readonly locationIndex: number;
 	readonly sources: readonly Pick<
 		FarmMoveMember,
@@ -40,7 +48,7 @@ export interface MoveFarmGroup {
 	>[];
 	readonly anchor: MapTile;
 	readonly destination: MapTile;
-}
+};
 
 /** Accept placed records whose existing state travels with their tile anchor. */
 export function isMovableFarmObject(value: SavedObject) {
@@ -74,12 +82,87 @@ export function isMovableFarmObject(value: SavedObject) {
 
 type Farm = Parameters<typeof readFarmOccupancy>[0];
 
+// Vanilla stand-alone production machines whose processing state is saved with
+// the object. Exclude location-dependent machines and animal incubators.
+const copyableMachines = new Set([
+	"90",
+	"114",
+	"17",
+	"13",
+	"265",
+	"12",
+	"15",
+	"16",
+	"20",
+	"24",
+	"19",
+	"158",
+	"21",
+	"25",
+	"182",
+	"211",
+	"154",
+	"117",
+	"246",
+	"128",
+	"BaitMaker",
+	"Dehydrator",
+	"HeavyFurnace",
+	"Anvil",
+	"FishSmoker",
+	"DeluxeWormBin",
+]);
+
+function hasIndependentCopyState(value: unknown): boolean {
+	if (Array.isArray(value)) return value.every(hasIndependentCopyState);
+	if (!record(value)) return true;
+	if (
+		value["$type"] === "$unknown" ||
+		(Array.isArray(value["modData"]) && value["modData"].length > 0)
+	)
+		return false;
+	if (value["$type"] === "StardewValley.Objects.Chest") {
+		const shared = value["globalInventoryId"];
+		const special = value["specialChestType"];
+		if (
+			(shared != null && shared !== "") ||
+			(special != null &&
+				special !== "" &&
+				special !== "None" &&
+				special !== "BigChest")
+		)
+			return false;
+	}
+	return Object.values(value).every(hasIndependentCopyState);
+}
+
 /** Identify saved records involved in an area move, including unsupported members. */
 export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 	const members: FarmMoveMember[] = [];
 	for (const [index, building] of (farm.buildings ?? []).entries()) {
 		const marker = describeGroupMoveBuilding(building, index);
-		if (marker) members.push({ ...marker, kind: "building" });
+		if (marker) {
+			// Residents are independent records. Validate the contents that will
+			// actually be copied, and only clone detached vanilla coop interiors.
+			const indoor =
+				building && building.$type !== "$unknown"
+					? building.indoors
+					: undefined;
+			const copyable =
+				marker.moveReason === undefined &&
+				["Coop", "Big Coop", "Deluxe Coop"].includes(marker.name) &&
+				indoor?.$type === "StardewValley.AnimalHouse" &&
+				(building?.nonInstancedIndoorsName == null ||
+					building.nonInstancedIndoorsName === "") &&
+				(indoor.buildings?.length ?? 0) === 0 &&
+				(indoor.characters?.length ?? 0) === 0 &&
+				hasIndependentCopyState(indoor.objects) &&
+				hasIndependentCopyState(indoor.furniture) &&
+				hasIndependentCopyState(indoor.terrainFeatures) &&
+				hasIndependentCopyState(building?.buildingChests) &&
+				(indoor.modData?.length ?? 0) === 0;
+			members.push({ ...marker, kind: "building", copyable });
+		}
 	}
 	for (const [index, { key, value }] of (farm.objects ?? []).entries()) {
 		if (key.X === undefined || key.Y === undefined) continue;
@@ -93,6 +176,15 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 			y: key.Y,
 			width: 1,
 			height: 1,
+			copyable:
+				hasIndependentCopyState(value) &&
+				isMovableFarmObject(value) &&
+				(value.$type === "StardewValley.Fence" ||
+					isMovableChest(value) ||
+					(value.$type === "StardewValley.Object" &&
+						value.bigCraftable === true &&
+						value.itemId !== undefined &&
+						copyableMachines.has(value.itemId))),
 			moveReason: isMovableFarmObject(value)
 				? undefined
 				: "This object needs its current location or has unsupported saved data.",
@@ -116,6 +208,7 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 			y: key.Y,
 			width: 1,
 			height: 1,
+			copyable: name !== undefined && (value.modData?.length ?? 0) === 0,
 			moveReason:
 				name === undefined || (value.modData?.length ?? 0) > 0
 					? "This flooring has unsupported saved data."
@@ -131,6 +224,10 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 				kind: "furniture",
 				index,
 				name: item.name ?? "Furniture",
+				// Storage furniture and décor holding another record need copy rules of their own.
+				copyable:
+					item.$type === "StardewValley.Objects.Furniture" &&
+					hasIndependentCopyState(item),
 				moveReason:
 					(item.modData?.length ?? 0) > 0
 						? "This furniture has custom saved data."
@@ -156,12 +253,27 @@ export function farmMoveCells(
 	});
 }
 
+/** Report the first member that prevents the whole selection from being edited. */
+export function farmGroupSourceProblem(
+	members: readonly FarmMoveMember[],
+	operation: FarmGroupOperation,
+) {
+	for (const member of members) {
+		if (operation === "copy" && member.copyable !== true)
+			return `${member.name} is not supported by Copy.`;
+		if (member.moveReason !== undefined)
+			return `${member.name}: ${member.moveReason}`;
+	}
+	return undefined;
+}
+
 export function farmGroupMoveProblem(
 	members: readonly FarmMoveMember[],
 	anchor: MapTile,
 	destination: MapTile,
 	occupancy: FarmOccupancy,
 	map?: Pick<LocationMap, "width" | "height" | "placement" | "buildable">,
+	operation: FarmGroupOperation = "move",
 ) {
 	if (
 		![anchor.x, anchor.y, destination.x, destination.y].every(Number.isInteger)
@@ -169,11 +281,16 @@ export function farmGroupMoveProblem(
 		return "Choose a valid destination tile.";
 	if (anchor.x === destination.x && anchor.y === destination.y)
 		return "Choose a different destination.";
-	// Exclude records by identity. Unselected objects or terrain on the same
-	// source tiles still block the destination if the group slides over them.
-	const unsupported = members.find((member) => member.moveReason !== undefined);
-	if (unsupported) return `${unsupported.name}: ${unsupported.moveReason}`;
-	const ids = new Set(members.map(({ kind, index }) => `${kind}:${index}`));
+	const sourceProblem = farmGroupSourceProblem(members, operation);
+	if (sourceProblem !== undefined) return sourceProblem;
+
+	// A move vacates its own footprints. Copy leaves every source in place.
+	const ids = new Set(
+		operation === "move"
+			? members.map(({ kind, index }) => `${kind}:${index}`)
+			: [],
+	);
+
 	const remaining = {
 		...occupancy,
 		blocked: occupancy.blocked.filter(
@@ -250,9 +367,10 @@ export function farmGroupMoveProblem(
 	return undefined;
 }
 
-export function applyFarmGroupMove(
+export function applyFarmGroupEdit(
 	document: SaveDocument,
-	action: MoveFarmGroup,
+	action: EditFarmGroup,
+	inventory?: InventoryIdentityState,
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (
@@ -260,7 +378,9 @@ export function applyFarmGroupMove(
 		farm.name !== "Farm" ||
 		action.sources.length === 0
 	)
-		return Result.fail(new MutationError("No supported farm records to move."));
+		return Result.fail(
+			new MutationError("No supported farm records in the selection."),
+		);
 	const available = new Map(
 		readFarmMoveMembers(farm).map((member) => [
 			`${member.kind}:${member.index}`,
@@ -273,21 +393,24 @@ export function applyFarmGroupMove(
 		const member = available.get(key);
 		if (!member || member.x !== source.x || member.y !== source.y)
 			return Result.fail(
-				new MutationError("A selected record is no longer available to move."),
+				new MutationError("A selected record is no longer available."),
 			);
 		available.delete(key);
 		members.push(member);
 	}
+	const copying = action.type === "farm-group-copy";
 	const problem = farmGroupMoveProblem(
 		members,
 		action.anchor,
 		action.destination,
 		readFarmOccupancy(farm),
+		undefined,
+		copying ? "copy" : "move",
 	);
 	if (problem !== undefined) return Result.fail(new MutationError(problem));
 
-	// The group is fully validated before any write. Updating anchors in place
-	// preserves storage ownership, building interiors and each record's index.
+	// Validate before writing. Moves keep indexes and Copy appends independent
+	// records, preserving the source indexes and storage identities.
 	const { anchor } = action;
 	for (const member of members) {
 		const target = {
@@ -297,17 +420,38 @@ export function applyFarmGroupMove(
 		if (member.kind === "building") {
 			const building = farm.buildings?.[member.index];
 			if (building && building.$type !== "$unknown") {
-				building.tileX = target.x;
-				building.tileY = target.y;
+				const value = copying ? structuredClone(building) : building;
+				value.tileX = target.x;
+				value.tileY = target.y;
+				if (copying && value.indoors?.$type === "StardewValley.AnimalHouse") {
+					// New identities keep both entrances and Storage independent.
+					const id = globalThis.crypto.randomUUID();
+					value.id = id;
+					value.indoors.uniqueName = `${value.indoors.name ?? value.buildingType ?? "Coop"}${id}`;
+					value.currentOccupants = 0;
+					value.indoors.animals = [];
+					if (value.indoors.Animals != null) value.indoors.Animals = [];
+					value.indoors.animalsThatLiveHere = [];
+					farm.buildings?.push(value);
+				}
 			}
 		} else if (member.kind === "object") {
 			const entry = farm.objects?.[member.index];
-			if (entry) moveObjectGeometry(entry, target);
+			if (entry) {
+				const value = copying ? structuredClone(entry) : entry;
+				moveObjectGeometry(value, target);
+				if (copying) farm.objects?.push(value);
+			}
 		} else if (member.kind === "flooring") {
 			const entry = farm.terrainFeatures?.[member.index];
-			if (entry) entry.key = { ...entry.key, X: target.x, Y: target.y };
+			if (entry) {
+				const value = copying ? structuredClone(entry) : entry;
+				value.key = { ...value.key, X: target.x, Y: target.y };
+				if (copying) farm.terrainFeatures?.push(value);
+			}
 		} else {
-			const item = farm.furniture?.[member.index];
+			const source = farm.furniture?.[member.index];
+			const item = copying ? structuredClone(source) : source;
 			const box =
 				item && item.$type !== "$unknown" ? item.boundingBox : undefined;
 			if (
@@ -333,11 +477,25 @@ export function applyFarmGroupMove(
 					X: (item.tileLocation?.X ?? member.x) + dx,
 					Y: (item.tileLocation?.Y ?? member.y) + dy,
 				};
+				if (copying) farm.furniture?.push(item);
 			}
 		}
 	}
+	// Storage paths stay stable when copies append. Allocate fresh slot
+	// handles for each new local inventory as part of the same history entry.
+	if (copying && inventory) {
+		const identities = { ...inventory.identities };
+		let nextIdentity = inventory.nextIdentity;
+		const allocateIdentity = () => `item:${++nextIdentity}`;
+		for (const owner of inventoryContainers(document)) {
+			if (owner.kind === "chest" && !Object.hasOwn(identities, owner.id))
+				identities[owner.id] = owner.slots.map(allocateIdentity);
+		}
+		inventory = { ...inventory, identities, nextIdentity };
+	}
 	return Result.succeed({
-		label: `Move ${members.length} farm ${members.length === 1 ? "record" : "records"}`,
+		label: `${copying ? "Copy" : "Move"} ${members.length} farm ${members.length === 1 ? "record" : "records"}`,
 		review: "standalone" as const,
+		inventory,
 	});
 }

@@ -18,6 +18,8 @@
 	} from "../location-flooring.ts";
 	import {
 		farmGroupMoveProblem,
+		type FarmGroupOperation,
+		farmGroupSourceProblem,
 		type FarmMoveMember,
 	} from "../location-group-move.ts";
 	import { furnitureAtTile } from "../location-inspection.ts";
@@ -52,6 +54,7 @@
 	let draft = $state.raw<{
 		locationId: string;
 		members: readonly FarmMoveMember[];
+		operation: FarmGroupOperation;
 		anchor: MapTile;
 		candidate: MapTile | null;
 		revision: number;
@@ -430,11 +433,12 @@
 					placement.candidate,
 					location.farmOccupancy,
 					map,
+					placement.operation,
 				)
 			: undefined,
 	);
 
-	function beginMove() {
+	function beginGroupEdit(operation: FarmGroupOperation) {
 		const revision = view.current?.revision;
 		const scope = areaScope;
 		if (
@@ -445,13 +449,9 @@
 			applyingAreaEdit
 		)
 			return;
-		const unsupported = moveMembers.find(
-			({ moveReason }) => moveReason !== undefined,
-		);
-		if (unsupported || location.farmOccupancy?.incomplete !== false) {
-			moveError = unsupported
-				? `${unsupported.name}: ${unsupported.moveReason}`
-				: "Some saved records have unknown footprints.";
+		const problem = farmGroupSourceProblem(moveMembers, operation);
+		if (problem !== undefined || location.farmOccupancy?.incomplete !== false) {
+			moveError = problem ?? "Some saved records have unknown footprints.";
 			return;
 		}
 		// Capture the source records once. Destination taps only translate them.
@@ -459,6 +459,7 @@
 		draft = {
 			locationId: location.id,
 			members: moveMembers,
+			operation,
 			anchor:
 				scope === "farm" ? { x: 0, y: 0 } : { x: scope.left, y: scope.top },
 			candidate: null,
@@ -473,7 +474,7 @@
 		draft = { ...placement, candidate: tile };
 	}
 
-	async function confirmMove() {
+	async function confirmGroupEdit() {
 		const active = placement;
 		if (
 			!active ||
@@ -487,7 +488,10 @@
 			const result = await model.commands.execute(
 				[
 					{
-						type: "farm-group-move",
+						type:
+							active.operation === "move"
+								? "farm-group-move"
+								: "farm-group-copy",
 						locationIndex: Number(active.locationId),
 						anchor: active.anchor,
 						sources: active.members.map(({ kind, index, x, y }) => ({
@@ -504,7 +508,7 @@
 			if (!result || Result.isFailure(result)) {
 				moveError = result
 					? result.failure.message
-					: "The move could not be applied.";
+					: "The edit could not be applied.";
 				return;
 			}
 			draft = null;
@@ -517,7 +521,7 @@
 				tile: active.candidate,
 			});
 			model.showNotice(
-				`Moved ${active.members.length} ${active.members.length === 1 ? "item" : "items"}.`,
+				`${active.operation === "move" ? "Moved" : "Copied"} ${active.members.length} ${active.members.length === 1 ? "item" : "items"}.`,
 				"success",
 			);
 		} finally {
@@ -956,9 +960,9 @@
 					disabled={moving ||
 						!placement.candidate ||
 						placementProblem !== undefined}
-					onclick={() => void confirmMove()}
+					onclick={() => void confirmGroupEdit()}
 				>
-					Move here
+					{placement.operation === "move" ? "Move here" : "Copy here"}
 				</button>
 				<button
 					class="study-kit study-button"
@@ -1090,9 +1094,17 @@
 					class="study-kit study-button"
 					type="button"
 					disabled={moveMembers.length === 0 || applyingAreaEdit}
-					onclick={beginMove}
+					onclick={() => beginGroupEdit("move")}
 				>
 					Move{moveMembers.length > 0 ? ` (${moveMembers.length})` : ""}
+				</button>
+				<button
+					class="study-kit study-button"
+					type="button"
+					disabled={moveMembers.length === 0 || applyingAreaEdit}
+					onclick={() => beginGroupEdit("copy")}
+				>
+					Copy{moveMembers.length > 0 ? ` (${moveMembers.length})` : ""}
 				</button>
 			</div>
 

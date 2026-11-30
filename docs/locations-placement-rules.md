@@ -22,3 +22,12 @@
 - Any unsupported selected record or blocked destination prevents the entire
   move. A successful move preserves machine state, storage, building interiors,
   residents and furniture rotation, and applies as one Undo step.
+- Copy keeps state that belongs to the selected record. A chest includes its
+  contents, a machine includes its current batch and timer, and a fence or gate
+  includes its condition and attachments. Copies get separate storage identities.
+- Animals are independent residents. A copied coop keeps the building tier,
+  interior layout and contents, but gets fresh building and interior identities
+  and an empty animal roster. Original animals keep their home.
+- Copy leaves source footprints occupied. Unsupported records, including
+  shared storage and custom state the editor cannot duplicate independently,
+  or a blocked destination stop the whole copy.

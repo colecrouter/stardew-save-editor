@@ -209,3 +209,185 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );
+
+it.effect(
+	"copies a fence and path together, blocking overlap and preserving the source through Undo",
+	() =>
+		Effect.gen(function* () {
+			const document = parser.parse(withAnimalBuildings(fixtureXml, []));
+			const locationIndex =
+				document.SaveGame.locations?.findIndex(
+					(row) => row?.$type === "StardewValley.Farm",
+				) ?? -1;
+			const farm = document.SaveGame.locations?.[locationIndex];
+			if (farm?.$type !== "StardewValley.Farm") throw new Error("Missing farm");
+
+			farm.objects = [
+				{
+					key: { X: 3, Y: 2 },
+					value: { $type: "StardewValley.Fence", itemId: "322" },
+				},
+			];
+			farm.terrainFeatures = [
+				{
+					key: { X: 3, Y: 2 },
+					value: {
+						$type: "StardewValley.TerrainFeatures.Flooring",
+						whichFloor: "8",
+					},
+				},
+			];
+			farm.furniture = [];
+			farm.largeTerrainFeatures = [];
+			farm.resourceClumps = [];
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const action = {
+				type: "farm-group-copy",
+				locationIndex,
+				anchor: { x: 2, y: 2 },
+				sources: [
+					{ kind: "object", index: 0, x: 3, y: 2 },
+					{ kind: "flooring", index: 0, x: 3, y: 2 },
+				],
+			} as const;
+			// The empty margin is preserved at the destination. The source fence
+			// and path remain in their dictionaries after the new copies are added.
+			yield* session.execute([{ ...action, destination: { x: 6, y: 2 } }]);
+			const after = (yield* session.snapshot).document.SaveGame.locations?.[
+				locationIndex
+			];
+			if (after?.$type !== "StardewValley.Farm")
+				throw new Error("Missing copied farm");
+			expect(after.objects?.map(({ key }) => key)).toEqual([
+				{ X: 3, Y: 2 },
+				{ X: 7, Y: 2 },
+			]);
+			expect(after.terrainFeatures?.map(({ key }) => key)).toEqual([
+				{ X: 3, Y: 2 },
+				{ X: 7, Y: 2 },
+			]);
+			const overlap = yield* Effect.result(
+				session.execute([{ ...action, destination: { x: 6, y: 2 } }]),
+			);
+			expect(Result.isFailure(overlap)).toBe(true);
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"copies coop layout, storage and production state with fresh identities and no animals",
+	() =>
+		Effect.gen(function* () {
+			const document = parser.parse(
+				withAnimalBuildings(fixtureXml, [coopXml()]),
+			);
+			const locationIndex =
+				document.SaveGame.locations?.findIndex(
+					(row) => row?.$type === "StardewValley.Farm",
+				) ?? -1;
+			const farm = document.SaveGame.locations?.[locationIndex];
+			if (farm?.$type !== "StardewValley.Farm") throw new Error("Missing farm");
+			const coop = farm.buildings?.[0];
+			if (
+				coop?.$type !== "StardewValley.Buildings.Building" ||
+				coop.indoors?.$type !== "StardewValley.AnimalHouse"
+			)
+				throw new Error("Missing coop");
+			farm.buildings = [coop];
+			const chest = {
+				$type: "StardewValley.Objects.Chest",
+				itemId: "130",
+				playerChest: true,
+				items: [{ $type: "StardewValley.Object", itemId: "388", stack: 7 }],
+			} as const;
+			coop.indoors.objects = [
+				...(coop.indoors.objects ?? []),
+				{ key: { X: 1, Y: 1 }, value: { ...chest, items: [...chest.items] } },
+			];
+			farm.objects = [
+				{ key: { X: 47, Y: 20 }, value: { ...chest, items: [...chest.items] } },
+				{
+					key: { X: 48, Y: 20 },
+					value: {
+						$type: "StardewValley.Object",
+						itemId: "13",
+						bigCraftable: true,
+						minutesUntilReady: 50,
+						heldObject: { $type: "StardewValley.Object", itemId: "334" },
+					},
+				},
+				{
+					key: { X: 49, Y: 20 },
+					value: {
+						$type: "StardewValley.Fence",
+						itemId: "325",
+						isGate: true,
+						gatePosition: 88,
+					},
+				},
+			];
+			farm.terrainFeatures = [];
+			farm.largeTerrainFeatures = [];
+			farm.resourceClumps = [];
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const index = coop.indoors.objects.length - 1;
+
+			// The copies retain nested state, while resident and Storage identity
+			// belong to the independently addressable originals and copies.
+			yield* session.execute([
+				{
+					type: "farm-group-copy",
+					locationIndex,
+					anchor: { x: 40, y: 20 },
+					destination: { x: 60, y: 30 },
+					sources: [
+						{ kind: "building", index: 0, x: 40, y: 20 },
+						{ kind: "object", index: 0, x: 47, y: 20 },
+						{ kind: "object", index: 1, x: 48, y: 20 },
+						{ kind: "object", index: 2, x: 49, y: 20 },
+					],
+				},
+			]);
+			const snapshot = yield* session.snapshot;
+			const after = snapshot.document.SaveGame.locations?.[locationIndex];
+			if (after?.$type !== "StardewValley.Farm")
+				throw new Error("Missing copied farm");
+			const copy = after.buildings?.[1];
+			if (
+				copy?.$type !== "StardewValley.Buildings.Building" ||
+				copy.indoors?.$type !== "StardewValley.AnimalHouse"
+			)
+				throw new Error("Missing copied coop");
+			expect(copy.id).not.toBe(coop.id);
+			expect(copy.indoors.uniqueName).not.toBe(coop.indoors.uniqueName);
+			expect(copy.indoors.objects).toEqual(coop.indoors.objects);
+			expect(copy.indoors.animalsThatLiveHere).toEqual([]);
+			expect(copy.indoors.animals).toEqual([]);
+			expect(after.buildings?.[0]).toEqual(coop);
+			expect(after.animals).toEqual(farm.animals);
+			expect(after.objects?.[3]?.value).toMatchObject(chest);
+			expect(after.objects?.[4]?.value).toMatchObject({
+				minutesUntilReady: 50,
+				heldObject: { itemId: "334" },
+			});
+			expect(after.objects?.[5]?.value).toMatchObject({ gatePosition: 88 });
+			const original =
+				snapshot.identities[
+					`chest:locations.${locationIndex}.buildings.0.indoors.objects.${index}`
+				];
+			const copied =
+				snapshot.identities[
+					`chest:locations.${locationIndex}.buildings.1.indoors.objects.${index}`
+				];
+			expect(original).toHaveLength(36);
+			expect(copied).toHaveLength(36);
+			expect(copied?.some((id) => original?.includes(id) === true)).toBe(false);
+			yield* session.undo;
+			const undone = yield* session.snapshot;
+			expect(undone.document).toEqual(before.document);
+			expect(undone.identities).toEqual(before.identities);
+		}),
+);

@@ -9,6 +9,7 @@
 
 	import type { FlooringPlacementTile } from "../location-flooring.ts";
 	import {
+		type FarmGroupOperation,
 		farmMoveCells,
 		type FarmMoveMember,
 	} from "../location-group-move.ts";
@@ -57,6 +58,7 @@
 		select: (target: MapSelection) => void;
 		placement: {
 			members: readonly FarmMoveMember[];
+			operation: FarmGroupOperation;
 			anchor: MapTile;
 			candidate: MapTile | null;
 		} | null;
@@ -876,7 +878,8 @@
 			role="status"
 		>
 			<strong>
-				Move {placement.members.length === 1
+				{placement.operation === "move" ? "Move" : "Copy"}
+				{placement.members.length === 1
 					? placement.members[0]?.name
 					: `${placement.members.length} items`}
 			</strong>

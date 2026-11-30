@@ -27,8 +27,8 @@ import {
 	type PlaceFarmFlooring,
 } from "./location-flooring.ts";
 import {
-	applyFarmGroupMove,
-	type MoveFarmGroup,
+	applyFarmGroupEdit,
+	type EditFarmGroup,
 } from "./location-group-move.ts";
 import {
 	applyFarmChestMove,
@@ -105,7 +105,7 @@ export type ResolvedMutation =
 	| CalendarEdit
 	| MoveFarmChest
 	| MoveFarmCoop
-	| MoveFarmGroup
+	| EditFarmGroup
 	| RemoveFarmObstacles
 	| PlaceFarmFlooring
 	| PlaceFarmFences
@@ -199,8 +199,11 @@ export function applyResult(
 	// narrow command checks the move without granting draft writes to slots.
 	if (mutation.type === "farm-chest-move")
 		return applyFarmChestMove(document, mutation);
-	if (mutation.type === "farm-group-move")
-		return applyFarmGroupMove(document, mutation);
+	if (
+		mutation.type === "farm-group-move" ||
+		mutation.type === "farm-group-copy"
+	)
+		return applyFarmGroupEdit(document, mutation, inventory);
 	if (mutation.type === "farm-coop-move")
 		return applyFarmCoopMove(document, mutation);
 	if (mutation.type === "farm-obstacles-remove")

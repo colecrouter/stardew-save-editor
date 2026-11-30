@@ -86,8 +86,12 @@ placement and are surfaced in the summary.
 - **Place.** Coop, Barn, Shed, Silo, and Well can be placed as completed
   buildings without spending gold or materials. New interiors start empty
   except for built-in fixtures such as the feed hopper.
-- **Remove.** Demolition still needs rules for interior contents, residents,
-  shared resources, and references.
+- **Remove (deferred).** Buildings remain non-removable. Revisit demolition
+  alongside a potential Buildings and Animals page rework. The editor needs a
+  way to transfer existing animals to compatible buildings with room, updating
+  their saved home and both buildings' resident lists together. Before enabling
+  demolition, decide how to handle remaining residents, interior contents,
+  shared resources, and other save references to the building.
 - **Saved classes to cover.** `Building`, `Barn`, `Coop`, `FishPond`,
   `GreenhouseBuilding`, `JunimoHut`, `Mill`, `PetBowl`, `ShippingBin` and
   `Stable`. Exercise the definitions carried by the base class individually.

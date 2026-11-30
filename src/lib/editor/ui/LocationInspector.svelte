@@ -737,7 +737,9 @@
 				model.showNotice(
 					id === "plant" && seed
 						? `Planted ${seed.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
-						: `${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+						: id === "remove-crops"
+							? `Removed ${tiles.length} ${tiles.length === 1 ? "crop" : "crops"}.`
+							: `${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
 					"success",
 				);
 			else if (result) model.showNotice(result.failure.message, "error");
@@ -1568,7 +1570,12 @@
 							{:else if soilTool.id === "plant" && soilPreview?.skipped.has("Seed is out of season")}
 								This seed cannot be planted in {location.farmSeason}.
 							{:else if soilPreview}
-								{soilPreview.tiles.length} eligible, {Array.from(
+								{soilPreview.tiles.length}
+								{soilTool.id === "remove-crops"
+									? soilPreview.tiles.length === 1
+										? "crop to remove"
+										: "crops to remove"
+									: "eligible"}, {Array.from(
 									soilPreview.skipped.values(),
 								).reduce((sum, count) => sum + count, 0)} skipped.
 							{:else}

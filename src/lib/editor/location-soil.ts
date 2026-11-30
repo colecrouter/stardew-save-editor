@@ -22,6 +22,7 @@ export const soilActions = [
 	{ id: "till", label: "Till" },
 	{ id: "plant", label: "Plant" },
 	{ id: "water", label: "Water" },
+	{ id: "remove-crops", label: "Remove crops" },
 	{ id: "untill", label: "Untill" },
 ] as const;
 type SoilAction = (typeof soilActions)[number]["id"];
@@ -194,6 +195,7 @@ export interface SoilState {
 	readonly planted: boolean;
 	readonly fertilized: boolean;
 	readonly custom: boolean;
+	readonly customCrop: boolean;
 }
 
 /** Normalize older dry-soil records and Stardew's empty fertilizer ID. */
@@ -204,6 +206,7 @@ export function readSoilState(soil: Soil): SoilState {
 		planted: soil.crop != null,
 		fertilized: fertilizer !== "" && fertilizer !== "0",
 		custom: (soil.modData?.length ?? 0) > 0,
+		customCrop: (soil.crop?.modData?.length ?? 0) > 0,
 	};
 }
 
@@ -215,6 +218,11 @@ function soilEditProblem(action: SoilAction, soil: SoilState | undefined) {
 		return "Special or custom soil";
 	if (action === "water")
 		return soil.moisture === 1 ? "Already watered" : undefined;
+	// Only crop removal discards the crop payload, so check its own mod data.
+	if (action === "remove-crops") {
+		if (!soil.planted) return "No crop";
+		return soil.customCrop ? "Custom crop" : undefined;
+	}
 	if (soil.planted) return "Planted soil";
 	if (action === "plant") return undefined;
 	if (soil.fertilized) return "Fertilized soil";
@@ -359,15 +367,14 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 		const blocked = occupancy && farmOccupancyProblem(occupancy, tile);
 		if (blocked !== undefined) return Result.fail(new MutationError(blocked));
 		if (entry) {
-			if (edit.action === "water" || edit.action === "plant")
-				affectedSoil.push({ value: entry.value, tile });
-			else removals.add(entry.index);
+			if (edit.action === "untill") removals.add(entry.index);
+			else affectedSoil.push({ value: entry.value, tile });
 		}
 		seen.add(key);
 	}
 
-	// Till adds dry records, Water and Plant each change just one soil
-	// field, and Untill removes the validated bare soil records.
+	// Only Till and Untill change the soil dictionary. Other actions update
+	// individual fields on the validated soil records.
 	if (edit.action === "till") {
 		farm.terrainFeatures = entries;
 		for (const { x, y } of edit.tiles)
@@ -377,6 +384,10 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 			});
 	} else if (edit.action === "water") {
 		for (const { value } of affectedSoil) value.state = 1;
+	} else if (edit.action === "remove-crops") {
+		// Drop only the crop so the tile is ready to replant with its saved
+		// moisture and fertilizer intact.
+		for (const { value } of affectedSoil) delete value.crop;
 	} else if (edit.action === "plant" && seed && season !== undefined) {
 		const game = document.SaveGame;
 		const agriculturist = game.player.professions?.includes(5) === true;
@@ -425,7 +436,10 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 	const label =
 		soilActions.find(({ id }) => id === edit.action)?.label ?? "Edit soil";
 	return Result.succeed({
-		label: `${label} ${edit.tiles.length} tiles`,
+		label:
+			edit.action === "remove-crops"
+				? `Remove ${edit.tiles.length} ${edit.tiles.length === 1 ? "crop" : "crops"}`
+				: `${label} ${edit.tiles.length} tiles`,
 		review: "standalone" as const,
 	});
 }

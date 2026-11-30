@@ -48,5 +48,7 @@
   crop per tile. Cactus Seeds require a location that permits them.
 - Water changes dry ordinary soil to watered, preserving crops and fertilizer.
   The save retains the game's ordinary overnight moisture behavior.
+- Remove crops clears the crop while keeping its soil, moisture and fertilizer.
+  Special soil and records with custom soil or crop data stay in place.
 - Untill removes bare, unfertilized soil in either ordinary moisture state.
   Planted, fertilized, and special or custom soil stay in place.

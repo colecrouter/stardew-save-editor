@@ -344,3 +344,76 @@ it.effect(
 			expect(["472", "474", "475"]).toContain(mixed.crop?.seedIndex);
 		}),
 );
+
+it.effect(
+	"removes crops without disturbing soil and rejects protected tiles atomically",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const soil = {
+				$type: "StardewValley.TerrainFeatures.HoeDirt",
+				state: 1,
+				fertilizer: "(O)368",
+				crop: { seedIndex: "472", currentPhase: 2 },
+			} as const;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				terrainFeatures: [
+					{ key: { X: 0, Y: 0 }, value: { ...soil } },
+					{ key: { X: 1, Y: 0 }, value: { ...soil, state: 2 } },
+					{
+						key: { X: 2, Y: 0 },
+						value: {
+							...soil,
+							crop: { modData: [{ key: "test/crop", value: "custom" }] },
+						},
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+
+			// The same eligibility rule drives the preview and the queued edit.
+			const preview = planFarmSoilEdit(
+				{ width: 3, height: 1, diggable: new Set<number>() },
+				readFarmOccupancy(farm),
+				readFarmTerrain(farm),
+				"farm",
+				"remove-crops",
+			);
+			expect(preview.tiles).toEqual([{ x: 0, y: 0 }]);
+			expect([...preview.skipped]).toEqual([
+				["Special or custom soil", 1],
+				["Custom crop", 1],
+			]);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const command = {
+				type: "farm-soil-edit",
+				locationIndex: 0,
+				action: "remove-crops",
+			} as const;
+			yield* session
+				.execute([{ ...command, tiles: [...preview.tiles, { x: 2, y: 0 }] }])
+				.pipe(Effect.flip);
+			expect((yield* session.snapshot).document).toEqual(before.document);
+
+			yield* session.execute([{ ...command, tiles: preview.tiles }]);
+			const after = (yield* session.snapshot).document;
+			const saved = parser.parse(exportDocument(after)).SaveGame.locations?.[0];
+			if (saved?.$type !== "StardewValley.Farm") throw Error("Missing farm");
+			const terrain = readFarmTerrain(saved);
+			expect(terrain.map(({ planted }) => planted)).toEqual([
+				false,
+				true,
+				true,
+			]);
+			expect(saved.terrainFeatures?.[0]?.value).toMatchObject({
+				state: 1,
+				fertilizer: "(O)368",
+			});
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);

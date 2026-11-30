@@ -36,16 +36,16 @@ explicit policy for storage ownership before either group operation accepts them
 
 ## Terrain
 
-| Saved class                  | Place                                                       | Remove                                              | Move and Copy                                                                                                          |
-| ---------------------------- | ----------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `Flooring`                   | Known materials, with empty, overwrite and replace behavior | Selected known materials                            | Known materials without custom data                                                                                    |
-| `Grass`                      | Needed                                                      | Supported for eligible grass                        | Needed                                                                                                                 |
-| `Tree`                       | Needed                                                      | Eligible untapped wild trees                        | Handle tree and tapper together, with a policy for touching either footprint                                           |
-| `FruitTree`                  | Needed                                                      | Needed                                              | Preserve growth and fruit state and check destination rules                                                            |
-| `HoeDirt` and embedded crops | Till and vanilla outdoor seed palette supported             | Bare soil can be untilled. Crop removal needs rules | Define whether cultivated plots and crops travel together. Preserve growth, water and fertilizer state where supported |
-| `ResourceClump`              | Decide which clumps can be placed                           | Eligible debris clumps                              | Review footprints, spawn rules and overlapping records                                                                 |
-| `GiantCrop`                  | Needed if supported as a placeable crop                     | Needed                                              | Review multi-tile footprints and crop state                                                                            |
-| `Bush`, `CosmeticPlant`      | Distinguish saved features from fixed map scenery           | Review saved features                               | Review saved features and footprints                                                                                   |
+| Saved class                  | Place                                                       | Remove                                                 | Move and Copy                                                                |
+| ---------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `Flooring`                   | Known materials, with empty, overwrite and replace behavior | Selected known materials                               | Known materials without custom data                                          |
+| `Grass`                      | Needed                                                      | Supported for eligible grass                           | Needed                                                                       |
+| `Tree`                       | Needed                                                      | Eligible untapped wild trees                           | Handle tree and tapper together, with a policy for touching either footprint |
+| `FruitTree`                  | Needed                                                      | Needed                                                 | Preserve growth and fruit state and check destination rules                  |
+| `HoeDirt` and embedded crops | Till and vanilla outdoor seed palette supported             | Remove crops preserves soil. Bare soil can be untilled | Planned as one record with growth, moisture and fertilizer                   |
+| `ResourceClump`              | Decide which clumps can be placed                           | Eligible debris clumps                                 | Review footprints, spawn rules and overlapping records                       |
+| `GiantCrop`                  | Needed if supported as a placeable crop                     | Needed                                                 | Review multi-tile footprints and crop state                                  |
+| `Bush`, `CosmeticPlant`      | Distinguish saved features from fixed map scenery           | Review saved features                                  | Review saved features and footprints                                         |
 
 Check `terrainFeatures`, `largeTerrainFeatures` and `resourceClumps` separately.
 The latter two can carry Bush and ResourceClump or GiantCrop respectively.
@@ -93,8 +93,11 @@ placement and are surfaced in the summary.
    Expand Move and Copy together for ordinary décor, torches, furniture
    subtypes, and production machines where their state permits it. Add gate
    placement and decide how replacement handles attachments.
-3. **Finish ground editing.** Ground supports Till, seasonal Plant, Water, and safe Untill.
-   Extend it to crop, tree, grass and multi-tile terrain edits. Keep the obstacle presets and
+3. **Finish ground editing.** Ground supports Till, seasonal Plant, Water, Remove crops, and safe Untill.
+   Move should carry everything in the selected area. Cultivated plots move
+   and copy with crops, growth, moisture and fertilizer. Objects over the
+   farmhouse remain an open placement case. Extend ground tools to tree,
+   grass and multi-tile terrain edits. Keep the obstacle presets and
    flooring controls within the shared selection workflow.
 4. **Finish building editing.** Extend Copy to buildings with well-understood
    ownership first. Specify special-building movement, creation and demolition

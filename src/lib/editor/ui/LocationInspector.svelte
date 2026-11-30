@@ -124,6 +124,8 @@
 	] as const;
 	let objectPlaceMode = $state<"empty" | "replace">("empty");
 	let replaceObjectId = $state("");
+	let sourceObjectSearch = $state("");
+	let destinationObjectSearch = $state("");
 	const replacingObjects = $derived(
 		placeCategory === "objects" && objectPlaceMode === "replace",
 	);
@@ -977,9 +979,48 @@
 	</div>
 {/snippet}
 
-{#snippet objectPalette(value: string, choose: (id: string) => void)}
+{#snippet placementProblems(label: string, problems: Iterable<string>)}
+	<details>
+		<summary>{label}</summary>
+
+		<ul>
+			{#each problems as problem (problem)}
+				<li>{problem}</li>
+			{/each}
+		</ul>
+	</details>
+{/snippet}
+
+{#snippet objectPalette(
+	value: string,
+	choose: (id: string) => void,
+	query: string,
+	search: (query: string) => void,
+)}
+	{@const searchTerm = query.trim().toLowerCase()}
+	{@const matches = (name: string, id: string) =>
+		name.toLowerCase().includes(searchTerm) ||
+		id.toLowerCase().includes(searchTerm)}
+	{@const fences = fenceChoices.filter(({ name, id }) => matches(name, id))}
+	{@const craftables = craftableChoices.filter(({ name, id }) =>
+		matches(name, id),
+	)}
+	<label>
+		Search placeable objects
+		<input
+			class="study-input"
+			type="search"
+			value={query}
+			oninput={(event) => search(event.currentTarget.value)}
+		/>
+	</label>
+
+	{#if fences.length + craftables.length === 0}
+		<p>No matching objects.</p>
+	{/if}
+
 	<div class="sprite-palette">
-		{#each fenceChoices as fence (fence.id)}
+		{#each fences as fence (fence.id)}
 			{@const frame = fenceFrame(fence.id, undefined, fence.id === "325")}
 			<LocationSpriteButton
 				name={fence.name}
@@ -995,7 +1036,7 @@
 				choose={() => choose(fence.id)}
 			/>
 		{/each}
-		{#each craftableChoices as craftable (craftable.id)}
+		{#each craftables as craftable (craftable.id)}
 			<LocationSpriteButton
 				name={craftable.name}
 				pressed={craftable.id === value}
@@ -1404,17 +1445,10 @@
 
 					{#each groupOperations as operation (operation)}
 						{#if groupSelection[operation].problems.size > 0}
-							<details>
-								<summary>
-									{operation === "move" ? "Move" : "Copy"} unavailable
-								</summary>
-
-								<ul>
-									{#each groupSelection[operation].problems as problem (problem)}
-										<li>{problem}</li>
-									{/each}
-								</ul>
-							</details>
+							{@render placementProblems(
+								operation === "move" ? "Move unavailable" : "Copy unavailable",
+								groupSelection[operation].problems,
+							)}
 						{/if}
 					{/each}
 				</div>
@@ -1828,6 +1862,8 @@
 								{@render objectPalette(
 									replaceObjectId,
 									(id) => (replaceObjectId = id),
+									sourceObjectSearch,
+									(query) => (sourceObjectSearch = query),
 								)}
 							</fieldset>
 						{/if}
@@ -1839,6 +1875,8 @@
 								{@render objectPalette(
 									placementObjectId,
 									(id) => (placementObjectId = id),
+									destinationObjectSearch,
+									(query) => (destinationObjectSearch = query),
 								)}
 
 								{#if selectedPlacementObject}
@@ -1860,16 +1898,11 @@
 						{/if}
 					</fieldset>
 
-					{#if (placementPreview.problems?.length ?? 0) > 0}
-						<details>
-							<summary>Protected objects</summary>
-
-							<ul>
-								{#each placementPreview.problems as problem (problem)}
-									<li>{problem}</li>
-								{/each}
-							</ul>
-						</details>
+					{#if placementPreview.problems?.length}
+						{@render placementProblems(
+							"Skipped placements",
+							placementPreview.problems,
+						)}
 					{/if}
 
 					<!-- Keep the preview in the footer so it never wraps alongside the palette. -->

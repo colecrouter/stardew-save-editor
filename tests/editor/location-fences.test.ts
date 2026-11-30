@@ -49,7 +49,11 @@ it.effect(
 				{ left: 0, top: 0, right: 1, bottom: 0 },
 				"perimeter",
 			);
-			expect(preview).toEqual({ tiles: [{ x: 0, y: 0 }], blocked: 1 });
+			expect(preview).toEqual({
+				tiles: [{ x: 0, y: 0 }],
+				blocked: 1,
+				problems: ["Some tiles are already occupied."],
+			});
 			const session = yield* makeHistorySession(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
@@ -119,13 +123,17 @@ it.effect(
 					{ x: 1, y: 0 },
 				],
 				blocked: 2,
+				problems: [
+					"Some tiles are already occupied.",
+					"The map blocks placement on some tiles.",
+				],
 			});
 			const session = yield* makeHistorySession(document);
 			const before = yield* session.snapshot;
 			const command = {
 				type: "farm-objects-place",
 				locationIndex: 0,
-				itemId: "24",
+				itemId: "21",
 			} as const;
 			yield* session
 				.execute([
@@ -156,7 +164,7 @@ it.effect(
 				const value = after.objects?.[index + 1]?.value;
 				expect(value).toMatchObject({
 					$type: "StardewValley.Object",
-					itemId: "24",
+					itemId: "21",
 					bigCraftable: true,
 					minutesUntilReady: 0,
 					readyForHarvest: false,

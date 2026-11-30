@@ -20,6 +20,19 @@ and the [placed object audit](locations-object-requirements.md) for item-specifi
 | `Furniture`, `BedFurniture`, `FishTankFurniture`, `RandomizedPlantFurniture`, `StorageFurniture`, `TV`  | Needed                              | Portable furniture with owned-state confirmation. Beds stay protected. | Supported in the furniture list with readable bounds and no custom data | Portable furniture with independent contents. Beds need location rules        |
 | Furniture classes stored in the object dictionary                                                       | Needed                              | Needed                                                                 | Unsupported by the object handler                                       | Unsupported by the object handler                                             |
 
+The searchable object palette includes supported farm placements, including
+fences, local chests, signs, simple décor, and idle machines. Placement gaps
+from the game data and placement handlers include:
+
+- Outdoor fixtures with their own constructor or placement check, such as
+  sprinklers, torches, Garden Pots, Workbenches, and Crab Pots.
+- Machine initialization and location effects, such as Bee Houses and Worm
+  Bins with a placement trigger, and Mini-Jukeboxes with a location counter.
+- Furniture with item-specific dimensions and rotation, plus special storage
+  and beds that have their own saved state.
+- Terrain and buildings use their own records and placement checks. Inventory
+  items without a map placement action stay out of the catalog.
+
 The [group operations](../src/lib/editor/location-group-move.ts) preserve owned
 state for Wood Chippers, signs, storage furniture and fish tanks. Bee Houses,
 Solar Panels, Lightning Rods and Mushroom Logs keep their saved output or

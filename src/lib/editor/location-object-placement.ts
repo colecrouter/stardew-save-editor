@@ -44,6 +44,19 @@ const machineChoices = [
 	{ id: "17", name: "Loom", spriteIndex: 17, price: 50 },
 	{ id: "19", name: "Oil Maker", spriteIndex: 19, price: 50 },
 	{ id: "24", name: "Mayonnaise Machine", spriteIndex: 24, price: 50 },
+	{ id: "20", name: "Recycling Machine", spriteIndex: 20, price: 50 },
+	{ id: "21", name: "Crystalarium", spriteIndex: 21, price: 50 },
+	{ id: "25", name: "Seed Maker", spriteIndex: 25, price: 50 },
+	{ id: "90", name: "Bone Mill", spriteIndex: 90, price: 0 },
+	{ id: "114", name: "Charcoal Kiln", spriteIndex: 114, price: 0 },
+	{
+		id: "158",
+		name: "Slime Egg-Press",
+		spriteIndex: 158,
+		price: 0,
+		outdoorOnly: true,
+	},
+	{ id: "182", name: "Geode Crusher", spriteIndex: 182, price: 0 },
 ] as const;
 
 // Decorations use the default big-craftable path or the Sign constructor
@@ -249,7 +262,12 @@ export function planFarmObjectPlacement(
 		MapTile & { previous?: string; discard?: RemovalTarget["discard"] }
 	> = [];
 	let blocked = 0;
-	if (occupancy.incomplete) return { tiles, blocked };
+	if (occupancy.incomplete)
+		return {
+			tiles,
+			blocked,
+			problems: ["Some saved objects have unknown footprints."],
+		};
 
 	// Match only the exact source item. Other object types and empty slots
 	// are outside Replace, while protected matching records get a reason.
@@ -283,11 +301,17 @@ export function planFarmObjectPlacement(
 		}
 		// Ignore just the outgoing record. A path can share the tile, but
 		// other occupancy still blocks the swap.
-		if (
-			farmMapAllowsPlacement(map, tile) &&
-			farmOccupancyProblem(occupancy, tile, undefined, true, target?.index) ===
-				undefined
-		)
+		if (!farmMapAllowsPlacement(map, tile)) {
+			problems.add("The map blocks placement on some tiles.");
+			blocked++;
+		} else if (
+			farmOccupancyProblem(occupancy, tile, undefined, true, target?.index) !==
+			undefined
+		) {
+			// Group collisions into one explanation even for a large selection.
+			problems.add("Some tiles are already occupied.");
+			blocked++;
+		} else
 			tiles.push(
 				replacement
 					? {
@@ -301,7 +325,6 @@ export function planFarmObjectPlacement(
 						}
 					: tile,
 			);
-		else blocked++;
 	}
 	return {
 		tiles,

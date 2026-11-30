@@ -53,11 +53,14 @@ for location or world state. Shared chests keep their team inventory link on Mov
 | `Flooring`                   | Known materials, with empty, overwrite and replace behavior | Selected known materials                               | Known materials without custom data                                         |
 | `Grass`                      | Regular and blue grass starters                             | Supported for eligible grass                           | Move and Copy preserve type and density                                     |
 | `Tree`                       | Wild seeds and mature trees                                 | Eligible untapped wild trees                           | Move and Copy include the attached tapper                                   |
-| `FruitTree`                  | Vanilla saplings and mature trees                           | Needed                                                 | Move and Copy preserve growth and fruit. Saplings need clearance            |
+| `FruitTree`                  | Vanilla saplings and mature trees                           | Vanilla trees; confirm stored fruit                    | Move and Copy preserve growth and fruit. Saplings need clearance            |
 | `HoeDirt` and embedded crops | Till and vanilla outdoor seed palette supported             | Remove crops preserves soil. Bare soil can be untilled | Move and Copy carry crops, growth, moisture and fertilizer                  |
 | `ResourceClump`              | Large stumps, logs and boulders                             | Eligible debris clumps                                 | Move and Copy use the saved footprint                                       |
-| `GiantCrop`                  | Needed if supported as a placeable crop                     | Needed                                                 | Move and Copy use the saved footprint and preserve bare soil underneath     |
-| `Bush`, `CosmeticPlant`      | Distinguish saved features from fixed map scenery           | Review saved features                                  | Move and Copy support vanilla outdoor bushes. Cosmetic plants stay in place |
+| `GiantCrop`                  | Needed if supported as a placeable crop                     | Fully selected vanilla giant crops                     | Move and Copy use the saved footprint and preserve bare soil underneath     |
+| `Bush`, `CosmeticPlant`      | Distinguish saved features from fixed map scenery           | Fully selected vanilla outdoor bushes                  | Move and Copy support vanilla outdoor bushes. Cosmetic plants stay in place |
+
+Fruit-tree removal discards stored fruit only after confirmation. Clearing a
+giant crop preserves tilled soil beneath it.
 
 Check `terrainFeatures`, `largeTerrainFeatures` and `resourceClumps` separately.
 The latter two can carry Bush and ResourceClump or GiantCrop respectively.

@@ -502,7 +502,12 @@
 		return counts;
 	});
 
-	const removalSprites = {
+	const removalSprites: Partial<
+		Record<
+			RemovalGroup,
+			{ url: string; x: number; y: number; width: number; height: number }
+		>
+	> = {
 		debris: {
 			url: asset(uiAtlases.objects.path),
 			x: 96,
@@ -523,6 +528,27 @@
 			y: 0,
 			width: 48,
 			height: 96,
+		},
+		"fruit-trees": {
+			url: "/content/TileSheets/fruitTrees.png",
+			x: 64,
+			y: 0,
+			width: 48,
+			height: 80,
+		},
+		bushes: {
+			url: "/content/TileSheets/bushes.png",
+			x: 0,
+			y: 0,
+			width: 16,
+			height: 32,
+		},
+		"giant-crops": {
+			url: asset(uiAtlases.objects.path),
+			x: 96,
+			y: 176,
+			width: 16,
+			height: 16,
 		},
 	};
 	// All modes preview the exact tiles that the same command will apply.
@@ -2022,9 +2048,9 @@
 						{#if removalConfirmation.description !== ""}
 							{#key removalConfirmation}
 								<ConfirmAction
-									title="Remove objects?"
+									title="Remove selection?"
 									description={removalConfirmation.description}
-									label="Remove objects"
+									label="Remove selection"
 									triggerClass="study-kit study-button area-action-apply"
 									disabled={applyingAreaEdit}
 									commit={() => applyRemoval(true)}

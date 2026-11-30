@@ -24,7 +24,12 @@ import {
 	readFarmOccupancy,
 	type SavedObject,
 } from "./location-placement.ts";
-import { type TileArea, vanillaWildTreeIds } from "./location-removal.ts";
+import {
+	isVanillaFruitTree,
+	isVanillaGiantCrop,
+	type TileArea,
+	vanillaWildTreeIds,
+} from "./location-removal.ts";
 import { readSoilState } from "./location-soil.ts";
 import type { TerrainMarker } from "./location-terrain.ts";
 import { MutationError } from "./mutation-error.ts";
@@ -80,18 +85,6 @@ function isFarmTapper(value: SavedObject) {
 		(value.itemId === "105" || value.itemId === "264")
 	);
 }
-
-const fruitTreeIds = new Set([
-	"69",
-	"628",
-	"629",
-	"630",
-	"631",
-	"632",
-	"633",
-	"835",
-]);
-const legacyFruitTreeIds = new Set(["0", "1", "2", "3", "4", "5", "7", "8"]);
 
 function isFarmSprinkler(value: SavedObject) {
 	return (
@@ -284,15 +277,6 @@ type GroundFeature = NonNullable<Farm["terrainFeatures"]>[number]["value"];
 const vanillaClumpSprites = new Set([
 	148, 600, 602, 622, 672, 752, 754, 756, 758,
 ]);
-const vanillaGiantCrops = new Set([
-	"Cauliflower",
-	"Melon",
-	"Pumpkin",
-	"Powdermelon",
-	"QiFruit",
-]);
-const legacyGiantCropSprites = new Set([190, 254, 276]);
-
 /** Match vanilla terrain records while retaining their saved collision dimensions. */
 function groundMoveMember(
 	value: GroundFeature,
@@ -331,14 +315,11 @@ function groundMoveMember(
 		width = value.width;
 		height = value.height;
 		name = giant ? "Giant crop" : "Large obstacle";
-		known =
-			(value.textureName == null || value.textureName === "") &&
-			(giant && value.id !== undefined && value.id !== ""
-				? vanillaGiantCrops.has(value.id)
-				: value.parentSheetIndex !== undefined &&
-					(giant ? legacyGiantCropSprites : vanillaClumpSprites).has(
-						value.parentSheetIndex,
-					));
+		known = giant
+			? isVanillaGiantCrop(value)
+			: (value.textureName == null || value.textureName === "") &&
+				value.parentSheetIndex !== undefined &&
+				vanillaClumpSprites.has(value.parentSheetIndex);
 	} else {
 		return undefined;
 	}
@@ -462,11 +443,7 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 			const fruit = value.$type === "StardewValley.TerrainFeatures.FruitTree";
 			const tapper = tapperAt.get(`${key.X},${key.Y}`);
 			const known = fruit
-				? value.treeId !== undefined
-					? fruitTreeIds.has(value.treeId)
-					: value.treeType !== undefined &&
-						(legacyFruitTreeIds.has(value.treeType) ||
-							fruitTreeIds.has(value.treeType))
+				? isVanillaFruitTree(value)
 				: value.treeType !== undefined &&
 					vanillaWildTreeIds.has(value.treeType);
 			const supported =

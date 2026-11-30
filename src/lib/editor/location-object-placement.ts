@@ -317,6 +317,7 @@ export type ObjectDiscard =
 	| "Enrichers"
 	| "Pressure Nozzles"
 	| "units of fertilizer"
+	| "pieces of fruit"
 	| "sign displays"
 	| "sign messages"
 	| "machine batches"

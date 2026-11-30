@@ -16,6 +16,7 @@ import {
 	objectRemovalProblem,
 } from "./location-object-placement.ts";
 import {
+	bushWidth,
 	farmFurnitureBounds,
 	type readFarmOccupancy,
 	sharedChestKey,
@@ -44,6 +45,9 @@ export const removalGroups = [
 	{ id: "debris", label: "Debris and large obstacles" },
 	{ id: "grass", label: "Grass" },
 	{ id: "trees", label: "Untapped wild trees" },
+	{ id: "fruit-trees", label: "Fruit trees" },
+	{ id: "bushes", label: "Saved bushes" },
+	{ id: "giant-crops", label: "Giant crops" },
 	{ id: "flooring", label: "Flooring" },
 	{ id: "objects", label: "Objects" },
 ] as const;
@@ -54,6 +58,7 @@ type Collection =
 	| "objects"
 	| "terrainFeatures"
 	| "resourceClumps"
+	| "largeTerrainFeatures"
 	| "furniture";
 
 // IDs in the vanilla WildTrees data. A mod can add a tree using the same
@@ -71,6 +76,60 @@ export const vanillaWildTreeIds = new Set([
 	"12",
 	"13",
 ]);
+
+const fruitTreeIds = new Set([
+	"69",
+	"628",
+	"629",
+	"630",
+	"631",
+	"632",
+	"633",
+	"835",
+]);
+const legacyFruitTreeIds = new Set(["0", "1", "2", "3", "4", "5", "7", "8"]);
+
+const vanillaGiantCrops = new Set([
+	"Cauliflower",
+	"Melon",
+	"Pumpkin",
+	"Powdermelon",
+	"QiFruit",
+]);
+const legacyGiantCropSprites = new Set([190, 254, 276]);
+
+/** Recognize modern and legacy vanilla tree IDs for outdoor edits. */
+export function isVanillaFruitTree({
+	treeId,
+	treeType,
+}: {
+	treeId?: string;
+	treeType?: string;
+}) {
+	return treeId !== undefined
+		? fruitTreeIds.has(treeId)
+		: treeType !== undefined &&
+				(legacyFruitTreeIds.has(treeType) || fruitTreeIds.has(treeType));
+}
+
+/** Custom textures and unrecognized giant-crop definitions stay protected. */
+export function isVanillaGiantCrop({
+	id,
+	textureName,
+	parentSheetIndex,
+}: {
+	id?: string;
+	textureName?: string | null;
+	parentSheetIndex?: number;
+}) {
+	return (
+		(textureName == null || textureName === "") &&
+		(id !== undefined && id !== ""
+			? vanillaGiantCrops.has(id)
+			: parentSheetIndex !== undefined &&
+				legacyGiantCropSprites.has(parentSheetIndex))
+	);
+}
 
 export interface RemovalTarget {
 	readonly collection: Collection;
@@ -227,7 +286,7 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 				1,
 				value.whichFloor,
 			);
-		// Keep fruit trees, tapped trees and any tree sharing its tile with an object.
+		// Keep tapped wild trees and any tree sharing its tile with an object.
 		if (
 			value.$type === "StardewValley.TerrainFeatures.Tree" &&
 			value.tapped !== true &&
@@ -236,8 +295,85 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 			!occupied.has(`${key.X},${key.Y}`)
 		)
 			add("terrainFeatures", index, "trees", key.X, key.Y);
+		if (
+			value.$type === "StardewValley.TerrainFeatures.FruitTree" &&
+			value.greenHouseTileTree !== true &&
+			isVanillaFruitTree(value) &&
+			!occupied.has(`${key.X},${key.Y}`) &&
+			!hasUnsupportedOwnedState(value.fruit)
+		) {
+			// Legacy saves store only a count. Modern saves own the exact items.
+			const count =
+				value.fruit?.reduce(
+					(sum, item) =>
+						sum + (item.$type === "$unknown" ? 0 : (item.stack ?? 1)),
+					0,
+				) ??
+				value.fruitsOnTree ??
+				0;
+			add(
+				"terrainFeatures",
+				index,
+				"fruit-trees",
+				key.X,
+				key.Y,
+				1,
+				1,
+				undefined,
+				undefined,
+				undefined,
+				count > 0 ? { discard: { "pieces of fruit": count } } : undefined,
+			);
+		}
+		if (
+			value.$type === "StardewValley.TerrainFeatures.Bush" &&
+			value.inPot !== true &&
+			value.townBush !== true &&
+			bushWidth(value.size) < 4
+		)
+			add(
+				"terrainFeatures",
+				index,
+				"bushes",
+				key.X,
+				key.Y,
+				bushWidth(value.size),
+			);
+		if (
+			value.$type === "StardewValley.TerrainFeatures.GiantCrop" &&
+			isVanillaGiantCrop(value) &&
+			value.width !== undefined &&
+			value.height !== undefined
+		)
+			add(
+				"terrainFeatures",
+				index,
+				"giant-crops",
+				key.X,
+				key.Y,
+				value.width,
+				value.height,
+			);
 	}
 	for (const [index, clump] of (farm.resourceClumps ?? []).entries()) {
+		// Some saves use the dedicated clump list, others the terrain dictionary.
+		if (
+			clump?.$type === "StardewValley.TerrainFeatures.GiantCrop" &&
+			isVanillaGiantCrop(clump) &&
+			clump.width !== undefined &&
+			clump.height !== undefined &&
+			(clump.modData?.length ?? 0) === 0
+		)
+			add(
+				"resourceClumps",
+				index,
+				"giant-crops",
+				clump.tile?.X,
+				clump.tile?.Y,
+				clump.width,
+				clump.height,
+			);
+
 		// Ordinary stumps, logs and boulders are distinct from giant crops.
 		if (
 			clump?.$type === "StardewValley.TerrainFeatures.ResourceClump" &&
@@ -258,6 +394,24 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 				clump.height,
 			);
 	}
+	for (const [index, bush] of (farm.largeTerrainFeatures ?? []).entries()) {
+		if (
+			bush?.$type === "StardewValley.TerrainFeatures.Bush" &&
+			bush.inPot !== true &&
+			bush.townBush !== true &&
+			bushWidth(bush.size) < 4 &&
+			(bush.modData?.length ?? 0) === 0
+		)
+			add(
+				"largeTerrainFeatures",
+				index,
+				"bushes",
+				bush.tilePosition?.X,
+				bush.tilePosition?.Y,
+				bushWidth(bush.size),
+			);
+	}
+
 	return targets;
 }
 
@@ -321,7 +475,7 @@ export function describeObjectDiscard(
 	if (owned.size > 0) {
 		const summary = [...owned].map(
 			([kind, count]) =>
-				`${count} ${count === 1 ? (kind === "units of fertilizer" ? "unit of fertilizer" : kind.slice(0, -1)) : kind}`,
+				`${count} ${count === 1 ? (kind === "units of fertilizer" ? "unit of fertilizer" : kind === "pieces of fruit" ? "piece of fruit" : kind.slice(0, -1)) : kind}`,
 		);
 		details.push(`This will discard ${summary.join(", ")}.`);
 	}
@@ -437,6 +591,12 @@ export function applyFarmRemoval(
 	if (farm.resourceClumps && removedClumps.size > 0)
 		farm.resourceClumps = farm.resourceClumps.filter(
 			(_, index) => !removedClumps.has(index),
+		);
+
+	const removedLargeTerrain = indices("largeTerrainFeatures");
+	if (farm.largeTerrainFeatures && removedLargeTerrain.size > 0)
+		farm.largeTerrainFeatures = farm.largeTerrainFeatures.filter(
+			(_, index) => !removedLargeTerrain.has(index),
 		);
 
 	return Result.succeed({

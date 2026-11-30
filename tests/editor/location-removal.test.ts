@@ -497,3 +497,88 @@ it.effect(
 			);
 		}),
 );
+
+it.effect(
+	"removes outdoor fruit trees, saved bushes and giant crops with their established footprint rules",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				terrainFeatures: [
+					{
+						key: { X: 0, Y: 0 },
+						value: {
+							$type: "StardewValley.TerrainFeatures.FruitTree",
+							treeId: "633",
+							fruit: [
+								{ $type: "StardewValley.Object", itemId: "613", stack: 2 },
+							],
+						},
+					},
+					{
+						key: { X: 4, Y: 1 },
+						value: { $type: "StardewValley.TerrainFeatures.HoeDirt", state: 0 },
+					},
+				],
+				largeTerrainFeatures: [
+					{
+						$type: "StardewValley.TerrainFeatures.Bush",
+						size: 1,
+						tilePosition: { X: 1, Y: 0 },
+					},
+					{
+						$type: "StardewValley.TerrainFeatures.Bush",
+						size: 1,
+						tilePosition: { X: 1, Y: 1 },
+						townBush: true,
+					},
+				],
+				resourceClumps: [
+					{
+						$type: "StardewValley.TerrainFeatures.GiantCrop",
+						id: "Pumpkin",
+						width: 3,
+						height: 3,
+						tile: { X: 3, Y: 0 },
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const groups = ["fruit-trees", "bushes", "giant-crops"] as const;
+			const scope = { left: 0, top: 0, right: 5, bottom: 2 };
+			const targets = readRemovalTargets(farm);
+			// Clipping a bush or crop keeps it intact. Only the fruit tree is in this strip.
+			expect(
+				planFarmRemoval(targets, { ...scope, bottom: 0, right: 1 }, groups).map(
+					({ group }) => group,
+				),
+			).toEqual(["fruit-trees"]);
+			expect(
+				describeObjectDiscard(planFarmRemoval(targets, scope, groups)),
+			).toBe("This will discard 2 pieces of fruit.");
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			const remove = {
+				type: "farm-obstacles-remove",
+				locationIndex: 0,
+				scope,
+				groups,
+			} as const;
+			yield* session.execute([remove]).pipe(Effect.flip);
+			expect(yield* session.snapshot).toEqual(before);
+			yield* session.execute([{ ...remove, discardConfirmed: true }]);
+			const after = (yield* session.snapshot).document.SaveGame.locations?.[0];
+			if (after?.$type !== "StardewValley.Farm")
+				throw new Error("Missing farm");
+			expect(after.terrainFeatures).toEqual(farm.terrainFeatures.slice(1));
+			expect(after.largeTerrainFeatures).toEqual(
+				farm.largeTerrainFeatures.slice(1),
+			);
+			expect(after.resourceClumps).toEqual([]);
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);

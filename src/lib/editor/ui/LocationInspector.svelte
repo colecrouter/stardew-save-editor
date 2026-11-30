@@ -44,6 +44,8 @@
 		type TileArea,
 	} from "../location-removal.ts";
 	import {
+		clumpFootprint,
+		farmClumps,
 		farmSeeds,
 		farmSeedsForSeason,
 		isFruitTreeAction,
@@ -153,6 +155,7 @@
 	let grassStarterId = $state("");
 	let wildTreeId = $state("");
 	let fruitTreeId = $state("");
+	let clumpId = $state("");
 	// Seed and mature-tree tools share the species choice. Grass remembers
 	// its own starter without changing the tree choice.
 	const vegetationOptions = $derived(vegetationChoices(soilTool.id));
@@ -319,7 +322,7 @@
 					location.terrain ?? [],
 					areaScope,
 					soilTool.id,
-					{ seedId, season: location.farmSeason, vegetationId },
+					{ seedId, season: location.farmSeason, vegetationId, clumpId },
 				)
 			: undefined,
 	);
@@ -762,6 +765,7 @@
 						locationIndex: Number(location.id),
 						action: id,
 						...(id === "plant" ? { seedId } : {}),
+						...(id === "place-clump" ? { clumpId } : {}),
 						...(vegetationOptions ? { vegetationId } : {}),
 						tiles,
 					},
@@ -772,9 +776,11 @@
 				model.showNotice(
 					id === "plant" && seed
 						? `Planted ${seed.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
-						: id === "remove-crops"
-							? `Removed ${tiles.length} ${tiles.length === 1 ? "crop" : "crops"}.`
-							: `${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+						: id === "place-clump"
+							? `Placed ${tiles.length} ${tiles.length === 1 ? "large obstacle" : "large obstacles"}.`
+							: id === "remove-crops"
+								? `Removed ${tiles.length} ${tiles.length === 1 ? "crop" : "crops"}.`
+								: `${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
 					"success",
 				);
 			else if (result) model.showNotice(result.failure.message, "error");
@@ -1168,7 +1174,9 @@
 					removalTargets={placement ? [] : removalTargets}
 					placementTargets={placement
 						? []
-						: (soilPreview?.tiles ?? placementPreview.tiles)}
+						: soilPreview && soilTool.id === "place-clump"
+							? soilPreview.tiles.flatMap(clumpFootprint)
+							: (soilPreview?.tiles ?? placementPreview.tiles)}
 					{floorSwatches}
 					{placement}
 					{placementProblem}
@@ -1616,6 +1624,23 @@
 								</p>
 							{/if}
 						</fieldset>
+					{/if}
+
+					{#if soilTool.id === "place-clump"}
+						<label>
+							Large obstacle
+
+							<select
+								class="study-input"
+								bind:value={clumpId}
+							>
+								<option value="">Choose an obstacle</option>
+
+								{#each farmClumps as clump (clump.id)}
+									<option value={clump.id}>{clump.name}</option>
+								{/each}
+							</select>
+						</label>
 					{/if}
 
 					{#if vegetationOptions}

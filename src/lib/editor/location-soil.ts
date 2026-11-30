@@ -29,6 +29,7 @@ export const soilActions = [
 	{ id: "place-tree", label: "Place mature tree" },
 	{ id: "plant-fruit-sapling", label: "Plant fruit sapling" },
 	{ id: "place-fruit-tree", label: "Place mature fruit tree" },
+	{ id: "place-clump", label: "Place large obstacle" },
 ] as const;
 type SoilAction = (typeof soilActions)[number]["id"];
 // Stable wild-tree species with a matching seed. Green Rain seeds can resolve
@@ -60,6 +61,37 @@ const farmFruitTrees = [
 
 export function isFruitTreeAction(action: SoilAction) {
 	return action === "plant-fruit-sapling" || action === "place-fruit-tree";
+}
+
+// These clumps use the standard 2×2 footprint and game constructor health.
+export const farmClumps = [
+	{ id: "600", name: "Large Stump", health: 10 },
+	{ id: "602", name: "Large Log", health: 20 },
+	{ id: "672", name: "Boulder", health: 10 },
+] as const;
+
+/** The saved anchor is the top-left tile of each clump. */
+export function clumpFootprint({ x, y }: MapTile): MapTile[] {
+	return [
+		{ x, y },
+		{ x: x + 1, y },
+		{ x, y: y + 1 },
+		{ x: x + 1, y: y + 1 },
+	];
+}
+
+function clumpPlacementProblem(
+	footprint: readonly MapTile[],
+	occupancy: FarmOccupancy,
+	reserved: ReadonlySet<string>,
+) {
+	for (const tile of footprint) {
+		if (reserved.has(`${tile.x},${tile.y}`))
+			return "Overlaps another large obstacle";
+		const reason = farmOccupancyProblem(occupancy, tile);
+		if (reason !== undefined) return reason;
+	}
+	return undefined;
 }
 
 export function vegetationChoices(action: SoilAction) {
@@ -352,10 +384,40 @@ export function planFarmSoilEdit(
 		seedId: string;
 		season: Season | undefined;
 		vegetationId?: string;
+		clumpId?: string;
 	},
 ) {
 	const tiles: SoilEditTile[] = [];
 	const skipped = new Map<string, number>();
+	if (action === "place-clump") {
+		const chosen = farmClumps.some(({ id }) => id === planting?.clumpId);
+		const single = scope.left === scope.right && scope.top === scope.bottom;
+		const reserved = new Set<string>();
+		// A single tile supplies an anchor. An area packs nonoverlapping
+		// clumps within its bounds in the standard preview order.
+		for (const tile of placementPatternTiles(map, scope, "area")) {
+			const footprint = clumpFootprint(tile);
+			const reason = !chosen
+				? "Choose a large obstacle"
+				: footprint.some(
+							({ x, y }) =>
+								x >= map.width ||
+								y >= map.height ||
+								(!single && (x > scope.right || y > scope.bottom)) ||
+								map.placement?.has(y * map.width + x) !== true,
+					  )
+					? "The footprint needs clear ground inside the map and selection"
+					: clumpPlacementProblem(footprint, occupancy, reserved);
+			if (reason !== undefined)
+				skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
+			else {
+				tiles.push(tile);
+				for (const { x, y } of footprint) reserved.add(`${x},${y}`);
+			}
+		}
+		return { tiles, skipped };
+	}
+
 	const vegetation = vegetationChoices(action);
 	if (vegetation) {
 		const chosen = vegetation.some(({ id }) => id === planting?.vegetationId);
@@ -449,6 +511,7 @@ export interface EditFarmSoil {
 	readonly action: SoilAction;
 	readonly seedId?: string;
 	readonly vegetationId?: string;
+	readonly clumpId?: string;
 	readonly tiles: readonly SoilEditTile[];
 }
 
@@ -460,6 +523,45 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 		edit.tiles.length === 0
 	)
 		return Result.fail(new MutationError("No eligible soil edit."));
+
+	if (edit.action === "place-clump") {
+		const clump = farmClumps.find(({ id }) => id === edit.clumpId);
+		if (!clump)
+			return Result.fail(new MutationError("Choose a large obstacle."));
+		const occupancy = readFarmOccupancy(farm);
+		const reserved = new Set<string>();
+		// Reject the entire command if any footprint overlaps saved state or
+		// another clump in the batch. The map preview checks static scenery.
+		for (const anchor of edit.tiles) {
+			const footprint = clumpFootprint(anchor);
+			if (
+				footprint.some(
+					({ x, y }) =>
+						![x, y].every(
+							(value) => Number.isInteger(value) && value >= 0 && value < 110,
+						),
+				)
+			)
+				return Result.fail(new MutationError("Invalid obstacle footprint."));
+			const reason = clumpPlacementProblem(footprint, occupancy, reserved);
+			if (reason !== undefined) return Result.fail(new MutationError(reason));
+			for (const { x, y } of footprint) reserved.add(`${x},${y}`);
+		}
+		const entries = (farm.resourceClumps ??= []);
+		for (const { x, y } of edit.tiles)
+			entries.push({
+				$type: "StardewValley.TerrainFeatures.ResourceClump",
+				parentSheetIndex: Number(clump.id),
+				width: 2,
+				height: 2,
+				tile: { X: x, Y: y },
+				health: clump.health,
+			});
+		return Result.succeed({
+			label: `Place ${edit.tiles.length} large obstacles`,
+			review: "standalone" as const,
+		});
+	}
 
 	const choices = vegetationChoices(edit.action);
 	if (choices) {

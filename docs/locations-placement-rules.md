@@ -87,6 +87,9 @@
   require space between tree trunks, and saplings also need clear surrounding
   ground. Saplings mature over 28 days. Mature trees start fruitless and
   produce on the game's normal schedule.
+- Place large obstacle creates a vanilla large stump, log, or boulder on
+  a clear 2×2 footprint. One selected tile anchors the top-left corner.
+  An area selection packs nonoverlapping footprints within its bounds.
 - Water changes dry ordinary soil to watered, preserving crops and fertilizer.
   The save retains the game's ordinary overnight moisture behavior.
 - Remove crops clears the crop while keeping its soil, moisture and fertilizer.

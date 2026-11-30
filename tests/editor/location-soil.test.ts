@@ -668,3 +668,86 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );
+
+it.effect("places clumps only where all four tiles fit and are clear", () =>
+	Effect.gen(function* () {
+		const document = tinyFixture();
+		const farm = {
+			$type: "StardewValley.Farm",
+			name: "Farm",
+			terrainFeatures: [
+				{
+					key: { X: 3, Y: 1 },
+					value: { $type: "StardewValley.TerrainFeatures.Grass", grassType: 1 },
+				},
+			],
+		} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+		document.SaveGame.locations = [farm];
+		const map = {
+			width: 5,
+			height: 2,
+			placement: new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]),
+			diggable: new Set<number>(),
+		};
+		const scope = { left: 0, top: 0, right: 4, bottom: 1 };
+		const options = { seedId: "", season: undefined, clumpId: "672" };
+		const preview = planFarmSoilEdit(
+			map,
+			readFarmOccupancy(farm),
+			[],
+			scope,
+			"place-clump",
+			options,
+		);
+		expect(preview.tiles).toEqual([{ x: 0, y: 0 }]);
+		const single = planFarmSoilEdit(
+			map,
+			readFarmOccupancy(farm),
+			[],
+			{ ...scope, right: 0, bottom: 0 },
+			"place-clump",
+			options,
+		);
+		expect(single.tiles).toEqual(preview.tiles);
+
+		const session = yield* makeHistorySession(document);
+		const before = yield* session.snapshot;
+		const command = {
+			type: "farm-soil-edit",
+			locationIndex: 0,
+			action: "place-clump",
+			clumpId: "672",
+		} as const;
+		// A direct command cannot overlap an existing record or itself.
+		for (const x of [1, 2])
+			yield* session
+				.execute([
+					{
+						...command,
+						tiles: [
+							{ x: 0, y: 0 },
+							{ x, y: 0 },
+						],
+					},
+				])
+				.pipe(Effect.flip);
+		expect(yield* session.snapshot).toEqual(before);
+		yield* session.execute([{ ...command, tiles: preview.tiles }]);
+		const saved = parser.parse(
+			exportDocument((yield* session.snapshot).document),
+		).SaveGame.locations?.[0];
+		if (saved?.$type !== "StardewValley.Farm") throw new Error("Missing farm");
+		expect(saved.resourceClumps).toMatchObject([
+			{
+				$type: "StardewValley.TerrainFeatures.ResourceClump",
+				parentSheetIndex: 672,
+				width: 2,
+				height: 2,
+				health: 10,
+				tile: { X: 0, Y: 0 },
+			},
+		]);
+		yield* session.undo;
+		expect((yield* session.snapshot).document).toEqual(before.document);
+	}),
+);

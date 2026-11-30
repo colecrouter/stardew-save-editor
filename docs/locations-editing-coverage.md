@@ -39,7 +39,7 @@ for location or world state. Shared chests keep their team inventory link on Mov
 | `Tree`                       | Wild seeds and mature trees                                 | Eligible untapped wild trees                           | Move and Copy include the attached tapper                                   |
 | `FruitTree`                  | Vanilla saplings and mature trees                           | Needed                                                 | Move and Copy preserve growth and fruit. Saplings need clearance            |
 | `HoeDirt` and embedded crops | Till and vanilla outdoor seed palette supported             | Remove crops preserves soil. Bare soil can be untilled | Move and Copy carry crops, growth, moisture and fertilizer                  |
-| `ResourceClump`              | Decide which clumps can be placed                           | Eligible debris clumps                                 | Move and Copy use the saved footprint                                       |
+| `ResourceClump`              | Large stumps, logs and boulders                             | Eligible debris clumps                                 | Move and Copy use the saved footprint                                       |
 | `GiantCrop`                  | Needed if supported as a placeable crop                     | Needed                                                 | Move and Copy use the saved footprint and preserve bare soil underneath     |
 | `Bush`, `CosmeticPlant`      | Distinguish saved features from fixed map scenery           | Review saved features                                  | Move and Copy support vanilla outdoor bushes. Cosmetic plants stay in place |
 

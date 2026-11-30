@@ -7,7 +7,6 @@
 	import { uiAtlases } from "$lib/ui/uiAssets.ts";
 
 	import type { EditorModel } from "../editor-model.ts";
-	import { fenceChoices, planFencePlacement } from "../location-fences.ts";
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
@@ -29,6 +28,11 @@
 		MapTile,
 	} from "../location-interaction.ts";
 	import type { LocationMap } from "../location-map.ts";
+	import {
+		fenceChoices,
+		machineChoices,
+		planFarmObjectPlacement,
+	} from "../location-object-placement.ts";
 	import {
 		areaBetween,
 		planFarmRemoval,
@@ -90,8 +94,15 @@
 	let toFloor = $state("");
 	const placeCategories = ["flooring", "objects"] as const;
 	let placeCategory = $state<(typeof placeCategories)[number]>("flooring");
-	let fenceId = $state("");
-	const selectedFence = $derived(fenceChoices.find(({ id }) => id === fenceId));
+	// Fences and ordinary machines share a palette and can both sit on paths.
+	let placementObjectId = $state("");
+	const selectedPlacementObject = $derived(
+		[...fenceChoices, ...machineChoices].find(
+			({ id }) => id === placementObjectId,
+		),
+	);
+	const machineAtlas = uiAtlases.craftables;
+	const machineSheet = asset(machineAtlas.path);
 	let placeMode = $state<"empty" | "overwrite" | "replace">("empty");
 	const placeModes = [
 		{ id: "empty", label: "Empty tiles" },
@@ -208,8 +219,13 @@
 			map &&
 			location?.farmOccupancy
 			? placeCategory === "objects"
-				? selectedFence
-					? planFencePlacement(map, location.farmOccupancy, areaScope, fillMode)
+				? selectedPlacementObject
+					? planFarmObjectPlacement(
+							map,
+							location.farmOccupancy,
+							areaScope,
+							fillMode,
+						)
 					: { tiles: [], blocked: 0 }
 				: planFlooringPlacement(
 						map,
@@ -629,15 +645,19 @@
 		if (placeCategory === "flooring" && placeMode === "replace")
 			chosenFromFloor = fromFloors;
 		try {
-			const placingFence = placeCategory === "objects";
+			const placedObject =
+				placeCategory === "objects" ? selectedPlacementObject : undefined;
 			const locationIndex = Number(location.id);
 			const result = await model.commands.execute(
 				[
-					placingFence
+					placedObject
 						? {
-								type: "farm-fences-place",
+								type:
+									"health" in placedObject
+										? "farm-fences-place"
+										: "farm-objects-place",
 								locationIndex,
-								itemId: fenceId,
+								itemId: placedObject.id,
 								tiles,
 							}
 						: {
@@ -651,8 +671,8 @@
 			);
 			if (result && Result.isSuccess(result))
 				model.showNotice(
-					placingFence
-						? `Placed ${tiles.length} fence ${tiles.length === 1 ? "segment" : "segments"}.`
+					placedObject
+						? `Placed ${placedObject.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
 						: `Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
 					"success",
 				);
@@ -1364,14 +1384,14 @@
 
 						{#if placeCategory === "objects"}
 							<fieldset class="material-group">
-								<legend>Fence to place</legend>
+								<legend>Object to place</legend>
 
 								<div class="sprite-palette">
 									{#each fenceChoices as fence (fence.id)}
 										{@const frame = fenceFrame(fence.id, undefined, false)}
 										<LocationSpriteButton
 											name={fence.name}
-											pressed={fence.id === fenceId}
+											pressed={fence.id === placementObjectId}
 											sprite={frame && {
 												url: frame.url,
 												x: frame.sourceX,
@@ -1380,13 +1400,31 @@
 												height: frame.height,
 											}}
 											fallback={fence.id}
-											choose={() => (fenceId = fence.id)}
+											choose={() => (placementObjectId = fence.id)}
+										/>
+									{/each}
+									{#each machineChoices as machine (machine.id)}
+										<LocationSpriteButton
+											name={machine.name}
+											pressed={machine.id === placementObjectId}
+											sprite={{
+												url: machineSheet,
+												x: (machine.spriteIndex * 16) % machineAtlas.width,
+												y:
+													Math.floor(
+														(machine.spriteIndex * 16) / machineAtlas.width,
+													) * 32,
+												width: 16,
+												height: 32,
+											}}
+											fallback={machine.name}
+											choose={() => (placementObjectId = machine.id)}
 										/>
 									{/each}
 								</div>
 
-								{#if selectedFence}
-									<p class="palette-summary">{selectedFence.name}</p>
+								{#if selectedPlacementObject}
+									<p class="palette-summary">{selectedPlacementObject.name}</p>
 								{/if}
 							</fieldset>
 						{:else}
@@ -1414,8 +1452,8 @@
 								Select a tile or area to preview placement.
 							{:else if location.farmOccupancy?.incomplete}
 								Some saved objects have unknown footprints.
-							{:else if placeCategory === "objects" && !selectedFence}
-								Choose a fence to place.
+							{:else if placeCategory === "objects" && !selectedPlacementObject}
+								Choose an object to place.
 							{:else if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
 								No supported flooring matches the selection pattern.
 							{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.length === 0}
@@ -1449,7 +1487,7 @@
 							{applyingFlooring
 								? "Placing…"
 								: placeCategory === "objects"
-									? "Place fences"
+									? "Place objects"
 									: "Place flooring"}
 						</button>
 					</div>

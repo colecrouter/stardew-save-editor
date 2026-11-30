@@ -7,12 +7,13 @@ import {
 	buildingDestinationTiles,
 	describeGroupMoveBuilding,
 } from "./location-building-move.ts";
-import { fenceChoices } from "./location-fences.ts";
 import { flooringMaterialName } from "./location-flooring.ts";
 import type { MapTile } from "./location-interaction.ts";
 import type { LocationMap } from "./location-map.ts";
+import { fenceChoices } from "./location-object-placement.ts";
 import {
 	farmFurnitureBounds,
+	farmMapAllowsPlacement,
 	type FarmOccupancy,
 	farmOccupancyProblem,
 	isMovableChest,
@@ -385,7 +386,11 @@ export function farmGroupMoveProblem(
 		const buildingTile = member.kind === "building" && !door;
 		if (
 			map &&
-			!(buildingTile ? map.buildable : map.placement).has(y * map.width + x)
+			!farmMapAllowsPlacement(
+				map,
+				cell,
+				buildingTile ? map.buildable : map.placement,
+			)
 		)
 			return `${label} at (${x}, ${y}) is blocked by the farm map.`;
 		const floor = member.kind === "flooring";

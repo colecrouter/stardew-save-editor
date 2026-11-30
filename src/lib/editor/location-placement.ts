@@ -2,6 +2,7 @@ import { Result } from "effect";
 
 import type { SaveDocument } from "./domain.ts";
 import type { MapTile } from "./location-interaction.ts";
+import type { LocationMap } from "./location-map.ts";
 import { MutationError } from "./mutation-error.ts";
 import { nonemptyText } from "./plain-data.ts";
 
@@ -209,6 +210,15 @@ export function farmFurnitureBounds(
 		width: Math.ceil((box.X + box.Width) / 64) - x,
 		height: Math.ceil((box.Y + box.Height) / 64) - y,
 	};
+}
+
+/** Test the exported map mask after the caller has checked tile bounds. */
+export function farmMapAllowsPlacement(
+	map: Pick<LocationMap, "width" | "placement">,
+	tile: MapTile,
+	mask = map.placement,
+) {
+	return mask.has(tile.y * map.width + tile.x);
 }
 
 export function farmOccupancyProblem(

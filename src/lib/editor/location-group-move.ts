@@ -22,12 +22,13 @@ import {
 	type SavedObject,
 } from "./location-placement.ts";
 import type { TileArea } from "./location-removal.ts";
+import { readSoilState } from "./location-soil.ts";
 import type { TerrainMarker } from "./location-terrain.ts";
 import { MutationError } from "./mutation-error.ts";
 import { record } from "./plain-data.ts";
 
 export interface FarmMoveMember extends MapTile {
-	readonly kind: "object" | "building" | "flooring" | "furniture";
+	readonly kind: "object" | "building" | "flooring" | "soil" | "furniture";
 	readonly index: number;
 	readonly name: string;
 	readonly width: number;
@@ -35,6 +36,7 @@ export interface FarmMoveMember extends MapTile {
 	readonly doors?: readonly MapTile[] | undefined;
 	readonly moveReason?: string | undefined;
 	readonly allowsFlooring?: boolean;
+	readonly bareSoil?: boolean;
 	readonly copyable?: boolean;
 }
 
@@ -196,12 +198,31 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 	for (const [index, { key, value }] of (
 		farm.terrainFeatures ?? []
 	).entries()) {
-		if (
-			value.$type !== "StardewValley.TerrainFeatures.Flooring" ||
-			key.X === undefined ||
-			key.Y === undefined
-		)
+		if (key.X === undefined || key.Y === undefined) continue;
+		if (value.$type === "StardewValley.TerrainFeatures.HoeDirt") {
+			// A crop belongs to its soil record and follows that record wherever
+			// it goes. Special soil or custom payloads can depend on this tile.
+			const soil = readSoilState(value);
+			const supported =
+				(soil.moisture === 0 || soil.moisture === 1) &&
+				hasIndependentCopyState(value);
+			members.push({
+				kind: "soil",
+				index,
+				name: soil.planted ? "Planted soil" : "Tilled soil",
+				bareSoil: !soil.planted,
+				x: key.X,
+				y: key.Y,
+				width: 1,
+				height: 1,
+				copyable: supported,
+				moveReason: supported
+					? undefined
+					: "This soil has unsupported saved data.",
+			});
 			continue;
+		}
+		if (value.$type !== "StardewValley.TerrainFeatures.Flooring") continue;
 		const name = flooringMaterialName(value.whichFloor);
 		members.push({
 			kind: "flooring",
@@ -263,12 +284,12 @@ export function summarizeFarmGroupSelection(
 	const selected = members.filter(touches);
 	// Count saved records separately from tiles so a whole building still
 	// counts once and a path under a chest counts as a separate record.
-	const counts = { object: 0, building: 0, flooring: 0, furniture: 0 };
+	const counts = { object: 0, building: 0, flooring: 0, soil: 0, furniture: 0 };
 	for (const member of selected) counts[member.kind] += 1;
 	const staying = new Map<string, number>();
 	for (const marker of terrain) {
-		// Flooring already has a group member with its own eligibility checks.
-		if (marker.kind !== "flooring" && touches(marker))
+		// Flooring and soil already have group members with eligibility checks.
+		if (marker.kind !== "flooring" && marker.kind !== "soil" && touches(marker))
 			staying.set(marker.label, (staying.get(marker.label) ?? 0) + 1);
 	}
 
@@ -324,22 +345,28 @@ export function farmGroupSourceProblem(
 	return undefined;
 }
 
-export function farmGroupMoveProblem(
+/** Check every destination cell while retaining the first reason for atomic Apply. */
+export function previewFarmGroupMove(
 	members: readonly FarmMoveMember[],
 	anchor: MapTile,
 	destination: MapTile,
 	occupancy: FarmOccupancy,
-	map?: Pick<LocationMap, "width" | "height" | "placement" | "buildable">,
+	map?: Pick<
+		LocationMap,
+		"width" | "height" | "placement" | "buildable" | "diggable"
+	>,
 	operation: FarmGroupOperation = "move",
 ) {
+	const blockedTiles = new Set<string>();
 	if (
 		![anchor.x, anchor.y, destination.x, destination.y].every(Number.isInteger)
 	)
-		return "Choose a valid destination tile.";
+		return { problem: "Choose a valid destination tile.", blockedTiles };
 	if (anchor.x === destination.x && anchor.y === destination.y)
-		return "Choose a different destination.";
+		return { problem: "Choose a different destination.", blockedTiles };
 	const sourceProblem = farmGroupSourceProblem(members, operation);
-	if (sourceProblem !== undefined) return sourceProblem;
+	if (sourceProblem !== undefined)
+		return { problem: sourceProblem, blockedTiles };
 
 	// A move vacates its own footprints. Copy leaves every source in place.
 	const ids = new Set(
@@ -355,6 +382,7 @@ export function farmGroupMoveProblem(
 				!ids.has(`object:${objectIndex}`) &&
 				!ids.has(`building:${buildingIndex}`) &&
 				!ids.has(`flooring:${terrainIndex}`) &&
+				!ids.has(`soil:${terrainIndex}`) &&
 				!ids.has(`furniture:${furnitureIndex}`),
 		),
 	};
@@ -369,10 +397,24 @@ export function farmGroupMoveProblem(
 	};
 	const claimed = new Map<
 		string,
-		{ solid: boolean; door: boolean; floor: boolean; building: boolean }
+		{
+			solid: "object" | "bare-soil" | "other" | null;
+			door: boolean;
+			floor: boolean;
+			blocksFloor: boolean;
+		}
 	>();
+	// Destination decorations use tile coordinates rather than member IDs.
+	// If two records land on a blocked tile, both get the same red overlay.
+	let firstProblem: string | undefined;
+	function markBlocked(key: string, reason: string) {
+		blockedTiles.add(key);
+		firstProblem ??= reason;
+	}
+
 	for (const cell of farmMoveCells(members, anchor, destination)) {
 		const { x, y, door, member } = cell;
+		const key = `${x},${y}`;
 		const label = door ? `${member.name} door approach` : member.name;
 		if (
 			!Number.isInteger(x) ||
@@ -381,51 +423,75 @@ export function farmGroupMoveProblem(
 			y < 0 ||
 			x >= (map?.width ?? 110) ||
 			y >= (map?.height ?? 110)
-		)
-			return `${label} must fit on the farm.`;
+		) {
+			markBlocked(key, `${label} must fit on the farm.`);
+			continue;
+		}
 		const buildingTile = member.kind === "building" && !door;
-		if (
-			map &&
-			!farmMapAllowsPlacement(
-				map,
-				cell,
-				buildingTile ? map.buildable : map.placement,
-			)
-		)
-			return `${label} at (${x}, ${y}) is blocked by the farm map.`;
+		const soil = member.kind === "soil";
+		// Cultivated soil needs the same ground the Till tool can use.
+		const placementMask = soil
+			? map?.diggable
+			: buildingTile
+				? map?.buildable
+				: map?.placement;
+		if (map && !farmMapAllowsPlacement(map, cell, placementMask))
+			markBlocked(key, `${label} at (${x}, ${y}) is blocked by the farm map.`);
 		const floor = member.kind === "flooring";
 		const problem = farmOccupancyProblem(
 			floor ? floorOccupancy : remaining,
 			cell,
 			undefined,
-			!floor && (!buildingTile || member.allowsFlooring === true),
+			!floor && !soil && (!buildingTile || member.allowsFlooring === true),
 		);
-		if (problem !== undefined) return `${label}: ${problem}`;
+		if (problem !== undefined) markBlocked(key, `${label}: ${problem}`);
 
 		// Open door approaches may share paths or another approach. Buildings
 		// and flooring still use the same collision rule as separate moves.
-		const key = `${x},${y}`;
 		const prior = claimed.get(key) ?? {
-			solid: false,
+			solid: null,
 			door: false,
 			floor: false,
-			building: false,
+			blocksFloor: false,
 		};
-		const blocksFloor = buildingTile && member.allowsFlooring !== true;
+		const blocksFloor =
+			soil || (buildingTile && member.allowsFlooring !== true);
+		const solid =
+			floor || door
+				? null
+				: member.kind === "object"
+					? "object"
+					: member.bareSoil === true
+						? "bare-soil"
+						: "other";
+		// Preserve an object already placed on bare tilled soil when both
+		// records travel together. Neither may overlap a third solid record.
+		const sharesBareSoil =
+			(solid === "object" && prior.solid === "bare-soil") ||
+			(solid === "bare-soil" && prior.solid === "object");
 		if (
 			floor
-				? prior.floor || prior.building
-				: prior.solid || (!door && prior.door) || (blocksFloor && prior.floor)
+				? prior.floor || prior.blocksFloor
+				: (prior.solid !== null && !sharesBareSoil) ||
+					(!door && prior.door) ||
+					(blocksFloor && prior.floor)
 		)
-			return `${label} overlaps the moving group at (${x}, ${y}).`;
+			markBlocked(key, `${label} overlaps the moving group at (${x}, ${y}).`);
 		claimed.set(key, {
-			solid: prior.solid || (!floor && !door),
+			solid: sharesBareSoil ? "other" : (solid ?? prior.solid),
 			floor: prior.floor || floor,
 			door: prior.door || door,
-			building: prior.building || blocksFloor,
+			blocksFloor: prior.blocksFloor || blocksFloor,
 		});
 	}
-	return undefined;
+	return { problem: firstProblem, blockedTiles };
+}
+
+/** Apply uses the same validator as the overlay and rejects any blocked cell. */
+export function farmGroupMoveProblem(
+	...request: Parameters<typeof previewFarmGroupMove>
+) {
+	return previewFarmGroupMove(...request).problem;
 }
 
 export function applyFarmGroupEdit(
@@ -503,11 +569,18 @@ export function applyFarmGroupEdit(
 				moveObjectGeometry(value, target);
 				if (copying) farm.objects?.push(value);
 			}
-		} else if (member.kind === "flooring") {
+		} else if (member.kind === "flooring" || member.kind === "soil") {
 			const entry = farm.terrainFeatures?.[member.index];
 			if (entry) {
 				const value = copying ? structuredClone(entry) : entry;
 				value.key = { ...value.key, X: target.x, Y: target.y };
+				// The dictionary owns the position. Keep any saved soil
+				// coordinate mirror aligned without adding an optional field.
+				if (
+					value.value.$type === "StardewValley.TerrainFeatures.HoeDirt" &&
+					value.value.Tile != null
+				)
+					value.value.Tile = { ...value.value.Tile, X: target.x, Y: target.y };
 				if (copying) farm.terrainFeatures?.push(value);
 			}
 		} else {

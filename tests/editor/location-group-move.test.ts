@@ -4,11 +4,17 @@ import { expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
+	farmGroupMoveProblem,
+	previewFarmGroupMove,
+	readFarmMoveMembers,
+} from "../../src/lib/editor/location-group-move.ts";
+import { readFarmOccupancy } from "../../src/lib/editor/location-placement.ts";
+import {
 	barnXml,
 	coopXml,
 	withAnimalBuildings,
 } from "../helpers/animalBuildings.ts";
-import { parser } from "../helpers/editor-document.ts";
+import { parser, tinyFixture } from "../helpers/editor-document.ts";
 import { fixtureXml } from "./fixtures";
 
 it.effect(
@@ -389,5 +395,164 @@ it.effect(
 			const undone = yield* session.snapshot;
 			expect(undone.document).toEqual(before.document);
 			expect(undone.identities).toEqual(before.identities);
+		}),
+);
+
+it.effect(
+	"moves and copies cultivated soil with crop state and keeps existing layers together",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const planted = {
+				$type: "StardewValley.TerrainFeatures.HoeDirt",
+				Tile: { X: 1, Y: 0 },
+				state: 1,
+				fertilizer: "(O)368",
+				crop: { seedIndex: "472", currentPhase: 2, dayOfCurrentPhase: 1 },
+			} as const;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: [
+					{
+						key: { X: 2, Y: 0 },
+						value: {
+							$type: "StardewValley.Object",
+							itemId: "12",
+							bigCraftable: true,
+						},
+					},
+				],
+				terrainFeatures: [
+					{ key: { X: 1, Y: 0 }, value: planted },
+					{
+						key: { X: 2, Y: 0 },
+						value: { $type: "StardewValley.TerrainFeatures.HoeDirt" },
+					},
+					{
+						key: { X: 7, Y: 0 },
+						value: {
+							$type: "StardewValley.TerrainFeatures.Flooring",
+							whichFloor: "8",
+						},
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const members = readFarmMoveMembers(farm).filter(({ x }) => x < 3);
+			const anchor = { x: 1, y: 0 };
+			const destination = { x: 2, y: 0 };
+			const occupancy = readFarmOccupancy(farm);
+			const map = {
+				width: 8,
+				height: 1,
+				placement: new Set([1, 2, 3, 4, 5, 6, 7]),
+				buildable: new Set([1, 2, 3, 4, 5, 6, 7]),
+				diggable: new Set([1, 2, 4, 5, 6]),
+			};
+
+			// The soil and its keg vacate the old tile together on Move,
+			// but Copy cannot claim it. Tilled soil needs a diggable tile and
+			// cannot be written over flooring.
+			const movePreview = previewFarmGroupMove(
+				members,
+				anchor,
+				destination,
+				occupancy,
+				map,
+			);
+			expect(movePreview.problem).toContain("blocked by the farm map");
+			expect([...movePreview.blockedTiles]).toEqual(["3,0"]);
+			map.diggable.add(3);
+			expect(
+				farmGroupMoveProblem(members, anchor, destination, occupancy, map),
+			).toBeUndefined();
+			const copyPreview = previewFarmGroupMove(
+				members,
+				anchor,
+				destination,
+				occupancy,
+				map,
+				"copy",
+			);
+			expect(copyPreview.problem).toBeDefined();
+			expect([...copyPreview.blockedTiles]).toEqual(["2,0"]);
+			expect(
+				farmGroupMoveProblem(members, anchor, { x: 6, y: 0 }, occupancy),
+			).toContain("flooring");
+
+			// Both the map mask and saved occupancy can block tiles in one
+			// preview. The shared tile appears once regardless of its layers.
+			map.diggable.delete(6);
+			map.diggable.add(7);
+			const mixedPreview = previewFarmGroupMove(
+				members,
+				anchor,
+				{ x: 6, y: 0 },
+				occupancy,
+				map,
+			);
+			expect([...mixedPreview.blockedTiles]).toEqual(["6,0", "7,0"]);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			yield* session.execute([
+				{
+					type: "farm-group-move",
+					locationIndex: 0,
+					sources: members,
+					anchor,
+					destination,
+				},
+			]);
+			const moved = yield* session.snapshot;
+			const movedFarm = moved.document.SaveGame.locations?.[0];
+			if (movedFarm?.$type !== "StardewValley.Farm")
+				throw Error("Missing farm");
+			expect(movedFarm.objects?.[0]?.key).toEqual({ X: 3, Y: 0 });
+			expect(movedFarm.terrainFeatures?.[0]).toEqual({
+				key: { X: 2, Y: 0 },
+				value: { ...planted, Tile: { X: 2, Y: 0 } },
+			});
+
+			yield* session.execute([
+				{
+					type: "farm-group-copy",
+					locationIndex: 0,
+					sources: readFarmMoveMembers(movedFarm).filter(({ x }) => x < 4),
+					anchor: destination,
+					destination: { x: 4, y: 0 },
+				},
+			]);
+			const copied = yield* session.snapshot;
+			const copiedFarm = copied.document.SaveGame.locations?.[0];
+			if (copiedFarm?.$type !== "StardewValley.Farm")
+				throw Error("Missing farm");
+			expect(copiedFarm.terrainFeatures?.[3]).toEqual({
+				key: { X: 4, Y: 0 },
+				value: { ...planted, Tile: { X: 4, Y: 0 } },
+			});
+			expect(copiedFarm.objects?.[1]?.key).toEqual({ X: 5, Y: 0 });
+			yield* session.execute([
+				{
+					type: "farm-soil-edit",
+					locationIndex: 0,
+					action: "remove-crops",
+					tiles: [{ x: 4, y: 0 }],
+				},
+			]);
+			const edited = (yield* session.snapshot).document.SaveGame.locations?.[0];
+			if (edited?.$type !== "StardewValley.Farm") throw Error("Missing farm");
+			expect(edited.terrainFeatures?.[0]?.value).toMatchObject({
+				crop: planted.crop,
+			});
+			expect(edited.terrainFeatures?.[3]?.value).not.toHaveProperty("crop");
+
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(copied.document);
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(moved.document);
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );

@@ -42,6 +42,7 @@
 		select,
 		placement,
 		placementProblem,
+		blockedPlacementTiles,
 		area,
 		areaPrompt,
 		pickingArea,
@@ -63,6 +64,7 @@
 			candidate: MapTile | null;
 		} | null;
 		placementProblem: string | undefined;
+		blockedPlacementTiles: ReadonlySet<string> | undefined;
 		area: TileArea | undefined;
 		areaPrompt: string;
 		pickingArea: boolean;
@@ -825,7 +827,8 @@
 					<div
 						class="candidate"
 						class:door-approach={cell.door}
-						class:blocked={placementProblem !== undefined}
+						class:blocked={blockedPlacementTiles?.has(`${cell.x},${cell.y}`) ===
+							true}
 						style:left={`${cell.x * map.tileSize}px`}
 						style:top={`${cell.y * map.tileSize}px`}
 					></div>

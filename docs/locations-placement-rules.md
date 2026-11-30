@@ -17,16 +17,21 @@
 - The map preview checks static scenery and saved occupancy. Apply uses the
   preview's save revision and checks saved occupancy again before writing.
   An area placement is one undoable edit.
-- Move translates the selected paths, movable furniture, ordinary placed objects
+- Move translates the selected paths, cultivated soil, movable furniture, ordinary placed objects
   and supported vanilla buildings together. The selected rectangle's top-left
   anchors the destination, including any empty margin. A selection touching
   part of a building or piece of furniture includes its full footprint.
 - Vacated footprints may be reused. Flooring can share tiles with objects,
   furniture, and compatible buildings. Door approaches must stay walkable.
-  Existing terrain outside the moving flooring stays in place.
+  Terrain outside the moving group stays in place.
 - Any unsupported selected record or blocked destination prevents the entire
   move. A successful move preserves machine state, storage, building interiors,
   residents and furniture rotation, and applies as one Undo step.
+- Move and Copy transfer ordinary tilled soil with its crop, growth, moisture,
+  and fertilizer. Destinations need clear diggable ground. Objects can travel
+  with the bare soil they already share. Existing soil at the destination
+  blocks placement unless the Move vacates that tile. Special and custom
+  soils are protected.
 - Copy keeps state that belongs to the selected record. A chest includes its
   contents, a machine includes its current batch and timer, and a fence or gate
   includes its condition and attachments. Copies get separate storage identities.

@@ -17,9 +17,9 @@
 		planFlooringPlacement,
 	} from "../location-flooring.ts";
 	import {
-		farmGroupMoveProblem,
 		type FarmGroupOperation,
 		type FarmMoveMember,
+		previewFarmGroupMove,
 		summarizeFarmGroupSelection,
 	} from "../location-group-move.ts";
 	import { furnitureAtTile } from "../location-inspection.ts";
@@ -498,6 +498,7 @@
 		object: "placed objects",
 		building: "buildings",
 		flooring: "flooring tiles",
+		soil: "tilled tiles",
 		furniture: "furniture items",
 	} satisfies Record<FarmMoveMember["kind"], string>;
 	// Use one selection summary for the toolbar and the captured edit source.
@@ -517,9 +518,9 @@
 			? draft
 			: null,
 	);
-	const placementProblem = $derived(
+	const groupPlacementPreview = $derived(
 		placement?.candidate && map && location?.farmOccupancy
-			? farmGroupMoveProblem(
+			? previewFarmGroupMove(
 					placement.members,
 					placement.anchor,
 					placement.candidate,
@@ -529,6 +530,8 @@
 				)
 			: undefined,
 	);
+
+	const placementProblem = $derived(groupPlacementPreview?.problem);
 
 	function beginGroupEdit(operation: FarmGroupOperation) {
 		const revision = view.current?.revision;
@@ -1118,6 +1121,7 @@
 					{floorSwatches}
 					{placement}
 					{placementProblem}
+					blockedPlacementTiles={groupPlacementPreview?.blockedTiles}
 					{pickDestination}
 					{cancelMove}
 				/>

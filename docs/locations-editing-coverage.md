@@ -20,8 +20,9 @@ and the [placed object audit](locations-object-requirements.md) for item-specifi
 | `Furniture`, `BedFurniture`, `FishTankFurniture`, `RandomizedPlantFurniture`, `StorageFurniture`, `TV`  | Needed                              | Portable furniture with owned-state confirmation. Beds stay protected. | Supported in the furniture list with readable bounds and no custom data | Portable furniture with independent contents. Beds need location rules        |
 | Furniture classes stored in the object dictionary                                                       | Needed                              | Needed                                                                 | Unsupported by the object handler                                       | Unsupported by the object handler                                             |
 
-The searchable object palette includes supported farm placements, including
-fences, local chests, signs, simple décor, and idle machines. Placement gaps
+Place search includes supported objects, flooring, seeds, trees, grass and
+large obstacles. Selecting a result opens the matching placement controls
+using the current map selection. Placement gaps
 from the game data and placement handlers include:
 
 - Outdoor fixtures with their own constructor or placement check, such as

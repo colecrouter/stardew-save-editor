@@ -125,7 +125,12 @@
 	let objectPlaceMode = $state<"empty" | "replace">("empty");
 	let replaceObjectId = $state("");
 	let sourceObjectSearch = $state("");
-	let destinationObjectSearch = $state("");
+	let placementSearch = $state("");
+	let placementSearchInput = $state<HTMLInputElement>();
+	let catalogUsesGround = $state(false);
+	const groundActive = $derived(
+		areaTool === "ground" || (areaTool === "place" && catalogUsesGround),
+	);
 	const replacingObjects = $derived(
 		placeCategory === "objects" && objectPlaceMode === "replace",
 	);
@@ -168,6 +173,81 @@
 				? fruitTreeId
 				: wildTreeId,
 	);
+	// Build search from the same choices the placement commands already
+	// accept. A result carries its operation so selecting it needs no
+	// intermediate category or action choice.
+	type PlacementEntry = { id: string; name: string } & (
+		| { kind: "objects" | "flooring" }
+		| {
+				kind: "ground";
+				action: (typeof soilActions)[number]["id"];
+				label: string;
+		  }
+	);
+	const placementCatalog: PlacementEntry[] = [
+		...[...fenceChoices, ...craftableChoices].map(
+			({ id, name }) => ({ kind: "objects", id, name }) as const,
+		),
+		...flooringMaterials.map(
+			({ id, name }) => ({ kind: "flooring", id, name }) as const,
+		),
+		...soilActions.flatMap((action) => {
+			const options =
+				action.id === "plant"
+					? farmSeeds
+					: action.id === "place-clump"
+						? farmClumps
+						: vegetationChoices(action.id);
+			return (options ?? []).map(({ id, name }) => ({
+				kind: "ground" as const,
+				action: action.id,
+				id,
+				name,
+				label: action.label,
+			}));
+		}),
+	];
+	const placementTerms = $derived(
+		placementSearch.trim().toLowerCase().split(/\s+/),
+	);
+	const placementMatches = $derived(
+		placementSearch.trim() === ""
+			? []
+			: placementCatalog.filter((entry) => {
+					const label = entry.kind === "ground" ? entry.label : entry.kind;
+					const text = `${entry.name} ${entry.id} ${label}`.toLowerCase();
+					return placementTerms.every((term) => text.includes(term));
+				}),
+	);
+
+	function choosePlacement(entry: PlacementEntry) {
+		// Search picks a fresh placement by default. Existing Replace settings
+		// remain available in the matching placement controls.
+		catalogUsesGround = entry.kind === "ground";
+		if (entry.kind === "ground") {
+			const action = soilActions.find(({ id }) => id === entry.action);
+			if (!action) return;
+			soilTool = action;
+			if (action.id === "plant") seedId = entry.id;
+			else if (action.id === "place-clump") clumpId = entry.id;
+			else if (action.id === "plant-grass") grassStarterId = entry.id;
+			else if (isFruitTreeAction(action.id)) fruitTreeId = entry.id;
+			else wildTreeId = entry.id;
+		} else {
+			placeCategory = entry.kind;
+			if (entry.kind === "objects") {
+				placementObjectId = entry.id;
+				objectPlaceMode = "empty";
+			} else {
+				toFloor = entry.id;
+				placeMode = "empty";
+			}
+		}
+		// Results close after selection, so return keyboard focus to search.
+		placementSearch = "";
+		placementSearchInput?.focus();
+	}
+
 	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
 	const seedAtlas = uiAtlases.objects;
 	const seedSheet = asset(seedAtlas.path);
@@ -277,6 +357,7 @@
 	// All modes preview the exact tiles that the same command will apply.
 	const placementPreview = $derived<ReturnType<typeof planFarmObjectPlacement>>(
 		areaTool === "place" &&
+			!catalogUsesGround &&
 			!pickingArea &&
 			areaScope !== undefined &&
 			map &&
@@ -313,7 +394,7 @@
 	);
 	// Soil previews use the same area and revision as the other map edits.
 	const soilPreview = $derived(
-		areaTool === "ground" &&
+		groundActive &&
 			!pickingArea &&
 			areaScope !== undefined &&
 			map &&
@@ -995,7 +1076,7 @@
 	value: string,
 	choose: (id: string) => void,
 	query: string,
-	search: (query: string) => void,
+	search: ((query: string) => void) | undefined,
 )}
 	{@const searchTerm = query.trim().toLowerCase()}
 	{@const matches = (name: string, id: string) =>
@@ -1005,15 +1086,17 @@
 	{@const craftables = craftableChoices.filter(({ name, id }) =>
 		matches(name, id),
 	)}
-	<label>
-		Search placeable objects
-		<input
-			class="study-input"
-			type="search"
-			value={query}
-			oninput={(event) => search(event.currentTarget.value)}
-		/>
-	</label>
+	{#if search}
+		<label>
+			Search placeable objects
+			<input
+				class="study-input"
+				type="search"
+				value={query}
+				oninput={(event) => search?.(event.currentTarget.value)}
+			/>
+		</label>
+	{/if}
 
 	{#if fences.length + craftables.length === 0}
 		<p>No matching objects.</p>
@@ -1371,7 +1454,10 @@
 					type="button"
 					aria-pressed={areaTool === "place"}
 					disabled={applyingAreaEdit}
-					onclick={() => (areaTool = "place")}
+					onclick={() => {
+						if (areaTool !== "place") catalogUsesGround = false;
+						areaTool = "place";
+					}}
 				>
 					Place
 				</button>
@@ -1451,6 +1537,46 @@
 							)}
 						{/if}
 					{/each}
+				</div>
+			{/if}
+
+			{#if areaTool === "place"}
+				<div class="selection">
+					<label>
+						Search things to place
+
+						<input
+							class="study-input"
+							type="search"
+							bind:value={placementSearch}
+							bind:this={placementSearchInput}
+							disabled={applyingAreaEdit}
+						/>
+					</label>
+
+					{#if placementSearch.trim() !== ""}
+						{#if placementMatches.length === 0}
+							<p>No matching placements.</p>
+						{:else}
+							<ul class="placement-search-results">
+								{#each placementMatches as entry (`${entry.kind}:${entry.kind === "ground" ? entry.action : ""}:${entry.id}`)}
+									<li>
+										<button
+											class="study-kit study-button"
+											type="button"
+											disabled={applyingAreaEdit}
+											onclick={() => choosePlacement(entry)}
+										>
+											{entry.name}
+											{#if entry.kind === "ground"}
+												<span>· {entry.label}</span>
+											{/if}
+										</button>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					{/if}
 				</div>
 			{/if}
 
@@ -1596,30 +1722,32 @@
 						{/if}
 					</div>
 				</section>
-			{:else if areaTool === "ground"}
+			{:else if groundActive}
 				<section
 					class="selection area-action-panel"
 					aria-label="Ground"
 				>
-					<fieldset
-						class="area-action-palette"
-						disabled={applyingAreaEdit}
-					>
-						<legend>Ground action</legend>
+					{#if areaTool === "ground"}
+						<fieldset
+							class="area-action-palette"
+							disabled={applyingAreaEdit}
+						>
+							<legend>Ground action</legend>
 
-						<div class="sprite-palette">
-							{#each soilActions as action (action.id)}
-								<button
-									class="study-kit study-button area-mode-button"
-									type="button"
-									aria-pressed={soilTool.id === action.id}
-									onclick={() => (soilTool = action)}
-								>
-									{action.label}
-								</button>
-							{/each}
-						</div>
-					</fieldset>
+							<div class="sprite-palette">
+								{#each soilActions as action (action.id)}
+									<button
+										class="study-kit study-button area-mode-button"
+										type="button"
+										aria-pressed={soilTool.id === action.id}
+										onclick={() => (soilTool = action)}
+									>
+										{action.label}
+									</button>
+								{/each}
+							</div>
+						</fieldset>
+					{/if}
 
 					{#if soilTool.id === "plant"}
 						<fieldset
@@ -1875,8 +2003,8 @@
 								{@render objectPalette(
 									placementObjectId,
 									(id) => (placementObjectId = id),
-									destinationObjectSearch,
-									(query) => (destinationObjectSearch = query),
+									"",
+									undefined,
 								)}
 
 								{#if selectedPlacementObject}
@@ -2094,6 +2222,16 @@
 		gap: 8px 12px;
 		padding-top: 8px;
 		border-top: 1px solid #ba8c52;
+	}
+
+	.placement-search-results {
+		display: grid;
+		gap: 4px;
+		max-block-size: 16rem;
+		overflow: auto;
+		list-style: none;
+		padding: 4px;
+		margin: 0;
 	}
 
 	.area-action-status {

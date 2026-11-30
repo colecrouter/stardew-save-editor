@@ -2,6 +2,7 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 	import { tick } from "svelte";
+	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
 	import { uiAtlases } from "$lib/ui/uiAssets.ts";
@@ -29,6 +30,7 @@
 	} from "../location-interaction.ts";
 	import type { LocationMap } from "../location-map.ts";
 	import {
+		canReplaceFarmObject,
 		fenceChoices,
 		machineChoices,
 		planFarmObjectPlacement,
@@ -78,11 +80,12 @@
 	let firstCorner = $state.raw<MapTile>();
 	let pickingArea = $state(false);
 	const obstacleGroups = removalGroups.filter(
-		(group) => group.id !== "flooring",
+		(group) => group.id !== "flooring" && group.id !== "objects",
 	);
 	const removalCategories = [
 		{ id: "obstacles", label: "Obstacles" },
 		{ id: "flooring", label: "Flooring" },
+		{ id: "objects", label: "Objects" },
 	] as const;
 	let removalCategory =
 		$state<(typeof removalCategories)[number]["id"]>("obstacles");
@@ -101,6 +104,22 @@
 			({ id }) => id === placementObjectId,
 		),
 	);
+	// Keep the two categories' behavior independent. Object replacement
+	// matches one source family and excludes empty slots from its preview.
+	const objectPlaceModes = [
+		{ id: "empty", label: "Empty tiles" },
+		{ id: "replace", label: "Replace only" },
+	] as const;
+	let objectPlaceMode = $state<"empty" | "replace">("empty");
+	let replaceObjectId = $state("");
+	const replacingObjects = $derived(
+		placeCategory === "objects" && objectPlaceMode === "replace",
+	);
+	const validObjectReplacement = $derived(
+		selectedPlacementObject !== undefined &&
+			canReplaceFarmObject(replaceObjectId, selectedPlacementObject.id),
+	);
+
 	const machineAtlas = uiAtlases.craftables;
 	const machineSheet = asset(machineAtlas.path);
 	let placeMode = $state<"empty" | "overwrite" | "replace">("empty");
@@ -158,16 +177,18 @@
 	);
 	// The obstacle presets and flooring materials keep independent toggles.
 	const activeRemovalGroups = $derived<readonly RemovalGroup[]>(
-		removalCategory === "flooring" ? ["flooring"] : groups,
+		removalCategory === "obstacles" ? groups : [removalCategory],
 	);
 	const availableRemoval = $derived(
 		areaTool === "reclaim" && !pickingArea && areaScope !== undefined
 			? planFarmRemoval(
 					location?.removalTargets ?? [],
 					areaScope,
-					removalCategory === "flooring"
-						? activeRemovalGroups
-						: obstacleGroups.map(({ id }) => id),
+					removalCategory === "obstacles"
+						? obstacleGroups.map(({ id }) => id)
+						: activeRemovalGroups,
+					undefined,
+					removalCategory === "objects",
 				)
 			: [],
 	);
@@ -187,6 +208,16 @@
 					removalCategory === "flooring" ? removeFloors : undefined,
 				),
 	);
+
+	// Protected objects are grouped by their explanation to keep large
+	// selections readable. The map highlight only marks actual removals.
+	const protectedObjects = $derived.by(() => {
+		const counts = new SvelteMap<string, number>();
+		for (const { blockedReason } of availableRemoval)
+			if (blockedReason !== undefined)
+				counts.set(blockedReason, (counts.get(blockedReason) ?? 0) + 1);
+		return counts;
+	});
 
 	const removalSprites = {
 		debris: {
@@ -212,19 +243,26 @@
 		},
 	};
 	// All modes preview the exact tiles that the same command will apply.
-	const placementPreview = $derived(
+	const placementPreview = $derived<ReturnType<typeof planFarmObjectPlacement>>(
 		areaTool === "place" &&
 			!pickingArea &&
 			areaScope !== undefined &&
 			map &&
 			location?.farmOccupancy
 			? placeCategory === "objects"
-				? selectedPlacementObject
+				? selectedPlacementObject &&
+					(!replacingObjects || validObjectReplacement)
 					? planFarmObjectPlacement(
 							map,
 							location.farmOccupancy,
 							areaScope,
 							fillMode,
+							replacingObjects
+								? {
+										itemId: replaceObjectId,
+										targets: location.removalTargets ?? [],
+									}
+								: undefined,
 						)
 					: { tiles: [], blocked: 0 }
 				: planFlooringPlacement(
@@ -583,6 +621,9 @@
 		const revision = view.current?.revision;
 		const scope = areaScope;
 		const count = removalTargets.length;
+		const objects = removalTargets.filter(
+			({ group }) => group === "objects",
+		).length;
 		const floors = removalTargets.filter(
 			({ group }) => group === "flooring",
 		).length;
@@ -613,11 +654,12 @@
 				revision,
 			);
 			if (result && Result.isSuccess(result)) {
-				const obstacles = count - floors;
+				const obstacles = count - floors - objects;
 				const summary = [
 					obstacles
 						? `${obstacles} ${obstacles === 1 ? "obstacle" : "obstacles"}`
 						: "",
+					objects ? `${objects} ${objects === 1 ? "object" : "objects"}` : "",
 					floors ? `${floors} flooring ${floors === 1 ? "tile" : "tiles"}` : "",
 				]
 					.filter(Boolean)
@@ -632,6 +674,7 @@
 	async function applyPlacement() {
 		const revision = view.current?.revision;
 		const { tiles } = placementPreview;
+		const replacing = replacingObjects;
 		if (
 			!location ||
 			revision === undefined ||
@@ -658,6 +701,7 @@
 										: "farm-objects-place",
 								locationIndex,
 								itemId: placedObject.id,
+								...(replacing ? { replaceItemId: replaceObjectId } : {}),
 								tiles,
 							}
 						: {
@@ -672,7 +716,9 @@
 			if (result && Result.isSuccess(result))
 				model.showNotice(
 					placedObject
-						? `Placed ${placedObject.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
+						? replacing
+							? `Replaced ${tiles.length} ${tiles.length === 1 ? "object" : "objects"} with ${placedObject.name}.`
+							: `Placed ${placedObject.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
 						: `Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
 					"success",
 				);
@@ -802,6 +848,42 @@
 			{@render materialButton(material, value === material.id, false, () =>
 				choose(material.id),
 			)}
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet objectPalette(value: string, choose: (id: string) => void)}
+	<div class="sprite-palette">
+		{#each fenceChoices as fence (fence.id)}
+			{@const frame = fenceFrame(fence.id, undefined, false)}
+			<LocationSpriteButton
+				name={fence.name}
+				pressed={fence.id === value}
+				sprite={frame && {
+					url: frame.url,
+					x: frame.sourceX,
+					y: frame.sourceY,
+					width: frame.width,
+					height: frame.height,
+				}}
+				fallback={fence.id}
+				choose={() => choose(fence.id)}
+			/>
+		{/each}
+		{#each machineChoices as machine (machine.id)}
+			<LocationSpriteButton
+				name={machine.name}
+				pressed={machine.id === value}
+				sprite={{
+					url: machineSheet,
+					x: (machine.spriteIndex * 16) % machineAtlas.width,
+					y: Math.floor((machine.spriteIndex * 16) / machineAtlas.width) * 32,
+					width: 16,
+					height: 32,
+				}}
+				fallback={machine.name}
+				choose={() => choose(machine.id)}
+			/>
 		{/each}
 	</div>
 {/snippet}
@@ -1240,7 +1322,7 @@
 								</p>
 							{/if}
 						</fieldset>
-					{:else if removeFloorChoices.length > 0}
+					{:else if removalCategory === "flooring" && removeFloorChoices.length > 0}
 						<fieldset
 							class="area-action-palette"
 							disabled={pickingArea || applyingAreaEdit}
@@ -1254,6 +1336,20 @@
 							)}
 						</fieldset>
 					{/if}
+					{#if removalCategory === "objects" && protectedObjects.size > 0}
+						<details>
+							<summary>
+								{availableRemoval.length - removalTargets.length} protected in selection
+							</summary>
+
+							<ul>
+								{#each protectedObjects as [reason, count] (reason)}
+									<li>{count} × {reason}</li>
+								{/each}
+							</ul>
+						</details>
+					{/if}
+
 					<div class="area-action-footer">
 						<p
 							class="area-action-status"
@@ -1269,6 +1365,9 @@
 								{removalTargets.length} flooring {removalTargets.length === 1
 									? "tile"
 									: "tiles"} to remove.
+							{:else if removalCategory === "objects"}
+								{removalTargets.length}
+								{removalTargets.length === 1 ? "object" : "objects"} to remove.
 							{:else if groups.length === 0}
 								Choose what to remove.
 							{:else if removalTargets.length === 0}
@@ -1288,7 +1387,9 @@
 								? "Removing…"
 								: removalCategory === "flooring"
 									? "Remove flooring"
-									: "Reclaim"}
+									: removalCategory === "objects"
+										? "Remove objects"
+										: "Reclaim"}
 						</button>
 					</div>
 				</section>
@@ -1348,6 +1449,23 @@
 									{/each}
 								</div>
 							</fieldset>
+						{:else}
+							<fieldset class="material-group">
+								<legend>Placement behavior</legend>
+
+								<div class="sprite-palette">
+									{#each objectPlaceModes as mode (mode.id)}
+										<button
+											class="study-kit study-button area-mode-button"
+											type="button"
+											aria-pressed={objectPlaceMode === mode.id}
+											onclick={() => (objectPlaceMode = mode.id)}
+										>
+											{mode.label}
+										</button>
+									{/each}
+								</div>
+							</fieldset>
 						{/if}
 
 						<fieldset class="material-group">
@@ -1382,46 +1500,25 @@
 							</fieldset>
 						{/if}
 
+						{#if replacingObjects}
+							<fieldset class="material-group">
+								<legend>Object to replace</legend>
+
+								{@render objectPalette(
+									replaceObjectId,
+									(id) => (replaceObjectId = id),
+								)}
+							</fieldset>
+						{/if}
+
 						{#if placeCategory === "objects"}
 							<fieldset class="material-group">
 								<legend>Object to place</legend>
 
-								<div class="sprite-palette">
-									{#each fenceChoices as fence (fence.id)}
-										{@const frame = fenceFrame(fence.id, undefined, false)}
-										<LocationSpriteButton
-											name={fence.name}
-											pressed={fence.id === placementObjectId}
-											sprite={frame && {
-												url: frame.url,
-												x: frame.sourceX,
-												y: frame.sourceY,
-												width: frame.width,
-												height: frame.height,
-											}}
-											fallback={fence.id}
-											choose={() => (placementObjectId = fence.id)}
-										/>
-									{/each}
-									{#each machineChoices as machine (machine.id)}
-										<LocationSpriteButton
-											name={machine.name}
-											pressed={machine.id === placementObjectId}
-											sprite={{
-												url: machineSheet,
-												x: (machine.spriteIndex * 16) % machineAtlas.width,
-												y:
-													Math.floor(
-														(machine.spriteIndex * 16) / machineAtlas.width,
-													) * 32,
-												width: 16,
-												height: 32,
-											}}
-											fallback={machine.name}
-											choose={() => (placementObjectId = machine.id)}
-										/>
-									{/each}
-								</div>
+								{@render objectPalette(
+									placementObjectId,
+									(id) => (placementObjectId = id),
+								)}
 
 								{#if selectedPlacementObject}
 									<p class="palette-summary">{selectedPlacementObject.name}</p>
@@ -1442,6 +1539,18 @@
 						{/if}
 					</fieldset>
 
+					{#if (placementPreview.problems?.length ?? 0) > 0}
+						<details>
+							<summary>Protected objects</summary>
+
+							<ul>
+								{#each placementPreview.problems as problem (problem)}
+									<li>{problem}</li>
+								{/each}
+							</ul>
+						</details>
+					{/if}
+
 					<!-- Keep the preview in the footer so it never wraps alongside the palette. -->
 					<div class="area-action-footer">
 						<p
@@ -1454,6 +1563,10 @@
 								Some saved objects have unknown footprints.
 							{:else if placeCategory === "objects" && !selectedPlacementObject}
 								Choose an object to place.
+							{:else if replacingObjects && replaceObjectId === ""}
+								Choose an object to replace.
+							{:else if replacingObjects && !validObjectReplacement}
+								Choose two different fences or two different machines.
 							{:else if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
 								No supported flooring matches the selection pattern.
 							{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.length === 0}
@@ -1487,7 +1600,9 @@
 							{applyingFlooring
 								? "Placing…"
 								: placeCategory === "objects"
-									? "Place objects"
+									? replacingObjects
+										? "Replace objects"
+										: "Place objects"
 									: "Place flooring"}
 						</button>
 					</div>

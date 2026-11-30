@@ -226,11 +226,13 @@ export function farmOccupancyProblem(
 	tile: MapTile,
 	exceptBuilding?: number,
 	allowFlooring = false,
+	exceptObject?: number,
 ) {
 	if (occupancy.incomplete)
 		return "Some saved objects have unknown footprints.";
 	const blocker = occupancy.blocked.find(
-		({ x, y, width, height, buildingIndex, flooring }) =>
+		({ x, y, width, height, buildingIndex, flooring, objectIndex }) =>
+			(exceptObject === undefined || exceptObject !== objectIndex) &&
 			(exceptBuilding === undefined || exceptBuilding !== buildingIndex) &&
 			(!allowFlooring || flooring !== true) &&
 			tile.x >= x &&

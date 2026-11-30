@@ -3,6 +3,11 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
+import type { SavedObject } from "../../src/lib/editor/location-placement.ts";
+import {
+	planFarmRemoval,
+	readRemovalTargets,
+} from "../../src/lib/editor/location-removal.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 it.effect(
@@ -149,6 +154,94 @@ it.effect(
 				terrainFeatures: farm.terrainFeatures.slice(1),
 			});
 			expect(after.identities).toEqual(before.identities);
+			yield* session.undo;
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
+);
+
+it.effect(
+	"removes plain fences and idle machines while reporting protected objects and preserving flooring",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const machine = {
+				$type: "StardewValley.Object",
+				name: "Keg",
+				itemId: "12",
+				bigCraftable: true,
+			} as const;
+			const fence = {
+				$type: "StardewValley.Fence",
+				name: "Wood Fence",
+				itemId: "322",
+			} as const;
+			const values: SavedObject[] = [
+				fence,
+				{
+					...machine,
+					lastInputItem: { $type: "StardewValley.Object", itemId: "24" },
+				},
+				{ ...fence, heldObject: { $type: "StardewValley.Torch" } },
+				{ ...machine, minutesUntilReady: 60 },
+				{ ...machine, readyForHarvest: true },
+				{ $type: "StardewValley.Objects.Chest", name: "Chest" },
+				machine,
+			];
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: values.map((value, X) => ({ key: { X, Y: 0 }, value })),
+				terrainFeatures: [
+					{
+						key: { X: 1, Y: 0 },
+						value: {
+							$type: "StardewValley.TerrainFeatures.Flooring",
+							whichFloor: "8",
+						},
+					},
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+
+			// Only the preview includes the protected objects. The final machine
+			// falls outside the selection and does not participate in either plan.
+			const scope = { left: 0, top: 0, right: 5, bottom: 0 };
+			const candidates = readRemovalTargets(farm);
+			expect(
+				planFarmRemoval(
+					candidates,
+					scope,
+					["objects"],
+					undefined,
+					true,
+				).flatMap(({ blockedReason }) =>
+					blockedReason === undefined ? [] : [blockedReason],
+				),
+			).toEqual([
+				"Wood Fence: Has an attachment.",
+				"Keg: A batch is in progress.",
+				"Keg: Contains a machine batch.",
+				"Chest: This object type is protected.",
+			]);
+			expect(
+				planFarmRemoval(candidates, scope, ["objects"]).map(
+					({ index }) => index,
+				),
+			).toEqual([0, 1]);
+
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			yield* session.execute([
+				{
+					type: "farm-obstacles-remove",
+					locationIndex: 0,
+					scope,
+					groups: ["objects"],
+				},
+			]);
+			const after = (yield* session.snapshot).document.SaveGame.locations?.[0];
+			expect(after?.objects).toEqual(farm.objects.slice(2));
+			expect(after?.terrainFeatures).toEqual(farm.terrainFeatures);
 			yield* session.undo;
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),

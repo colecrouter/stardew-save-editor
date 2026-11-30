@@ -9,16 +9,16 @@ and the [placed object audit](locations-object-requirements.md) for item-specifi
 
 ## Placed objects and furniture
 
-| Saved class or item family                                                                             | Place                                                | Remove                      | Move                                                                    | Copy                                                                                    |
-| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `Object`, `ColoredObject`                                                                              | Keg, Furnace and Preserves Jar in empty object slots | Debris only                 | Ordinary records supported. Tappers and custom data excluded            | Allowlisted base-class machines only                                                    |
-| `Fence` including gates                                                                                | Plain fences on empty tiles                          | Needed                      | Known fences and gates, including a supported torch attachment          | Same, with condition, gate state and attachment preserved                               |
-| `Torch`                                                                                                | Needed                                               | Needed                      | Supported                                                               | Supported as a fence attachment. Standalone copy needed                                 |
-| `Chest`                                                                                                | Needed                                               | Contents policy needed      | Local wood, stone and large chests                                      | Same, with separate storage and copied contents                                         |
-| `WoodChipper`, `Cask`, `CrabPot`, `IndoorPot`, `MiniJukebox`, `Workbench`                              | Needed                                               | Needed                      | Definition-specific review                                              | Definition-specific review                                                              |
-| `BreakableContainer`, `ItemPedestal`, `Mannequin`, `Phone`, `Sign`, `Trinket`, `Wallpaper`             | Confirm which are valid Farm placements              | Needed for valid placements | Needed for valid placements                                             | Review owned contents and special behavior                                              |
-| `Furniture`, `BedFurniture`, `FishTankFurniture`, `RandomizedPlantFurniture`, `StorageFurniture`, `TV` | Needed                                               | Contents policy needed      | Supported in the furniture list with readable bounds and no custom data | Base `Furniture` with independently clonable state only. Specialized classes need rules |
-| Furniture classes stored in the object dictionary                                                      | Needed                                               | Needed                      | Unsupported by the object handler                                       | Unsupported by the object handler                                                       |
+| Saved class or item family                                                                             | Place                                                | Remove                           | Move                                                                    | Copy                                                                                    |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `Object`, `ColoredObject`                                                                              | Keg, Furnace and Preserves Jar in empty object slots | Debris and idle palette machines | Ordinary records supported. Tappers and custom data excluded            | Allowlisted base-class machines only                                                    |
+| `Fence` including gates                                                                                | Plain fences on empty tiles                          | Plain fences without attachments | Known fences and gates, including a supported torch attachment          | Same, with condition, gate state and attachment preserved                               |
+| `Torch`                                                                                                | Needed                                               | Needed                           | Supported                                                               | Supported as a fence attachment. Standalone copy needed                                 |
+| `Chest`                                                                                                | Needed                                               | Contents policy needed           | Local wood, stone and large chests                                      | Same, with separate storage and copied contents                                         |
+| `WoodChipper`, `Cask`, `CrabPot`, `IndoorPot`, `MiniJukebox`, `Workbench`                              | Needed                                               | Needed                           | Definition-specific review                                              | Definition-specific review                                                              |
+| `BreakableContainer`, `ItemPedestal`, `Mannequin`, `Phone`, `Sign`, `Trinket`, `Wallpaper`             | Confirm which are valid Farm placements              | Needed for valid placements      | Needed for valid placements                                             | Review owned contents and special behavior                                              |
+| `Furniture`, `BedFurniture`, `FishTankFurniture`, `RandomizedPlantFurniture`, `StorageFurniture`, `TV` | Needed                                               | Contents policy needed           | Supported in the furniture list with readable bounds and no custom data | Base `Furniture` with independently clonable state only. Specialized classes need rules |
+| Furniture classes stored in the object dictionary                                                      | Needed                                               | Needed                           | Unsupported by the object handler                                       | Unsupported by the object handler                                                       |
 
 The [group operations](../src/lib/editor/location-group-move.ts) list Wood
 Chipper by item ID for Copy, but the predicate requires the base `Object` class.
@@ -87,9 +87,9 @@ placement and are surfaced in the summary.
    lists the reasons an operation is unavailable before picking a destination.
    The coverage test checks new generated save classes and building definitions
    against this inventory. Add item-specific policies as support expands.
-2. **Finish everyday object editing.** Place supports a starter palette of
-   ordinary machines. Expand the palette and add ordinary object and furniture
-   removal with explicit replacement and owned-contents behavior.
+2. **Finish everyday object editing.** Plain fences and the three idle palette
+   machines support Place, Remove, and same-family Replace. Expand the palette
+   and add ordinary object and furniture removal with owned-contents behavior.
    Expand Move and Copy together for ordinary décor, torches, furniture
    subtypes, and production machines where their state permits it. Add gate
    placement and decide how replacement handles attachments.
@@ -107,5 +107,6 @@ placement and are surfaced in the summary.
    map asset delivery before widening availability.
 
 Coverage above is based on the generated save format, local game data and the
-current command handlers. It describes support in code. Per-family in-game
-round-trip verification is still outstanding.
+current command handlers. An isolated edited save loaded in Stardew Valley and
+displayed the three placeable machines outside the farmhouse. In-game production
+and broader per-family round trips are still outstanding.

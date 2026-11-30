@@ -7,6 +7,10 @@
   segments, Kegs, Furnaces and Preserves Jars into empty slots, including along
   a selection perimeter. New machines start idle. Existing fences, gates,
   attached torches and other object records stay intact.
+- Replace only swaps one selected source type for a different type in the same
+  family. It supports plain fences and the three idle palette machines. Remove
+  and Replace share their protections for attachments, active batches, and
+  custom data. Replacements keep the object slot and any flooring beneath it.
 - Trees, crops, furniture, buildings, and other saved footprints can block that
   slot. Special items use their own rules, such as a tapper requiring a tree.
   Building footprints and door approaches have their own placement checks.

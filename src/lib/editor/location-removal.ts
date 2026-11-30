@@ -5,6 +5,7 @@ import type { SaveDocument } from "./domain.ts";
 import type { InventoryIdentityState } from "./inventory-transition.ts";
 import { flooringMaterialName } from "./location-flooring.ts";
 import type { MapTile } from "./location-interaction.ts";
+import { objectRemovalProblem } from "./location-object-placement.ts";
 import type { readFarmOccupancy } from "./location-placement.ts";
 import { MutationError } from "./mutation-error.ts";
 
@@ -30,6 +31,7 @@ export const removalGroups = [
 	{ id: "grass", label: "Grass" },
 	{ id: "trees", label: "Untapped wild trees" },
 	{ id: "flooring", label: "Flooring" },
+	{ id: "objects", label: "Objects" },
 ] as const;
 
 export type RemovalGroup = (typeof removalGroups)[number]["id"];
@@ -57,10 +59,12 @@ export interface RemovalTarget {
 	readonly index: number;
 	readonly group: RemovalGroup;
 	readonly material?: string;
+	readonly blockedReason?: string;
+	readonly itemId?: string;
 	readonly area: TileArea;
 }
 
-/** Project only records that can be removed without altering linked save data. */
+/** Project removable records and the reasons protected objects stay put. */
 export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 	const targets: RemovalTarget[] = [];
 	function add(
@@ -72,6 +76,8 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 		width = 1,
 		height = 1,
 		material?: string,
+		blockedReason?: string,
+		itemId?: string,
 	) {
 		if (
 			x === undefined ||
@@ -86,6 +92,8 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 			index,
 			group,
 			...(material === undefined ? {} : { material }),
+			...(blockedReason === undefined ? {} : { blockedReason }),
+			...(itemId === undefined ? {} : { itemId }),
 			area: { left: x, top: y, right: x + width - 1, bottom: y + height - 1 },
 		});
 	}
@@ -105,6 +113,27 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 			(value.modData?.length ?? 0) === 0
 		)
 			add("objects", index, "debris", key.X, key.Y);
+		else {
+			// Keep debris in its own category, and retain protected object
+			// footprints so the Objects preview can explain why they stay.
+			const problem = objectRemovalProblem(value);
+			const name =
+				value.$type === "$unknown"
+					? "Unknown object"
+					: (value.name ?? "Object");
+			add(
+				"objects",
+				index,
+				"objects",
+				key.X,
+				key.Y,
+				1,
+				1,
+				undefined,
+				problem === undefined ? undefined : `${name}: ${problem}`,
+				value.$type === "$unknown" ? undefined : value.itemId,
+			);
+		}
 	}
 	for (const [index, { key, value }] of (
 		farm.terrainFeatures ?? []
@@ -169,9 +198,11 @@ export function planFarmRemoval(
 	scope: TileArea | "farm",
 	groups: readonly RemovalGroup[],
 	materials?: readonly string[],
+	includeProtected = false,
 ) {
 	return targets.filter(
-		({ area, group, material }) =>
+		({ area, group, material, blockedReason }) =>
+			(includeProtected || blockedReason === undefined) &&
 			groups.includes(group) &&
 			(group !== "flooring" ||
 				materials === undefined ||
@@ -262,11 +293,13 @@ export function applyFarmRemoval(
 		);
 
 	return Result.succeed({
-		label: targets.every(({ group }) => group === "flooring")
-			? `Remove ${targets.length} flooring ${targets.length === 1 ? "tile" : "tiles"}`
-			: targets.some(({ group }) => group === "flooring")
-				? "Remove farm obstacles and flooring"
-				: `Remove ${targets.length} farm obstacles`,
+		label: targets.every(({ group }) => group === "objects")
+			? `Remove ${targets.length} farm objects`
+			: targets.every(({ group }) => group === "flooring")
+				? `Remove ${targets.length} flooring ${targets.length === 1 ? "tile" : "tiles"}`
+				: targets.some(({ group }) => group === "flooring")
+					? "Remove farm obstacles and flooring"
+					: `Remove ${targets.length} farm obstacles`,
 		review: "standalone" as const,
 		inventory,
 	});

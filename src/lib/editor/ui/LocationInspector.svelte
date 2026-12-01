@@ -87,16 +87,25 @@
 	let mapStatus = $state("");
 	let viewport = $state<ReturnType<typeof LocationMapViewport>>();
 	let panel = $state.raw<LocationPanel>({ kind: "inspector" });
-	let draft = $state.raw<{
+	// A transfer captures the selection and revision once. Only a pending
+	// transfer has a fixed destination, and only a picker can hold a retry error.
+	type TransferSource = {
 		locationId: string;
 		members: readonly FarmMoveMember[];
 		operation: FarmGroupOperation;
 		anchor: MapTile;
-		candidate: MapTile | null;
 		revision: number;
-	} | null>(null);
-	let moving = $state(false);
-	let moveError = $state("");
+	};
+	type TransferInteraction =
+		| { kind: "idle" }
+		| (TransferSource & {
+				kind: "picking";
+				candidate: MapTile | null;
+				error?: string;
+		  })
+		| (TransferSource & { kind: "applying"; candidate: MapTile });
+	let transfer = $state.raw<TransferInteraction>({ kind: "idle" });
+	const moving = $derived(transfer.kind === "applying");
 	let backButton = $state<HTMLButtonElement>();
 
 	// An explicit area and a normal tile tap both feed the same area commands.
@@ -994,12 +1003,20 @@
 				)
 			: undefined,
 	);
+	// Revisions and location changes invalidate a picker. Keep a submitted
+	// command pending until it settles, even if its own update publishes first.
 	const placement = $derived(
-		draft?.locationId === location?.id &&
-			draft?.revision === view.current?.revision
-			? draft
+		transfer.kind !== "idle" &&
+			transfer.locationId === location?.id &&
+			transfer.revision === view.current?.revision
+			? transfer
 			: null,
 	);
+	const transferActive = $derived(moving || placement !== null);
+	$effect(() => {
+		if (transfer.kind === "picking" && placement === null)
+			transfer = { kind: "idle" };
+	});
 	const groupPlacementPreview = $derived(
 		placement?.candidate && map && location?.farmOccupancy
 			? previewFarmGroupMove(
@@ -1024,12 +1041,13 @@
 			scope === undefined ||
 			source?.[operation].status !== "needs-destination" ||
 			revision === undefined ||
+			transfer.kind !== "idle" ||
 			applyingAreaEdit
 		)
 			return;
 		// Capture the source records once. Destination taps only translate them.
-		moveError = "";
-		draft = {
+		transfer = {
+			kind: "picking",
 			locationId: location.id,
 			members: source.members,
 			operation,
@@ -1041,70 +1059,89 @@
 	}
 
 	function pickDestination(tile: MapTile | null) {
-		if (!placement || moving) return;
-		moveError = "";
-		draft = { ...placement, candidate: tile };
+		if (placement?.kind !== "picking") return;
+		// A different candidate starts a fresh preview and clears any retry error.
+		const { error: _error, ...source } = placement;
+		transfer = { ...source, candidate: tile };
 	}
 
 	async function confirmGroupEdit() {
 		const active = placement;
 		if (
-			!active ||
+			active?.kind !== "picking" ||
 			!active.candidate ||
-			placementProblem !== undefined ||
-			moving
+			!groupPlacementPreview ||
+			applyingAreaEdit ||
+			placementProblem !== undefined
 		)
 			return;
-		moving = true;
+
+		const { error: _error, ...source } = active;
+		const pending = {
+			...source,
+			kind: "applying",
+			candidate: active.candidate,
+		} as const;
+		// Freeze the previewed destination before submitting the revision-bound
+		// command. Pointer picks and Cancel cannot change it while it is pending.
+		transfer = pending;
 		try {
 			const result = await model.commands.execute(
 				[
 					{
 						type:
-							active.operation === "move"
+							pending.operation === "move"
 								? "farm-group-move"
 								: "farm-group-copy",
-						locationIndex: Number(active.locationId),
-						anchor: active.anchor,
-						sources: active.members.map(({ kind, index, x, y }) => ({
+						locationIndex: Number(pending.locationId),
+						anchor: pending.anchor,
+						sources: pending.members.map(({ kind, index, x, y }) => ({
 							kind,
 							index,
 							x,
 							y,
 						})),
-						destination: active.candidate,
+						destination: pending.candidate,
 					},
 				],
-				active.revision,
+				pending.revision,
 			);
 			if (!result || Result.isFailure(result)) {
-				moveError = result
-					? result.failure.message
-					: "The edit could not be applied.";
+				// Only a still-current preview can be retried after rejection.
+				if (placement === pending)
+					transfer = {
+						...pending,
+						kind: "picking",
+						error: result
+							? result.failure.message
+							: "The edit could not be applied.",
+					};
+				else if (result) model.showNotice(result.failure.message, "error");
 				return;
 			}
-			draft = null;
-			// Select the destination anchor on the published save. The old
-			// selection must not silently become another move source.
+
+			// Select the destination on the published save so the original
+			// selection cannot accidentally become the next transfer source.
 			await tick();
-			select({
-				kind: "tile",
-				locationId: active.locationId,
-				tile: active.candidate,
-			});
+			if (location?.id === pending.locationId)
+				select({
+					kind: "tile",
+					locationId: pending.locationId,
+					tile: pending.candidate,
+				});
 			model.showNotice(
-				`${active.operation === "move" ? "Moved" : "Copied"} ${active.members.length} ${active.members.length === 1 ? "item" : "items"}.`,
+				`${pending.operation === "move" ? "Moved" : "Copied"} ${pending.members.length} ${pending.members.length === 1 ? "item" : "items"}.`,
 				"success",
 			);
 		} finally {
-			moving = false;
+			// A normal rejection may have restored the picker. Every other
+			// completion releases the pending interaction and its controls.
+			if (transfer === pending) transfer = { kind: "idle" };
 		}
 	}
 
 	function cancelMove() {
-		if (moving) return;
-		draft = null;
-		moveError = "";
+		if (transfer.kind === "picking") transfer = { kind: "idle" };
 	}
 
 	function beginArea() {
@@ -1646,7 +1683,7 @@
 							aria-labelledby={buildingLabelId}
 							class="study-input"
 							value={selectedBuilding?.index ?? ""}
-							disabled={placement !== null || pickingArea || applyingAreaEdit}
+							disabled={transferActive || pickingArea || applyingAreaEdit}
 							onchange={(event) => {
 								const { value } = event.currentTarget;
 								if (value !== "")
@@ -1682,7 +1719,7 @@
 							<button
 								class="study-kit study-button"
 								type="button"
-								disabled={applyingAreaEdit || placement !== null}
+								disabled={applyingAreaEdit || transferActive}
 								onclick={beginArea}
 							>
 								{area ? "Adjust area" : "Select area"}
@@ -1694,7 +1731,7 @@
 									<button
 										class="study-kit study-button"
 										type="button"
-										disabled={applyingAreaEdit || placement !== null}
+										disabled={applyingAreaEdit || transferActive}
 										onclick={() => {
 											if (!map) return;
 											// Use the rendered map bounds so the shortcut follows
@@ -1725,7 +1762,7 @@
 							<button
 								class="study-kit study-button"
 								type="button"
-								disabled={applyingAreaEdit || placement !== null}
+								disabled={applyingAreaEdit || transferActive}
 								onclick={() => {
 									area = undefined;
 									singleTile = undefined;
@@ -1754,7 +1791,7 @@
 					{location}
 					{selection}
 					select={(target) => {
-						if (!applyingAreaEdit && !pickingArea) select(target);
+						if (!moving && !applyingAreaEdit && !pickingArea) select(target);
 					}}
 					area={areaOverlay}
 					{areaPrompt}
@@ -1802,7 +1839,7 @@
 					class="study-kit study-button"
 					type="button"
 					disabled={moving ||
-						!placement.candidate ||
+						!groupPlacementPreview ||
 						placementProblem !== undefined}
 					onclick={() => void confirmGroupEdit()}
 				>
@@ -1817,7 +1854,7 @@
 					Cancel
 				</button>
 			</div>
-		{:else if selectedObject || selectedBuilding || selection?.kind === "tile"}
+		{:else if !moving && (selectedObject || selectedBuilding || selection?.kind === "tile")}
 			<div
 				class="selection"
 				role="status"
@@ -1918,9 +1955,11 @@
 			</div>
 		{/if}
 
-		{#if moveError}<p role="alert">{moveError}</p>{/if}
+		{#if placement?.kind === "picking" && placement.error}
+			<p role="alert">{placement.error}</p>
+		{/if}
 
-		{#if map && location.removalTargets !== undefined && !placement}
+		{#if map && location.removalTargets !== undefined && !transferActive}
 			<div
 				class="selection"
 				role="group"
@@ -2581,7 +2620,7 @@
 			{/if}
 		{/if}
 
-		{#if location.readable && !placement && !pickingArea && area === undefined}
+		{#if location.readable && !transferActive && !pickingArea && area === undefined}
 			<label>
 				Find a placed object
 				<input
@@ -2633,7 +2672,7 @@
 						: "No objects match the search."}
 				</p>
 			{/if}
-		{:else if !placement && !pickingArea && area === undefined}
+		{:else if !transferActive && !pickingArea && area === undefined}
 			<p>This location has no readable placed-object list.</p>
 		{/if}
 	{:else}

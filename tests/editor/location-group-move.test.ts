@@ -338,7 +338,17 @@ it.effect(
 					},
 				},
 			];
-			farm.terrainFeatures = [];
+			// Copy the flooring underneath the chest through the same group plan.
+			farm.terrainFeatures = [
+				{
+					key: { X: 47, Y: 20 },
+					value: {
+						$type: "StardewValley.TerrainFeatures.Flooring",
+						whichFloor: "8",
+						whichView: 2,
+					},
+				},
+			];
 			farm.largeTerrainFeatures = [];
 			farm.resourceClumps = [];
 			const session = yield* makeHistorySession(document);
@@ -358,6 +368,7 @@ it.effect(
 						{ kind: "object", index: 0, x: 47, y: 20 },
 						{ kind: "object", index: 1, x: 48, y: 20 },
 						{ kind: "object", index: 2, x: 49, y: 20 },
+						{ kind: "flooring", index: 0, x: 47, y: 20 },
 					],
 				},
 			]);
@@ -378,6 +389,10 @@ it.effect(
 			expect(copy.indoors.animals).toEqual([]);
 			expect(after.buildings?.[0]).toEqual(coop);
 			expect(after.animals).toEqual(farm.animals);
+			expect(after.terrainFeatures).toMatchObject([
+				{ key: { X: 47, Y: 20 }, value: { whichFloor: "8", whichView: 2 } },
+				{ key: { X: 67, Y: 30 }, value: { whichFloor: "8", whichView: 2 } },
+			]);
 			expect(after.objects?.[3]?.value).toMatchObject(chest);
 			expect(after.objects?.[4]?.value).toMatchObject({
 				minutesUntilReady: 50,

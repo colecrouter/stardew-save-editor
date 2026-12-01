@@ -27,7 +27,9 @@ export interface FarmBuildingMarker extends MapTile {
 	readonly allowsFlooring?: boolean;
 }
 
-const coopTiers = new Set(["Coop", "Big Coop", "Deluxe Coop"]);
+// Both the saved footprint check and transfer registration recognize these tiers.
+export const vanillaCoopTiers = ["Coop", "Big Coop", "Deluxe Coop"];
+const coopTiers = new Set(vanillaCoopTiers);
 
 /** Read the saved footprint and expose move support only for vanilla coops. */
 export function describeFarmBuilding(

@@ -1022,7 +1022,7 @@
 		if (
 			!location ||
 			scope === undefined ||
-			!source?.[operation].count ||
+			source?.[operation].status !== "needs-destination" ||
 			revision === undefined ||
 			applyingAreaEdit
 		)
@@ -1965,7 +1965,8 @@
 				<button
 					class="study-kit study-button"
 					type="button"
-					disabled={!groupSelection?.move.count || applyingAreaEdit}
+					disabled={groupSelection?.move.status !== "needs-destination" ||
+						applyingAreaEdit}
 					onclick={() => beginGroupEdit("move")}
 				>
 					Move{groupSelection?.move.count
@@ -1975,7 +1976,8 @@
 				<button
 					class="study-kit study-button"
 					type="button"
-					disabled={!groupSelection?.copy.count || applyingAreaEdit}
+					disabled={groupSelection?.copy.status !== "needs-destination" ||
+						applyingAreaEdit}
 					onclick={() => beginGroupEdit("copy")}
 				>
 					Copy{groupSelection?.copy.count

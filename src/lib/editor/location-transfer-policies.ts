@@ -1,0 +1,156 @@
+import {
+	describeFarmBuilding,
+	describeGroupMoveBuilding,
+	vanillaCoopTiers,
+} from "./location-building-move.ts";
+import { hasIndependentCopyState } from "./location-copy-state.ts";
+import { flooringMaterialName } from "./location-flooring.ts";
+import type { EditFarmGroup, FarmMoveMember } from "./location-group-move.ts";
+import type { MapTile } from "./location-interaction.ts";
+import type { readFarmOccupancy } from "./location-placement.ts";
+
+type Farm = Parameters<typeof readFarmOccupancy>[0];
+type Building = NonNullable<NonNullable<Farm["buildings"]>[number]>;
+type TerrainEntry = NonNullable<Farm["terrainFeatures"]>[number];
+
+/** Resolve against a saved record and describe its claims before any write. */
+interface TransferPolicy<Source> {
+	readonly selectors: readonly string[];
+	describe(source: Source, index: number): FarmMoveMember | undefined;
+	apply(
+		source: Source,
+		destination: MapTile,
+		operation: EditFarmGroup["type"],
+		farm: Farm,
+	): void;
+}
+
+function indexPolicies<Source>(policies: readonly TransferPolicy<Source>[]) {
+	const index = new Map<string, TransferPolicy<Source>>();
+	for (const policy of policies) {
+		for (const selector of policy.selectors) {
+			// Ambiguous ownership is a configuration error regardless of list order.
+			if (index.has(selector))
+				throw new Error(`Duplicate transfer policy selector: ${selector}`);
+			index.set(selector, policy);
+		}
+	}
+	return index;
+}
+
+/** Update only the exterior anchor so the existing interior keeps its identity. */
+function moveBuildingAnchor(building: Building, destination: MapTile) {
+	if (building.$type === "$unknown") return;
+	building.tileX = destination.x;
+	building.tileY = destination.y;
+}
+
+const ordinaryBuilding: TransferPolicy<Building> = {
+	selectors: [],
+	describe(building, index) {
+		const marker = describeGroupMoveBuilding(building, index);
+		return marker && { ...marker, kind: "building", copyable: false };
+	},
+	apply(building, destination, operation) {
+		if (operation === "farm-group-move")
+			moveBuildingAnchor(building, destination);
+	},
+};
+
+const coop: TransferPolicy<Building> = {
+	selectors: vanillaCoopTiers,
+	describe(building, index) {
+		const marker = describeFarmBuilding(building, index);
+		if (!marker || building.$type === "$unknown") return undefined;
+		const indoor = building.indoors;
+		// Residents stay in the original. Check only the interior state copied
+		// into the new building and require an independently owned interior.
+		const copyable =
+			marker.moveReason === undefined &&
+			indoor?.$type === "StardewValley.AnimalHouse" &&
+			(building.nonInstancedIndoorsName ?? "") === "" &&
+			(indoor.buildings?.length ?? 0) === 0 &&
+			(indoor.characters?.length ?? 0) === 0 &&
+			hasIndependentCopyState(indoor.objects) &&
+			hasIndependentCopyState(indoor.furniture) &&
+			hasIndependentCopyState(indoor.terrainFeatures) &&
+			hasIndependentCopyState(building.buildingChests) &&
+			(indoor.modData?.length ?? 0) === 0;
+		return { ...marker, kind: "building", allowsFlooring: true, copyable };
+	},
+	apply(building, destination, operation, farm) {
+		if (operation === "farm-group-move") {
+			// Move retains the existing interior and resident identities.
+			moveBuildingAnchor(building, destination);
+			return;
+		}
+		if (building.$type === "$unknown") return;
+		// A copy has independent entrances and storage. Keep the layout and
+		// owned contents, and leave the original residents in their home.
+		const value = structuredClone(building);
+		const indoor = value.indoors;
+		if (indoor?.$type !== "StardewValley.AnimalHouse") return;
+		const id = globalThis.crypto.randomUUID();
+		value.id = id;
+		value.tileX = destination.x;
+		value.tileY = destination.y;
+		value.currentOccupants = 0;
+		indoor.uniqueName = `${indoor.name ?? value.buildingType ?? "Coop"}${id}`;
+		indoor.animals = [];
+		if (indoor.Animals != null) indoor.Animals = [];
+		indoor.animalsThatLiveHere = [];
+		farm.buildings?.push(value);
+	},
+};
+
+const flooring: TransferPolicy<TerrainEntry> = {
+	selectors: ["StardewValley.TerrainFeatures.Flooring"],
+	describe({ key, value }, index) {
+		if (
+			value.$type !== "StardewValley.TerrainFeatures.Flooring" ||
+			key.X === undefined ||
+			key.Y === undefined
+		)
+			return undefined;
+		// A known material with vanilla state travels as one flooring claim.
+		const name = flooringMaterialName(value.whichFloor);
+		const supported = name !== undefined && (value.modData?.length ?? 0) === 0;
+		return {
+			kind: "flooring",
+			index,
+			name: name ?? "Flooring",
+			x: key.X,
+			y: key.Y,
+			width: 1,
+			height: 1,
+			copyable: supported,
+			moveReason: supported
+				? undefined
+				: "This flooring has unsupported saved data.",
+		};
+	},
+	apply(entry, destination, operation, farm) {
+		// The dictionary key owns the position. Preserve the saved material
+		// and tile variant on both a move and a copy.
+		const key = { ...entry.key, X: destination.x, Y: destination.y };
+		if (operation === "farm-group-copy")
+			farm.terrainFeatures?.push({ ...structuredClone(entry), key });
+		else entry.key = key;
+	},
+};
+
+// Exact saved selectors take precedence over the building family fallback.
+const policies = {
+	building: indexPolicies([coop]),
+	terrain: indexPolicies([flooring]),
+};
+
+export function buildingTransferPolicy(building: Building) {
+	const name =
+		building.$type === "$unknown" ? "" : (building.buildingType ?? "");
+	return policies.building.get(name) ?? ordinaryBuilding;
+}
+
+export function terrainTransferPolicy(entry: TerrainEntry) {
+	return policies.terrain.get(entry.value.$type);
+}

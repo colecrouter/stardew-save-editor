@@ -59,8 +59,16 @@ it("accounts for the full footprints of records touched by the selection", () =>
 		"clump",
 	]);
 	expect(summary.staying.size).toBe(0);
-	expect(summary.move.count).toBe(3);
-	expect(summary.copy.count).toBe(0);
+	expect(summary.move).toMatchObject({
+		operation: "move",
+		status: "needs-destination",
+		count: 3,
+	});
+	expect(summary.copy).toMatchObject({
+		operation: "copy",
+		status: "blocked",
+		count: 0,
+	});
 	expect([...summary.copy.problems]).toEqual([
 		"Stone is not supported by Copy.",
 	]);

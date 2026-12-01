@@ -3,11 +3,8 @@ import { Result } from "effect";
 import type { SaveDocument } from "./domain.ts";
 import { inventoryContainers } from "./inventory-containers.ts";
 import type { InventoryIdentityState } from "./inventory-transition.ts";
-import {
-	buildingDestinationTiles,
-	describeGroupMoveBuilding,
-} from "./location-building-move.ts";
-import { flooringMaterialName } from "./location-flooring.ts";
+import { buildingDestinationTiles } from "./location-building-move.ts";
+import { hasIndependentCopyState } from "./location-copy-state.ts";
 import type { MapTile } from "./location-interaction.ts";
 import type { LocationMap } from "./location-map.ts";
 import { fenceChoices } from "./location-object-placement.ts";
@@ -32,8 +29,11 @@ import {
 } from "./location-removal.ts";
 import { readSoilState } from "./location-soil.ts";
 import type { TerrainMarker } from "./location-terrain.ts";
+import {
+	buildingTransferPolicy,
+	terrainTransferPolicy,
+} from "./location-transfer-policies.ts";
 import { MutationError } from "./mutation-error.ts";
-import { record } from "./plain-data.ts";
 
 export interface FarmMoveMember extends MapTile {
 	readonly kind:
@@ -249,29 +249,6 @@ function isCopyableFarmObject(value: SavedObject) {
 	);
 }
 
-function hasIndependentCopyState(value: unknown): boolean {
-	if (Array.isArray(value)) return value.every(hasIndependentCopyState);
-	if (!record(value)) return true;
-	if (
-		value["$type"] === "$unknown" ||
-		(Array.isArray(value["modData"]) && value["modData"].length > 0)
-	)
-		return false;
-	if (value["$type"] === "StardewValley.Objects.Chest") {
-		const shared = value["globalInventoryId"];
-		const special = value["specialChestType"];
-		if (
-			(shared != null && shared !== "") ||
-			(special != null &&
-				special !== "" &&
-				special !== "None" &&
-				special !== "BigChest")
-		)
-			return false;
-	}
-	return Object.values(value).every(hasIndependentCopyState);
-}
-
 /** Identify saved records involved in an area move, including unsupported members. */
 type GroundFeature = NonNullable<Farm["terrainFeatures"]>[number]["value"];
 const vanillaClumpSprites = new Set([
@@ -344,29 +321,10 @@ function groundMoveMember(
 export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 	const members: FarmMoveMember[] = [];
 	for (const [index, building] of (farm.buildings ?? []).entries()) {
-		const marker = describeGroupMoveBuilding(building, index);
-		if (marker) {
-			// Residents are independent records. Validate the contents that will
-			// actually be copied, and only clone detached vanilla coop interiors.
-			const indoor =
-				building && building.$type !== "$unknown"
-					? building.indoors
-					: undefined;
-			const copyable =
-				marker.moveReason === undefined &&
-				["Coop", "Big Coop", "Deluxe Coop"].includes(marker.name) &&
-				indoor?.$type === "StardewValley.AnimalHouse" &&
-				(building?.nonInstancedIndoorsName == null ||
-					building.nonInstancedIndoorsName === "") &&
-				(indoor.buildings?.length ?? 0) === 0 &&
-				(indoor.characters?.length ?? 0) === 0 &&
-				hasIndependentCopyState(indoor.objects) &&
-				hasIndependentCopyState(indoor.furniture) &&
-				hasIndependentCopyState(indoor.terrainFeatures) &&
-				hasIndependentCopyState(building?.buildingChests) &&
-				(indoor.modData?.length ?? 0) === 0;
-			members.push({ ...marker, kind: "building", copyable });
-		}
+		// Policies expose plain descriptions so the inspector never receives save writers.
+		if (!building) continue;
+		const member = buildingTransferPolicy(building).describe(building, index);
+		if (member) members.push(member);
 	}
 	// Resolve tapper/tree dependencies by their shared dictionary coordinate.
 	// Both records still have separate identities and must be in the command.
@@ -409,9 +367,8 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 					: "This object needs its current location or has unsupported saved data.",
 		});
 	}
-	for (const [index, { key, value }] of (
-		farm.terrainFeatures ?? []
-	).entries()) {
+	for (const [index, entry] of (farm.terrainFeatures ?? []).entries()) {
+		const { key, value } = entry;
 		if (key.X === undefined || key.Y === undefined) continue;
 		if (value.$type === "StardewValley.TerrainFeatures.HoeDirt") {
 			// A crop belongs to its soil record and follows that record wherever
@@ -485,22 +442,8 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 		}
 		const ground = groundMoveMember(value, "terrain", index, key.X, key.Y);
 		if (ground) members.push(ground);
-		if (value.$type !== "StardewValley.TerrainFeatures.Flooring") continue;
-		const name = flooringMaterialName(value.whichFloor);
-		members.push({
-			kind: "flooring",
-			index,
-			name: name ?? "Flooring",
-			x: key.X,
-			y: key.Y,
-			width: 1,
-			height: 1,
-			copyable: name !== undefined && (value.modData?.length ?? 0) === 0,
-			moveReason:
-				name === undefined || (value.modData?.length ?? 0) > 0
-					? "This flooring has unsupported saved data."
-					: undefined,
-		});
+		const member = terrainTransferPolicy(entry)?.describe(entry, index);
+		if (member) members.push(member);
 	}
 	for (const [index, clump] of (farm.resourceClumps ?? []).entries()) {
 		if (!clump || clump.$type === "$unknown") continue;
@@ -615,7 +558,19 @@ export function summarizeFarmGroupSelection(
 			const problem = farmGroupMemberProblem(member, operation, selectedIds);
 			if (problem !== undefined) problems.add(problem);
 		}
-		return { count: problems.size === 0 ? selected.length : 0, problems };
+		// Distinguish an empty selection from a selected group that policy blocks.
+		const status =
+			problems.size > 0
+				? "blocked"
+				: selected.length > 0
+					? "needs-destination"
+					: "empty";
+		return {
+			operation,
+			status,
+			count: status === "needs-destination" ? selected.length : 0,
+			problems,
+		} as const;
 	}
 
 	return {
@@ -959,22 +914,17 @@ export function applyFarmGroupEdit(
 		};
 		if (member.kind === "building") {
 			const building = farm.buildings?.[member.index];
-			if (building && building.$type !== "$unknown") {
-				const value = copying ? structuredClone(building) : building;
-				value.tileX = target.x;
-				value.tileY = target.y;
-				if (copying && value.indoors?.$type === "StardewValley.AnimalHouse") {
-					// New identities keep both entrances and Storage independent.
-					const id = globalThis.crypto.randomUUID();
-					value.id = id;
-					value.indoors.uniqueName = `${value.indoors.name ?? value.buildingType ?? "Coop"}${id}`;
-					value.currentOccupants = 0;
-					value.indoors.animals = [];
-					if (value.indoors.Animals != null) value.indoors.Animals = [];
-					value.indoors.animalsThatLiveHere = [];
-					farm.buildings?.push(value);
-				}
-			}
+			if (building)
+				buildingTransferPolicy(building).apply(
+					building,
+					target,
+					action.type,
+					farm,
+				);
+		} else if (member.kind === "flooring") {
+			const entry = farm.terrainFeatures?.[member.index];
+			if (entry)
+				terrainTransferPolicy(entry)?.apply(entry, target, action.type, farm);
 		} else if (member.kind === "object") {
 			const entry = farm.objects?.[member.index];
 			if (entry) {
@@ -1004,7 +954,6 @@ export function applyFarmGroupEdit(
 				if (copying) farm.largeTerrainFeatures?.push(value);
 			}
 		} else if (
-			member.kind === "flooring" ||
 			member.kind === "soil" ||
 			member.kind === "tree" ||
 			member.kind === "terrain"

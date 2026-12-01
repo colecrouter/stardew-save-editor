@@ -84,21 +84,24 @@ it("documents capabilities for every generated location edit record and building
 		new URL("../../docs/locations-editing-coverage.md", import.meta.url),
 		"utf8",
 	);
-	const generated = readFileSync(
-		new URL("../../generated/save-format/save.ts", import.meta.url),
-		"utf8",
-	);
-
 	// Read the classes from the generated unions so expanding a union requires
-	// an explicit decision in the coverage inventory.
-	for (const family of [
-		"Object",
-		"Objects_Furniture",
-		"Buildings_Building",
-		"TerrainFeatures_TerrainFeature",
-		"TerrainFeatures_ResourceClump",
-		"TerrainFeatures_LargeTerrainFeature",
+	// an explicit decision in the coverage inventory. The codec entry point
+	// re-exports these unions from the namespace that declares each one.
+	for (const [namespace, family] of [
+		["StardewValley", "Object"],
+		["StardewValley.Objects", "Objects_Furniture"],
+		["StardewValley.Buildings", "Buildings_Building"],
+		["StardewValley.TerrainFeatures", "TerrainFeatures_TerrainFeature"],
+		["StardewValley.TerrainFeatures", "TerrainFeatures_ResourceClump"],
+		["StardewValley.TerrainFeatures", "TerrainFeatures_LargeTerrainFeature"],
 	]) {
+		const generated = readFileSync(
+			new URL(
+				`../../generated/save-format/save/${namespace}.ts`,
+				import.meta.url,
+			),
+			"utf8",
+		);
 		const union = generated.match(
 			new RegExp(`^export type T_StardewValley_${family} = (.*?);$`, "m"),
 		)?.[1];

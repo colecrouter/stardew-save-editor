@@ -2,17 +2,17 @@ import { Result } from "effect";
 
 import catalog from "$generated/buildings.json";
 
-import { placeIndoorItems } from "./animal-buildings.ts";
-import type { SaveDocument } from "./domain.ts";
-import type { MapTile } from "./location-interaction.ts";
-import type { LocationMap } from "./location-map.ts";
+import { placeIndoorItems } from "../animal-buildings.ts";
+import type { SaveDocument } from "../domain.ts";
+import { MutationError } from "../mutation-error.ts";
+import type { MapTile } from "./interaction.ts";
+import type { LocationMap } from "./map.ts";
 import {
 	farmMapAllowsPlacement,
 	type FarmOccupancy,
 	farmOccupancyProblem,
 	readFarmOccupancy,
-} from "./location-placement.ts";
-import { MutationError } from "./mutation-error.ts";
+} from "./placement.ts";
 
 type Farm = Parameters<typeof readFarmOccupancy>[0];
 type Building = NonNullable<NonNullable<Farm["buildings"]>[number]>;

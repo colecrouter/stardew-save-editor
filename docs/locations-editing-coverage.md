@@ -36,7 +36,7 @@ from the game data and placement handlers include:
 - Terrain and buildings use their own records and placement checks. Inventory
   items without a map placement action stay out of the catalog.
 
-The [group operations](../src/lib/editor/location-group-move.ts) preserve owned
+The [group operations](../src/lib/editor/locations/group-move.ts) preserve owned
 state for Wood Chippers, signs, storage furniture and fish tanks. Bee Houses,
 Solar Panels, Lightning Rods and Mushroom Logs keep their saved output or
 processing state. Stardew evaluates future production at the new location.

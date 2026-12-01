@@ -1,13 +1,14 @@
 import { Result } from "effect";
 
-import type { SaveDocument } from "./domain.ts";
-import { inventoryContainers } from "./inventory-containers.ts";
-import type { InventoryIdentityState } from "./inventory-transition.ts";
-import { buildingDestinationTiles } from "./location-building-move.ts";
-import { hasIndependentCopyState } from "./location-copy-state.ts";
-import type { MapTile } from "./location-interaction.ts";
-import type { LocationMap } from "./location-map.ts";
-import { fenceChoices } from "./location-object-placement.ts";
+import type { SaveDocument } from "../domain.ts";
+import { inventoryContainers } from "../inventory-containers.ts";
+import type { InventoryIdentityState } from "../inventory-transition.ts";
+import { MutationError } from "../mutation-error.ts";
+import { buildingDestinationTiles } from "./building-move.ts";
+import { hasIndependentCopyState } from "./copy-state.ts";
+import type { MapTile } from "./interaction.ts";
+import type { LocationMap } from "./map.ts";
+import { fenceChoices } from "./object-placement.ts";
 import {
 	bushWidth,
 	farmFurnitureBounds,
@@ -20,20 +21,19 @@ import {
 	moveObjectGeometry,
 	readFarmOccupancy,
 	type SavedObject,
-} from "./location-placement.ts";
+} from "./placement.ts";
 import {
 	isVanillaFruitTree,
 	isVanillaGiantCrop,
 	type TileArea,
 	vanillaWildTreeIds,
-} from "./location-removal.ts";
-import { readSoilState } from "./location-soil.ts";
-import type { TerrainMarker } from "./location-terrain.ts";
+} from "./removal.ts";
+import { readSoilState } from "./soil.ts";
+import type { TerrainMarker } from "./terrain.ts";
 import {
 	buildingTransferPolicy,
 	terrainTransferPolicy,
-} from "./location-transfer-policies.ts";
-import { MutationError } from "./mutation-error.ts";
+} from "./transfer-policies.ts";
 
 export interface FarmMoveMember extends MapTile {
 	readonly kind:

@@ -6,8 +6,8 @@ import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	farmFurnitureChoices,
 	previewFarmFurniture,
-} from "../../src/lib/editor/location-furniture-placement.ts";
-import { readFarmOccupancy } from "../../src/lib/editor/location-placement.ts";
+} from "../../src/lib/editor/locations/furniture-placement.ts";
+import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import {
 	exportDocument,
 	parser,

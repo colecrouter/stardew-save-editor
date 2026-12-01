@@ -3,13 +3,13 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { readFarmOccupancy } from "../../src/lib/editor/location-placement.ts";
+import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import {
 	farmPlantingSeason,
 	farmSeedsForSeason,
 	planFarmSoilEdit,
-} from "../../src/lib/editor/location-soil.ts";
-import { readFarmTerrain } from "../../src/lib/editor/location-terrain.ts";
+} from "../../src/lib/editor/locations/soil.ts";
+import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
 import {
 	exportDocument,
 	parser,

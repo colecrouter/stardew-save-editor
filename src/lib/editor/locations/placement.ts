@@ -1,10 +1,10 @@
 import { Result } from "effect";
 
-import type { SaveDocument } from "./domain.ts";
-import type { MapTile } from "./location-interaction.ts";
-import type { LocationMap } from "./location-map.ts";
-import { MutationError } from "./mutation-error.ts";
-import { nonemptyText } from "./plain-data.ts";
+import type { SaveDocument } from "../domain.ts";
+import { MutationError } from "../mutation-error.ts";
+import { nonemptyText } from "../plain-data.ts";
+import type { MapTile } from "./interaction.ts";
+import type { LocationMap } from "./map.ts";
 
 type Farm = Extract<
 	NonNullable<NonNullable<SaveDocument["SaveGame"]["locations"]>[number]>,

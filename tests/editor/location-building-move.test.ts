@@ -3,8 +3,8 @@ import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { previewFarmBuilding } from "../../src/lib/editor/location-building-move.ts";
-import { readFarmOccupancy } from "../../src/lib/editor/location-placement.ts";
+import { previewFarmBuilding } from "../../src/lib/editor/locations/building-move.ts";
+import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { coopXml, withAnimalBuildings } from "../helpers/animalBuildings.ts";
 import {
 	exportDocument,

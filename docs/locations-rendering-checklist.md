@@ -17,11 +17,11 @@ can satisfy that requirement. Editing support is tracked independently.
 - [x] Draw selection, proposed move footprints and door approaches, and removal
       highlights independently of the base map.
 
-References · [Map loader](../src/lib/editor/location-map.ts) ·
-[Save projection](../src/lib/editor/location-inspection.ts) ·
-[Terrain projection](../src/lib/editor/location-terrain.ts) ·
+References · [Map loader](../src/lib/editor/locations/map.ts) ·
+[Save projection](../src/lib/editor/locations/inspection.ts) ·
+[Terrain projection](../src/lib/editor/locations/terrain.ts) ·
 [Viewport](../src/lib/editor/ui/LocationMapViewport.svelte) ·
-[Building projection](../src/lib/editor/location-building-move.ts)
+[Building projection](../src/lib/editor/locations/building-move.ts)
 
 ## Required for a readable farm map
 
@@ -48,8 +48,8 @@ References · [Map loader](../src/lib/editor/location-map.ts) ·
       available. Keep unlocated records in inspection without assigning a tile.
 
 References · [Generated save contracts](../generated/save-format/save.ts) ·
-[Removal projection](../src/lib/editor/location-removal.ts) ·
-[Placement occupancy](../src/lib/editor/location-placement.ts) ·
+[Removal projection](../src/lib/editor/locations/removal.ts) ·
+[Placement occupancy](../src/lib/editor/locations/placement.ts) ·
 [Terrain feature source](<../StardewValleyDecompiled/Stardew Valley/StardewValley.TerrainFeatures>)
 (local decompile, when present)
 
@@ -74,8 +74,8 @@ References · [Generated save contracts](../generated/save-format/save.ts) ·
 
 References · [Item visuals](../src/lib/editor/item-presentation.ts) ·
 [Building sprites](../src/lib/ui/BuildingSprite.svelte) ·
-[Building geometry](../src/lib/editor/location-building-move.ts) ·
-[Placement occupancy](../src/lib/editor/location-placement.ts)
+[Building geometry](../src/lib/editor/locations/building-move.ts) ·
+[Placement occupancy](../src/lib/editor/locations/placement.ts)
 
 ## Asset inputs
 

@@ -4,14 +4,14 @@ import { expect } from "vitest";
 
 import { discoverPlacedChests } from "../../src/lib/editor/chest-storage.ts";
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { readLocations } from "../../src/lib/editor/location-inspection.ts";
-import type { SavedObject } from "../../src/lib/editor/location-placement.ts";
+import { readLocations } from "../../src/lib/editor/locations/inspection.ts";
+import type { SavedObject } from "../../src/lib/editor/locations/placement.ts";
 import {
 	countSharedChestEndpoints,
 	describeObjectDiscard,
 	planFarmRemoval,
 	readRemovalTargets,
-} from "../../src/lib/editor/location-removal.ts";
+} from "../../src/lib/editor/locations/removal.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 it.effect(

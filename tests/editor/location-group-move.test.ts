@@ -7,8 +7,8 @@ import {
 	farmGroupMoveProblem,
 	previewFarmGroupMove,
 	readFarmMoveMembers,
-} from "../../src/lib/editor/location-group-move.ts";
-import { readFarmOccupancy } from "../../src/lib/editor/location-placement.ts";
+} from "../../src/lib/editor/locations/group-move.ts";
+import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import {
 	barnXml,
 	coopXml,

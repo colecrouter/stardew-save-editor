@@ -1,4 +1,4 @@
-import type { FarmMap } from "./location-inspection.ts";
+import type { FarmMap } from "./inspection.ts";
 
 /** A local map raster and its dimensions in saved tiles. */
 export interface LocationMap {

@@ -36,8 +36,8 @@ each newly supported family.
 Runtime entry points are `Utility.playerCanPlaceItemHere`,
 `Object.canBePlacedHere`, `Object.placementAction`, and
 `GameLocation.CanItemBePlacedHere`. Editor entry points are
-[occupancy](../src/lib/editor/location-placement.ts)
-and [Move and Copy](../src/lib/editor/location-group-move.ts).
+[occupancy](../src/lib/editor/locations/placement.ts)
+and [Move and Copy](../src/lib/editor/locations/group-move.ts).
 
 ## Placement and state exceptions
 

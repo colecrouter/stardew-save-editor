@@ -7,16 +7,16 @@
 	import { readBuildingSprite } from "$lib/ui/building-sprite.ts";
 	import { uiAtlases } from "$lib/ui/uiAssets.ts";
 
-	import type { FlooringPlacementTile } from "../location-flooring.ts";
+	import type { FlooringPlacementTile } from "../locations/flooring.ts";
 	import {
 		type FarmGroupOperation,
 		farmMoveCells,
 		type FarmMoveMember,
-	} from "../location-group-move.ts";
+	} from "../locations/group-move.ts";
 	import {
 		furnitureAtTile,
 		type LocationInspection,
-	} from "../location-inspection.ts";
+	} from "../locations/inspection.ts";
 	import {
 		type MapCamera,
 		type MapSelection,
@@ -25,14 +25,14 @@
 		type ViewportPoint,
 		viewportToTile,
 		zoomAt,
-	} from "../location-interaction.ts";
-	import type { LocationMap } from "../location-map.ts";
-	import type { RemovalTarget, TileArea } from "../location-removal.ts";
+	} from "../locations/interaction.ts";
+	import type { LocationMap } from "../locations/map.ts";
+	import type { RemovalTarget, TileArea } from "../locations/removal.ts";
 	import {
 		loadFloorSwatches,
 		type TerrainMarker,
-	} from "../location-terrain.ts";
-	import type { WorldFrame } from "../location-world-art.ts";
+	} from "../locations/terrain.ts";
+	import type { WorldFrame } from "../locations/world-art.ts";
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 
 	let {

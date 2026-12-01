@@ -3,9 +3,9 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { planFlooringPlacement } from "../../src/lib/editor/location-flooring.ts";
-import { readFarmOccupancy } from "../../src/lib/editor/location-placement.ts";
-import { readFarmTerrain } from "../../src/lib/editor/location-terrain.ts";
+import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
+import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
+import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 it.effect(

@@ -19,32 +19,32 @@ import {
 	applyFarmCoopMove,
 	type MoveFarmCoop,
 	type PlaceFarmBuilding,
-} from "./location-building-move.ts";
+} from "./locations/building-move.ts";
 import {
 	applyFarmFlooringPlacement,
 	type PlaceFarmFlooring,
-} from "./location-flooring.ts";
+} from "./locations/flooring.ts";
 import {
 	applyFarmFurniture,
 	type PlaceFarmFurniture,
-} from "./location-furniture-placement.ts";
+} from "./locations/furniture-placement.ts";
 import {
 	applyFarmGroupEdit,
 	type EditFarmGroup,
-} from "./location-group-move.ts";
+} from "./locations/group-move.ts";
 import {
 	applyFarmObjectPlacement,
 	type PlaceFarmObjects,
-} from "./location-object-placement.ts";
+} from "./locations/object-placement.ts";
 import {
 	applyFarmChestMove,
 	type MoveFarmChest,
-} from "./location-placement.ts";
+} from "./locations/placement.ts";
 import {
 	applyFarmRemoval,
 	type RemoveFarmObstacles,
-} from "./location-removal.ts";
-import { applyFarmSoilEdit, type EditFarmSoil } from "./location-soil.ts";
+} from "./locations/removal.ts";
+import { applyFarmSoilEdit, type EditFarmSoil } from "./locations/soil.ts";
 import { MutationError } from "./mutation-error.ts";
 import { record, samePlainData } from "./plain-data.ts";
 import { farmers } from "./saved-farmers.ts";

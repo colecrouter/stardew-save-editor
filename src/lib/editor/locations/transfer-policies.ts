@@ -2,12 +2,12 @@ import {
 	describeFarmBuilding,
 	describeGroupMoveBuilding,
 	vanillaCoopTiers,
-} from "./location-building-move.ts";
-import { hasIndependentCopyState } from "./location-copy-state.ts";
-import { flooringMaterialName } from "./location-flooring.ts";
-import type { EditFarmGroup, FarmMoveMember } from "./location-group-move.ts";
-import type { MapTile } from "./location-interaction.ts";
-import type { readFarmOccupancy } from "./location-placement.ts";
+} from "./building-move.ts";
+import { hasIndependentCopyState } from "./copy-state.ts";
+import { flooringMaterialName } from "./flooring.ts";
+import type { EditFarmGroup, FarmMoveMember } from "./group-move.ts";
+import type { MapTile } from "./interaction.ts";
+import type { readFarmOccupancy } from "./placement.ts";
 
 type Farm = Parameters<typeof readFarmOccupancy>[0];
 type Building = NonNullable<NonNullable<Farm["buildings"]>[number]>;

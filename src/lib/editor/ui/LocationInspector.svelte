@@ -12,7 +12,7 @@
 	import {
 		farmBuildingChoices,
 		previewFarmBuilding,
-	} from "../location-building-move.ts";
+	} from "../locations/building-move.ts";
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
@@ -21,32 +21,32 @@
 		flooringSourceChoices,
 		placementPatternTiles,
 		planFlooringPlacement,
-	} from "../location-flooring.ts";
+	} from "../locations/flooring.ts";
 	import {
 		farmFurnitureChoices,
 		farmFurnitureFrame,
 		previewFarmFurniture,
-	} from "../location-furniture-placement.ts";
+	} from "../locations/furniture-placement.ts";
 	import {
 		type FarmGroupOperation,
 		type FarmMoveMember,
 		previewFarmGroupMove,
 		summarizeFarmGroupSelection,
-	} from "../location-group-move.ts";
-	import { furnitureAtTile } from "../location-inspection.ts";
+	} from "../locations/group-move.ts";
+	import { furnitureAtTile } from "../locations/inspection.ts";
 	import type {
 		LocationPanel,
 		MapSelection,
 		MapTile,
-	} from "../location-interaction.ts";
-	import type { LocationMap } from "../location-map.ts";
+	} from "../locations/interaction.ts";
+	import type { LocationMap } from "../locations/map.ts";
 	import {
 		canReplaceFarmObject,
 		farmObjectChoices,
 		fenceChoices,
 		isSmallFarmObject,
 		planFarmObjectPlacement,
-	} from "../location-object-placement.ts";
+	} from "../locations/object-placement.ts";
 	import {
 		areaBetween,
 		describeObjectDiscard,
@@ -54,7 +54,7 @@
 		type RemovalGroup,
 		removalGroups,
 		type TileArea,
-	} from "../location-removal.ts";
+	} from "../locations/removal.ts";
 	import {
 		clumpFootprint,
 		farmClumps,
@@ -64,15 +64,15 @@
 		planFarmSoilEdit,
 		soilActions,
 		vegetationChoices,
-	} from "../location-soil.ts";
-	import { loadFloorSwatches } from "../location-terrain.ts";
+	} from "../locations/soil.ts";
+	import { loadFloorSwatches } from "../locations/terrain.ts";
 	import {
 		fenceFrame,
 		fruitTreeFrames,
 		springGrassFrames,
 		wildTreeFrames,
 		type WorldFrame,
-	} from "../location-world-art.ts";
+	} from "../locations/world-art.ts";
 	import ConfirmAction from "./ConfirmAction.svelte";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
@@ -820,7 +820,7 @@
 		const controller = new AbortController();
 		const { signal } = controller;
 		mapStatus = "Loading map…";
-		void import("../location-map.ts")
+		void import("../locations/map.ts")
 			.then(({ loadFarmMap }) => loadFarmMap(name, signal))
 			.then((result) => {
 				if (!signal.aborted) {

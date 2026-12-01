@@ -71,7 +71,7 @@ import {
 	readBackpacks,
 	readChests,
 } from "./inventory-views.ts";
-import { readLocations } from "./location-inspection.ts";
+import { readLocations } from "./locations/inspection.ts";
 import { type PetView, readPets } from "./pet-data.ts";
 import { nonemptyText, record } from "./plain-data.ts";
 import { type ProgressView, readProgress } from "./progress-data.ts";

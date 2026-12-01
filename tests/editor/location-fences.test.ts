@@ -3,9 +3,9 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { planFarmObjectPlacement } from "../../src/lib/editor/location-object-placement.ts";
-import { readFarmOccupancy } from "../../src/lib/editor/location-placement.ts";
-import { readRemovalTargets } from "../../src/lib/editor/location-removal.ts";
+import { planFarmObjectPlacement } from "../../src/lib/editor/locations/object-placement.ts";
+import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
+import { readRemovalTargets } from "../../src/lib/editor/locations/removal.ts";
 import {
 	exportDocument,
 	parser,

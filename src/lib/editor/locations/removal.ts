@@ -4,25 +4,25 @@ import {
 	chestOwnerId,
 	objectStorageSuffixes,
 	placedObjectPath,
-} from "./chest-storage.ts";
-import type { Location, SaveDocument } from "./domain.ts";
-import type { InventoryIdentityState } from "./inventory-transition.ts";
-import { flooringMaterialName } from "./location-flooring.ts";
-import type { MapTile } from "./location-interaction.ts";
+} from "../chest-storage.ts";
+import type { Location, SaveDocument } from "../domain.ts";
+import type { InventoryIdentityState } from "../inventory-transition.ts";
+import { MutationError } from "../mutation-error.ts";
+import { isKnownLocation } from "../saved-types.ts";
+import { flooringMaterialName } from "./flooring.ts";
+import type { MapTile } from "./interaction.ts";
 import {
 	hasUnsupportedOwnedState,
 	objectDiscard,
 	type ObjectDiscard,
 	objectRemovalProblem,
-} from "./location-object-placement.ts";
+} from "./object-placement.ts";
 import {
 	bushWidth,
 	farmFurnitureBounds,
 	type readFarmOccupancy,
 	sharedChestKey,
-} from "./location-placement.ts";
-import { MutationError } from "./mutation-error.ts";
-import { isKnownLocation } from "./saved-types.ts";
+} from "./placement.ts";
 
 /** Selection bounds include both corner tiles. */
 export interface TileArea {

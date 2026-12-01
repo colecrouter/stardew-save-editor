@@ -4,15 +4,14 @@ import {
 	chestOwnerId,
 	placedObjectPath,
 	sprinklerEnricher,
-} from "./chest-storage.ts";
-import type { SaveDocument } from "./domain.ts";
-import type { InventoryIdentityState } from "./inventory-transition.ts";
-import {
-	type FlooringFillMode,
-	placementPatternTiles,
-} from "./location-flooring.ts";
-import type { MapTile } from "./location-interaction.ts";
-import type { LocationMap } from "./location-map.ts";
+} from "../chest-storage.ts";
+import type { SaveDocument } from "../domain.ts";
+import type { InventoryIdentityState } from "../inventory-transition.ts";
+import { MutationError } from "../mutation-error.ts";
+import { record } from "../plain-data.ts";
+import { type FlooringFillMode, placementPatternTiles } from "./flooring.ts";
+import type { MapTile } from "./interaction.ts";
+import type { LocationMap } from "./map.ts";
 import {
 	farmMapAllowsPlacement,
 	farmMapAllowsSprinkler,
@@ -23,10 +22,8 @@ import {
 	moveObjectGeometry,
 	readFarmOccupancy,
 	type SavedObject,
-} from "./location-placement.ts";
-import type { RemovalTarget, TileArea } from "./location-removal.ts";
-import { MutationError } from "./mutation-error.ts";
-import { record } from "./plain-data.ts";
+} from "./placement.ts";
+import type { RemovalTarget, TileArea } from "./removal.ts";
 
 // Vanilla fence health starts at twice the catalog value. Use the midpoint
 // of Stardew's small random adjustment for deterministic save edits.

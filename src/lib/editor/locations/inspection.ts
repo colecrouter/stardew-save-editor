@@ -2,31 +2,28 @@ import {
 	chestOwnerId,
 	objectStorage,
 	placedObjectPath,
-} from "./chest-storage.ts";
-import type { Location, SaveDocument } from "./domain.ts";
-import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
+} from "../chest-storage.ts";
+import type { Location, SaveDocument } from "../domain.ts";
+import { type ItemVisual, readItemVisual } from "../item-presentation.ts";
+import { isKnownLocation, savedType } from "../saved-types.ts";
 import {
 	describeGroupMoveBuilding,
 	type FarmBuildingMarker,
-} from "./location-building-move.ts";
-import {
-	type FarmMoveMember,
-	readFarmMoveMembers,
-} from "./location-group-move.ts";
+} from "./building-move.ts";
+import { type FarmMoveMember, readFarmMoveMembers } from "./group-move.ts";
 import {
 	farmFurnitureBounds,
 	type FarmOccupancy,
 	readFarmOccupancy,
-} from "./location-placement.ts";
+} from "./placement.ts";
 import {
 	countSharedChestEndpoints,
 	readRemovalTargets,
 	type RemovalTarget,
-} from "./location-removal.ts";
-import { farmPlantingSeason } from "./location-soil.ts";
-import { readFarmTerrain, type TerrainMarker } from "./location-terrain.ts";
-import { fenceFrame, type WorldFrame } from "./location-world-art.ts";
-import { isKnownLocation, savedType } from "./saved-types.ts";
+} from "./removal.ts";
+import { farmPlantingSeason } from "./soil.ts";
+import { readFarmTerrain, type TerrainMarker } from "./terrain.ts";
+import { fenceFrame, type WorldFrame } from "./world-art.ts";
 
 // Match the vanilla farm IDs to their exported map names. Meadowlands uses
 // the named additional-farm ID in the save, alongside the older numeric IDs.

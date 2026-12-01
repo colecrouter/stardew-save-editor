@@ -1,16 +1,16 @@
 import { Result } from "effect";
 
-import type { SaveDocument } from "./domain.ts";
-import type { MapTile } from "./location-interaction.ts";
-import type { LocationMap } from "./location-map.ts";
+import type { SaveDocument } from "../domain.ts";
+import { MutationError } from "../mutation-error.ts";
+import type { MapTile } from "./interaction.ts";
+import type { LocationMap } from "./map.ts";
 import {
 	farmMapAllowsPlacement,
 	type FarmOccupancy,
 	farmOccupancyProblem,
 	readFarmOccupancy,
-} from "./location-placement.ts";
-import type { TileArea } from "./location-removal.ts";
-import { MutationError } from "./mutation-error.ts";
+} from "./placement.ts";
+import type { TileArea } from "./removal.ts";
 
 // These outdoor seats use the base Furniture constructor and the vanilla
 // furniture sheet. Benches share the same geometry and rotate their footprint.

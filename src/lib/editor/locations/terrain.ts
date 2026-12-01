@@ -1,13 +1,13 @@
-import { bushWidth, type readFarmOccupancy } from "./location-placement.ts";
-import { readSoilState, type SoilState } from "./location-soil.ts";
+import { record } from "../plain-data.ts";
+import { bushWidth, type readFarmOccupancy } from "./placement.ts";
+import { readSoilState, type SoilState } from "./soil.ts";
 import {
 	bushFrames,
 	fruitTreeFrames,
 	springGrassFrames,
 	wildTreeFrames,
 	type WorldFrame,
-} from "./location-world-art.ts";
-import { record } from "./plain-data.ts";
+} from "./world-art.ts";
 
 type Farm = Parameters<typeof readFarmOccupancy>[0];
 export interface TerrainMarker {

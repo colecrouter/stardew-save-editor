@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { readFarmTerrain } from "../../src/lib/editor/location-terrain.ts";
+import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
 
 it("projects saved terrain independently of which records Reclaim can remove", () => {
 	const terrain = readFarmTerrain({

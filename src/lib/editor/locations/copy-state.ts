@@ -1,4 +1,4 @@
-import { record } from "./plain-data.ts";
+import { record } from "../plain-data.ts";
 
 /** Check nested saved state for records that need their existing owner or custom rules. */
 export function hasIndependentCopyState(value: unknown): boolean {

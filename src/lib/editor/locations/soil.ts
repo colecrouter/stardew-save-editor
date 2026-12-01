@@ -2,21 +2,21 @@ import { Result } from "effect";
 
 import cropCatalog from "$generated/farm-seeds.json";
 
-import { SEASONS } from "../calendar.ts";
-import { CalendarSeason } from "../calendarSeason.ts";
-import { createGameRandom } from "../game-random.ts";
-import type { SaveDocument } from "./domain.ts";
-import { placementPatternTiles } from "./location-flooring.ts";
-import type { MapTile } from "./location-interaction.ts";
-import type { LocationMap } from "./location-map.ts";
+import { SEASONS } from "../../calendar.ts";
+import { CalendarSeason } from "../../calendarSeason.ts";
+import { createGameRandom } from "../../game-random.ts";
+import type { SaveDocument } from "../domain.ts";
+import { MutationError } from "../mutation-error.ts";
+import { placementPatternTiles } from "./flooring.ts";
+import type { MapTile } from "./interaction.ts";
+import type { LocationMap } from "./map.ts";
 import {
 	type FarmOccupancy,
 	farmOccupancyProblem,
 	readFarmOccupancy,
-} from "./location-placement.ts";
-import type { TileArea } from "./location-removal.ts";
-import type { TerrainMarker } from "./location-terrain.ts";
-import { MutationError } from "./mutation-error.ts";
+} from "./placement.ts";
+import type { TileArea } from "./removal.ts";
+import type { TerrainMarker } from "./terrain.ts";
 
 export const soilActions = [
 	{ id: "till", label: "Till" },

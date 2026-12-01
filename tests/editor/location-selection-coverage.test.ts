@@ -7,8 +7,8 @@ import buildings from "$generated/buildings.json";
 import {
 	readFarmMoveMembers,
 	summarizeFarmGroupSelection,
-} from "../../src/lib/editor/location-group-move.ts";
-import { readFarmTerrain } from "../../src/lib/editor/location-terrain.ts";
+} from "../../src/lib/editor/locations/group-move.ts";
+import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
 
 it("accounts for the full footprints of records touched by the selection", () => {
 	const farm: Parameters<typeof readFarmMoveMembers>[0] = {

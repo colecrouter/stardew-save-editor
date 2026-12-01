@@ -138,6 +138,18 @@ export function* placementPatternTiles(
 			if (inPattern(x, y, scope, pattern)) yield { x, y };
 }
 
+/** Paths can share the object and furniture layers. Keep terrain, structures,
+ * existing flooring, and incomplete occupancy visible to destination checks. */
+export function flooringOccupancy(occupancy: FarmOccupancy): FarmOccupancy {
+	return {
+		...occupancy,
+		blocked: occupancy.blocked.filter(
+			({ objectIndex, furnitureIndex }) =>
+				objectIndex === undefined && furnitureIndex === undefined,
+		),
+	};
+}
+
 /** Preview additions and replacements together, using one placement pattern. */
 export function planFlooringPlacement(
 	map: Pick<LocationMap, "width" | "height" | "placement">,
@@ -164,6 +176,7 @@ export function planFlooringPlacement(
 		]),
 	);
 
+	const destinationOccupancy = flooringOccupancy(occupancy);
 	for (const { x, y } of placementPatternTiles(map, scope, pattern)) {
 		const floor = flooring.get(`${x},${y}`);
 		const previous = floor?.material;
@@ -178,12 +191,16 @@ export function planFlooringPlacement(
 		const replace =
 			previous !== undefined && names.has(previous) && mode.kind !== "empty";
 		const add = floor === undefined && map.placement.has(y * map.width + x);
-		// Existing floors may change where they are already laid. Other
-		// saved occupants still block placement, even over flooring.
+		// New floors need map-approved ground. Replacements keep the existing
+		// path slot, and both use the same saved-layer rules as Move and Copy.
 		if (
 			(!add && !replace) ||
-			farmOccupancyProblem(occupancy, { x, y }, undefined, replace) !==
-				undefined
+			farmOccupancyProblem(
+				destinationOccupancy,
+				{ x, y },
+				undefined,
+				replace,
+			) !== undefined
 		) {
 			blocked++;
 			continue;
@@ -205,7 +222,7 @@ export function applyFarmFlooringPlacement(
 	if (!names.has(action.material) || action.tiles.length === 0)
 		return Result.fail(new MutationError("No eligible flooring tiles."));
 
-	const occupancy = readFarmOccupancy(farm);
+	const occupancy = flooringOccupancy(readFarmOccupancy(farm));
 	const savedTiles = new Map(
 		(farm.terrainFeatures ?? []).map(({ key, value }) => [
 			`${key.X},${key.Y}`,

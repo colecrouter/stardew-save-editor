@@ -2,7 +2,8 @@
 
 - Flooring and placed objects occupy separate save dictionaries. An ordinary
   placed object can share a tile with flooring when the map and other saved
-  footprints allow it. Moving a chest or placing a fence preserves the path.
+  footprints allow it. Moving a chest or placing a fence preserves the path. Place, Move, and Copy
+  can put flooring beneath existing objects or furniture.
 - A tile has one placed-object slot. The Objects palette places fences, closed
   gates, simple décor, signs and verified outdoor machines into empty slots,
   including along a selection perimeter. Gates need adjacent fences to operate

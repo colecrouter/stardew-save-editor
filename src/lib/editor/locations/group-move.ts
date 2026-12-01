@@ -6,6 +6,7 @@ import type { InventoryIdentityState } from "../inventory-transition.ts";
 import { MutationError } from "../mutation-error.ts";
 import { buildingDestinationTiles } from "./building-move.ts";
 import { hasIndependentCopyState } from "./copy-state.ts";
+import { flooringOccupancy } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import type { LocationMap } from "./map.ts";
 import { isFarmTapper } from "./object-transfer.ts";
@@ -490,15 +491,8 @@ export function previewFarmGroupMove(
 				!ids.has(`furniture:${furnitureIndex}`),
 		),
 	};
-	// Flooring is its own layer. It can move underneath objects or furniture
-	// already at the destination, while other terrain and structures block it.
-	const floorOccupancy = {
-		...remaining,
-		blocked: remaining.blocked.filter(
-			({ objectIndex, furnitureIndex }) =>
-				objectIndex === undefined && furnitureIndex === undefined,
-		),
-	};
+	// Apply the same saved-layer rule as Place after discounting vacated tiles.
+	const floorOccupancy = flooringOccupancy(remaining);
 	const claimed = new Map<
 		string,
 		{

@@ -63,7 +63,7 @@ it.effect(
 );
 
 it.effect(
-	"fills only eligible empty tiles and restores the terrain dictionary with one Undo",
+	"fills empty flooring slots under objects and restores the terrain dictionary with one Undo",
 	() =>
 		Effect.gen(function* () {
 			const document = tinyFixture();
@@ -89,8 +89,8 @@ it.effect(
 			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
 			document.SaveGame.locations = [farm];
 
-			// The static map blocks (3, 0). Existing objects and paths block
-			// (1, 0) and (2, 0) even though their ground tiles are passable.
+			// The stone shares its tile with the new floor. The existing path
+			// and the tile blocked by the map stay untouched.
 			const { tiles } = planFlooringPlacement(
 				{ width: 5, height: 1, placement: new Set([0, 1, 2, 4]) },
 				readFarmOccupancy(farm),
@@ -101,6 +101,7 @@ it.effect(
 			);
 			expect(tiles).toEqual([
 				{ x: 0, y: 0 },
+				{ x: 1, y: 0 },
 				{ x: 4, y: 0 },
 			]);
 
@@ -138,7 +139,7 @@ it("fills perimeter tiles without filling the interior or occupied corners", () 
 	};
 	const occupancy = {
 		incomplete: false,
-		blocked: [{ x: 0, y: 0, width: 1, height: 1, label: "a stone" }],
+		blocked: [{ x: 0, y: 0, width: 1, height: 1, label: "a tree" }],
 	};
 	const { tiles: edge } = planFlooringPlacement(
 		map,
@@ -187,6 +188,13 @@ it.effect(
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",
+				furniture: [
+					{
+						$type: "StardewValley.Objects.Furniture",
+						name: "Bench",
+						boundingBox: { X: 64, Y: 0, Width: 64, Height: 64 },
+					},
+				],
 				terrainFeatures: [
 					{
 						key: { X: 1, Y: 0 },
@@ -224,10 +232,9 @@ it.effect(
 					tiles: preview.tiles,
 				},
 			]);
-			expect(
-				(yield* session.snapshot).document.SaveGame.locations?.[0]
-					?.terrainFeatures,
-			).toEqual([
+			const after = (yield* session.snapshot).document.SaveGame.locations?.[0];
+			expect(after?.furniture).toEqual(farm.furniture);
+			expect(after?.terrainFeatures).toEqual([
 				{
 					key: { X: 1, Y: 0 },
 					value: { ...farm.terrainFeatures[0]?.value, whichFloor: "8" },

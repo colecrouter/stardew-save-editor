@@ -7,6 +7,12 @@ import { hasIndependentCopyState } from "./copy-state.ts";
 import { flooringMaterialName } from "./flooring.ts";
 import type { EditFarmGroup, FarmMoveMember } from "./group-move.ts";
 import type { MapTile } from "./interaction.ts";
+import {
+	chestTransfer,
+	jukeboxTransfer,
+	ordinaryObjectTransfer,
+	type PlacedObject,
+} from "./object-transfer.ts";
 import type { readFarmOccupancy } from "./placement.ts";
 
 type Farm = Parameters<typeof readFarmOccupancy>[0];
@@ -14,9 +20,13 @@ type Building = NonNullable<NonNullable<Farm["buildings"]>[number]>;
 type TerrainEntry = NonNullable<Farm["terrainFeatures"]>[number];
 
 /** Resolve against a saved record and describe its claims before any write. */
-interface TransferPolicy<Source> {
+export interface TransferPolicy<Source, Context = undefined> {
 	readonly selectors: readonly string[];
-	describe(source: Source, index: number): FarmMoveMember | undefined;
+	describe(
+		source: Source,
+		index: number,
+		context?: Context,
+	): FarmMoveMember | undefined;
 	apply(
 		source: Source,
 		destination: MapTile,
@@ -25,8 +35,10 @@ interface TransferPolicy<Source> {
 	): void;
 }
 
-function indexPolicies<Source>(policies: readonly TransferPolicy<Source>[]) {
-	const index = new Map<string, TransferPolicy<Source>>();
+function indexPolicies<Source, Context>(
+	policies: readonly TransferPolicy<Source, Context>[],
+) {
+	const index = new Map<string, TransferPolicy<Source, Context>>();
 	for (const policy of policies) {
 		for (const selector of policy.selectors) {
 			// Ambiguous ownership is a configuration error regardless of list order.
@@ -142,6 +154,7 @@ const flooring: TransferPolicy<TerrainEntry> = {
 // Exact saved selectors take precedence over the building family fallback.
 const policies = {
 	building: indexPolicies([coop]),
+	object: indexPolicies([chestTransfer, jukeboxTransfer]),
 	terrain: indexPolicies([flooring]),
 };
 
@@ -153,4 +166,10 @@ export function buildingTransferPolicy(building: Building) {
 
 export function terrainTransferPolicy(entry: TerrainEntry) {
 	return policies.terrain.get(entry.value.$type);
+}
+
+// The saved discriminator selects special ownership rules. Ordinary machines,
+// fences and unsupported variants use the default placed-object policy.
+export function objectTransferPolicy(entry: PlacedObject) {
+	return policies.object.get(entry.value.$type) ?? ordinaryObjectTransfer;
 }

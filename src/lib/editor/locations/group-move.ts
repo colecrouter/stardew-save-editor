@@ -8,7 +8,7 @@ import { buildingDestinationTiles } from "./building-move.ts";
 import { hasIndependentCopyState } from "./copy-state.ts";
 import type { MapTile } from "./interaction.ts";
 import type { LocationMap } from "./map.ts";
-import { fenceChoices } from "./object-placement.ts";
+import { isFarmTapper } from "./object-transfer.ts";
 import {
 	bushWidth,
 	farmFurnitureBounds,
@@ -16,11 +16,7 @@ import {
 	farmMapAllowsSprinkler,
 	type FarmOccupancy,
 	farmOccupancyProblem,
-	isMovableChest,
-	isSharedFarmChest,
-	moveObjectGeometry,
 	readFarmOccupancy,
-	type SavedObject,
 } from "./placement.ts";
 import {
 	isVanillaFruitTree,
@@ -32,6 +28,7 @@ import { readSoilState } from "./soil.ts";
 import type { TerrainMarker } from "./terrain.ts";
 import {
 	buildingTransferPolicy,
+	objectTransferPolicy,
 	terrainTransferPolicy,
 } from "./transfer-policies.ts";
 
@@ -78,176 +75,7 @@ export type EditFarmGroup = (
 	readonly destination: MapTile;
 };
 
-function isFarmTapper(value: SavedObject) {
-	return (
-		value.$type === "StardewValley.Object" &&
-		value.bigCraftable === true &&
-		(value.itemId === "105" || value.itemId === "264")
-	);
-}
-
-function isFarmSprinkler(value: SavedObject) {
-	return (
-		(value.$type === "StardewValley.Object" ||
-			value.$type === "StardewValley.Objects.ColoredObject") &&
-		value.bigCraftable !== true &&
-		(value.itemId === "599" || value.itemId === "621" || value.itemId === "645")
-	);
-}
-
-function isFarmJukebox(value: SavedObject) {
-	return (
-		value.$type === "StardewValley.Objects.MiniJukebox" &&
-		value.itemId === "209"
-	);
-}
-
-// These subclasses keep their input, output, or display state on the record.
-function isStandaloneObjectSubclass(value: SavedObject) {
-	// Confirm both class and ID. Some classes can carry modded definitions
-	// with location requirements that this editor does not know about.
-	return (
-		(value.$type === "StardewValley.Objects.WoodChipper" &&
-			value.itemId === "211") ||
-		(value.$type === "StardewValley.Objects.Sign" &&
-			(value.itemId === "37" ||
-				value.itemId === "38" ||
-				value.itemId === "39")) ||
-		(value.$type === "StardewValley.Objects.Phone" && value.itemId === "214") ||
-		(value.$type === "StardewValley.Objects.Workbench" &&
-			value.itemId === "208") ||
-		(value.$type === "StardewValley.Objects.IndoorPot" &&
-			value.itemId === "62" &&
-			value.hoeDirt?.crop == null &&
-			value.bush == null &&
-			value.heldObject == null)
-	);
-}
-
-/** Accept placed records whose existing state travels with their tile anchor. */
-export function isMovableFarmObject(value: SavedObject) {
-	if (value.$type === "$unknown" || (value.modData?.length ?? 0) > 0)
-		return false;
-
-	// Ordinary objects and machines carry their contents and processing state
-	// in the record. Tappers instead rely on the tree at the source tile.
-	if (
-		value.$type === "StardewValley.Object" ||
-		value.$type === "StardewValley.Objects.ColoredObject"
-	)
-		return !(
-			value.bigCraftable === true &&
-			(value.itemId === "105" || value.itemId === "264")
-		);
-	if (value.$type === "StardewValley.Torch") return true;
-	if (isStandaloneObjectSubclass(value) || isFarmJukebox(value))
-		return hasIndependentCopyState(value);
-	if (value.$type === "StardewValley.Fence") {
-		// A fence can carry a vanilla torch at its own tile. Other attachments
-		// may have separate placement rules.
-		return (
-			(value.itemId === "325" ||
-				fenceChoices.some(({ id }) => id === value.itemId)) &&
-			(value.heldObject == null ||
-				(value.heldObject.$type === "StardewValley.Torch" &&
-					(value.heldObject.modData?.length ?? 0) === 0))
-		);
-	}
-	return isMovableChest(value) || isSharedFarmChest(value);
-}
-
 type Farm = Parameters<typeof readFarmOccupancy>[0];
-
-// Vanilla stand-alone production machines whose processing state is saved with
-// the object. Same-farm copies of weather and proximity machines keep their
-// current batch, and the game evaluates future batches at the new location.
-const copyableMachines = new Set([
-	"9",
-	"10",
-	"231",
-	"MushroomLog",
-	"90",
-	"114",
-	"17",
-	"13",
-	"265",
-	"12",
-	"15",
-	"16",
-	"20",
-	"24",
-	"19",
-	"158",
-	"21",
-	"25",
-	"182",
-	"154",
-	"117",
-	"246",
-	"128",
-	"BaitMaker",
-	"Dehydrator",
-	"HeavyFurnace",
-	"Anvil",
-	"FishSmoker",
-	"DeluxeWormBin",
-]);
-
-// These vanilla decorations have no location-owned production or counters.
-const copyableDecor = new Set([
-	"8",
-	"31",
-	"34",
-	"36",
-	"47",
-	"48",
-	"83",
-	"84",
-	"94",
-	"110",
-	"113",
-	"126",
-	"136",
-	"137",
-	"138",
-	"139",
-	"140",
-	"167",
-	"184",
-	"188",
-	"192",
-	"196",
-	"200",
-	"204",
-	"TextSign",
-]);
-
-function isCopyableFarmObject(value: SavedObject) {
-	// Only a top-level chest may add another endpoint. A shared chest nested
-	// inside another copied record still fails the owned-state check.
-	if (isSharedFarmChest(value)) return true;
-	if (!isMovableFarmObject(value) || !hasIndependentCopyState(value))
-		return false;
-	if (
-		value.$type === "StardewValley.Torch" ||
-		value.$type === "StardewValley.Fence" ||
-		isMovableChest(value) ||
-		isStandaloneObjectSubclass(value) ||
-		isFarmSprinkler(value) ||
-		isFarmJukebox(value)
-	)
-		return true;
-	if (
-		value.$type !== "StardewValley.Object" &&
-		value.$type !== "StardewValley.Objects.ColoredObject"
-	)
-		return false;
-	if (value.bigCraftable !== true) return value.itemId === "746";
-	return (
-		value.itemId !== undefined &&
-		(copyableDecor.has(value.itemId) || copyableMachines.has(value.itemId))
-	);
-}
 
 /** Identify saved records involved in an area move, including unsupported members. */
 type GroundFeature = NonNullable<Farm["terrainFeatures"]>[number]["value"];
@@ -338,35 +166,17 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 			value.tapped === true
 		)
 			tappedTreeAt.set(`${key.X},${key.Y}`, index);
-	for (const [index, { key, value }] of (farm.objects ?? []).entries()) {
-		if (key.X === undefined || key.Y === undefined) continue;
-		const name =
-			value.$type === "$unknown" ? "Unknown object" : (value.name ?? "Object");
-		const isTapper = isFarmTapper(value);
-		const treeIndex = isTapper
-			? tappedTreeAt.get(`${key.X},${key.Y}`)
-			: undefined;
-		const attached = treeIndex !== undefined && hasIndependentCopyState(value);
-		members.push({
-			kind: "object",
+	for (const [index, entry] of (farm.objects ?? []).entries()) {
+		const member = objectTransferPolicy(entry).describe(
+			entry,
 			index,
-			name,
-			x: key.X,
-			y: key.Y,
-			width: 1,
-			height: 1,
-			...(treeIndex === undefined
-				? {}
-				: { companion: { kind: "tree" as const, index: treeIndex } }),
-			copyable: attached || isCopyableFarmObject(value),
-			...(isSharedFarmChest(value) ? { sharedStorage: true } : {}),
-			...(isFarmSprinkler(value) ? { sprinkler: true } : {}),
-			moveReason:
-				attached || isMovableFarmObject(value)
-					? undefined
-					: "This object needs its current location or has unsupported saved data.",
-		});
+			tappedTreeAt,
+		);
+		if (member) members.push(member);
 	}
+	// Keyed terrain gets its anchor from the dictionary. Soil and trees carry
+	// growth state that affects transfer; other features use their footprint
+	// or a registered terrain policy.
 	for (const [index, entry] of (farm.terrainFeatures ?? []).entries()) {
 		const { key, value } = entry;
 		if (key.X === undefined || key.Y === undefined) continue;
@@ -445,6 +255,8 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 		const member = terrainTransferPolicy(entry)?.describe(entry, index);
 		if (member) members.push(member);
 	}
+	// The standalone terrain lists store positions on the records themselves.
+	// Keep each list's index so Apply can write back to the original collection.
 	for (const [index, clump] of (farm.resourceClumps ?? []).entries()) {
 		if (!clump || clump.$type === "$unknown") continue;
 		const member = groundMoveMember(
@@ -705,6 +517,9 @@ export function previewFarmGroupMove(
 		firstProblem ??= reason;
 	}
 
+	// Check each translated cell against the map and the occupants that stay
+	// in place. Track what the arriving group claims separately so we can
+	// also catch conflicts between records in the same selection.
 	const cells = farmMoveCells(members, anchor, destination);
 	for (const cell of cells) {
 		const { x, y, door, member } = cell;
@@ -819,6 +634,8 @@ export function previewFarmGroupMove(
 		for (const { x, y, member } of cells) {
 			if (member.fruitTree !== "young" || blockedTiles.has(`${x},${y}`))
 				continue;
+			// Other fruit trees matter out to two tiles. Ordinary obstructions
+			// matter only in the immediate ring around the trunk.
 			let obstructed = false;
 			for (let dy = -2; dy <= 2 && !obstructed; dy++)
 				for (let dx = -2; dx <= 2 && !obstructed; dx++) {
@@ -869,6 +686,9 @@ export function applyFarmGroupEdit(
 		return Result.fail(
 			new MutationError("No supported farm records in the selection."),
 		);
+	// Resolve the requested records against the current save before checking
+	// the destination. Matching coordinates catch stale anchors, and consuming
+	// each lookup entry prevents the same source from being applied twice.
 	const available = new Map(
 		readFarmMoveMembers(farm).map((member) => [
 			`${member.kind}:${member.index}`,
@@ -899,14 +719,10 @@ export function applyFarmGroupEdit(
 
 	// Validate before writing. Moves keep indexes and Copy appends independent
 	// records, preserving the source indexes and storage identities.
+	// Every record gets the same offset. Registered policies own the writes
+	// for buildings, flooring, and objects; the remaining branches write
+	// terrain and furniture back to their respective save collections.
 	const { anchor } = action;
-	// Copy registers each new jukebox with this location. Move preserves the
-	// count, and all jukeboxes continue to share the farm's selected track.
-	let copiedJukeboxes = 0;
-	const existingJukeboxes =
-		copying && farm.miniJukeboxCount === undefined
-			? (farm.objects ?? []).filter(({ value }) => isFarmJukebox(value)).length
-			: 0;
 	for (const member of members) {
 		const target = {
 			x: member.x + action.destination.x - anchor.x,
@@ -927,14 +743,8 @@ export function applyFarmGroupEdit(
 				terrainTransferPolicy(entry)?.apply(entry, target, action.type, farm);
 		} else if (member.kind === "object") {
 			const entry = farm.objects?.[member.index];
-			if (entry) {
-				const value = copying ? structuredClone(entry) : entry;
-				moveObjectGeometry(value, target);
-				if (copying) {
-					farm.objects?.push(value);
-					if (isFarmJukebox(value.value)) copiedJukeboxes++;
-				}
-			}
+			if (entry)
+				objectTransferPolicy(entry).apply(entry, target, action.type, farm);
 		} else if (member.kind === "clump") {
 			const source = farm.resourceClumps?.[member.index];
 			if (source && source.$type !== "$unknown") {
@@ -1019,9 +829,6 @@ export function applyFarmGroupEdit(
 			}
 		}
 	}
-	if (copiedJukeboxes > 0)
-		farm.miniJukeboxCount =
-			(farm.miniJukeboxCount ?? existingJukeboxes) + copiedJukeboxes;
 	// Storage paths stay stable when copies append. Allocate fresh slot
 	// handles for each new local inventory as part of the same history entry.
 	if (copying && inventory) {

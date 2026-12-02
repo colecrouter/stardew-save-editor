@@ -128,7 +128,6 @@
 	let removalCategory =
 		$state<(typeof removalCategories)[number]["id"]>("obstacles");
 	let groups = $state<RemovalGroup[]>([]);
-	let applyingRemoval = $state(false);
 	let areaTool = $state<"reclaim" | "place" | "ground">("reclaim");
 	let chosenFromFloor = $state.raw<readonly string[]>();
 	let chosenRemoveFloor = $state.raw<readonly string[]>();
@@ -195,11 +194,11 @@
 		{ id: "area", label: "Whole selection" },
 		{ id: "perimeter", label: "Perimeter" },
 	] as const;
-	let applyingFlooring = $state(false);
-	let applyingSoil = $state(false);
-	const applyingAreaEdit = $derived(
-		applyingRemoval || applyingFlooring || applyingSoil,
-	);
+	type AreaEditTool = "remove" | "ground" | "place";
+	let pendingAreaEdit = $state<AreaEditTool | null>(null);
+	const applyingAreaEdit = $derived(pendingAreaEdit !== null);
+	const applyingRemoval = $derived(pendingAreaEdit === "remove");
+	const applyingSoil = $derived(pendingAreaEdit === "ground");
 	let soilTool = $state<(typeof soilActions)[number]>(soilActions[0]);
 	let seedId = $state("");
 	let grassStarterId = $state("");
@@ -1172,142 +1171,139 @@
 		pickingArea = false;
 	}
 
-	async function applyRemoval(discardConfirmed = false) {
+	// Each tool supplies its preview's command and feedback. The shared
+	// submitter owns the pending slot and returns failures to modal callers.
+	type AreaEdit = {
+		tool: AreaEditTool;
+		revision: number;
+		command: Parameters<EditorModel["commands"]["execute"]>[0][number];
+		success: string;
+	};
+	async function submitAreaEdit(edit: AreaEdit, confirmed = false) {
+		if (pendingAreaEdit !== null || moving) return null;
+		pendingAreaEdit = edit.tool;
+		try {
+			const result = await model.commands.execute(
+				[edit.command],
+				edit.revision,
+			);
+			if (result && Result.isSuccess(result))
+				model.showNotice(edit.success, "success");
+			else if (result && !confirmed)
+				model.showNotice(result.failure.message, "error");
+			return result;
+		} finally {
+			pendingAreaEdit = null;
+		}
+	}
+
+	function planRemoval(discardConfirmed = false): AreaEdit | undefined {
 		const revision = view.current?.revision;
 		const scope = areaScope;
 		const count = removalTargets.length;
+		if (
+			!location ||
+			scope === undefined ||
+			revision === undefined ||
+			count === 0
+		)
+			return undefined;
+
+		// Describe the exact preview batch before the modal or queued write
+		// can yield to another save update.
 		const objects = removalTargets.filter(
 			({ group }) => group === "objects",
 		).length;
 		const floors = removalTargets.filter(
 			({ group }) => group === "flooring",
 		).length;
-		if (
-			!location ||
-			scope === undefined ||
-			revision === undefined ||
-			count === 0 ||
-			applyingRemoval
-		)
-			return null;
-		// Reject a changed revision so Apply always matches the confirmed preview.
-		applyingRemoval = true;
+		const obstacles = count - floors - objects;
+		const summary = [
+			obstacles
+				? `${obstacles} ${obstacles === 1 ? "obstacle" : "obstacles"}`
+				: "",
+			objects ? `${objects} ${objects === 1 ? "object" : "objects"}` : "",
+			floors ? `${floors} flooring ${floors === 1 ? "tile" : "tiles"}` : "",
+		]
+			.filter(Boolean)
+			.join(" and ");
+		return {
+			tool: "remove",
+			revision,
+			command: {
+				type: "farm-obstacles-remove",
+				locationIndex: Number(location.id),
+				scope,
+				groups: [...activeRemovalGroups],
+				discardConfirmed,
+				...(removalCategory === "flooring" ? { materials: removeFloors } : {}),
+			},
+			success: `Removed ${summary}.`,
+		};
+	}
+
+	async function applyRemoval() {
+		const edit = planRemoval();
+		if (!edit || applyingAreaEdit) return;
 		if (removalCategory === "flooring") chosenRemoveFloor = removeFloors;
-		try {
-			const result = await model.commands.execute(
-				[
-					{
-						type: "farm-obstacles-remove",
-						locationIndex: Number(location.id),
-						scope,
-						groups: [...activeRemovalGroups],
-						discardConfirmed,
-						...(removalCategory === "flooring"
-							? { materials: removeFloors }
-							: {}),
-					},
-				],
-				revision,
-			);
-			if (result && Result.isSuccess(result)) {
-				const obstacles = count - floors - objects;
-				const summary = [
-					obstacles
-						? `${obstacles} ${obstacles === 1 ? "obstacle" : "obstacles"}`
-						: "",
-					objects ? `${objects} ${objects === 1 ? "object" : "objects"}` : "",
-					floors ? `${floors} flooring ${floors === 1 ? "tile" : "tiles"}` : "",
-				]
-					.filter(Boolean)
-					.join(" and ");
-				model.showNotice(`Removed ${summary}.`, "success");
-			} else if (result && !discardConfirmed)
-				model.showNotice(result.failure.message, "error");
-			return result;
-		} finally {
-			applyingRemoval = false;
-		}
+		await submitAreaEdit(edit);
 	}
 
 	async function applySoil() {
 		const revision = view.current?.revision;
 		const tiles = soilPreview?.tiles;
-		if (
-			!location ||
-			revision === undefined ||
-			!tiles?.length ||
-			applyingAreaEdit
-		)
-			return;
+		if (!location || revision === undefined || !tiles?.length) return;
 
-		// Capture the action and its exact preview before applying one batch.
+		// Soil tools keep their own preview settings but submit one undoable batch.
 		const { id, label } = soilTool;
 		const seed = selectedSeed;
-		applyingSoil = true;
-		try {
-			const result = await model.commands.execute(
-				[
-					{
-						type: "farm-soil-edit",
-						locationIndex: Number(location.id),
-						action: id,
-						...(id === "plant" ? { seedId } : {}),
-						...(id === "place-clump" ? { clumpId } : {}),
-						...(vegetationOptions ? { vegetationId } : {}),
-						tiles,
-					},
-				],
-				revision,
-			);
-			if (result && Result.isSuccess(result))
-				model.showNotice(
-					id === "plant" && seed
-						? `Planted ${seed.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
-						: id === "place-clump"
-							? `Placed ${tiles.length} ${tiles.length === 1 ? "large obstacle" : "large obstacles"}.`
-							: id === "remove-crops"
-								? `Removed ${tiles.length} ${tiles.length === 1 ? "crop" : "crops"}.`
-								: `${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
-					"success",
-				);
-			else if (result) model.showNotice(result.failure.message, "error");
-		} finally {
-			applyingSoil = false;
-		}
+		await submitAreaEdit({
+			tool: "ground",
+			revision,
+			command: {
+				type: "farm-soil-edit",
+				locationIndex: Number(location.id),
+				action: id,
+				...(id === "plant" ? { seedId } : {}),
+				...(id === "place-clump" ? { clumpId } : {}),
+				...(vegetationOptions ? { vegetationId } : {}),
+				tiles,
+			},
+			success:
+				id === "plant" && seed
+					? `Planted ${seed.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
+					: id === "place-clump"
+						? `Placed ${tiles.length} ${tiles.length === 1 ? "large obstacle" : "large obstacles"}.`
+						: id === "remove-crops"
+							? `Removed ${tiles.length} ${tiles.length === 1 ? "crop" : "crops"}.`
+							: `${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+		});
 	}
 
 	async function applyBuilding() {
 		const revision = view.current?.revision;
 		const preview = buildingPreview;
+		const buildingType = buildingChoice;
 		if (
 			!location ||
 			revision === undefined ||
 			!preview ||
 			preview.problem !== undefined ||
-			!buildingChoice ||
-			applyingAreaEdit
+			!buildingType
 		)
 			return;
-		const buildingType = buildingChoice;
-		applyingFlooring = true;
-		try {
-			const result = await model.commands.execute(
-				[
-					{
-						type: "farm-building-place",
-						locationIndex: Number(location.id),
-						buildingType,
-						anchor: preview.anchor,
-					},
-				],
-				revision,
-			);
-			if (result && Result.isSuccess(result))
-				model.showNotice(`Placed ${buildingType}.`, "success");
-			else if (result) model.showNotice(result.failure.message, "error");
-		} finally {
-			applyingFlooring = false;
-		}
+
+		await submitAreaEdit({
+			tool: "place",
+			revision,
+			command: {
+				type: "farm-building-place",
+				locationIndex: Number(location.id),
+				buildingType,
+				anchor: preview.anchor,
+			},
+			success: `Placed ${buildingType}.`,
+		});
 	}
 
 	async function applyFurniture() {
@@ -1319,95 +1315,79 @@
 			revision === undefined ||
 			!preview ||
 			preview.problem !== undefined ||
-			!choice ||
-			applyingAreaEdit
+			!choice
 		)
 			return;
-		// Commit the rotation and anchor from this preview as one undoable edit.
-		applyingFlooring = true;
-		try {
-			const result = await model.commands.execute(
-				[
-					{
-						type: "farm-furniture-place",
-						locationIndex: Number(location.id),
-						itemId: choice.id,
-						rotation: furnitureRotation,
-						anchor: preview.anchor,
-					},
-				],
-				revision,
-			);
-			if (result && Result.isSuccess(result))
-				model.showNotice(`Placed ${choice.name}.`, "success");
-			else if (result) model.showNotice(result.failure.message, "error");
-		} finally {
-			applyingFlooring = false;
-		}
+
+		// Keep the rotation and anchor from this preview in the same command.
+		await submitAreaEdit({
+			tool: "place",
+			revision,
+			command: {
+				type: "farm-furniture-place",
+				locationIndex: Number(location.id),
+				itemId: choice.id,
+				rotation: furnitureRotation,
+				anchor: preview.anchor,
+			},
+			success: `Placed ${choice.name}.`,
+		});
 	}
 
-	async function applyPlacement(discardConfirmed = false) {
+	function planPlacement(discardConfirmed = false): AreaEdit | undefined {
 		const revision = view.current?.revision;
 		const { tiles } = placementPreview;
 		const replacing = replacingObjects;
-		if (
-			!location ||
-			revision === undefined ||
-			tiles.length === 0 ||
-			applyingAreaEdit
-		)
-			return null;
+		if (!location || revision === undefined || tiles.length === 0)
+			return undefined;
 
-		// Bind additions and replacements to the same revision and Undo entry.
-		applyingFlooring = true;
+		const placedObject =
+			placeCategory === "objects" ? selectedPlacementObject : undefined;
+		const locationIndex = Number(location.id);
+		return {
+			tool: "place",
+			revision,
+			command: placedObject
+				? {
+						type:
+							"health" in placedObject
+								? "farm-fences-place"
+								: "farm-objects-place",
+						locationIndex,
+						itemId: placedObject.id,
+						...(replacing
+							? { replaceItemId: replaceObjectId, discardConfirmed }
+							: {}),
+						tiles,
+					}
+				: {
+						type: "farm-flooring-place",
+						locationIndex,
+						material: toFloor,
+						tiles,
+					},
+			success: placedObject
+				? replacing
+					? `Replaced ${tiles.length} ${tiles.length === 1 ? "object" : "objects"} with ${placedObject.name}.`
+					: `Placed ${placedObject.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
+				: `Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+		};
+	}
+
+	async function applyPlacement() {
+		const edit = planPlacement();
+		if (!edit || applyingAreaEdit) return;
 		if (placeCategory === "flooring" && placeMode === "replace")
 			chosenFromFloor = fromFloors;
-		try {
-			const placedObject =
-				placeCategory === "objects" ? selectedPlacementObject : undefined;
-			const locationIndex = Number(location.id);
-			const result = await model.commands.execute(
-				[
-					placedObject
-						? {
-								type:
-									"health" in placedObject
-										? "farm-fences-place"
-										: "farm-objects-place",
-								locationIndex,
-								itemId: placedObject.id,
-								...(replacing
-									? {
-											replaceItemId: replaceObjectId,
-											discardConfirmed,
-										}
-									: {}),
-								tiles,
-							}
-						: {
-								type: "farm-flooring-place",
-								locationIndex,
-								material: toFloor,
-								tiles,
-							},
-				],
-				revision,
-			);
-			if (result && Result.isSuccess(result))
-				model.showNotice(
-					placedObject
-						? replacing
-							? `Replaced ${tiles.length} ${tiles.length === 1 ? "object" : "objects"} with ${placedObject.name}.`
-							: `Placed ${placedObject.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
-						: `Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
-					"success",
-				);
-			else if (result && !discardConfirmed)
-				model.showNotice(result.failure.message, "error");
-			return result;
-		} finally {
-			applyingFlooring = false;
-		}
+		await submitAreaEdit(edit);
+	}
+
+	// The confirmation describes a specific preview. Keep that command and
+	// revision from the moment the dialog opens so it cannot approve a newer batch.
+	let confirmedAreaEdit = $state.raw<AreaEdit>();
+	function commitConfirmedAreaEdit() {
+		const edit = confirmedAreaEdit;
+		return edit ? submitAreaEdit(edit, true) : Promise.resolve(null);
 	}
 
 	async function showContents(ownerId: string) {
@@ -2193,14 +2173,15 @@
 									label="Remove selection"
 									triggerClass="study-kit study-button area-action-apply"
 									disabled={applyingAreaEdit}
-									commit={() => applyRemoval(true)}
+									prepare={() => (confirmedAreaEdit = planRemoval(true))}
+									commit={commitConfirmedAreaEdit}
 								/>
 							{/key}
 						{:else}
 							<button
 								class="study-kit study-button area-action-apply"
 								type="button"
-								disabled={applyingRemoval || removalTargets.length === 0}
+								disabled={applyingAreaEdit || removalTargets.length === 0}
 								onclick={() => void applyRemoval()}
 							>
 								{applyingRemoval
@@ -2589,7 +2570,8 @@
 									triggerLabel="Apply"
 									triggerClass="study-kit study-button area-action-apply"
 									disabled={applyingAreaEdit}
-									commit={() => applyPlacement(true)}
+									prepare={() => (confirmedAreaEdit = planPlacement(true))}
+									commit={commitConfirmedAreaEdit}
 								/>
 							{/key}
 						{:else}

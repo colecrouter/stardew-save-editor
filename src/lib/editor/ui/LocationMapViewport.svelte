@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { onMount, untrack } from "svelte";
-	import { on } from "svelte/events";
+	import { untrack } from "svelte";
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
 	import { readBuildingSprite } from "$lib/ui/building-sprite.ts";
+	import TileViewport from "$lib/ui/TileViewport.svelte";
 	import { uiAtlases } from "$lib/ui/uiAssets.ts";
 
 	import type { FlooringPlacementTile } from "../locations/flooring.ts";
@@ -17,15 +17,7 @@
 		furnitureAtTile,
 		type LocationInspection,
 	} from "../locations/inspection.ts";
-	import {
-		type MapCamera,
-		type MapSelection,
-		type MapTile,
-		tileToViewport,
-		type ViewportPoint,
-		viewportToTile,
-		zoomAt,
-	} from "../locations/interaction.ts";
+	import type { MapSelection, MapTile } from "../locations/interaction.ts";
 	import type { LocationMap } from "../locations/map.ts";
 	import type { RemovalTarget, TileArea } from "../locations/removal.ts";
 	import {
@@ -80,11 +72,8 @@
 		cancelMove: () => void;
 	} = $props();
 
-	let viewport: HTMLDivElement;
+	let viewport: ReturnType<typeof TileViewport>;
 	let background: HTMLCanvasElement;
-	let camera = $state<MapCamera>({ origin: { x: 0, y: 0 }, pixelsPerTile: 12 });
-	const pointers = new SvelteMap<number, ViewportPoint>();
-	let tapOrigin: ViewportPoint | undefined;
 	let areaCursor = $state.raw<MapTile>();
 	$effect(() => {
 		if (!pickingArea) areaCursor = undefined;
@@ -92,7 +81,6 @@
 
 	const furnitureSheet = asset("assets/furniture.png");
 	const craftableSheet = asset(uiAtlases.craftables.path);
-	const scale = $derived(camera.pixelsPerTile / map.tileSize);
 	// Keep only records with usable tile keys on the map. Every record remains
 	// available in the list, including duplicates and incomplete coordinates.
 	const markers = $derived(
@@ -289,146 +277,21 @@
 		background.getContext("2d")?.drawImage(map.canvas, 0, 0);
 	});
 
-	onMount(() => {
-		fit();
-		// Pointer events already handle map taps. Suppress the separate touch
-		// click, which can hit a newly revealed toolbar button after a pick.
-		return on(viewport, "touchend", (event) => event.preventDefault(), {
-			passive: false,
-		});
-	});
-
 	$effect(() => {
-		// Selecting a distant object from the list reveals it at the current
-		// zoom. Panning later must remain free to leave that selection offscreen.
-		// Read the selection itself so choosing the same list row again can
-		// reveal its tile after the user has panned away.
+		// Tracking the selection itself allows reselecting a list row to reveal
+		// it again. Camera movement and republished marker data stay untracked.
 		if (!selection) return;
 		untrack(() => {
-			// Content edits republish marker rows while this viewport is hidden.
-			// Only a fresh selection can reveal a tile, and only when visible.
-			const tile = selectedTile;
-			if (!tile || viewport.clientWidth === 0) return;
-			const point = tileToViewport(camera, tile);
-			const half = camera.pixelsPerTile / 2;
-			const x = point.x + half;
-			const y = point.y + half;
-			if (
-				x < 0 ||
-				y < 0 ||
-				x >= viewport.clientWidth ||
-				y >= viewport.clientHeight
-			)
-				pan(viewport.clientWidth / 2 - x, viewport.clientHeight / 2 - y);
+			if (selectedTile) viewport.revealTile(selectedTile);
 		});
 	});
 
 	/** Focus the map after an inspector action starts keyboard picking. */
 	export function focusMap() {
-		viewport.focus({ preventScroll: true });
+		viewport.focus();
 	}
 
-	function localPoint(event: PointerEvent): ViewportPoint {
-		const rect = viewport.getBoundingClientRect();
-		return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-	}
-
-	function pointerTile(event: PointerEvent): MapTile | null {
-		const point = localPoint(event);
-		if (
-			point.x < 0 ||
-			point.y < 0 ||
-			point.x >= viewport.clientWidth ||
-			point.y >= viewport.clientHeight
-		)
-			return null;
-		const tile = viewportToTile(camera, point);
-		return tile.x >= 0 &&
-			tile.y >= 0 &&
-			tile.x < map.width &&
-			tile.y < map.height
-			? tile
-			: null;
-	}
-
-	function zoom(anchor: ViewportPoint, factor: number) {
-		// Cap zoom so the viewport remains usable with both small and large maps.
-		camera = zoomAt(
-			camera,
-			anchor,
-			Math.min(
-				64,
-				Math.max(Math.min(3, fitScale()), camera.pixelsPerTile * factor),
-			),
-		);
-	}
-
-	function pan(dx: number, dy: number) {
-		// Leave part of the map in view even after a long drag.
-		const edge = 32;
-		camera = {
-			...camera,
-			origin: {
-				x: Math.max(
-					edge - map.width * camera.pixelsPerTile,
-					Math.min(viewport.clientWidth - edge, camera.origin.x + dx),
-				),
-				y: Math.max(
-					edge - map.height * camera.pixelsPerTile,
-					Math.min(viewport.clientHeight - edge, camera.origin.y + dy),
-				),
-			},
-		};
-	}
-
-	function down(event: PointerEvent) {
-		if (event.button !== 0 || pointers.size >= 2) return;
-		const point = localPoint(event);
-		// Any second pointer turns the gesture into navigation for its full lifetime.
-		tapOrigin = pointers.size === 0 ? point : undefined;
-		pointers.set(event.pointerId, point);
-		viewport.focus({ preventScroll: true });
-		viewport.setPointerCapture(event.pointerId);
-	}
-
-	function move(event: PointerEvent) {
-		const previous = pointers.get(event.pointerId);
-		if (!previous) return;
-		const point = localPoint(event);
-		pointers.set(event.pointerId, point);
-		const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1];
-		if (other) {
-			// Zoom about the old midpoint, then follow the moving midpoint.
-			const distance = Math.hypot(previous.x - other.x, previous.y - other.y);
-			if (distance > 0)
-				zoom(
-					{ x: (previous.x + other.x) / 2, y: (previous.y + other.y) / 2 },
-					Math.hypot(point.x - other.x, point.y - other.y) / distance,
-				);
-			pan((point.x - previous.x) / 2, (point.y - previous.y) / 2);
-			return;
-		}
-		// A little finger drift still counts as selection. Apply the whole
-		// initial delta only when the gesture first crosses the pan threshold.
-		if (
-			tapOrigin &&
-			Math.hypot(point.x - tapOrigin.x, point.y - tapOrigin.y) < 6
-		)
-			return;
-		const start = tapOrigin ?? previous;
-		tapOrigin = undefined;
-		pan(point.x - start.x, point.y - start.y);
-	}
-
-	function end(event: PointerEvent) {
-		if (!pointers.delete(event.pointerId)) return;
-		const start = tapOrigin;
-		tapOrigin = undefined;
-		if (event.type !== "pointerup" || !start) return;
-		const point = localPoint(event);
-		if (Math.hypot(point.x - start.x, point.y - start.y) >= 6) return;
-		const tile = pointerTile(event);
-		if (!tile) return;
+	function tapTile(tile: MapTile) {
 		if (pickingArea) {
 			pickAreaTile(tile);
 			return;
@@ -486,110 +349,35 @@
 		);
 	}
 
-	function fitScale() {
-		// Use the same lower bound for zoom so a narrow viewport never jumps
-		// above its fitted scale when the user tries to zoom out.
-		return Math.min(
-			viewport.clientWidth / map.width,
-			viewport.clientHeight / map.height,
-		);
-	}
-
-	function fit() {
-		// Center the complete map after a reset, including on narrow phones.
-		const pixelsPerTile = fitScale();
-		camera = {
-			pixelsPerTile,
-			origin: {
-				x: (viewport.clientWidth - map.width * pixelsPerTile) / 2,
-				y: (viewport.clientHeight - map.height * pixelsPerTile) / 2,
-			},
-		};
-	}
-
-	function zoomFromCenter(factor: number) {
-		zoom({ x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 }, factor);
-		pan(0, 0);
-	}
-	function areaStartTile() {
-		const center = viewportToTile(camera, {
-			x: viewport.clientWidth / 2,
-			y: viewport.clientHeight / 2,
-		});
-		return {
-			x: Math.min(map.width - 1, Math.max(0, center.x)),
-			y: Math.min(map.height - 1, Math.max(0, center.y)),
-		};
-	}
-
-	function keydown(event: KeyboardEvent) {
+	function mapEditKey(event: KeyboardEvent) {
 		if (placement && event.key === "Escape") {
 			event.preventDefault();
 			cancelMove();
-			return;
-		}
-		if (pickingArea && event.key === "Enter") {
+		} else if (pickingArea && event.key === "Enter") {
 			event.preventDefault();
-			const cursor = areaCursor ?? areaStartTile();
-			pickAreaTile(cursor);
-			return;
+			pickAreaTile(areaCursor ?? viewport.centerTile());
 		}
-		// Keep map navigation available without pointer gestures. The object
-		// list is the keyboard and screen-reader entry point for object selection.
-		const step = 48;
-		const deltas: Record<string, ViewportPoint> = {
-			ArrowLeft: { x: step, y: 0 },
-			ArrowRight: { x: -step, y: 0 },
-			ArrowUp: { x: 0, y: step },
-			ArrowDown: { x: 0, y: -step },
-		};
-		const delta = deltas[event.key];
-		if (!delta || !Object.hasOwn(deltas, event.key)) return;
-		event.preventDefault();
-		if (pickingArea && !event.shiftKey) {
-			// Keyboard corners go through the same picker as taps. Reveal the
-			// cursor if it crosses the visible edge; Shift+Arrow only pans.
-			const current = areaCursor ?? areaStartTile();
+	}
+
+	function stepTile(direction: MapTile) {
+		// The farm owns edit cursors. Returning false leaves ordinary arrow
+		// navigation to the viewport; Shift+Arrow stays with the camera.
+		if (pickingArea) {
+			const current = areaCursor ?? viewport.centerTile();
 			const tile = {
-				x: Math.min(map.width - 1, Math.max(0, current.x - Math.sign(delta.x))),
-				y: Math.min(
-					map.height - 1,
-					Math.max(0, current.y - Math.sign(delta.y)),
-				),
+				x: Math.min(map.width - 1, Math.max(0, current.x + direction.x)),
+				y: Math.min(map.height - 1, Math.max(0, current.y + direction.y)),
 			};
 			areaCursor = tile;
-			const point = tileToViewport(camera, tile);
-			if (
-				point.x < 0 ||
-				point.y < 0 ||
-				point.x + camera.pixelsPerTile > viewport.clientWidth ||
-				point.y + camera.pixelsPerTile > viewport.clientHeight
-			)
-				pan(
-					viewport.clientWidth / 2 - point.x,
-					viewport.clientHeight / 2 - point.y,
-				);
-			return;
+			viewport.revealTile(tile, "whole");
+			return true;
 		}
-		if (placement && !event.shiftKey) {
-			// Arrow keys pick in one-tile increments during placement. Holding
-			// Shift retains the map's ordinary camera navigation.
-			const source = placement.candidate ?? placement.anchor;
-			if (!source) return;
-			const tile = {
-				x: source.x - Math.sign(delta.x),
-				y: source.y - Math.sign(delta.y),
-			};
-			if (
-				tile.x >= 0 &&
-				tile.y >= 0 &&
-				tile.x < map.width &&
-				tile.y < map.height
-			)
-				pickDestination(tile);
-			return;
-		}
-		pan(delta.x, delta.y);
+		if (!placement) return false;
+		const source = placement.candidate ?? placement.anchor;
+		const tile = { x: source.x + direction.x, y: source.y + direction.y };
+		if (tile.x >= 0 && tile.y >= 0 && tile.x < map.width && tile.y < map.height)
+			pickDestination(tile);
+		return true;
 	}
 </script>
 
@@ -615,29 +403,11 @@
 	></div>
 {/snippet}
 
-<!-- The map owns custom pointer and arrow-key navigation. Named object
-     controls remain available in the inspector outside the application region. -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div
-	class="viewport"
-	role="application"
-	aria-label="Farm map"
-	tabindex="0"
-	onkeydown={keydown}
-	bind:this={viewport}
-	onpointerdown={down}
-	onpointermove={move}
-	onpointerup={end}
-	onpointercancel={end}
-	onlostpointercapture={end}
->
+{#snippet scene()}
 	<div
-		class="world"
 		style:--tile-size={`${map.tileSize}px`}
 		style:--floor-image="url(/content/TerrainFeatures/Flooring.png)"
 		style:--soil-image="url(/content/TerrainFeatures/hoeDirt.png)"
-		aria-hidden="true"
-		style:transform={`translate(${camera.origin.x}px, ${camera.origin.y}px) scale(${scale})`}
 	>
 		<canvas
 			bind:this={background}
@@ -1004,6 +774,9 @@
 			{/each}
 		{/if}
 	</div>
+{/snippet}
+
+{#snippet overlay()}
 	{#if areaPrompt}
 		<div
 			class="placement-status"
@@ -1036,7 +809,20 @@
 			{/if}
 		</div>
 	{/if}
-</div>
+{/snippet}
+
+<TileViewport
+	bind:this={viewport}
+	width={map.width}
+	height={map.height}
+	tileSize={map.tileSize}
+	label="Farm map"
+	{scene}
+	{overlay}
+	onTile={tapTile}
+	onKey={mapEditKey}
+	onTileArrow={stepTile}
+/>
 
 <div
 	class="controls"
@@ -1046,46 +832,27 @@
 	<button
 		class="study-kit study-button"
 		type="button"
-		onclick={() => zoomFromCenter(0.8)}
+		onclick={() => viewport.zoomFromCenter(0.8)}
 	>
 		Zoom out
 	</button>
 	<button
 		class="study-kit study-button"
 		type="button"
-		onclick={fit}
+		onclick={() => viewport.fit()}
 	>
 		Fit map
 	</button>
 	<button
 		class="study-kit study-button"
 		type="button"
-		onclick={() => zoomFromCenter(1.25)}
+		onclick={() => viewport.zoomFromCenter(1.25)}
 	>
 		Zoom in
 	</button>
 </div>
 
 <style>
-	.viewport {
-		position: relative;
-		overflow: hidden;
-		height: clamp(240px, 48dvh, 540px);
-		background: #30271e;
-		touch-action: none;
-		cursor: grab;
-	}
-
-	.viewport:active {
-		cursor: grabbing;
-	}
-
-	.world {
-		position: absolute;
-		transform-origin: top left;
-		pointer-events: none;
-	}
-
 	canvas {
 		display: block;
 		max-width: none;

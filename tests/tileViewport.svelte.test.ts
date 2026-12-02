@@ -2,6 +2,7 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { expect, it, vi } from "vitest";
 
+import LocationMapViewport from "../src/lib/editor/ui/LocationMapViewport.svelte";
 import TileViewport from "../src/lib/ui/TileViewport.svelte";
 import { installSyntheticPointerCapture } from "./helpers/synthetic-pointer-capture.ts";
 
@@ -38,10 +39,23 @@ it("keeps scene input in tile coordinates and camera navigation in the viewport"
 		pointerId: 1,
 		button: 0,
 	};
+	// The same wheel gesture passes through before focus, then zooms the map.
+	const beforeWheel = world.style.transform;
+	const wheel = {
+		clientX: pointer.clientX,
+		clientY: pointer.clientY,
+		deltaY: -120,
+	};
+	expect(await fireEvent.wheel(map, wheel)).toBe(true);
+	expect(world.style.transform).toBe(beforeWheel);
+
 	await fireEvent.pointerDown(map, pointer);
 	await fireEvent.pointerUp(map, pointer);
 	expect(onTile).toHaveBeenCalledExactlyOnceWith({ x: 4, y: 4 });
 	expect(getByRole("status").textContent).toBe("Choose a tile");
+
+	expect(await fireEvent.wheel(map, wheel)).toBe(false);
+	expect(world.style.transform).not.toBe(beforeWheel);
 
 	// The scene owns its edit cursor. Shift still moves only the camera.
 	const fitted = world.style.transform;
@@ -51,4 +65,80 @@ it("keeps scene input in tile coordinates and camera navigation in the viewport"
 	await fireEvent.keyDown(map, { key: "ArrowRight", shiftKey: true });
 	expect(onTileArrow).toHaveBeenCalledTimes(1);
 	expect(world.style.transform).not.toBe(fitted);
+});
+
+it("uses Enter to activate the farm cursor in each picker", async () => {
+	const canvas = document.createElement("canvas");
+	canvas.width = 80;
+	canvas.height = 80;
+	const mask = new Set<number>();
+	const select = vi.fn();
+	const pickAreaTile = vi.fn();
+	const pickDestination = vi.fn();
+	const cancelPicker = vi.fn();
+	const { getByRole, rerender } = render(LocationMapViewport, {
+		map: {
+			canvas,
+			width: 8,
+			height: 8,
+			tileSize: 10,
+			placement: mask,
+			buildable: mask,
+			diggable: mask,
+			water: mask,
+			noCrabPots: mask,
+			noTrees: mask,
+			noGrass: mask,
+			noSprinklers: mask,
+		},
+		location: { id: "0", name: "Farm", readable: true, objects: [] },
+		selection: null,
+		select,
+		placement: null,
+		placementProblem: undefined,
+		blockedPlacementTiles: undefined,
+		area: undefined,
+		areaPrompt: "",
+		pickingArea: false,
+		pickAreaTile,
+		removalTargets: [],
+		placementTargets: [],
+		placementArt: [],
+		floorSwatches: new Map<string, { x: number; y: number }>(),
+		pickDestination,
+		cancelPicker,
+	});
+	const map = getByRole("application", { name: "Farm map" });
+	map.focus();
+
+	// Moving the cursor leaves the active selection and preview untouched.
+	await fireEvent.keyDown(map, { key: "ArrowLeft" });
+	expect(select).not.toHaveBeenCalled();
+	await fireEvent.keyDown(map, { key: "Enter" });
+	expect(select).toHaveBeenCalledExactlyOnceWith({
+		kind: "tile",
+		locationId: "0",
+		tile: { x: 3, y: 4 },
+	});
+
+	await rerender({ pickingArea: true });
+	await fireEvent.keyDown(map, { key: "Enter" });
+	await fireEvent.keyDown(map, { key: "Enter", repeat: true });
+	expect(pickAreaTile).toHaveBeenCalledExactlyOnceWith({ x: 3, y: 4 });
+	await fireEvent.keyDown(map, { key: "Escape" });
+	expect(cancelPicker).toHaveBeenCalledTimes(1);
+
+	await rerender({
+		pickingArea: false,
+		placement: {
+			members: [],
+			operation: "move",
+			anchor: { x: 3, y: 4 },
+			candidate: null,
+		},
+	});
+	await fireEvent.keyDown(map, { key: "ArrowUp" });
+	expect(pickDestination).not.toHaveBeenCalled();
+	await fireEvent.keyDown(map, { key: "Enter" });
+	expect(pickDestination).toHaveBeenCalledExactlyOnceWith({ x: 3, y: 3 });
 });

@@ -17,6 +17,8 @@
 		height,
 		tileSize,
 		label,
+		describedBy,
+		onFocusChange,
 		scene,
 		overlay,
 		onTile,
@@ -27,6 +29,8 @@
 		height: number;
 		tileSize: number;
 		label: string;
+		describedBy?: string;
+		onFocusChange?: (focused: boolean) => void;
 		scene: Snippet;
 		overlay?: Snippet;
 		onTile: (tile: MapTile) => void;
@@ -48,9 +52,19 @@
 		fit();
 		// Pointer events already handle map taps. Suppress the separate touch
 		// click, which can hit a newly revealed toolbar button after a pick.
-		return on(viewport, "touchend", (event) => event.preventDefault(), {
-			passive: false,
-		});
+		const stopTouch = on(
+			viewport,
+			"touchend",
+			(event) => event.preventDefault(),
+			{
+				passive: false,
+			},
+		);
+		const stopWheel = on(viewport, "wheel", wheel, { passive: false });
+		return () => {
+			stopTouch();
+			stopWheel();
+		};
 	});
 
 	/** Focus the map after an inspector action starts keyboard picking. */
@@ -58,9 +72,30 @@
 		viewport.focus({ preventScroll: true });
 	}
 
-	function localPoint(event: PointerEvent): ViewportPoint {
+	function localPoint(event: MouseEvent): ViewportPoint {
 		const rect = viewport.getBoundingClientRect();
 		return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+	}
+
+	function wheel(event: WheelEvent) {
+		// An unfocused map leaves the page scrollable. Preserve browser-level
+		// zoom gestures and normalize wheel units before scaling at the pointer.
+		if (
+			!viewport.matches(":focus") ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.deltaY === 0
+		)
+			return;
+		event.preventDefault();
+		const unit =
+			event.deltaMode === 1
+				? 16
+				: event.deltaMode === 2
+					? viewport.clientHeight
+					: 1;
+		const delta = Math.max(-240, Math.min(240, event.deltaY * unit));
+		zoom(localPoint(event), Math.exp(-delta / 400));
 	}
 
 	function pointerTile(event: PointerEvent): MapTile | null {
@@ -237,7 +272,21 @@
 	function keydown(event: KeyboardEvent) {
 		// The scene can consume edit keys. Shift+Arrow always navigates the
 		// camera, while bare arrows can move a scene-owned tile cursor.
+		if (
+			event.target !== viewport ||
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey
+		)
+			return;
 		onKey?.(event);
+		if (
+			!event.defaultPrevented &&
+			(event.key === "+" || event.key === "=" || event.key === "-")
+		) {
+			event.preventDefault();
+			zoomFromCenter(event.key === "-" ? 0.8 : 1.25);
+		}
 		if (event.defaultPrevented || !Object.hasOwn(arrows, event.key)) return;
 		const direction = arrows[event.key];
 		if (!direction) return;
@@ -254,6 +303,9 @@
 	class="viewport"
 	role="application"
 	aria-label={label}
+	aria-describedby={describedBy}
+	onfocus={() => onFocusChange?.(true)}
+	onblur={() => onFocusChange?.(false)}
 	tabindex="0"
 	onkeydown={keydown}
 	bind:this={viewport}

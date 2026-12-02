@@ -106,6 +106,9 @@
 		| (TransferSource & { kind: "applying"; candidate: MapTile });
 	let transfer = $state.raw<TransferInteraction>({ kind: "idle" });
 	const moving = $derived(transfer.kind === "applying");
+	let areaPickerButton = $state<HTMLButtonElement>();
+	let movePickerButton = $state<HTMLButtonElement>();
+	let copyPickerButton = $state<HTMLButtonElement>();
 	let backButton = $state<HTMLButtonElement>();
 
 	// An explicit area and a normal tile tap both feed the same area commands.
@@ -1143,6 +1146,23 @@
 		if (transfer.kind === "picking") transfer = { kind: "idle" };
 	}
 
+	async function cancelPickerFromMap() {
+		// The trigger is recreated when its picker closes. Wait for the DOM
+		// update before restoring keyboard focus to the corresponding control.
+		if (placement?.kind === "picking") {
+			const operation = placement.operation;
+			cancelMove();
+			await tick();
+			(operation === "move" ? movePickerButton : copyPickerButton)?.focus({
+				preventScroll: true,
+			});
+		} else if (pickingArea) {
+			cancelAreaPick();
+			await tick();
+			areaPickerButton?.focus({ preventScroll: true });
+		}
+	}
+
 	function beginArea() {
 		// Every swipe still belongs to the camera. Only deliberate tile taps
 		// advance the two-corner picker.
@@ -1700,6 +1720,7 @@
 								class="study-kit study-button"
 								type="button"
 								disabled={applyingAreaEdit || transferActive}
+								bind:this={areaPickerButton}
 								onclick={beginArea}
 							>
 								{area ? "Adjust area" : "Select area"}
@@ -1799,7 +1820,7 @@
 					{placementProblem}
 					blockedPlacementTiles={groupPlacementPreview?.blockedTiles}
 					{pickDestination}
-					{cancelMove}
+					cancelPicker={() => void cancelPickerFromMap()}
 				/>
 			{:else}
 				<p role="status">{mapStatus}</p>
@@ -1986,6 +2007,7 @@
 					type="button"
 					disabled={groupSelection?.move.status !== "needs-destination" ||
 						applyingAreaEdit}
+					bind:this={movePickerButton}
 					onclick={() => beginGroupEdit("move")}
 				>
 					Move{groupSelection?.move.count
@@ -1997,6 +2019,7 @@
 					type="button"
 					disabled={groupSelection?.copy.status !== "needs-destination" ||
 						applyingAreaEdit}
+					bind:this={copyPickerButton}
 					onclick={() => beginGroupEdit("copy")}
 				>
 					Copy{groupSelection?.copy.count

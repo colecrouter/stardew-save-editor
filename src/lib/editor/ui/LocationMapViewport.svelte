@@ -44,7 +44,7 @@
 		placementArt,
 		floorSwatches,
 		pickDestination,
-		cancelMove,
+		cancelPicker,
 	}: {
 		map: LocationMap;
 		location: LocationInspection;
@@ -69,15 +69,14 @@
 		placementArt: readonly (MapTile & { frames: readonly WorldFrame[] })[];
 		floorSwatches: ReadonlyMap<string, { x: number; y: number }> | undefined;
 		pickDestination: (tile: MapTile | null) => void;
-		cancelMove: () => void;
+		cancelPicker: () => void;
 	} = $props();
 
 	let viewport: ReturnType<typeof TileViewport>;
 	let background: HTMLCanvasElement;
-	let areaCursor = $state.raw<MapTile>();
-	$effect(() => {
-		if (!pickingArea) areaCursor = undefined;
-	});
+	const keyboardHintId = $props.id();
+	let mapFocused = $state(false);
+	let cursor = $state.raw<MapTile>();
 
 	const furnitureSheet = asset("assets/furniture.png");
 	const craftableSheet = asset(uiAtlases.craftables.path);
@@ -292,6 +291,7 @@
 	}
 
 	function tapTile(tile: MapTile) {
+		cursor = tile;
 		if (pickingArea) {
 			pickAreaTile(tile);
 			return;
@@ -349,34 +349,59 @@
 		);
 	}
 
+	// Announce a concise occupant name while the visible cursor moves. Tile
+	// activation still opens the inspector for every overlapping record.
+	const cursorOccupant = $derived.by(() => {
+		if (!mapFocused || !cursor) return undefined;
+		const tile = cursor;
+		return (
+			markers.find(({ x, y }) => x === tile.x && y === tile.y)?.object.name ??
+			furnitureAtTile(location.furniture ?? [], tile)[0]?.name ??
+			buildings.find(
+				({ x, y, width, height }) =>
+					tile.x >= x &&
+					tile.x < x + width &&
+					tile.y >= y &&
+					tile.y < y + height,
+			)?.name ??
+			terrainMarkers.find(
+				({ x, y, width, height }) =>
+					tile.x >= x &&
+					tile.x < x + width &&
+					tile.y >= y &&
+					tile.y < y + height,
+			)?.label
+		);
+	});
+
+	function focusChanged(focused: boolean) {
+		mapFocused = focused;
+		// Start at the current selection when possible, or at the visible
+		// center. The cursor can then move independently of the selection.
+		if (focused) cursor ??= selectedTile ?? viewport.centerTile();
+	}
+
 	function mapEditKey(event: KeyboardEvent) {
-		if (placement && event.key === "Escape") {
+		if (event.key === "Escape" && (placement || pickingArea)) {
 			event.preventDefault();
-			cancelMove();
-		} else if (pickingArea && event.key === "Enter") {
+			cancelPicker();
+		} else if (event.key === "Enter") {
 			event.preventDefault();
-			pickAreaTile(areaCursor ?? viewport.centerTile());
+			// Holding Enter must not pick both corners or repeat an activation.
+			if (!event.repeat) tapTile(cursor ?? viewport.centerTile());
 		}
 	}
 
 	function stepTile(direction: MapTile) {
-		// The farm owns edit cursors. Returning false leaves ordinary arrow
-		// navigation to the viewport; Shift+Arrow stays with the camera.
-		if (pickingArea) {
-			const current = areaCursor ?? viewport.centerTile();
-			const tile = {
-				x: Math.min(map.width - 1, Math.max(0, current.x + direction.x)),
-				y: Math.min(map.height - 1, Math.max(0, current.y + direction.y)),
-			};
-			areaCursor = tile;
-			viewport.revealTile(tile, "whole");
-			return true;
-		}
-		if (!placement) return false;
-		const source = placement.candidate ?? placement.anchor;
-		const tile = { x: source.x + direction.x, y: source.y + direction.y };
-		if (tile.x >= 0 && tile.y >= 0 && tile.x < map.width && tile.y < map.height)
-			pickDestination(tile);
+		// Reveal newly focused tiles without changing the selection or
+		// destination preview. Enter shares the same dispatch as a pointer tap.
+		const current = cursor ?? viewport.centerTile();
+		const tile = {
+			x: Math.min(map.width - 1, Math.max(0, current.x + direction.x)),
+			y: Math.min(map.height - 1, Math.max(0, current.y + direction.y)),
+		};
+		cursor = tile;
+		viewport.revealTile(tile, "whole");
 		return true;
 	}
 </script>
@@ -745,14 +770,6 @@
 			{/if}
 		{/if}
 
-		{#if pickingArea && areaCursor}
-			<div
-				class="selected"
-				style:left={`${areaCursor.x * map.tileSize}px`}
-				style:top={`${areaCursor.y * map.tileSize}px`}
-			></div>
-		{/if}
-
 		{#if selectedTile}
 			<div
 				class="selected"
@@ -773,10 +790,25 @@
 				></div>
 			{/each}
 		{/if}
+		{#if mapFocused && cursor}
+			<div
+				class="selected keyboard-cursor"
+				style:left={`${cursor.x * map.tileSize}px`}
+				style:top={`${cursor.y * map.tileSize}px`}
+			></div>
+		{/if}
 	</div>
 {/snippet}
 
 {#snippet overlay()}
+	<div
+		class="keyboard-status"
+		role="status"
+	>
+		{#if mapFocused && cursor}
+			Tile {cursor.x}, {cursor.y}.{cursorOccupant ? ` ${cursorOccupant}.` : ""}
+		{/if}
+	</div>
 	{#if areaPrompt}
 		<div
 			class="placement-status"
@@ -817,6 +849,8 @@
 	height={map.height}
 	tileSize={map.tileSize}
 	label="Farm map"
+	describedBy={keyboardHintId}
+	onFocusChange={focusChanged}
 	{scene}
 	{overlay}
 	onTile={tapTile}
@@ -824,9 +858,16 @@
 	onTileArrow={stepTile}
 />
 
+<p
+	id={keyboardHintId}
+	class="keyboard-status"
+>
+	Arrow keys move the tile cursor. Enter selects. Escape cancels a picker.
+</p>
+
 <div
 	class="controls"
-	aria-label="Map zoom controls"
+	aria-label="Map controls"
 	role="group"
 >
 	<button
@@ -850,9 +891,54 @@
 	>
 		Zoom in
 	</button>
+	<details>
+		<summary>Keyboard shortcuts</summary>
+		<ul>
+			<li>
+				<kbd>Arrows</kbd>
+				Move the tile cursor
+			</li>
+			<li>
+				<kbd>Shift</kbd>
+				+
+				<kbd>Arrows</kbd>
+				Pan the map
+			</li>
+			<li>
+				<kbd>Enter</kbd>
+				Select the tile, area corner, or destination
+			</li>
+			<li>
+				<kbd>Escape</kbd>
+				Cancel the active picker
+			</li>
+			<li>
+				<kbd>+</kbd>
+				/
+				<kbd>−</kbd>
+				Zoom
+			</li>
+		</ul>
+		<p>Scroll to zoom while the map has focus.</p>
+	</details>
 </div>
 
 <style>
+	.keyboard-status {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.keyboard-cursor {
+		z-index: 4;
+		outline: 2px dashed white;
+		outline-offset: -2px;
+	}
+
 	canvas {
 		display: block;
 		max-width: none;

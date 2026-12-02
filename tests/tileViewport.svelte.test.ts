@@ -16,7 +16,7 @@ it("keeps scene input in tile coordinates and camera navigation in the viewport"
 	}));
 	const onTile = vi.fn();
 	const onTileArrow = vi.fn(() => true);
-	const { component, getByRole, getByText } = render(TileViewport, {
+	const { getByRole, getByText } = render(TileViewport, {
 		width: 8,
 		height: 8,
 		tileSize: 10,
@@ -30,8 +30,7 @@ it("keeps scene input in tile coordinates and camera navigation in the viewport"
 	const world = getByText("Scene").parentElement;
 	if (!world) throw new Error("Missing transformed scene");
 
-	// Fit places the center of this even-sized map on tile (4, 4).
-	component.fit();
+	// The initial fit places the center of this even-sized map on tile (4, 4).
 	const bounds = map.getBoundingClientRect();
 	const pointer = {
 		clientX: bounds.left + map.clientWidth / 2 + 1,

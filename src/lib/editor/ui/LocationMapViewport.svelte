@@ -919,7 +919,7 @@
 				Zoom
 			</li>
 		</ul>
-		<p>Scroll to zoom while the map has focus.</p>
+		<p>Scroll over the map or pinch to zoom.</p>
 	</details>
 </div>
 

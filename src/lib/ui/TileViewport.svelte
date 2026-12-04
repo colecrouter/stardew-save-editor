@@ -78,15 +78,9 @@
 	}
 
 	function wheel(event: WheelEvent) {
-		// An unfocused map leaves the page scrollable. Preserve browser-level
-		// zoom gestures and normalize wheel units before scaling at the pointer.
-		if (
-			!viewport.matches(":focus") ||
-			event.ctrlKey ||
-			event.metaKey ||
-			event.deltaY === 0
-		)
-			return;
+		// The wheel targets the hovered map without taking keyboard focus.
+		// Leave browser-level zoom gestures available.
+		if (event.ctrlKey || event.metaKey || event.deltaY === 0) return;
 		event.preventDefault();
 		const unit =
 			event.deltaMode === 1

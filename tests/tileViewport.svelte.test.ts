@@ -39,23 +39,22 @@ it("keeps scene input in tile coordinates and camera navigation in the viewport"
 		pointerId: 1,
 		button: 0,
 	};
-	// The same wheel gesture passes through before focus, then zooms the map.
+	// Hover zoom leaves keyboard focus and the tile selection alone.
 	const beforeWheel = world.style.transform;
 	const wheel = {
 		clientX: pointer.clientX,
 		clientY: pointer.clientY,
 		deltaY: -120,
 	};
-	expect(await fireEvent.wheel(map, wheel)).toBe(true);
-	expect(world.style.transform).toBe(beforeWheel);
+	expect(await fireEvent.wheel(map, wheel)).toBe(false);
+	expect(world.style.transform).not.toBe(beforeWheel);
+	expect(document.activeElement).not.toBe(map);
+	expect(onTile).not.toHaveBeenCalled();
 
 	await fireEvent.pointerDown(map, pointer);
 	await fireEvent.pointerUp(map, pointer);
 	expect(onTile).toHaveBeenCalledExactlyOnceWith({ x: 4, y: 4 });
 	expect(getByRole("status").textContent).toBe("Choose a tile");
-
-	expect(await fireEvent.wheel(map, wheel)).toBe(false);
-	expect(world.style.transform).not.toBe(beforeWheel);
 
 	// The scene owns its edit cursor. Shift still moves only the camera.
 	const fitted = world.style.transform;

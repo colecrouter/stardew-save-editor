@@ -1179,3 +1179,48 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );
+
+it("checks grass and tree destination masks for both Move and Copy", () => {
+	const members = readFarmMoveMembers({
+		$type: "StardewValley.Farm",
+		terrainFeatures: [
+			{
+				key: { X: 0, Y: 0 },
+				value: { $type: "StardewValley.TerrainFeatures.Grass" },
+			},
+			{
+				key: { X: 1, Y: 0 },
+				value: {
+					$type: "StardewValley.TerrainFeatures.Tree",
+					treeType: "1",
+					growthStage: 5,
+				},
+			},
+		],
+	});
+	const grid = new Set([0, 1, 2, 3, 4, 5]);
+	const map = {
+		width: 3,
+		height: 2,
+		placement: grid,
+		buildable: grid,
+		diggable: grid,
+		noSprinklers: new Set<number>(),
+		noGrass: new Set([3]),
+		noTrees: new Set([4]),
+	};
+	const occupancy = { blocked: [], incomplete: false };
+	for (const operation of ["move", "copy"] as const) {
+		// The ordinary placement mask allows both cells. Each vegetation mask
+		// independently marks its own destination in the transfer overlay.
+		const preview = previewFarmGroupMove(
+			members,
+			{ x: 0, y: 0 },
+			{ x: 0, y: 1 },
+			occupancy,
+			map,
+			operation,
+		);
+		expect([...preview.blockedTiles]).toEqual(["0,1", "1,1"]);
+	}
+});

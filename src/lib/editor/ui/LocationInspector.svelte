@@ -1015,13 +1015,38 @@
 		clump: "large obstacles and crops",
 		furniture: "furniture items",
 	} satisfies Record<FarmMoveMember["kind"], string>;
+	// An overhang belongs to the selected building's art, outside its saved
+	// footprint. Transfer just that building from its anchor while the tile
+	// inspector and other area tools keep the actual tapped tile.
+	const overhangBuilding = $derived(
+		area === undefined &&
+			singleTile &&
+			selectedBuilding &&
+			(singleTile.x < selectedBuilding.x ||
+				singleTile.x >= selectedBuilding.x + selectedBuilding.width ||
+				singleTile.y < selectedBuilding.y ||
+				singleTile.y >= selectedBuilding.y + selectedBuilding.height)
+			? selectedBuilding
+			: undefined,
+	);
+	const transferScope = $derived(
+		overhangBuilding
+			? areaBetween(overhangBuilding, overhangBuilding)
+			: areaScope,
+	);
 	// Use one selection summary for the toolbar and the captured edit source.
 	const groupSelection = $derived(
-		map && location && areaScope !== undefined && !pickingArea
+		map && location && transferScope !== undefined && !pickingArea
 			? summarizeFarmGroupSelection(
-					areaScope,
-					location.moveMembers ?? [],
-					location.terrain ?? [],
+					transferScope,
+					overhangBuilding
+						? (location.moveMembers ?? []).filter(
+								(member) =>
+									member.kind === "building" &&
+									member.index === overhangBuilding?.index,
+							)
+						: (location.moveMembers ?? []),
+					overhangBuilding ? [] : (location.terrain ?? []),
 					location.farmOccupancy?.incomplete !== false,
 				)
 			: undefined,
@@ -1057,7 +1082,7 @@
 
 	function beginGroupEdit(operation: FarmGroupOperation) {
 		const revision = view.current?.revision;
-		const scope = areaScope;
+		const scope = transferScope;
 		const source = groupSelection;
 		if (
 			!location ||

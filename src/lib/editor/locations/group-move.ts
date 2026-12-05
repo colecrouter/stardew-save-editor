@@ -457,7 +457,8 @@ export function previewFarmGroupMove(
 	map?: Pick<
 		LocationMap,
 		"width" | "height" | "placement" | "buildable" | "diggable" | "noSprinklers"
-	>,
+	> &
+		Partial<Pick<LocationMap, "noGrass" | "noTrees">>,
 	operation: FarmGroupOperation = "move",
 ) {
 	const blockedTiles = new Set<string>();
@@ -553,7 +554,19 @@ export function previewFarmGroupMove(
 			: buildingTile
 				? map?.buildable
 				: map?.placement;
-		if (map && !farmMapAllowsPlacement(map, cell, placementMask))
+		// Grass and trees retain their planting restrictions when relocated.
+		// These masks are separate from the map's ordinary placement mask.
+		const vegetationMask =
+			member.grass === true
+				? map?.noGrass
+				: member.kind === "tree"
+					? map?.noTrees
+					: undefined;
+		if (
+			map &&
+			(!farmMapAllowsPlacement(map, cell, placementMask) ||
+				vegetationMask?.has(y * map.width + x) === true)
+		)
 			markBlocked(key, `${label} at (${x}, ${y}) is blocked by the farm map.`);
 		if (
 			map &&

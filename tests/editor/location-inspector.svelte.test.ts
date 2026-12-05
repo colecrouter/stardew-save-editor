@@ -115,3 +115,53 @@ it("reaches overlapping records by keyboard and returns focus from storage", asy
 		await opened.close();
 	}
 });
+
+it("offers building transfers from a roof tile outside its footprint", async () => {
+	const save = tinyEditorFixture();
+	save.SaveGame.whichFarm = "0";
+	save.SaveGame.locations = [
+		{
+			$type: "StardewValley.Farm",
+			name: "Farm",
+			buildings: [
+				{
+					$type: "StardewValley.Buildings.Building",
+					buildingType: "Coop",
+					tileX: 1,
+					tileY: 4,
+					tilesWide: 6,
+					tilesHigh: 3,
+					humanDoor: { X: 1, Y: 2 },
+					animalDoor: { X: 2, Y: 2 },
+					indoors: {
+						$type: "StardewValley.AnimalHouse",
+						uniqueName: "CoopRoof",
+					},
+				},
+			],
+		},
+	];
+	const opened = await openTestDocument(save, {}, { includeProofs: true });
+	const page = render(LocationHarness, { model: opened.model });
+	try {
+		// Navigate from the map center to the roof tile above the saved coop.
+		const map = await page.findByRole("application", { name: "Farm map" });
+		map.focus();
+		await fireEvent.keyDown(map, { key: "ArrowUp" });
+		await fireEvent.keyDown(map, { key: "Enter" });
+		const tools = within(page.getByRole("group", { name: "Map edit tools" }));
+		expect(page.getByRole("region", { name: "Coop" })).toBeTruthy();
+		expect(
+			page.getByText("Tile 4, 3", { selector: ".selection-chip" }),
+		).toBeTruthy();
+		expect(
+			tools.getByRole("button", { name: "Move" }).hasAttribute("disabled"),
+		).toBe(false);
+		expect(
+			tools.getByRole("button", { name: "Copy" }).hasAttribute("disabled"),
+		).toBe(false);
+	} finally {
+		page.unmount();
+		await opened.close();
+	}
+});

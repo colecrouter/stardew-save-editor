@@ -1,3 +1,4 @@
+import { sprinklerEnricher } from "../chest-storage.ts";
 import { hasIndependentCopyState } from "./copy-state.ts";
 import type { FarmMoveMember } from "./group-move.ts";
 import { fenceChoices } from "./object-placement.ts";
@@ -159,7 +160,12 @@ const copyableDecor = new Set([
 ]);
 
 function isCopyableFarmObject(value: SavedObject) {
-	if (!isMovableFarmObject(value) || !hasIndependentCopyState(value))
+	// The vanilla Enricher chest belongs to this sprinkler. Copy its contents
+	// with the attachment while continuing to reject shared or custom state.
+	if (
+		!isMovableFarmObject(value) ||
+		!hasIndependentCopyState(value, sprinklerEnricher(value))
+	)
 		return false;
 	if (
 		value.$type === "StardewValley.Torch" ||

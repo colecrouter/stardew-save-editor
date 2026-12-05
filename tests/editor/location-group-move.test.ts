@@ -180,6 +180,13 @@ it.effect(
 					name: "Bench",
 					tileLocation: { X: 58, Y: 21 },
 					boundingBox: { X: 58 * 64 + 8, Y: 21 * 64, Width: 64, Height: 128 },
+					defaultBoundingBox: {
+						X: 58 * 64 + 8,
+						Y: 21 * 64,
+						Width: 128,
+						Height: 64,
+						Location: { X: 58 * 64 + 8, Y: 21 * 64 },
+					},
 					currentRotation: 1,
 				},
 			];
@@ -213,6 +220,13 @@ it.effect(
 			expect(moved.furniture?.[0]).toMatchObject({
 				tileLocation: { X: 68, Y: 31 },
 				boundingBox: { X: 68 * 64 + 8, Y: 31 * 64, Width: 64, Height: 128 },
+				defaultBoundingBox: {
+					X: 68 * 64 + 8,
+					Y: 31 * 64,
+					Width: 128,
+					Height: 64,
+					Location: { X: 68 * 64 + 8, Y: 31 * 64 },
+				},
 				currentRotation: 1,
 			});
 			yield* session.undo;
@@ -860,6 +874,7 @@ it.effect(
 			const storage = {
 				$type: "StardewValley.Objects.StorageFurniture",
 				boundingBox: { X: 5 * 64, Y: 64, Width: 2 * 64, Height: 64 },
+				defaultBoundingBox: { X: 5 * 64, Y: 64, Width: 2 * 64, Height: 64 },
 				tileLocation: { X: 5, Y: 1 },
 				heldItems: [
 					{ $type: "StardewValley.Object", itemId: "388", stack: 7 } as const,
@@ -939,6 +954,11 @@ it.effect(
 				...storage,
 				tileLocation: { X: 5, Y: 3 },
 				boundingBox: { ...storage.boundingBox, Y: 3 * 64 },
+				defaultBoundingBox: {
+					...storage.defaultBoundingBox,
+					Y: 3 * 64,
+					Location: { X: 5 * 64, Y: 3 * 64 },
+				},
 			});
 			yield* session.undo;
 			expect((yield* session.snapshot).document).toEqual(before.document);
@@ -958,6 +978,7 @@ it.effect(
 					itemId: "913",
 					heldObject: {
 						$type: "StardewValley.Objects.Chest",
+						specialChestType: "Enricher",
 						items: [{ $type: "StardewValley.Object", itemId: "368", stack: 7 }],
 					},
 				},

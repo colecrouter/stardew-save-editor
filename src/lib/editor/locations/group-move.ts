@@ -1,5 +1,6 @@
 import { Result } from "effect";
 
+import type { T_Microsoft_Xna_Framework_Rectangle as Rectangle } from "../../../../generated/save-format/save.ts";
 import type { SaveDocument } from "../domain.ts";
 import { inventoryContainers } from "../inventory-containers.ts";
 import type { InventoryIdentityState } from "../inventory-transition.ts";
@@ -32,6 +33,14 @@ import {
 	objectTransferPolicy,
 	terrainTransferPolicy,
 } from "./transfer-policies.ts";
+
+/** Preserve dimensions and offsets while keeping the serialized Location mirror aligned. */
+function translateFurnitureBox(box: Rectangle, dx: number, dy: number) {
+	if (box.X === undefined || box.Y === undefined) return box;
+	const x = box.X + dx * 64;
+	const y = box.Y + dy * 64;
+	return { ...box, X: x, Y: y, Location: { ...box.Location, X: x, Y: y } };
+}
 
 export interface FarmMoveMember extends MapTile {
 	readonly kind:
@@ -804,16 +813,15 @@ export function applyFarmGroupEdit(
 			) {
 				const dx = target.x - member.x;
 				const dy = target.y - member.y;
-				// Translate the saved pixel rectangle without changing its rotation,
-				// dimensions or the item's offset within its anchor tile.
-				const x = box.X + dx * 64;
-				const y = box.Y + dy * 64;
-				item.boundingBox = {
-					...box,
-					X: x,
-					Y: y,
-					Location: { ...box.Location, X: x, Y: y },
-				};
+				// Both rectangles use absolute pixels. Stardew restores the default
+				// rectangle when rotation wraps back to its starting orientation.
+				item.boundingBox = translateFurnitureBox(box, dx, dy);
+				if (item.defaultBoundingBox != null)
+					item.defaultBoundingBox = translateFurnitureBox(
+						item.defaultBoundingBox,
+						dx,
+						dy,
+					);
 				item.tileLocation = {
 					...item.tileLocation,
 					X: (item.tileLocation?.X ?? member.x) + dx,

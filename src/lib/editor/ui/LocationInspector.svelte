@@ -1642,6 +1642,101 @@
 	</div>
 {/snippet}
 
+{#snippet selectionActions()}
+	{#if !transferActive}
+		<!-- The selection strip shares the canvas edge with the picker prompt. -->
+		<div
+			class="map-action-bar map-selection-bar"
+			role="group"
+			aria-label="Area tools"
+		>
+			{#if !pickingArea}
+				<button
+					class="study-kit study-button"
+					type="button"
+					disabled={applyingAreaEdit || transferActive}
+					bind:this={areaPickerButton}
+					onclick={beginArea}
+				>
+					{area ? "Adjust area" : "Select area"}
+				</button>
+				{#if map}
+					<details class="selection-options">
+						<summary
+							class="study-kit study-button"
+							aria-label="More selection options"
+						>
+							⋯
+						</summary>
+
+						<button
+							class="study-kit study-button"
+							type="button"
+							disabled={applyingAreaEdit || transferActive}
+							onclick={(event) => {
+								if (!map) return;
+								// Use the rendered map bounds so the shortcut follows
+								// the same footprint rules as a hand-drawn selection.
+								area = {
+									left: 0,
+									top: 0,
+									right: map.width - 1,
+									bottom: map.height - 1,
+								};
+								chosenRemoveFloor = undefined;
+								singleTile = undefined;
+								chosenFromFloor = undefined;
+								selected = undefined;
+								event.currentTarget.closest("details")?.removeAttribute("open");
+								areaPickerButton?.focus({ preventScroll: true });
+							}}
+						>
+							Select entire farm
+						</button>
+					</details>
+				{/if}
+			{/if}
+			{#if areaScope && !pickingArea}
+				<strong class="selection-chip">
+					{singleTile
+						? `Tile ${singleTile.x}, ${singleTile.y}`
+						: `${areaScope.right - areaScope.left + 1} × ${areaScope.bottom - areaScope.top + 1} tiles`}
+				</strong>
+				<button
+					class="study-kit study-button"
+					type="button"
+					disabled={applyingAreaEdit || transferActive}
+					aria-label="Clear selection"
+					onclick={() => {
+						area = undefined;
+						singleTile = undefined;
+						selected = undefined;
+						chosenRemoveFloor = undefined;
+						chosenFromFloor = undefined;
+					}}
+				>
+					Clear
+				</button>
+			{/if}
+			{#if pickingArea}
+				<span
+					class="selection-chip"
+					role="status"
+				>
+					{areaPrompt}
+				</span>
+				<button
+					class="study-kit study-button"
+					type="button"
+					onclick={cancelAreaPick}
+				>
+					Cancel selection
+				</button>
+			{/if}
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet mapActions(showEditTools: boolean)}
 	{#if placement}
 		<div
@@ -1811,84 +1906,6 @@
 								</select>
 							</label>
 						{/if}
-						{#if location.removalTargets !== undefined}
-							<!-- Keep the source selection visible while picking a move destination. -->
-							<div
-								class="selection"
-								role="group"
-								aria-label="Area tools"
-							>
-								{#if !pickingArea}
-									<button
-										class="study-kit study-button"
-										type="button"
-										disabled={applyingAreaEdit || transferActive}
-										bind:this={areaPickerButton}
-										onclick={beginArea}
-									>
-										{area ? "Adjust area" : "Select area"}
-									</button>
-									{#if map}
-										<details>
-											<summary>More selection options</summary>
-
-											<button
-												class="study-kit study-button"
-												type="button"
-												disabled={applyingAreaEdit || transferActive}
-												onclick={() => {
-													if (!map) return;
-													// Use the rendered map bounds so the shortcut follows
-													// the same footprint rules as a hand-drawn selection.
-													area = {
-														left: 0,
-														top: 0,
-														right: map.width - 1,
-														bottom: map.height - 1,
-													};
-													chosenRemoveFloor = undefined;
-													singleTile = undefined;
-													chosenFromFloor = undefined;
-													selected = undefined;
-												}}
-											>
-												Select entire farm
-											</button>
-										</details>
-									{/if}
-								{/if}
-								{#if areaScope && !pickingArea}
-									<strong>
-										{singleTile
-											? `Tile ${singleTile.x}, ${singleTile.y} selected`
-											: `${areaScope.right - areaScope.left + 1} × ${areaScope.bottom - areaScope.top + 1} tiles selected`}
-									</strong>
-									<button
-										class="study-kit study-button"
-										type="button"
-										disabled={applyingAreaEdit || transferActive}
-										onclick={() => {
-											area = undefined;
-											singleTile = undefined;
-											selected = undefined;
-											chosenRemoveFloor = undefined;
-											chosenFromFloor = undefined;
-										}}
-									>
-										Clear selection
-									</button>
-								{/if}
-								{#if pickingArea}
-									<button
-										class="study-kit study-button"
-										type="button"
-										onclick={cancelAreaPick}
-									>
-										Cancel selection
-									</button>
-								{/if}
-							</div>
-						{/if}
 						<LocationMapViewport
 							bind:this={viewport}
 							{map}
@@ -1899,7 +1916,9 @@
 									select(target);
 							}}
 							area={areaOverlay}
-							{areaPrompt}
+							areaPrompt={location.removalTargets === undefined
+								? areaPrompt
+								: ""}
 							{pickingArea}
 							{pickAreaTile}
 							removalTargets={placement ? [] : removalTargets}
@@ -1927,6 +1946,10 @@
 							cancelPicker={() => void cancelPickerFromMap()}
 						>
 							{#snippet toolbar()}
+								{#if location.removalTargets !== undefined}
+									{@render selectionActions()}
+								{/if}
+
 								{@render mapActions(location.removalTargets !== undefined)}
 							{/snippet}
 						</LocationMapViewport>
@@ -2791,6 +2814,39 @@
 
 	.map-action-bar button {
 		pointer-events: auto;
+	}
+
+	.map-selection-bar {
+		inset: 8px 8px auto;
+		align-items: center;
+	}
+
+	.selection-chip {
+		padding: 4px 8px;
+		border: 1px solid #ba8c52;
+		background: #fff0ce;
+		color: #311304;
+	}
+
+	/* Open the secondary action over the map without expanding the strip. */
+	.selection-options {
+		position: relative;
+		pointer-events: auto;
+	}
+
+	.selection-options summary {
+		display: grid;
+		place-items: center;
+		min-inline-size: 44px;
+		min-block-size: 44px;
+		cursor: pointer;
+	}
+
+	.selection-options button {
+		position: absolute;
+		inset: calc(100% + 4px) auto auto 0;
+		z-index: 1;
+		white-space: nowrap;
 	}
 
 	/* Size the layout against the editor's available width. Tool palettes

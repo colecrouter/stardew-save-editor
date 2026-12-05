@@ -1,0 +1,110 @@
+import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
+import { expect, it, vi } from "vitest";
+
+import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { openTestDocument } from "../helpers/open-editor.ts";
+import LocationHarness from "./LocationHarness.svelte";
+
+// Supply a small map so the test checks the inspector without workspace assets.
+vi.mock(import("../../src/lib/editor/locations/map.ts"), () => ({
+	loadFarmMap: () => {
+		const canvas = document.createElement("canvas");
+		canvas.width = 80;
+		canvas.height = 80;
+		const mask = new Set<number>();
+		return Promise.resolve({
+			canvas,
+			width: 8,
+			height: 8,
+			tileSize: 10,
+			placement: mask,
+			buildable: mask,
+			diggable: mask,
+			water: mask,
+			noCrabPots: mask,
+			noTrees: mask,
+			noGrass: mask,
+			noSprinklers: mask,
+		});
+	},
+}));
+
+it("reaches overlapping records by keyboard and returns focus from storage", async () => {
+	const save = tinyEditorFixture();
+	save.SaveGame.whichFarm = "0";
+	save.SaveGame.locations = [
+		{
+			$type: "StardewValley.Farm",
+			name: "Farm",
+			objects: [
+				{
+					key: { X: 4, Y: 4 },
+					value: {
+						$type: "StardewValley.Objects.Chest",
+						name: "Supplies",
+						itemId: "130",
+						playerChest: true,
+						items: [],
+					},
+				},
+				{
+					key: { X: 4, Y: 4 },
+					value: {
+						$type: "StardewValley.Object",
+						name: "Stone",
+						itemId: "390",
+					},
+				},
+				{
+					key: { X: 30, Y: 30 },
+					value: { $type: "StardewValley.Object", name: "Unmapped stone" },
+				},
+			],
+			buildings: [
+				{
+					$type: "StardewValley.Buildings.Building",
+					buildingType: "Shed",
+					tileX: 4,
+					tileY: 4,
+					tilesWide: 2,
+					tilesHigh: 2,
+				},
+			],
+		},
+	];
+	const opened = await openTestDocument(save, {}, { includeProofs: true });
+	const page = render(LocationHarness, { model: opened.model });
+	try {
+		const map = await page.findByRole("application", { name: "Farm map" });
+		map.focus();
+		await fireEvent.keyDown(map, { key: "Enter" });
+		const tile = page.getByRole("region", { name: "Tile 4, 4" });
+		expect(within(tile).getByRole("button", { name: "Stone" })).toBeTruthy();
+		expect(within(tile).getByRole("button", { name: "Shed" })).toBeTruthy();
+		expect(page.queryByText("Find a farm building")).toBeNull();
+		expect(page.queryByText("Find a placed object")).toBeNull();
+		expect(page.getByText("Records without map tiles")).toBeTruthy();
+
+		// The record chooser focuses the new details. Leaving Storage restores
+		// focus to the exact action that opened the selected container.
+		await fireEvent.click(
+			within(tile).getByRole("button", { name: "Supplies" }),
+		);
+		const chest = page.getByRole("region", { name: "Supplies" });
+		expect(document.activeElement).toBe(chest);
+		await fireEvent.click(
+			within(chest).getByRole("button", { name: "Open container" }),
+		);
+		const back = page.getByRole("button", { name: "Back to map" });
+		expect(document.activeElement).toBe(back);
+		await fireEvent.click(back);
+		await waitFor(() => {
+			expect(document.activeElement).toBe(
+				page.getByRole("button", { name: "Open container" }),
+			);
+		});
+	} finally {
+		page.unmount();
+		await opened.close();
+	}
+});

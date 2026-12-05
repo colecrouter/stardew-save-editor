@@ -91,6 +91,23 @@ export interface LocationInspection {
 	}[];
 }
 
+/** Map hit testing and the unmapped-record fallback use the same tile bounds. */
+export function objectMapTile(
+	{ x, y }: LocationInspection["objects"][number],
+	{ width, height }: { width: number; height: number },
+) {
+	return x !== undefined &&
+		y !== undefined &&
+		Number.isInteger(x) &&
+		Number.isInteger(y) &&
+		x >= 0 &&
+		y >= 0 &&
+		x < width &&
+		y < height
+		? { x, y }
+		: undefined;
+}
+
 export function readLocations(document: SaveDocument): LocationInspection[] {
 	const locations: LocationInspection[] = [];
 	let sharedChestEndpoints:

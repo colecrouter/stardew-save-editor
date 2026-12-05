@@ -33,7 +33,7 @@
 		previewFarmGroupMove,
 		summarizeFarmGroupSelection,
 	} from "../locations/group-move.ts";
-	import { furnitureAtTile } from "../locations/inspection.ts";
+	import { furnitureAtTile, objectMapTile } from "../locations/inspection.ts";
 	import type {
 		LocationPanel,
 		MapSelection,
@@ -81,9 +81,8 @@
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
 	const inspectorId = $props.id();
-	const buildingLabelId = `${inspectorId}-building`;
+	const tileDetailsId = `${inspectorId}-tile`;
 	let selectedId = $state("");
-	let search = $state("");
 	let map = $state.raw<LocationMap>();
 	let mapStatus = $state("");
 	let viewport = $state<ReturnType<typeof LocationMapViewport>>();
@@ -110,6 +109,7 @@
 	let areaPickerButton = $state<HTMLButtonElement>();
 	let movePickerButton = $state<HTMLButtonElement>();
 	let copyPickerButton = $state<HTMLButtonElement>();
+	let tileDetails = $state<HTMLDivElement>();
 	let backButton = $state<HTMLButtonElement>();
 
 	// An explicit area and a normal tile tap both feed the same area commands.
@@ -1424,13 +1424,24 @@
 		await model.edits.endActive();
 		panel = { kind: "inspector" };
 		await tick();
-		// Returning recreates the inspector's buttons. Focus the new button
-		// for this exact owner instead of holding a detached DOM element.
-		Array.from(
-			document.querySelectorAll<HTMLButtonElement>("[data-storage-owner]"),
-		)
-			.find((button) => button.dataset["storageOwner"] === ownerId)
-			?.focus({ preventScroll: true });
+		// Restore focus to this container's control if its record still exists.
+		// For a disappeared owner, keep focus inside the current inspector.
+		const trigger = Array.from(
+			tileDetails?.querySelectorAll<HTMLButtonElement>(
+				"[data-storage-owner]",
+			) ?? [],
+		).find((button) => button.dataset["storageOwner"] === ownerId);
+		if (trigger) trigger.focus({ preventScroll: true });
+		else if (tileDetails) tileDetails.focus();
+		else viewport?.focusMap();
+	}
+
+	async function inspectRecord(target: MapSelection) {
+		// Choosing a record replaces its button with details. Move focus to
+		// those details so Tab continues with the new record's actions.
+		select(target);
+		await tick();
+		tileDetails?.focus();
 	}
 
 	function select(target: MapSelection) {
@@ -1467,11 +1478,20 @@
 		panel = { kind: "inspector" };
 	}
 
-	const objects = $derived(
-		location?.objects.filter((object) =>
-			`${object.name} ${object.type} ${object.x ?? "?"}, ${object.y ?? "?"}`
-				.toLowerCase()
-				.includes(search.trim().toLowerCase()),
+	// Retain direct inspection only for records without a reachable tile,
+	// including locations whose map is unavailable or still loading.
+	const unmappedObjects = $derived(
+		location?.objects.filter((entry) => !map || !objectMapTile(entry, map)) ??
+			[],
+	);
+	const unmappedBuildings = $derived(
+		location?.buildings?.filter(
+			({ x, y, width, height }) =>
+				!map ||
+				x >= map.width ||
+				y >= map.height ||
+				x + width <= 0 ||
+				y + height <= 0,
 		) ?? [],
 	);
 </script>
@@ -1839,38 +1859,6 @@
 			<div class="map-pane">
 				{#if farmMap !== undefined}
 					{#if map}
-						{#if location.buildings?.length}
-							<label>
-								<span id={buildingLabelId}>Find a farm building</span>
-								<select
-									aria-labelledby={buildingLabelId}
-									class="study-input"
-									value={selectedBuilding?.index ?? ""}
-									disabled={transferActive || pickingArea || applyingAreaEdit}
-									onchange={(event) => {
-										const { value } = event.currentTarget;
-										if (value !== "")
-											select({
-												kind: "building",
-												locationId: location.id,
-												buildingIndex: Number(value),
-											});
-									}}
-								>
-									<option
-										value=""
-										disabled
-									>
-										Choose a building
-									</option>
-									{#each location.buildings as building (building.index)}
-										<option value={building.index}>
-											{building.name} ({building.x}, {building.y})
-										</option>
-									{/each}
-								</select>
-							</label>
-						{/if}
 						<LocationMapViewport
 							bind:this={viewport}
 							{map}
@@ -1936,10 +1924,13 @@
 					{#if !transferActive && (selectedObject || selectedBuilding || selection?.kind === "tile")}
 						<div
 							class="selection"
-							role="status"
+							role="region"
+							aria-labelledby={tileDetailsId}
+							tabindex="-1"
+							bind:this={tileDetails}
 						>
 							{#if selectedObject}
-								<strong>{selectedObject.name}</strong>
+								<strong id={tileDetailsId}>{selectedObject.name}</strong>
 								<span>
 									Tile {selectedObject.x ?? "?"}, {selectedObject.y ?? "?"}
 								</span>
@@ -1957,7 +1948,7 @@
 									<span>{chest.reason}</span>
 								{/if}
 							{:else if selectedBuilding}
-								<strong>{selectedBuilding.name}</strong>
+								<strong id={tileDetailsId}>{selectedBuilding.name}</strong>
 								<span>Tile {selectedBuilding.x}, {selectedBuilding.y}</span>
 								<span>
 									{selectedBuilding.width} × {selectedBuilding.height} tiles
@@ -1982,7 +1973,9 @@
 									</span>
 								{/if}
 							{:else if selection?.kind === "tile"}
-								<strong>Tile {selection.tile.x}, {selection.tile.y}</strong>
+								<strong id={tileDetailsId}>
+									Tile {selection.tile.x}, {selection.tile.y}
+								</strong>
 							{/if}
 
 							{#each tileObjects as object (object.index)}
@@ -1990,7 +1983,7 @@
 									class="study-kit study-button"
 									type="button"
 									onclick={() =>
-										select({
+										void inspectRecord({
 											kind: "object",
 											locationId: location.id,
 											objectIndex: object.index,
@@ -2007,7 +2000,7 @@
 										class="study-kit study-button"
 										type="button"
 										onclick={() =>
-											select({
+											void inspectRecord({
 												kind: "building",
 												locationId: location.id,
 												buildingIndex: building.index,
@@ -2651,60 +2644,40 @@
 			</div>
 		</div>
 
-		{#if location.readable && !transferActive && !pickingArea && area === undefined}
-			<label>
-				Find a placed object
-				<input
-					class="study-input"
-					type="search"
-					bind:value={search}
-				/>
-			</label>
-
-			{#if objects.length > 0}
-				<table>
-					<caption>Saved object tiles in {location.name}</caption>
-					<thead>
-						<tr>
-							<th scope="col">Object</th>
-							<th scope="col">Type</th>
-							<th scope="col">Tile (X, Y)</th>
-						</tr>
-					</thead>
-					<tbody>
-						<!-- Preserve duplicate saved tiles as separate rows for inspection. -->
-						{#each objects as object (object.index)}
-							<tr>
-								<td>
-									<button
-										class="study-kit study-button"
-										type="button"
-										aria-pressed={selectedObject?.index === object.index}
-										onclick={() =>
-											select({
-												kind: "object",
-												locationId: location.id,
-												objectIndex: object.index,
-											})}
-									>
-										{object.name}
-									</button>
-								</td>
-								<td>{object.type}</td>
-								<td>{object.x ?? "?"}, {object.y ?? "?"}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			{:else}
-				<p>
-					{location.objects.length === 0
-						? "No placed objects."
-						: "No objects match the search."}
-				</p>
-			{/if}
-		{:else if !transferActive && !pickingArea && area === undefined}
-			<p>This location has no readable placed-object list.</p>
+		{#if !transferActive && !pickingArea && (unmappedObjects.length || unmappedBuildings.length)}
+			<details>
+				<summary>Records without map tiles</summary>
+				<div class="selection">
+					{#each unmappedObjects as object (object.index)}
+						<button
+							class="study-kit study-button"
+							type="button"
+							onclick={() =>
+								void inspectRecord({
+									kind: "object",
+									locationId: location.id,
+									objectIndex: object.index,
+								})}
+						>
+							{object.name}
+						</button>
+					{/each}
+					{#each unmappedBuildings as building (building.index)}
+						<button
+							class="study-kit study-button"
+							type="button"
+							onclick={() =>
+								void inspectRecord({
+									kind: "building",
+									locationId: location.id,
+									buildingIndex: building.index,
+								})}
+						>
+							{building.name}
+						</button>
+					{/each}
+				</div>
+			</details>
 		{/if}
 	{:else}
 		<p>No saved locations are available.</p>
@@ -2931,20 +2904,5 @@
 	select,
 	input {
 		max-width: 100%;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		text-align: left;
-	}
-	caption {
-		text-align: left;
-		margin-block: 8px;
-	}
-	th,
-	td {
-		padding: 6px;
-		border-bottom: 1px solid #ba8c52;
-		overflow-wrap: break-word;
 	}
 </style>

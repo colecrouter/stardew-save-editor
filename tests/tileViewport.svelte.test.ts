@@ -2,6 +2,10 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { expect, it, vi } from "vitest";
 
+import type {
+	MapSelection,
+	MapTile,
+} from "../src/lib/editor/locations/interaction.ts";
 import LocationMapViewport from "../src/lib/editor/ui/LocationMapViewport.svelte";
 import TileViewport from "../src/lib/ui/TileViewport.svelte";
 import { installSyntheticPointerCapture } from "./helpers/synthetic-pointer-capture.ts";
@@ -15,8 +19,8 @@ it("keeps scene input in tile coordinates and camera navigation in the viewport"
 	const overlay = createRawSnippet(() => ({
 		render: () => '<div role="status">Choose a tile</div>',
 	}));
-	const onTile = vi.fn();
-	const onTileArrow = vi.fn(() => true);
+	const onTile = vi.fn<(tile: MapTile) => void>();
+	const onTileArrow = vi.fn<(direction: MapTile) => boolean>(() => true);
 	const { getByRole, getByText } = render(TileViewport, {
 		width: 8,
 		height: 8,
@@ -71,10 +75,10 @@ it("uses Enter to activate the farm cursor in each picker", async () => {
 	canvas.width = 80;
 	canvas.height = 80;
 	const mask = new Set<number>();
-	const select = vi.fn();
-	const pickAreaTile = vi.fn();
-	const pickDestination = vi.fn();
-	const cancelPicker = vi.fn();
+	const select = vi.fn<(target: MapSelection) => void>();
+	const pickAreaTile = vi.fn<(tile: MapTile) => void>();
+	const pickDestination = vi.fn<(tile: MapTile | null) => void>();
+	const cancelPicker = vi.fn<() => void>();
 	const toolbar = createRawSnippet(() => ({
 		render: () => '<button type="button">Map tool</button>',
 	}));

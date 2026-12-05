@@ -16,6 +16,7 @@
 	import {
 		furnitureAtTile,
 		type LocationInspection,
+		objectMapTile,
 	} from "../locations/inspection.ts";
 	import type { MapSelection, MapTile } from "../locations/interaction.ts";
 	import type { LocationMap } from "../locations/map.ts";
@@ -82,21 +83,11 @@
 
 	const furnitureSheet = asset("assets/furniture.png");
 	const craftableSheet = asset(uiAtlases.craftables.path);
-	// Keep only records with usable tile keys on the map. Every record remains
-	// available in the list, including duplicates and incomplete coordinates.
+	// Only objects with a selectable tile can participate in map hit testing.
 	const markers = $derived(
 		location.objects.flatMap((object) => {
-			const { x, y } = object;
-			return x !== undefined &&
-				y !== undefined &&
-				Number.isInteger(x) &&
-				Number.isInteger(y) &&
-				x >= 0 &&
-				y >= 0 &&
-				x < map.width &&
-				y < map.height
-				? [{ object, x, y, frame: objectFrame(object) }]
-				: [];
+			const tile = objectMapTile(object, map);
+			return tile ? [{ object, ...tile, frame: objectFrame(object) }] : [];
 		}),
 	);
 	/** The inventory atlas carries the idle world frame for simple craftables. */

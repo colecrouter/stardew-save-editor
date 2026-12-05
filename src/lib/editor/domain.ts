@@ -14,6 +14,37 @@ import {
 	isInventoryMutation,
 } from "./inventory-transition.ts";
 import type { SavedItem } from "./inventory-values.ts";
+import {
+	applyFarmBuildingPlacement,
+	applyFarmCoopMove,
+	type MoveFarmCoop,
+	type PlaceFarmBuilding,
+} from "./locations/building-move.ts";
+import {
+	applyFarmFlooringPlacement,
+	type PlaceFarmFlooring,
+} from "./locations/flooring.ts";
+import {
+	applyFarmFurniture,
+	type PlaceFarmFurniture,
+} from "./locations/furniture-placement.ts";
+import {
+	applyFarmGroupEdit,
+	type EditFarmGroup,
+} from "./locations/group-move.ts";
+import {
+	applyFarmObjectPlacement,
+	type PlaceFarmObjects,
+} from "./locations/object-placement.ts";
+import {
+	applyFarmChestMove,
+	type MoveFarmChest,
+} from "./locations/placement.ts";
+import {
+	applyFarmRemoval,
+	type RemoveFarmObstacles,
+} from "./locations/removal.ts";
+import { applyFarmSoilEdit, type EditFarmSoil } from "./locations/soil.ts";
 import { MutationError } from "./mutation-error.ts";
 import { record, samePlainData } from "./plain-data.ts";
 import { farmers } from "./saved-farmers.ts";
@@ -79,6 +110,15 @@ export type ResolvedMutation =
 			toSlot: number;
 	  }
 	| CalendarEdit
+	| MoveFarmChest
+	| MoveFarmCoop
+	| EditFarmGroup
+	| RemoveFarmObstacles
+	| PlaceFarmFlooring
+	| EditFarmSoil
+	| PlaceFarmObjects
+	| PlaceFarmFurniture
+	| PlaceFarmBuilding
 	| { type: "bundle-complete"; bundleId: 13 }
 	| { type: "item-place"; ownerId: string; slot: number; item: SavedItem }
 	| {
@@ -165,6 +205,32 @@ export function applyResult(
 	},
 	MutationError
 > {
+	// Chest geometry is part of Storage's protected container record. This
+	// narrow command checks the move without granting draft writes to slots.
+	if (mutation.type === "farm-chest-move")
+		return applyFarmChestMove(document, mutation);
+	if (
+		mutation.type === "farm-group-move" ||
+		mutation.type === "farm-group-copy"
+	)
+		return applyFarmGroupEdit(document, mutation, inventory);
+	if (mutation.type === "farm-coop-move")
+		return applyFarmCoopMove(document, mutation);
+	if (mutation.type === "farm-obstacles-remove")
+		return applyFarmRemoval(document, mutation, inventory);
+	if (
+		mutation.type === "farm-fences-place" ||
+		mutation.type === "farm-objects-place"
+	)
+		return applyFarmObjectPlacement(document, mutation, inventory);
+	if (mutation.type === "farm-building-place")
+		return applyFarmBuildingPlacement(document, mutation);
+	if (mutation.type === "farm-furniture-place")
+		return applyFarmFurniture(document, mutation);
+	if (mutation.type === "farm-soil-edit")
+		return applyFarmSoilEdit(document, mutation);
+	if (mutation.type === "farm-flooring-place")
+		return applyFarmFlooringPlacement(document, mutation);
 	if (isInventoryMutation(mutation))
 		return applyInventoryMutation(document, mutation, inventory);
 	if (mutation.type === "bundle-complete")

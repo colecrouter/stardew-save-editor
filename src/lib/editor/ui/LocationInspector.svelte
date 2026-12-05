@@ -67,6 +67,7 @@
 	} from "../locations/soil.ts";
 	import { loadFloorSwatches } from "../locations/terrain.ts";
 	import {
+		clumpFrame,
 		fenceFrame,
 		fruitTreeFrames,
 		springGrassFrames,
@@ -333,13 +334,13 @@
 			};
 		}
 		if (entry.action === "place-clump") {
-			const index = Number(entry.id);
+			const frame = clumpFrame(Number(entry.id), seedSheet);
 			return {
-				url: seedSheet,
-				x: (index * 16) % seedAtlas.width,
-				y: Math.floor((index * 16) / seedAtlas.width) * 16,
-				width: 32,
-				height: 32,
+				url: frame.url,
+				x: frame.sourceX,
+				y: frame.sourceY,
+				width: frame.width,
+				height: frame.height,
 			};
 		}
 
@@ -736,7 +737,12 @@
 		let tiles: readonly MapTile[] = placementPreview.tiles;
 		if (soilPreview) {
 			tiles = soilPreview.tiles;
-			if (soilTool.id === "place-tree" || soilTool.id === "plant-tree-seed")
+			if (soilTool.id === "place-clump" && clumpId !== "")
+				frames = [clumpFrame(Number(clumpId), seedSheet)];
+			else if (
+				soilTool.id === "place-tree" ||
+				soilTool.id === "plant-tree-seed"
+			)
 				frames = wildTreeFrames(
 					vegetationId,
 					soilTool.id === "place-tree" ? 5 : 0,

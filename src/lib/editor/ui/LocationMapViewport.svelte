@@ -25,7 +25,7 @@
 		loadFloorSwatches,
 		type TerrainMarker,
 	} from "../locations/terrain.ts";
-	import type { WorldFrame } from "../locations/world-art.ts";
+	import { clumpFrame, type WorldFrame } from "../locations/world-art.ts";
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import MapToolIcon from "./MapToolIcon.svelte";
 
@@ -118,10 +118,24 @@
 	}
 	// Saved terrain is separate from both the base raster and Reclaim targets.
 	const terrainMarkers = $derived(
-		(location.terrain ?? []).filter(
-			({ x, y, width, height }) =>
-				x >= 0 && y >= 0 && x + width <= map.width && y + height <= map.height,
-		),
+		(location.terrain ?? [])
+			.filter(
+				({ x, y, width, height }) =>
+					x >= 0 &&
+					y >= 0 &&
+					x + width <= map.width &&
+					y + height <= map.height,
+			)
+			.map((marker) =>
+				marker.clumpSprite === undefined
+					? marker
+					: {
+							...marker,
+							frames: [
+								clumpFrame(marker.clumpSprite, asset(uiAtlases.objects.path)),
+							],
+						},
+			),
 	);
 	// Workspace sheets can be missing from a partial export. Keep the
 	// existing marker or icon until its world sheet has loaded.
@@ -152,7 +166,7 @@
 		return () => listeners.abort();
 	});
 
-	const foliage = $derived(
+	const terrainWithArt = $derived(
 		terrainMarkers
 			.filter(
 				({ frames }) =>
@@ -164,7 +178,7 @@
 					Number(a.kind !== "grass") - Number(b.kind !== "grass") || a.y - b.y,
 			),
 	);
-	const foliageIds = $derived(new Set(foliage.map(({ id }) => id)));
+	const terrainArtIds = $derived(new Set(terrainWithArt.map(({ id }) => id)));
 
 	const selectedMarker = $derived(
 		selection?.kind === "object"
@@ -230,7 +244,7 @@
 				depth: porchDepth(item.x, item.y, item.y + item.height - 1),
 				item,
 			})),
-			...foliage.flatMap((marker) =>
+			...terrainWithArt.flatMap((marker) =>
 				(marker.frames ?? []).flatMap((frame, index) =>
 					frame.tallSapling === true
 						? [
@@ -434,7 +448,7 @@
 			height={map.canvas.height}
 		></canvas>
 
-		{#each terrainMarkers.filter(({ id }) => !foliageIds.has(id)) as marker (marker.id)}
+		{#each terrainMarkers.filter(({ id }) => !terrainArtIds.has(id)) as marker (marker.id)}
 			{@const swatch =
 				marker.material === undefined
 					? undefined
@@ -456,8 +470,8 @@
 			></div>
 		{/each}
 
-		<!-- Keep trunks and low foliage opaque below the placed objects. -->
-		{#each foliage as marker (marker.id)}
+		<!-- Keep grounded terrain art opaque below the placed objects. -->
+		{#each terrainWithArt as marker (marker.id)}
 			{#each marker.frames ?? [] as frame, index (index)}
 				{#if !frame.canopy && !frame.tallSapling}
 					{@render worldArt(
@@ -586,7 +600,7 @@
 		<!-- Composite crowns together before applying opacity so overlapping
 		     trees cannot build up opacity. Selection and edit overlays stay above. -->
 		<div class="canopy-layer">
-			{#each foliage as marker (marker.id)}
+			{#each terrainWithArt as marker (marker.id)}
 				{#each marker.frames ?? [] as frame, index (index)}
 					{#if frame.canopy}
 						{@render worldArt(

@@ -74,3 +74,38 @@ it("anchors tree art independently of the saved one-tile footprint", () => {
 		flipped: true,
 	});
 });
+
+it("uses vanilla clump art only where the saved texture and footprint match", () => {
+	const boulder = {
+		$type: "StardewValley.TerrainFeatures.ResourceClump",
+		parentSheetIndex: 672,
+		width: 2,
+		height: 2,
+	} as const;
+	const terrain = readFarmTerrain({
+		$type: "StardewValley.Farm",
+		terrainFeatures: [{ key: { X: 1, Y: 2 }, value: boulder }],
+		resourceClumps: [
+			{ ...boulder, tile: { X: 3, Y: 4 } },
+			{ ...boulder, tile: { X: 5, Y: 6 }, textureName: "Custom/Rock" },
+			{ ...boulder, tile: { X: 7, Y: 8 }, width: 3 },
+		],
+	});
+	// Both save collections resolve the same sprite. Custom records keep
+	// their saved bounds for selection and use the generic visual marker.
+	expect(terrain).toMatchObject([
+		{
+			id: "terrain:0",
+			label: "Boulder",
+			clumpSprite: 672,
+			width: 2,
+			height: 2,
+		},
+		{ id: "clump:0", label: "Boulder", clumpSprite: 672, width: 2, height: 2 },
+		{ id: "clump:1", label: "Large obstacle", width: 2, height: 2 },
+		{ id: "clump:2", label: "Large obstacle", width: 3, height: 2 },
+	]);
+	expect(
+		terrain.slice(2).every((marker) => marker.clumpSprite === undefined),
+	).toBe(true);
+});

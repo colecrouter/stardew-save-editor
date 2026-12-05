@@ -1,6 +1,6 @@
 import { record } from "../plain-data.ts";
 import { bushWidth, type readFarmOccupancy } from "./placement.ts";
-import { readSoilState, type SoilState } from "./soil.ts";
+import { farmClumps, readSoilState, type SoilState } from "./soil.ts";
 import {
 	bushFrames,
 	fruitTreeFrames,
@@ -28,11 +28,31 @@ export interface TerrainMarker {
 		| "unknown";
 	readonly label: string;
 	readonly material?: string;
+	readonly clumpSprite?: number;
 	readonly frames?: readonly WorldFrame[];
 	readonly planted?: boolean;
 	readonly soil?: SoilState;
 	readonly terrainIndex?: number;
 	readonly hiddenSoil?: boolean;
+}
+
+/** Keep unfamiliar clumps on their saved footprints with the generic marker. */
+function clumpAppearance(clump: {
+	parentSheetIndex?: number | undefined;
+	textureName?: string | null | undefined;
+	width?: number | undefined;
+	height?: number | undefined;
+}) {
+	const choice = farmClumps.find(
+		({ id }) => Number(id) === clump.parentSheetIndex,
+	);
+	// These frames are only verified for the default atlas and 2×2 bounds.
+	return choice &&
+		(clump.textureName ?? "") === "" &&
+		clump.width === 2 &&
+		clump.height === 2
+		? { label: choice.name, clumpSprite: Number(choice.id) }
+		: { label: "Large obstacle" };
 }
 
 /** Project saved terrain regardless of its editing or removal eligibility. */
@@ -166,7 +186,7 @@ export function readFarmTerrain(farm: Farm): TerrainMarker[] {
 					{
 						id,
 						kind: giant ? "giant-crop" : "clump",
-						label: giant ? "Giant crop" : "Large obstacle",
+						...(giant ? { label: "Giant crop" } : clumpAppearance(value)),
 					},
 					key.X,
 					key.Y,
@@ -186,7 +206,7 @@ export function readFarmTerrain(farm: Farm): TerrainMarker[] {
 			{
 				id: `clump:${index}`,
 				kind: giant ? "giant-crop" : "clump",
-				label: giant ? "Giant crop" : "Large obstacle",
+				...(giant ? { label: "Giant crop" } : clumpAppearance(clump)),
 			},
 			clump.tile?.X,
 			clump.tile?.Y,

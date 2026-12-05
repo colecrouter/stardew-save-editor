@@ -14,6 +14,20 @@ export interface WorldFrame {
 	readonly tallSapling?: boolean;
 }
 
+/** The vanilla stump, log and boulder use 32 px frames on the Objects sheet. */
+export function clumpFrame(index: number, url: string): WorldFrame {
+	// Saved indices address the 24-column grid of 16 px atlas tiles.
+	return {
+		url,
+		sourceX: (index % 24) * 16,
+		sourceY: Math.floor(index / 24) * 16,
+		width: 32,
+		height: 32,
+		offsetX: 0,
+		offsetY: 0,
+	};
+}
+
 // The farm preview already depends on workspace exports. Use known vanilla
 // filenames only, with a representative spring frame for seasonal species.
 const wildSheets = new Map([

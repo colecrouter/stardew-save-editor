@@ -2803,7 +2803,10 @@
 		}
 
 		.has-map .map-tools {
-			max-block-size: calc(var(--map-height) + 5rem);
+			/* Keep the panel in view while its own settings can still scroll. */
+			position: sticky;
+			inset-block-start: 8px;
+			max-block-size: min(calc(var(--map-height) + 5rem), calc(100dvh - 16px));
 			overflow: auto;
 			scrollbar-gutter: stable;
 		}

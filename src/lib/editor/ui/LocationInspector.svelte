@@ -1660,41 +1660,6 @@
 				>
 					{area ? "Adjust area" : "Select area"}
 				</button>
-				{#if map}
-					<details class="selection-options">
-						<summary
-							class="study-kit study-button"
-							aria-label="More selection options"
-						>
-							⋯
-						</summary>
-
-						<button
-							class="study-kit study-button"
-							type="button"
-							disabled={applyingAreaEdit || transferActive}
-							onclick={(event) => {
-								if (!map) return;
-								// Use the rendered map bounds so the shortcut follows
-								// the same footprint rules as a hand-drawn selection.
-								area = {
-									left: 0,
-									top: 0,
-									right: map.width - 1,
-									bottom: map.height - 1,
-								};
-								chosenRemoveFloor = undefined;
-								singleTile = undefined;
-								chosenFromFloor = undefined;
-								selected = undefined;
-								event.currentTarget.closest("details")?.removeAttribute("open");
-								areaPickerButton?.focus({ preventScroll: true });
-							}}
-						>
-							Select entire farm
-						</button>
-					</details>
-				{/if}
 			{/if}
 			{#if areaScope && !pickingArea}
 				<strong class="selection-chip">
@@ -2826,27 +2791,6 @@
 		border: 1px solid #ba8c52;
 		background: #fff0ce;
 		color: #311304;
-	}
-
-	/* Open the secondary action over the map without expanding the strip. */
-	.selection-options {
-		position: relative;
-		pointer-events: auto;
-	}
-
-	.selection-options summary {
-		display: grid;
-		place-items: center;
-		min-inline-size: 44px;
-		min-block-size: 44px;
-		cursor: pointer;
-	}
-
-	.selection-options button {
-		position: absolute;
-		inset: calc(100% + 4px) auto auto 0;
-		z-index: 1;
-		white-space: nowrap;
 	}
 
 	/* Size the layout against the editor's available width. Tool palettes

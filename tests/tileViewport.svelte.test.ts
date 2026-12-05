@@ -75,7 +75,11 @@ it("uses Enter to activate the farm cursor in each picker", async () => {
 	const pickAreaTile = vi.fn();
 	const pickDestination = vi.fn();
 	const cancelPicker = vi.fn();
+	const toolbar = createRawSnippet(() => ({
+		render: () => '<button type="button">Map tool</button>',
+	}));
 	const { getByRole, rerender } = render(LocationMapViewport, {
+		toolbar,
 		map: {
 			canvas,
 			width: 8,
@@ -108,6 +112,12 @@ it("uses Enter to activate the farm cursor in each picker", async () => {
 		cancelPicker,
 	});
 	const map = getByRole("application", { name: "Farm map" });
+	const tool = getByRole("button", { name: "Map tool" });
+	// Pointer events from the overlaid controls must never reach the map.
+	expect(map.contains(tool)).toBe(false);
+	await fireEvent.pointerDown(tool, { pointerId: 1, button: 0 });
+	await fireEvent.pointerUp(tool, { pointerId: 1, button: 0 });
+	expect(select).not.toHaveBeenCalled();
 	map.focus();
 
 	// Moving the cursor leaves the active selection and preview untouched.

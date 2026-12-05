@@ -82,9 +82,7 @@
 	const view = useAtomValue(() => model.atomBindings.view);
 	const inspectorId = $props.id();
 	const buildingLabelId = `${inspectorId}-building`;
-	const toolsPanelId = `${inspectorId}-tools`;
 	let selectedId = $state("");
-	let toolsExpanded = $state(true);
 	let search = $state("");
 	let map = $state.raw<LocationMap>();
 	let mapStatus = $state("");
@@ -1644,6 +1642,102 @@
 	</div>
 {/snippet}
 
+{#snippet mapActions(showEditTools: boolean)}
+	{#if placement}
+		<div
+			class="map-action-bar"
+			role="group"
+			aria-label="Transfer actions"
+		>
+			<button
+				class="study-kit study-button"
+				type="button"
+				disabled={moving ||
+					!groupPlacementPreview ||
+					placementProblem !== undefined}
+				onclick={() => void confirmGroupEdit()}
+			>
+				{placement.operation === "move" ? "Move here" : "Copy here"}
+			</button>
+			<button
+				class="study-kit study-button"
+				type="button"
+				disabled={moving}
+				onclick={cancelMove}
+			>
+				Cancel
+			</button>
+		</div>
+	{:else if showEditTools && !transferActive}
+		<div
+			class="map-action-bar"
+			role="group"
+			aria-label="Map edit tools"
+		>
+			<button
+				class="study-kit study-button area-mode-button"
+				type="button"
+				aria-pressed={areaTool === "reclaim"}
+				disabled={applyingAreaEdit}
+				onclick={() => (areaTool = "reclaim")}
+			>
+				Remove
+			</button>
+
+			<button
+				class="study-kit study-button area-mode-button"
+				type="button"
+				aria-pressed={areaTool === "place"}
+				disabled={applyingAreaEdit}
+				onclick={() => {
+					if (areaTool !== "place") {
+						catalogUsesGround = false;
+						furnitureChoice = undefined;
+						buildingChoice = undefined;
+					}
+					areaTool = "place";
+				}}
+			>
+				Place
+			</button>
+			<button
+				class="study-kit study-button area-mode-button"
+				type="button"
+				aria-pressed={areaTool === "ground"}
+				disabled={applyingAreaEdit}
+				onclick={() => (areaTool = "ground")}
+			>
+				Ground
+			</button>
+
+			<button
+				class="study-kit study-button"
+				type="button"
+				disabled={groupSelection?.move.status !== "needs-destination" ||
+					applyingAreaEdit}
+				bind:this={movePickerButton}
+				onclick={() => beginGroupEdit("move")}
+			>
+				Move{groupSelection?.move.count
+					? ` (${groupSelection.move.count})`
+					: ""}
+			</button>
+			<button
+				class="study-kit study-button"
+				type="button"
+				disabled={groupSelection?.copy.status !== "needs-destination" ||
+					applyingAreaEdit}
+				bind:this={copyPickerButton}
+				onclick={() => beginGroupEdit("copy")}
+			>
+				Copy{groupSelection?.copy.count
+					? ` (${groupSelection.copy.count})`
+					: ""}
+			</button>
+		</div>
+	{/if}
+{/snippet}
+
 <h1>Locations</h1>
 
 <!-- Keep the viewport mounted while Contents replaces the inspector so its
@@ -1831,7 +1925,11 @@
 							blockedPlacementTiles={groupPlacementPreview?.blockedTiles}
 							{pickDestination}
 							cancelPicker={() => void cancelPickerFromMap()}
-						/>
+						>
+							{#snippet toolbar()}
+								{@render mapActions(location.removalTargets !== undefined)}
+							{/snippet}
+						</LocationMapViewport>
 					{:else}
 						<p role="status">{mapStatus}</p>
 					{/if}
@@ -1846,45 +1944,8 @@
 			</div>
 
 			<div class="map-tools">
-				{#if map}
-					<button
-						class="study-kit study-button tools-toggle"
-						type="button"
-						aria-controls={toolsPanelId}
-						aria-expanded={toolsExpanded}
-						onclick={() => (toolsExpanded = !toolsExpanded)}
-					>
-						Tile details and tools
-					</button>
-				{/if}
-
-				<div
-					id={toolsPanelId}
-					class="tools-content"
-					class:tools-collapsed={map !== undefined && !toolsExpanded}
-				>
-					{#if placement}
-						<div class="selection">
-							<button
-								class="study-kit study-button"
-								type="button"
-								disabled={moving ||
-									!groupPlacementPreview ||
-									placementProblem !== undefined}
-								onclick={() => void confirmGroupEdit()}
-							>
-								{placement.operation === "move" ? "Move here" : "Copy here"}
-							</button>
-							<button
-								class="study-kit study-button"
-								type="button"
-								disabled={moving}
-								onclick={cancelMove}
-							>
-								Cancel
-							</button>
-						</div>
-					{:else if !moving && (selectedObject || selectedBuilding || selection?.kind === "tile")}
+				<div class="tools-content">
+					{#if !transferActive && (selectedObject || selectedBuilding || selection?.kind === "tile")}
 						<div
 							class="selection"
 							role="status"
@@ -1992,73 +2053,6 @@
 					{/if}
 
 					{#if map && location.removalTargets !== undefined && !transferActive}
-						<div
-							class="selection"
-							role="group"
-							aria-label="Area action"
-						>
-							<button
-								class="study-kit study-button area-mode-button"
-								type="button"
-								aria-pressed={areaTool === "reclaim"}
-								disabled={applyingAreaEdit}
-								onclick={() => (areaTool = "reclaim")}
-							>
-								Remove
-							</button>
-
-							<button
-								class="study-kit study-button area-mode-button"
-								type="button"
-								aria-pressed={areaTool === "place"}
-								disabled={applyingAreaEdit}
-								onclick={() => {
-									if (areaTool !== "place") {
-										catalogUsesGround = false;
-										furnitureChoice = undefined;
-										buildingChoice = undefined;
-									}
-									areaTool = "place";
-								}}
-							>
-								Place
-							</button>
-							<button
-								class="study-kit study-button area-mode-button"
-								type="button"
-								aria-pressed={areaTool === "ground"}
-								disabled={applyingAreaEdit}
-								onclick={() => (areaTool = "ground")}
-							>
-								Ground
-							</button>
-
-							<button
-								class="study-kit study-button"
-								type="button"
-								disabled={groupSelection?.move.status !== "needs-destination" ||
-									applyingAreaEdit}
-								bind:this={movePickerButton}
-								onclick={() => beginGroupEdit("move")}
-							>
-								Move{groupSelection?.move.count
-									? ` (${groupSelection.move.count})`
-									: ""}
-							</button>
-							<button
-								class="study-kit study-button"
-								type="button"
-								disabled={groupSelection?.copy.status !== "needs-destination" ||
-									applyingAreaEdit}
-								bind:this={copyPickerButton}
-								onclick={() => beginGroupEdit("copy")}
-							>
-								Copy{groupSelection?.copy.count
-									? ` (${groupSelection.copy.count})`
-									: ""}
-							</button>
-						</div>
-
 						{#if groupSelection}
 							<div
 								class="selection group-selection-summary"
@@ -2778,17 +2772,25 @@
 		min-inline-size: 0;
 	}
 
-	.tools-toggle {
-		inline-size: 100%;
-	}
-
 	.tools-content {
 		display: grid;
 		gap: 6px;
 	}
 
-	.tools-collapsed {
-		display: none;
+	/* The overlay sits above the map's fixed controls. Only the buttons
+	   receive input, so the gaps between them still pan and select tiles. */
+	.map-action-bar {
+		position: absolute;
+		z-index: 1;
+		inset: auto 8px 8px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		pointer-events: none;
+	}
+
+	.map-action-bar button {
+		pointer-events: auto;
 	}
 
 	/* Size the layout against the editor's available width. Tool palettes
@@ -2798,14 +2800,6 @@
 			--map-height: clamp(320px, 57dvh, 640px);
 			--tile-viewport-height: var(--map-height);
 			grid-template-columns: minmax(0, 1fr) minmax(19rem, 28%);
-		}
-
-		.tools-toggle {
-			display: none;
-		}
-
-		.tools-content {
-			display: grid;
 		}
 
 		.has-map .map-tools {

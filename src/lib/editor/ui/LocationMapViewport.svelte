@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { type Snippet, untrack } from "svelte";
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
@@ -45,6 +45,7 @@
 		floorSwatches,
 		pickDestination,
 		cancelPicker,
+		toolbar,
 	}: {
 		map: LocationMap;
 		location: LocationInspection;
@@ -70,6 +71,7 @@
 		floorSwatches: ReadonlyMap<string, { x: number; y: number }> | undefined;
 		pickDestination: (tile: MapTile | null) => void;
 		cancelPicker: () => void;
+		toolbar?: Snippet;
 	} = $props();
 
 	let viewport: ReturnType<typeof TileViewport>;
@@ -843,20 +845,26 @@
 	{/if}
 {/snippet}
 
-<TileViewport
-	bind:this={viewport}
-	width={map.width}
-	height={map.height}
-	tileSize={map.tileSize}
-	label="Farm map"
-	describedBy={keyboardHintId}
-	onFocusChange={focusChanged}
-	{scene}
-	{overlay}
-	onTile={tapTile}
-	onKey={mapEditKey}
-	onTileArrow={stepTile}
-/>
+<!-- Keep editor controls outside the gesture target so clicking a tool
+     cannot start a drag or select the tile under it. -->
+<div class="map-surface">
+	<TileViewport
+		bind:this={viewport}
+		width={map.width}
+		height={map.height}
+		tileSize={map.tileSize}
+		label="Farm map"
+		describedBy={keyboardHintId}
+		onFocusChange={focusChanged}
+		{scene}
+		{overlay}
+		onTile={tapTile}
+		onKey={mapEditKey}
+		onTileArrow={stepTile}
+	/>
+
+	{@render toolbar?.()}
+</div>
 
 <p
 	id={keyboardHintId}
@@ -924,6 +932,10 @@
 </div>
 
 <style>
+	.map-surface {
+		position: relative;
+	}
+
 	.keyboard-status {
 		position: absolute;
 		width: 1px;

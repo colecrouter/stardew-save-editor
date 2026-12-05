@@ -165,3 +165,41 @@ it("offers building transfers from a roof tile outside its footprint", async () 
 		await opened.close();
 	}
 });
+
+it("switches placement previews with one active catalog choice", async () => {
+	const save = tinyEditorFixture();
+	const opened = await openTestDocument(save);
+	const page = render(LocationHarness, { model: opened.model });
+	try {
+		const map = await page.findByRole("application", { name: "Farm map" });
+		map.focus();
+		await fireEvent.keyDown(map, { key: "Enter" });
+		const tools = within(page.getByRole("group", { name: "Map edit tools" }));
+		await fireEvent.click(tools.getByRole("button", { name: "Place" }));
+		const panel = within(page.getByRole("region", { name: "Place" }));
+
+		await fireEvent.click(panel.getByRole("button", { name: "Oak Bench" }));
+		await fireEvent.click(panel.getByRole("button", { name: "Rotate" }));
+		expect(panel.getByText("90°")).toBeTruthy();
+		await fireEvent.click(panel.getByRole("button", { name: "Wood Floor" }));
+		expect(panel.queryByRole("button", { name: "Rotate" })).toBeNull();
+		expect(panel.getByText("Place flooring")).toBeTruthy();
+		await fireEvent.click(
+			panel.getByRole("button", { name: /Oak · Plant tree seed/ }),
+		);
+		expect(panel.queryByText("Place flooring")).toBeNull();
+		expect(panel.getByText("0 to place.")).toBeTruthy();
+
+		// The catalog's seed action does not become the remembered Ground tool.
+		await fireEvent.click(tools.getByRole("button", { name: "Ground" }));
+		const ground = within(page.getByRole("region", { name: "Ground" }));
+		expect(
+			within(ground.getByRole("group", { name: "Ground action" }))
+				.getByRole("button", { name: "Till" })
+				.getAttribute("aria-pressed"),
+		).toBe("true");
+	} finally {
+		page.unmount();
+		await opened.close();
+	}
+});

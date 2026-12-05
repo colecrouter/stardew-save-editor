@@ -19,6 +19,7 @@ import {
 	farmMapAllowsSprinkler,
 	type FarmOccupancy,
 	farmOccupancyProblem,
+	indexFarmOccupancy,
 	isYoungFruitTree,
 	readFarmOccupancy,
 } from "./placement.ts";
@@ -35,6 +36,10 @@ import {
 	objectTransferPolicy,
 	terrainTransferPolicy,
 } from "./transfer-policies.ts";
+import {
+	matureTreeTiles,
+	matureWildTreeSpacingProblem,
+} from "./tree-spacing.ts";
 
 /** Preserve dimensions and offsets while keeping the serialized Location mirror aligned. */
 function translateFurnitureBox(box: Rectangle, dx: number, dy: number) {
@@ -68,6 +73,7 @@ export interface FarmMoveMember extends MapTile {
 	readonly sharedStorage?: boolean;
 	readonly giantCrop?: boolean;
 	readonly companion?: { kind: "object" | "tree"; index: number };
+	readonly matureWildTree?: true;
 	readonly fruitTree?: "young" | "mature";
 	readonly copyable?: boolean;
 }
@@ -254,7 +260,9 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 								? ("young" as const)
 								: ("mature" as const),
 						}
-					: {}),
+					: (value.growthStage ?? 0) >= 5
+						? { matureWildTree: true }
+						: {}),
 				...(!fruit && tapper !== undefined
 					? { companion: { kind: "object" as const, index: tapper } }
 					: {}),
@@ -518,7 +526,13 @@ export function previewFarmGroupMove(
 		),
 	};
 	// Apply the same saved-layer rule as Place after discounting vacated tiles.
-	const floorOccupancy = flooringOccupancy(remaining);
+	const bounds = map ?? { width: 110, height: 110 };
+	const occupancyAt = indexFarmOccupancy(remaining, bounds);
+	const matureTrunks = members.some(
+		({ matureWildTree }) => matureWildTree === true,
+	)
+		? matureTreeTiles(remaining)
+		: undefined;
 	const claimed = new Map<
 		string,
 		{
@@ -592,8 +606,9 @@ export function previewFarmGroupMove(
 		)
 			markBlocked(key, `Sprinklers are blocked at (${x}, ${y}).`);
 		const floor = member.kind === "flooring";
+		const savedAtTile = occupancyAt(cell);
 		const problem = farmOccupancyProblem(
-			floor ? floorOccupancy : remaining,
+			floor ? flooringOccupancy(savedAtTile) : savedAtTile,
 			cell,
 			undefined,
 			!floor &&
@@ -601,6 +616,12 @@ export function previewFarmGroupMove(
 				(!buildingTile || member.allowsFlooring === true),
 		);
 		if (problem !== undefined) markBlocked(key, `${label}: ${problem}`);
+		// Translation preserves the spacing within a group. Check for new
+		// neighbors that stay in place, including the sources left by Copy.
+		if (matureTrunks && member.matureWildTree === true) {
+			const spacing = matureWildTreeSpacingProblem(matureTrunks, cell);
+			if (spacing !== undefined) markBlocked(key, `${label}: ${spacing}.`);
+		}
 
 		// Open door approaches may share paths or another approach. Buildings
 		// and flooring still use the same collision rule as separate moves.
@@ -652,12 +673,15 @@ export function previewFarmGroupMove(
 	// All arriving fruit trees need separation from nearby tree trunks.
 	// Saplings also need the immediate ring clear apart from bare soil.
 	if (members.some(({ fruitTree }) => fruitTree !== undefined)) {
-		const growthOccupancy = {
-			...remaining,
-			blocked: remaining.blocked.filter(
-				({ terrainKind }) => terrainKind !== "bare-soil",
-			),
-		};
+		const growthAt = indexFarmOccupancy(
+			{
+				...remaining,
+				blocked: remaining.blocked.filter(
+					({ terrainKind }) => terrainKind !== "bare-soil",
+				),
+			},
+			bounds,
+		);
 		const existingTrees = new Set(
 			remaining.blocked.flatMap(({ terrainKind, x, y }) =>
 				terrainKind === "fruit-tree" ||
@@ -697,7 +721,7 @@ export function previewFarmGroupMove(
 							(neighbor?.solid != null && neighbor.solid.bareSoil !== true) ||
 							neighbor?.paired === true ||
 							neighbor?.floor === true ||
-							farmOccupancyProblem(growthOccupancy, tile) !== undefined;
+							farmOccupancyProblem(growthAt(tile), tile) !== undefined;
 				}
 			if (obstructed)
 				markBlocked(

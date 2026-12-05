@@ -638,3 +638,57 @@ it.effect(
 			});
 		}),
 );
+
+it.effect(
+	"protects wallet-specific chest contents on replacement and removal",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const chest = {
+				$type: "StardewValley.Objects.Chest",
+				itemId: "130",
+				playerChest: true,
+				items: [],
+				separateWalletItems: [
+					{ key: 1n, value: [{ $type: "StardewValley.Object", itemId: "74" }] },
+				],
+			} satisfies SavedObject;
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				objects: [{ key: { X: 1, Y: 1 }, value: chest }],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			const scope = { left: 1, right: 1, top: 1, bottom: 1 };
+			const targets = readRemovalTargets(farm);
+			expect(targets[0]?.blockedReason).toContain("separate-wallet");
+			expect(planFarmRemoval(targets, scope, ["objects"])).toEqual([]);
+			const session = yield* makeFarmHistory(document);
+			const before = yield* session.snapshot;
+			// Explicit confirmation still cannot authorize dropping a hidden wallet.
+			yield* session
+				.execute([
+					{
+						type: "farm-obstacles-remove",
+						locationIndex: 0,
+						scope,
+						groups: ["objects"],
+						discardConfirmed: true,
+					},
+				])
+				.pipe(Effect.flip);
+			yield* session
+				.execute([
+					{
+						type: "farm-objects-place",
+						locationIndex: 0,
+						itemId: "BigChest",
+						replaceItemId: "130",
+						tiles: [{ x: 1, y: 1 }],
+						discardConfirmed: true,
+					},
+				])
+				.pipe(Effect.flip);
+			expect(yield* session.snapshot).toEqual(before);
+		}),
+);

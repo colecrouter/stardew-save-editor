@@ -140,11 +140,20 @@
 	let areaTool = $state<"reclaim" | "place" | "ground">("reclaim");
 	let chosenFromFloor = $state.raw<readonly string[]>();
 	let chosenRemoveFloor = $state.raw<readonly string[]>();
-	let toFloor = $state("");
-	const placeCategories = ["flooring", "objects"] as const;
-	let placeCategory = $state<(typeof placeCategories)[number]>("objects");
-	// Fences and ordinary machines share a palette and can both sit on paths.
-	let placementObjectId = $state("");
+	// Only one destination is active. The Place catalog and the Ground panel
+	// keep their choices independently, so a catalog result cannot rewrite
+	// the last selection made in Ground.
+	type PlacementChoice =
+		| { kind: "object"; id: string }
+		| Exclude<PlacementEntry, { kind: "furniture" }>
+		| (Extract<PlacementEntry, { kind: "furniture" }> & { rotation: number });
+	let placementChoice = $state.raw<PlacementChoice>({ kind: "object", id: "" });
+	const toFloor = $derived(
+		placementChoice.kind === "flooring" ? placementChoice.id : "",
+	);
+	const placementObjectId = $derived(
+		placementChoice.kind === "object" ? placementChoice.id : "",
+	);
 	const selectedPlacementObject = $derived(
 		[...fenceChoices, ...farmObjectChoices].find(
 			({ id }) => id === placementObjectId,
@@ -160,15 +169,22 @@
 	let replaceObjectId = $state("");
 	// Keep the destination search in place while the placement controls change.
 	let destinationObjectSearch = $state("");
-	let catalogUsesGround = $state(false);
-	let buildingChoice = $state<(typeof farmBuildingChoices)[number]>();
-	let furnitureChoice = $state<(typeof farmFurnitureChoices)[number]>();
-	let furnitureRotation = $state(0);
+	const catalogGround = $derived(
+		areaTool === "place" && placementChoice.kind === "ground"
+			? placementChoice
+			: undefined,
+	);
+	const buildingChoice = $derived(
+		placementChoice.kind === "building" ? placementChoice.name : undefined,
+	);
+	const selectedFurniture = $derived(
+		placementChoice.kind === "furniture" ? placementChoice : undefined,
+	);
 	const groundActive = $derived(
-		areaTool === "ground" || (areaTool === "place" && catalogUsesGround),
+		areaTool === "ground" || catalogGround !== undefined,
 	);
 	const replacingObjects = $derived(
-		placeCategory === "objects" && objectPlaceMode === "replace",
+		placementChoice.kind === "object" && objectPlaceMode === "replace",
 	);
 
 	const craftableAtlas = uiAtlases.craftables;
@@ -208,21 +224,33 @@
 	const applyingAreaEdit = $derived(pendingAreaEdit !== null);
 	const applyingRemoval = $derived(pendingAreaEdit === "remove");
 	const applyingSoil = $derived(pendingAreaEdit === "ground");
-	let soilTool = $state<(typeof soilActions)[number]>(soilActions[0]);
-	let seedId = $state("");
+	let groundTool = $state<(typeof soilActions)[number]>(soilActions[0]);
+	let groundSeedId = $state("");
 	let grassStarterId = $state("");
 	let wildTreeId = $state("");
 	let fruitTreeId = $state("");
-	let clumpId = $state("");
-	// Seed and mature-tree tools share the species choice. Grass remembers
-	// its own starter without changing the tree choice.
+	let groundClumpId = $state("");
+	// Both callers supply the same soil planner, but a catalog choice carries
+	// its own ID and action. The Ground controls keep their own preferences.
+	const soilTool = $derived(
+		catalogGround
+			? { id: catalogGround.action, label: catalogGround.label }
+			: groundTool,
+	);
+	const seedId = $derived(
+		catalogGround?.action === "plant" ? catalogGround.id : groundSeedId,
+	);
+	const clumpId = $derived(
+		catalogGround?.action === "place-clump" ? catalogGround.id : groundClumpId,
+	);
 	const vegetationOptions = $derived(vegetationChoices(soilTool.id));
 	const vegetationId = $derived(
-		soilTool.id === "plant-grass"
-			? grassStarterId
-			: isFruitTreeAction(soilTool.id)
-				? fruitTreeId
-				: wildTreeId,
+		catalogGround?.id ??
+			(soilTool.id === "plant-grass"
+				? grassStarterId
+				: isFruitTreeAction(soilTool.id)
+					? fruitTreeId
+					: wildTreeId),
 	);
 	// Build search from the same choices the placement commands already
 	// accept. A result carries its operation so selecting it needs no
@@ -278,24 +306,12 @@
 	}
 
 	function placementEntrySelected(entry: PlacementEntry) {
-		if (entry.kind === "building") return buildingChoice === entry.name;
-		if (entry.kind === "furniture") return furnitureChoice?.id === entry.id;
-		if (entry.kind === "flooring")
-			return (
-				!catalogUsesGround &&
-				!furnitureChoice &&
-				!buildingChoice &&
-				placeCategory === "flooring" &&
-				toFloor === entry.id
-			);
-		if (!catalogUsesGround || soilTool.id !== entry.action) return false;
 		return (
-			entry.id ===
-			(entry.action === "plant"
-				? seedId
-				: entry.action === "place-clump"
-					? clumpId
-					: vegetationId)
+			placementChoice.kind === entry.kind &&
+			placementChoice.id === entry.id &&
+			(entry.kind !== "ground" ||
+				(placementChoice.kind === "ground" &&
+					placementChoice.action === entry.action))
 		);
 	}
 
@@ -380,26 +396,19 @@
 	}
 
 	function choosePlacement(entry: PlacementEntry) {
-		// Search picks a fresh placement by default. Existing Replace settings
-		// remain available in the matching placement controls.
-		catalogUsesGround = entry.kind === "ground";
-		furnitureChoice = entry.kind === "furniture" ? entry.choice : undefined;
-		buildingChoice = entry.kind === "building" ? entry.name : undefined;
-		if (entry.kind === "furniture") {
-			furnitureRotation = 0;
-		} else if (entry.kind === "ground") {
-			const action = soilActions.find(({ id }) => id === entry.action);
-			if (!action) return;
-			soilTool = action;
-			if (action.id === "plant") seedId = entry.id;
-			else if (action.id === "place-clump") clumpId = entry.id;
-			else if (action.id === "plant-grass") grassStarterId = entry.id;
-			else if (isFruitTreeAction(action.id)) fruitTreeId = entry.id;
-			else wildTreeId = entry.id;
-		} else if (entry.kind === "flooring") {
-			placeCategory = "flooring";
-			toFloor = entry.id;
-		}
+		placementChoice =
+			entry.kind === "furniture" ? { ...entry, rotation: 0 } : entry;
+	}
+
+	function chooseObject(id: string) {
+		if (
+			![...fenceChoices, ...farmObjectChoices].some((choice) =>
+				canReplaceFarmObject(choice.id, id),
+			)
+		)
+			objectPlaceMode = "empty";
+		if (placementObjectId !== id) replaceObjectId = "";
+		placementChoice = { kind: "object", id };
 	}
 
 	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
@@ -470,13 +479,9 @@
 			),
 	);
 	const placementName = $derived(
-		buildingChoice ??
-			furnitureChoice?.name ??
-			(catalogUsesGround
-				? placementCatalog.find(placementEntrySelected)?.name
-				: placeCategory === "objects"
-					? selectedPlacementObject?.name
-					: flooringMaterialName(toFloor)),
+		placementChoice.kind === "object"
+			? selectedPlacementObject?.name
+			: placementChoice.name,
 	);
 
 	// A sole material starts selected. An explicit empty choice stays empty,
@@ -603,7 +608,7 @@
 
 	const furniturePreview = $derived(
 		areaTool === "place" &&
-			furnitureChoice &&
+			selectedFurniture &&
 			map &&
 			location?.farmOccupancy &&
 			areaScope &&
@@ -612,51 +617,62 @@
 					map,
 					location.farmOccupancy,
 					areaScope,
-					furnitureChoice,
-					furnitureRotation,
+					selectedFurniture.choice,
+					selectedFurniture.rotation,
 				)
 			: undefined,
 	);
-	const placementPreview = $derived<ReturnType<typeof planFarmObjectPlacement>>(
-		areaTool === "place" &&
-			!catalogUsesGround &&
-			!furnitureChoice &&
-			!buildingChoice &&
-			!pickingArea &&
-			areaScope !== undefined &&
-			map &&
-			location?.farmOccupancy
-			? placeCategory === "objects"
-				? selectedPlacementObject &&
-					(!replacingObjects || validObjectReplacement)
-					? planFarmObjectPlacement(
-							map,
-							location.farmOccupancy,
-							areaScope,
-							fillMode,
-							replacingObjects
-								? {
-										itemId: replaceObjectId,
-										destinationId: selectedPlacementObject.id,
-										targets: location.removalTargets ?? [],
-									}
-								: undefined,
-							selectedPlacementObject.id,
-						)
-					: { tiles: [], blocked: 0 }
-				: planFlooringPlacement(
-						map,
-						location.farmOccupancy,
-						location.terrain ?? [],
-						areaScope,
-						toFloor,
-						placeMode === "replace"
-							? { kind: "replace", from: fromFloors }
-							: { kind: placeMode },
-						fillMode,
-					)
-			: { tiles: [], blocked: 0 },
-	);
+	const placementPreview = $derived.by<
+		ReturnType<typeof planFarmObjectPlacement>
+	>(() => {
+		const empty = { tiles: [], blocked: 0 };
+		if (
+			areaTool !== "place" ||
+			pickingArea ||
+			areaScope === undefined ||
+			!map ||
+			!location?.farmOccupancy
+		)
+			return empty;
+		const occupancy = location.farmOccupancy;
+		switch (placementChoice.kind) {
+			case "object":
+				if (
+					!selectedPlacementObject ||
+					(replacingObjects && !validObjectReplacement)
+				)
+					return empty;
+				return planFarmObjectPlacement(
+					map,
+					occupancy,
+					areaScope,
+					fillMode,
+					replacingObjects
+						? {
+								itemId: replaceObjectId,
+								destinationId: selectedPlacementObject.id,
+								targets: location.removalTargets ?? [],
+							}
+						: undefined,
+					selectedPlacementObject.id,
+				);
+			case "flooring":
+				return planFlooringPlacement(
+					map,
+					occupancy,
+					location.terrain ?? [],
+					areaScope,
+					placementChoice.id,
+					placeMode === "replace"
+						? { kind: "replace", from: fromFloors }
+						: { kind: placeMode },
+					fillMode,
+				);
+			default:
+				return empty;
+		}
+	});
+
 	// Soil previews use the same area and revision as the other map edits.
 	const soilPreview = $derived(
 		groundActive &&
@@ -724,13 +740,16 @@
 			];
 		}
 
-		if (furnitureChoice && furniturePreview)
+		if (selectedFurniture && furniturePreview)
 			return [
 				{
 					...furniturePreview.anchor,
 					frames: [
 						{
-							...farmFurnitureFrame(furnitureChoice, furnitureRotation),
+							...farmFurnitureFrame(
+								selectedFurniture.choice,
+								selectedFurniture.rotation,
+							),
 							url: asset("assets/furniture.png"),
 						},
 					],
@@ -762,7 +781,7 @@
 				);
 			else if (soilTool.id === "plant-grass" && vegetationId === "1")
 				frames = springGrassFrames;
-		} else if (placeCategory === "objects" && selectedPlacementObject) {
+		} else if (placementChoice.kind === "object" && selectedPlacementObject) {
 			const choice = selectedPlacementObject;
 			const frame =
 				"health" in choice
@@ -770,7 +789,7 @@
 					: farmObjectFrame(choice);
 
 			if (frame) frames = [frame];
-		} else if (placeCategory === "flooring") {
+		} else if (placementChoice.kind === "flooring") {
 			const swatch = floorSwatches?.get(toFloor);
 			if (swatch)
 				frames = [
@@ -1315,7 +1334,7 @@
 		await submitAreaEdit(edit);
 	}
 
-	async function applySoil() {
+	function planSoil(): AreaEdit | undefined {
 		const revision = view.current?.revision;
 		const tiles = soilPreview?.tiles;
 		if (!location || revision === undefined || !tiles?.length) return;
@@ -1323,7 +1342,7 @@
 		// Soil tools keep their own preview settings but submit one undoable batch.
 		const { id, label } = soilTool;
 		const seed = selectedSeed;
-		await submitAreaEdit({
+		return {
 			tool: "ground",
 			revision,
 			command: {
@@ -1343,107 +1362,91 @@
 						: id === "remove-crops"
 							? `Removed ${tiles.length} ${tiles.length === 1 ? "crop" : "crops"}.`
 							: `${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
-		});
+		};
 	}
 
-	async function applyBuilding() {
-		const revision = view.current?.revision;
-		const preview = buildingPreview;
-		const buildingType = buildingChoice;
-		if (
-			!location ||
-			revision === undefined ||
-			!preview ||
-			preview.problem !== undefined ||
-			!buildingType
-		)
-			return;
-
-		await submitAreaEdit({
-			tool: "place",
-			revision,
-			command: {
-				type: "farm-building-place",
-				locationIndex: Number(location.id),
-				buildingType,
-				anchor: preview.anchor,
-			},
-			success: `Placed ${buildingType}.`,
-		});
+	async function applySoil() {
+		const edit = planSoil();
+		if (edit) await submitAreaEdit(edit);
 	}
 
-	async function applyFurniture() {
-		const revision = view.current?.revision;
-		const preview = furniturePreview;
-		const choice = furnitureChoice;
-		if (
-			!location ||
-			revision === undefined ||
-			!preview ||
-			preview.problem !== undefined ||
-			!choice
-		)
-			return;
-
-		// Keep the rotation and anchor from this preview in the same command.
-		await submitAreaEdit({
-			tool: "place",
-			revision,
-			command: {
-				type: "farm-furniture-place",
-				locationIndex: Number(location.id),
-				itemId: choice.id,
-				rotation: furnitureRotation,
-				anchor: preview.anchor,
-			},
-			success: `Placed ${choice.name}.`,
-		});
-	}
-
+	// Build the command from the active choice and its exact preview. The
+	// footer and confirmation dialog use this same eligibility decision.
 	function planPlacement(discardConfirmed = false): AreaEdit | undefined {
 		const revision = view.current?.revision;
-		const { tiles } = placementPreview;
-		const replacing = replacingObjects;
-		if (!location || revision === undefined || tiles.length === 0)
-			return undefined;
-
-		const placedObject =
-			placeCategory === "objects" ? selectedPlacementObject : undefined;
+		if (!location || revision === undefined || areaTool !== "place") return;
 		const locationIndex = Number(location.id);
-		return {
-			tool: "place",
-			revision,
-			command: placedObject
-				? {
-						type:
-							"health" in placedObject
-								? "farm-fences-place"
-								: "farm-objects-place",
+		const { tiles } = placementPreview;
+		const base = { tool: "place" as const, revision };
+		switch (placementChoice.kind) {
+			case "ground":
+				return planSoil();
+			case "building":
+				if (!buildingPreview || buildingPreview.problem !== undefined) return;
+				return {
+					...base,
+					command: {
+						type: "farm-building-place",
 						locationIndex,
-						itemId: placedObject.id,
-						...(replacing
+						buildingType: placementChoice.name,
+						anchor: buildingPreview.anchor,
+					},
+					success: `Placed ${placementChoice.name}.`,
+				};
+			case "furniture":
+				if (!furniturePreview || furniturePreview.problem !== undefined) return;
+				return {
+					...base,
+					command: {
+						type: "farm-furniture-place",
+						locationIndex,
+						itemId: placementChoice.id,
+						rotation: placementChoice.rotation,
+						anchor: furniturePreview.anchor,
+					},
+					success: `Placed ${placementChoice.name}.`,
+				};
+			case "flooring":
+				if (tiles.length === 0) return;
+				return {
+					...base,
+					command: {
+						type: "farm-flooring-place",
+						locationIndex,
+						material: placementChoice.id,
+						tiles,
+					},
+					success: `Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+				};
+			case "object": {
+				const choice = selectedPlacementObject;
+				if (!choice || tiles.length === 0) return;
+				return {
+					...base,
+					command: {
+						type:
+							"health" in choice ? "farm-fences-place" : "farm-objects-place",
+						locationIndex,
+						itemId: choice.id,
+						...(replacingObjects
 							? { replaceItemId: replaceObjectId, discardConfirmed }
 							: {}),
 						tiles,
-					}
-				: {
-						type: "farm-flooring-place",
-						locationIndex,
-						material: toFloor,
-						tiles,
 					},
-			success: placedObject
-				? replacing
-					? `Replaced ${tiles.length} ${tiles.length === 1 ? "object" : "objects"} with ${placedObject.name}.`
-					: `Placed ${placedObject.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
-				: `Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
-		};
+					success: replacingObjects
+						? `Replaced ${tiles.length} ${tiles.length === 1 ? "object" : "objects"} with ${choice.name}.`
+						: `Placed ${choice.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+				};
+			}
+		}
 	}
+
+	const canApplyPlacement = $derived(planPlacement() !== undefined);
 
 	async function applyPlacement() {
 		const edit = planPlacement();
 		if (!edit || applyingAreaEdit) return;
-		if (placeCategory === "flooring" && placeMode === "replace")
+		if (placementChoice.kind === "flooring" && placeMode === "replace")
 			chosenFromFloor = fromFloors;
 		await submitAreaEdit(edit);
 	}
@@ -1820,14 +1823,7 @@
 				type="button"
 				aria-pressed={areaTool === "place"}
 				disabled={applyingAreaEdit}
-				onclick={() => {
-					if (areaTool !== "place") {
-						catalogUsesGround = false;
-						furnitureChoice = undefined;
-						buildingChoice = undefined;
-					}
-					areaTool = "place";
-				}}
+				onclick={() => (areaTool = "place")}
 			>
 				<MapToolIcon name="place" />
 			</button>
@@ -2312,7 +2308,7 @@
 													class="study-kit study-button area-mode-button"
 													type="button"
 													aria-pressed={soilTool.id === action.id}
-													onclick={() => (soilTool = action)}
+													onclick={() => (groundTool = action)}
 												>
 													{action.label}
 												</button>
@@ -2347,7 +2343,7 @@
 														height: 16,
 													}}
 													fallback={seed.name}
-													choose={() => (seedId = seed.id)}
+													choose={() => (groundSeedId = seed.id)}
 												/>
 											{/each}
 										</div>
@@ -2366,7 +2362,7 @@
 
 										<select
 											class="study-input"
-											bind:value={clumpId}
+											bind:value={groundClumpId}
 										>
 											<option value="">Choose an obstacle</option>
 
@@ -2462,26 +2458,8 @@
 									<legend>Object to place</legend>
 
 									{@render objectPalette(
-										catalogUsesGround ||
-											buildingChoice ||
-											furnitureChoice ||
-											placeCategory !== "objects"
-											? ""
-											: placementObjectId,
-										(id) => {
-											catalogUsesGround = false;
-											furnitureChoice = undefined;
-											buildingChoice = undefined;
-											placeCategory = "objects";
-											if (
-												![...fenceChoices, ...farmObjectChoices].some(
-													(choice) => canReplaceFarmObject(choice.id, id),
-												)
-											)
-												objectPlaceMode = "empty";
-											if (placementObjectId !== id) replaceObjectId = "";
-											placementObjectId = id;
-										},
+										placementObjectId,
+										chooseObject,
 										destinationObjectSearch,
 										(query) => (destinationObjectSearch = query),
 										"Search placeable objects",
@@ -2492,20 +2470,25 @@
 										{placementName ?? "Choose an object to place."}
 									</p>
 								</fieldset>
-								{#if furnitureChoice}
+								{#if selectedFurniture}
 									<div class="sprite-palette">
 										<button
 											class="study-kit study-button"
 											type="button"
 											disabled={applyingAreaEdit}
-											onclick={() =>
-												(furnitureRotation = (furnitureRotation + 1) % 4)}
+											onclick={() => {
+												if (placementChoice.kind === "furniture")
+													placementChoice = {
+														...placementChoice,
+														rotation: (placementChoice.rotation + 1) % 4,
+													};
+											}}
 										>
 											Rotate
 										</button>
-										<span>{furnitureRotation * 90}°</span>
+										<span>{selectedFurniture.rotation * 90}°</span>
 									</div>
-								{:else if placementName && !catalogUsesGround && !buildingChoice}
+								{:else if placementName && !catalogGround && !buildingChoice}
 									<fieldset
 										class="area-action-palette"
 										disabled={areaScope === undefined ||
@@ -2513,12 +2496,12 @@
 											applyingAreaEdit}
 									>
 										<legend>
-											{placeCategory === "flooring"
+											{placementChoice.kind === "flooring"
 												? "Place flooring"
 												: "Place objects"}
 										</legend>
 
-										{#if placeCategory === "flooring"}
+										{#if placementChoice.kind === "flooring"}
 											<fieldset class="material-group">
 												<legend>Placement behavior</legend>
 
@@ -2574,7 +2557,7 @@
 											</div>
 										</fieldset>
 
-										{#if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length > 0}
+										{#if placementChoice.kind === "flooring" && placeMode === "replace" && sourceChoices.length > 0}
 											<fieldset class="material-group">
 												<legend>Replace materials</legend>
 
@@ -2601,7 +2584,7 @@
 										{/if}
 									</fieldset>
 								{/if}
-								{#if catalogUsesGround && soilPreview && soilPreview.skipped.size > 0}
+								{#if catalogGround && soilPreview && soilPreview.skipped.size > 0}
 									{@render placementProblems(
 										"Skipped placements",
 										Array.from(
@@ -2626,25 +2609,25 @@
 											Select a tile or area to preview placement.
 										{:else if buildingChoice}
 											{buildingPreview?.problem ?? "Ready to place."}
-										{:else if furnitureChoice}
+										{:else if selectedFurniture}
 											{furniturePreview?.problem ?? "Ready to place."}
-										{:else if catalogUsesGround}
+										{:else if catalogGround}
 											{soilPreview?.tiles.length ?? 0} to place.
 										{:else if location.farmOccupancy?.incomplete}
 											Some saved objects have unknown footprints.
-										{:else if placeCategory === "objects" && !selectedPlacementObject}
+										{:else if placementChoice.kind === "object" && !selectedPlacementObject}
 											Choose an object to place.
 										{:else if replacingObjects && objectSourceIds.length === 0}
 											No compatible objects in this selection.
 										{:else if replacingObjects && !validObjectReplacement}
 											Choose an object to replace.
-										{:else if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
+										{:else if placementChoice.kind === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
 											No supported flooring matches the selection pattern.
-										{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.length === 0}
+										{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.length === 0}
 											Choose materials to replace.
-										{:else if placeCategory === "flooring" && toFloor === ""}
+										{:else if placementChoice.kind === "flooring" && toFloor === ""}
 											Choose a material to place.
-										{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
+										{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
 											Choose a different replacement material.
 										{:else}
 											{#if additions > 0}
@@ -2682,22 +2665,8 @@
 										<button
 											class="study-kit study-button area-action-apply"
 											type="button"
-											disabled={applyingAreaEdit ||
-												(buildingChoice
-													? !buildingPreview ||
-														buildingPreview.problem !== undefined
-													: furnitureChoice
-														? !furniturePreview ||
-															furniturePreview.problem !== undefined
-														: catalogUsesGround
-															? !soilPreview?.tiles.length
-															: placementPreview.tiles.length === 0)}
-											onclick={() => {
-												if (buildingChoice) void applyBuilding();
-												else if (furnitureChoice) void applyFurniture();
-												else if (catalogUsesGround) void applySoil();
-												else void applyPlacement();
-											}}
+											disabled={applyingAreaEdit || !canApplyPlacement}
+											onclick={() => void applyPlacement()}
 										>
 											{applyingAreaEdit ? "Applying…" : "Apply"}
 										</button>

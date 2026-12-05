@@ -18,6 +18,10 @@ import {
 } from "./placement.ts";
 import type { TileArea } from "./removal.ts";
 import type { TerrainMarker } from "./terrain.ts";
+import {
+	matureTreeTiles,
+	matureWildTreeSpacingProblem,
+} from "./tree-spacing.ts";
 
 export const soilActions = [
 	{ id: "till", label: "Till" },
@@ -306,16 +310,6 @@ function soilEditProblem(action: SoilAction, soil: SoilState | undefined) {
 	return undefined;
 }
 
-// Mature wild trees have a one-tile trunk, but a neighbouring mature tree
-// prevents ordinary growth. Apply that spacing to existing and newly placed trees.
-function matureTreeTiles(occupancy: FarmOccupancy) {
-	return new Set(
-		occupancy.blocked.flatMap(({ x, y, terrainKind }) =>
-			terrainKind === "mature-wild-tree" ? [`${x},${y}`] : [],
-		),
-	);
-}
-
 /** Share spacing state between preview and Apply, including each accepted tile. */
 function vegetationSpacing(action: SoilAction, occupancy: FarmOccupancy) {
 	const fruit = isFruitTreeAction(action);
@@ -367,11 +361,7 @@ function vegetationProblem(
 		return undefined;
 	}
 	if (action !== "place-tree") return undefined;
-	for (let y = tile.y - 1; y <= tile.y + 1; y++)
-		for (let x = tile.x - 1; x <= tile.x + 1; x++)
-			if (spacing.trees.has(`${x},${y}`))
-				return "Too close to a mature wild tree";
-	return undefined;
+	return matureWildTreeSpacingProblem(spacing.trees, tile);
 }
 
 export function planFarmSoilEdit(

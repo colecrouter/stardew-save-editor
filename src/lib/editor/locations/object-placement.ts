@@ -9,6 +9,7 @@ import type { SaveDocument } from "../domain.ts";
 import type { InventoryIdentityState } from "../inventory-transition.ts";
 import { MutationError } from "../mutation-error.ts";
 import { record } from "../plain-data.ts";
+import { hasSeparateWalletItems } from "../storage-policy.ts";
 import { type FlooringFillMode, placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
@@ -213,8 +214,11 @@ export function hasUnsupportedOwnedState(value: unknown): boolean {
 		value["$type"] === "$unknown" ||
 		(Array.isArray(value["modData"]) && value["modData"].length > 0) ||
 		(value["$type"] === "StardewValley.Objects.Chest" &&
-			((value["globalInventoryId"] != null &&
-				value["globalInventoryId"] !== "") ||
+			(hasSeparateWalletItems({
+				separateWalletItems: value["separateWalletItems"],
+			}) ||
+				(value["globalInventoryId"] != null &&
+					value["globalInventoryId"] !== "") ||
 				(value["specialChestType"] != null &&
 					value["specialChestType"] !== "" &&
 					value["specialChestType"] !== "None" &&
@@ -267,6 +271,13 @@ function matchesPaletteObject(value: SavedObject) {
 export function objectRemovalProblem(value: SavedObject): string | undefined {
 	if (value.$type === "$unknown") return "Unknown object data.";
 	if ((value.modData?.length ?? 0) > 0) return "Contains custom data.";
+	// These inventories are outside the ordinary slots the farm tools can
+	// transfer or enumerate in a discard confirmation.
+	if (
+		value.$type === "StardewValley.Objects.Chest" &&
+		hasSeparateWalletItems(value)
+	)
+		return "Contains separate-wallet items.";
 	if (isFarmSprinkler(value) && value.heldObject != null) {
 		// Only vanilla upgrade shapes can be assessed for loss or transferred.
 		const attachment = value.heldObject;
@@ -282,6 +293,7 @@ export function objectRemovalProblem(value: SavedObject): string | undefined {
 			attachment.$type !== "$unknown" &&
 			(attachment.modData?.length ?? 0) === 0 &&
 			(enricher.modData?.length ?? 0) === 0 &&
+			!hasSeparateWalletItems(enricher) &&
 			!hasUnsupportedOwnedState(enricher.items)
 		)
 			return undefined;

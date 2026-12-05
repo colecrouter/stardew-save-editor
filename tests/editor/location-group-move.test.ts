@@ -1319,3 +1319,46 @@ it("keeps a stationary fruit sapling clear of new transfer destinations", () => 
 		previewFarmGroupMove(object, anchor, { x: 7, y: 7 }, occupancy).problem,
 	).toContain("needs clear ground");
 });
+
+it("applies mature wild-tree spacing to records that stay after a transfer", () => {
+	const tree = {
+		$type: "StardewValley.TerrainFeatures.Tree",
+		treeType: "1",
+		growthStage: 5,
+	} as const;
+	const farm = {
+		$type: "StardewValley.Farm",
+		terrainFeatures: [
+			{ key: { X: 2, Y: 2 }, value: tree },
+			{ key: { X: 6, Y: 6 }, value: tree },
+		],
+	} satisfies Parameters<typeof readFarmOccupancy>[0];
+	const members = readFarmMoveMembers(farm).filter(({ x }) => x === 2);
+	const occupancy = readFarmOccupancy(farm);
+	const anchor = { x: 2, y: 2 };
+	for (const operation of ["move", "copy"] as const)
+		expect(
+			previewFarmGroupMove(
+				members,
+				anchor,
+				{ x: 5, y: 5 },
+				occupancy,
+				undefined,
+				operation,
+			).problem,
+		).toContain("mature wild tree");
+	// The old trunk is gone during Move and still present during Copy.
+	expect(
+		previewFarmGroupMove(members, anchor, { x: 3, y: 2 }, occupancy).problem,
+	).toBeUndefined();
+	expect(
+		previewFarmGroupMove(
+			members,
+			anchor,
+			{ x: 3, y: 2 },
+			occupancy,
+			undefined,
+			"copy",
+		).problem,
+	).toContain("mature wild tree");
+});

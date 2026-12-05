@@ -400,6 +400,41 @@ export function farmMapAllowsSprinkler(
 	return map.noSprinklers?.has(tile.y * map.width + tile.x) === false;
 }
 
+/** Index only the playable grid. Malformed or oversized saved rectangles
+ * still reserve their in-bounds intersection without unbounded expansion. */
+export function indexFarmOccupancy(
+	occupancy: FarmOccupancy,
+	{ width, height }: Pick<LocationMap, "width" | "height">,
+) {
+	const cells = new Map<number, FarmOccupancy["blocked"][number][]>();
+	for (const footprint of occupancy.blocked)
+		for (
+			let y = Math.max(0, footprint.y);
+			y < Math.min(height, footprint.y + footprint.height);
+			y++
+		)
+			for (
+				let x = Math.max(0, footprint.x);
+				x < Math.min(width, footprint.x + footprint.width);
+				x++
+			) {
+				const key = y * width + x;
+				const existing = cells.get(key);
+				if (existing) existing.push(footprint);
+				else cells.set(key, [footprint]);
+			}
+
+	const empty: FarmOccupancy["blocked"] = [];
+	return (tile: MapTile): FarmOccupancy => ({
+		incomplete: occupancy.incomplete,
+		// Growth checks may reach just outside the map. Keep the original
+		// query semantics there and avoid wrapping adjacent rows.
+		blocked: farmMapContains({ width, height }, tile)
+			? (cells.get(tile.y * width + tile.x) ?? empty)
+			: occupancy.blocked,
+	});
+}
+
 /**
  * Saved flooring and placed objects have separate slots. Callers with a
  * compatible footprint can allow the path underneath while still checking

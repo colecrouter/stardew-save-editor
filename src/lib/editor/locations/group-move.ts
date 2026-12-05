@@ -37,6 +37,7 @@ import {
 	terrainTransferPolicy,
 } from "./transfer-policies.ts";
 import {
+	fruitSaplingClearance,
 	matureTreeTiles,
 	matureWildTreeSpacingProblem,
 } from "./tree-spacing.ts";
@@ -610,7 +611,6 @@ export function previewFarmGroupMove(
 		const problem = farmOccupancyProblem(
 			floor ? flooringOccupancy(savedAtTile) : savedAtTile,
 			cell,
-			undefined,
 			!floor &&
 				!terrainBlocksFloor &&
 				(!buildingTile || member.allowsFlooring === true),
@@ -734,24 +734,12 @@ export function previewFarmGroupMove(
 	}
 	// A stationary sapling may already have obstructions. Only charge the
 	// edit for arriving records, after removing the footprints Move vacates.
-	const stationarySaplings = new Set(
-		remaining.blocked.flatMap(({ youngFruit, x, y }) =>
-			youngFruit === true ? [`${x},${y}`] : [],
-		),
-	);
-	if (stationarySaplings.size > 0) {
-		for (const { x, y, door, member } of cells) {
-			if (door || member.bareSoil === true || blockedTiles.has(`${x},${y}`))
-				continue;
-			const radius = member.kind === "tree" ? 2 : 1;
-			for (let dy = -radius; dy <= radius; dy++)
-				for (let dx = -radius; dx <= radius; dx++)
-					if (stationarySaplings.has(`${x + dx},${y + dy}`))
-						markBlocked(
-							`${x},${y}`,
-							`Fruit tree at (${x + dx}, ${y + dy}) needs clear ground around it to grow.`,
-						);
-		}
+	const saplingProblem = fruitSaplingClearance(remaining);
+	for (const { x, y, door, member } of cells) {
+		const key = `${x},${y}`;
+		if (door || member.bareSoil === true || blockedTiles.has(key)) continue;
+		const problem = saplingProblem({ x, y }, member.kind === "tree" ? 2 : 1);
+		if (problem !== undefined) markBlocked(key, problem);
 	}
 	return { problem: firstProblem, blockedTiles };
 }

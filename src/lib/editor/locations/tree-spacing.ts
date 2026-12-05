@@ -1,6 +1,25 @@
 import type { MapTile } from "./interaction.ts";
 import type { FarmOccupancy } from "./placement.ts";
 
+/** Protect existing saplings from new blockers, including diagonal neighbors. */
+export function fruitSaplingClearance(occupancy: FarmOccupancy) {
+	const trunks = new Set(
+		occupancy.blocked.flatMap(({ x, y, youngFruit }) =>
+			youngFruit === true ? [`${x},${y}`] : [],
+		),
+	);
+	return (tile: MapTile, radius = 1) => {
+		if (trunks.size === 0) return undefined;
+		// Solid records affect the immediate ring. Tree trunks also compete
+		// for growth space out to two tiles.
+		for (let y = tile.y - radius; y <= tile.y + radius; y++)
+			for (let x = tile.x - radius; x <= tile.x + radius; x++)
+				if (trunks.has(`${x},${y}`))
+					return `Fruit tree at (${x}, ${y}) needs clear ground around it to grow.`;
+		return undefined;
+	};
+}
+
 /** Index mature wild trunks in the saved arrangement. */
 export function matureTreeTiles(occupancy: FarmOccupancy) {
 	return new Set(

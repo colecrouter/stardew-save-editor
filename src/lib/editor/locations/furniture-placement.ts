@@ -102,7 +102,7 @@ export function previewFarmFurniture(
 			!farmMapAllowsPlacement(map, tile)
 		)
 			return { anchor, tiles, problem: "The map blocks this footprint." };
-		const problem = farmOccupancyProblem(occupancy, tile, undefined, true);
+		const problem = farmOccupancyProblem(occupancy, tile, true);
 		if (problem !== undefined) return { anchor, tiles, problem };
 	}
 	return { anchor, tiles, problem: undefined };
@@ -142,7 +142,7 @@ export function applyFarmFurniture(
 	for (const tile of furnitureFootprint(edit.anchor, width, height)) {
 		if (!farmMapContains(map, tile) || !farmMapAllowsPlacement(map, tile))
 			return Result.fail(new MutationError("Invalid furniture footprint."));
-		const problem = farmOccupancyProblem(occupancy, tile, undefined, true);
+		const problem = farmOccupancyProblem(occupancy, tile, true);
 		if (problem !== undefined) return Result.fail(new MutationError(problem));
 	}
 

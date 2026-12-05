@@ -1,7 +1,9 @@
 import { it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
+import { applyResult } from "../../src/lib/editor/domain.ts";
+import { rulesForMap } from "../../src/lib/editor/locations/map-rules.ts";
 import { planFarmObjectPlacement } from "../../src/lib/editor/locations/object-placement.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { readRemovalTargets } from "../../src/lib/editor/locations/removal.ts";
@@ -11,6 +13,57 @@ import {
 	tinyFixture,
 } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
+
+it("protects a fruit sapling from new object placement in Preview and Apply", () => {
+	const document = tinyFixture();
+	document.SaveGame.whichFarm = "0";
+	const farm = {
+		$type: "StardewValley.Farm",
+		name: "Farm",
+		terrainFeatures: [
+			{
+				key: { X: 30, Y: 19 },
+				value: {
+					$type: "StardewValley.TerrainFeatures.FruitTree",
+					treeId: "632",
+					daysUntilMature: 15,
+				},
+			},
+		],
+	} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+	document.SaveGame.locations = [farm];
+	const map = rulesForMap("Farm");
+	const near = { x: 31, y: 20 };
+	const clear = { x: 32, y: 20 };
+	const preview = planFarmObjectPlacement(
+		map,
+		readFarmOccupancy(farm),
+		{ left: 31, right: 32, top: 20, bottom: 20 },
+		"area",
+		undefined,
+		"130",
+	);
+	expect(preview.tiles).toEqual([clear]);
+	expect(preview.problems).toEqual([
+		"Fruit tree at (30, 19) needs clear ground around it to grow.",
+	]);
+	const command = {
+		type: "farm-objects-place",
+		locationIndex: 0,
+		itemId: "130",
+	} as const;
+	const before = structuredClone(document);
+	const rejected = applyResult(document, { ...command, tiles: [clear, near] });
+	expect(Result.isFailure(rejected) && rejected.failure.message).toContain(
+		"needs clear ground",
+	);
+	expect(document).toEqual(before);
+	expect(
+		Result.isSuccess(
+			applyResult(document, { ...command, tiles: preview.tiles }),
+		),
+	).toBe(true);
+});
 
 it.effect(
 	"places a fence over flooring and preserves occupied object slots through Undo",

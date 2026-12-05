@@ -16,8 +16,6 @@ import {
 import type { SavedItem } from "./inventory-values.ts";
 import {
 	applyFarmBuildingPlacement,
-	applyFarmCoopMove,
-	type MoveFarmCoop,
 	type PlaceFarmBuilding,
 } from "./locations/building-move.ts";
 import {
@@ -37,10 +35,6 @@ import {
 	applyFarmObjectPlacement,
 	type PlaceFarmObjects,
 } from "./locations/object-placement.ts";
-import {
-	applyFarmChestMove,
-	type MoveFarmChest,
-} from "./locations/placement.ts";
 import {
 	applyFarmRemoval,
 	type RemoveFarmObstacles,
@@ -111,8 +105,6 @@ export type ResolvedMutation =
 			toSlot: number;
 	  }
 	| CalendarEdit
-	| MoveFarmChest
-	| MoveFarmCoop
 	| EditFarmGroup
 	| RemoveFarmObstacles
 	| PlaceFarmFlooring
@@ -207,17 +199,11 @@ export function applyResult(
 	},
 	MutationError
 > {
-	// Chest geometry is part of Storage's protected container record. This
-	// narrow command checks the move without granting draft writes to slots.
-	if (mutation.type === "farm-chest-move")
-		return applyFarmChestMove(document, mutation, map);
 	if (
 		mutation.type === "farm-group-move" ||
 		mutation.type === "farm-group-copy"
 	)
 		return applyFarmGroupEdit(document, mutation, inventory, map);
-	if (mutation.type === "farm-coop-move")
-		return applyFarmCoopMove(document, mutation, map);
 	if (mutation.type === "farm-obstacles-remove")
 		return applyFarmRemoval(document, mutation, inventory);
 	if (

@@ -50,8 +50,12 @@ it.effect(
 					},
 				},
 			];
-			// Flooring can stay in the clear approach at the allowed destination.
+			// Flooring stays both under the coop and at its clear approach.
 			farm.terrainFeatures = [
+				{
+					key: { X: 51, Y: 30 },
+					value: { $type: "StardewValley.TerrainFeatures.Flooring" },
+				},
 				{
 					key: { X: 51, Y: 32 },
 					value: { $type: "StardewValley.TerrainFeatures.Flooring" },
@@ -63,10 +67,10 @@ it.effect(
 			const before = yield* session.snapshot;
 
 			const request = {
-				type: "farm-coop-move",
+				type: "farm-group-move",
 				locationIndex,
-				buildingIndex: 0,
-				source: { x: 40, y: 20 },
+				sources: [{ kind: "building", index: 0, x: 40, y: 20 }],
+				anchor: { x: 40, y: 20 },
 				destination: { x: 50, y: 25 },
 			} as const;
 			const blocked = yield* Effect.result(session.execute([request]));

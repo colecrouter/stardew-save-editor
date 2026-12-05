@@ -1227,6 +1227,74 @@ it("moves a shared chest with an attachment but rejects copying it", () => {
 	expect(farm.objects).toMatchObject([{ key: { X: 30, Y: 21 }, value }]);
 });
 
+it("rejects Copy for wallet-specific chest contents on the farm and inside a coop", () => {
+	const document = parser.parse(withAnimalBuildings(fixtureXml, [coopXml()]));
+	const locationIndex =
+		document.SaveGame.locations?.findIndex(
+			(row) => row?.$type === "StardewValley.Farm",
+		) ?? -1;
+	const farm = document.SaveGame.locations?.[locationIndex];
+	if (farm?.$type !== "StardewValley.Farm") throw new Error("Missing farm");
+	const coop = farm.buildings?.[0];
+	if (
+		coop?.$type !== "StardewValley.Buildings.Building" ||
+		coop.indoors?.$type !== "StardewValley.AnimalHouse"
+	)
+		throw new Error("Missing coop interior");
+	const chest = {
+		$type: "StardewValley.Objects.Chest" as const,
+		itemId: "130",
+		playerChest: true,
+		items: [],
+	};
+	farm.objects = [{ key: { X: 47, Y: 20 }, value: chest }];
+	coop.indoors.objects = [{ key: { X: 1, Y: 1 }, value: chest }];
+	const sources = [
+		{ kind: "object", index: 0, x: 47, y: 20 },
+		{ kind: "building", index: 0, x: 40, y: 20 },
+	] as const;
+	const copyable = () => {
+		const members = readFarmMoveMembers(farm);
+		return sources.map(
+			({ kind, index }) =>
+				members.find((member) => member.kind === kind && member.index === index)
+					?.copyable,
+		);
+	};
+	expect(copyable()).toEqual([true, true]);
+	const wallet = {
+		...chest,
+		separateWalletItems: [
+			{
+				key: 1n,
+				value: [{ $type: "StardewValley.Object" as const, itemId: "74" }],
+			},
+		],
+	};
+	// Exercise the same recursive guard on a placed chest and on an
+	// independently owned chest nested in a building interior.
+	farm.objects[0] = { key: { X: 47, Y: 20 }, value: wallet };
+	coop.indoors.objects[0] = {
+		key: { X: 1, Y: 1 },
+		value: structuredClone(wallet),
+	};
+	expect(copyable()).toEqual([false, false]);
+	const before = structuredClone(document);
+	for (const source of sources) {
+		const result = applyResult(document, {
+			type: "farm-group-copy",
+			locationIndex,
+			sources: [source],
+			anchor: { x: source.x, y: source.y },
+			destination: { x: 60, y: 30 },
+		});
+		expect(Result.isFailure(result) && result.failure.message).toContain(
+			"not supported by Copy",
+		);
+	}
+	expect(document).toEqual(before);
+});
+
 it("checks grass and tree destination masks for both Move and Copy", () => {
 	const members = readFarmMoveMembers({
 		$type: "StardewValley.Farm",

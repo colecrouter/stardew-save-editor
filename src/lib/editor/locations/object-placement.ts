@@ -28,6 +28,7 @@ import {
 	sharedChestEndpointProblem,
 } from "./placement.ts";
 import type { RemovalTarget, TileArea } from "./removal.ts";
+import { fruitSaplingClearance } from "./tree-spacing.ts";
 
 // Vanilla fence health starts at twice the catalog value. Use the midpoint
 // of Stardew's small random adjustment for deterministic save edits.
@@ -450,6 +451,29 @@ function objectMapProblem(
 		: "The map blocks placement on some tiles.";
 }
 
+/** Use the same saved-footprint and growth checks for Preview and Apply. */
+function objectOccupancyCheck(
+	occupancy: FarmOccupancy,
+	map: ObjectPlacementMap,
+) {
+	const occupancyAt = indexFarmOccupancy(occupancy, map);
+	const saplingProblem = fruitSaplingClearance(occupancy);
+	return (tile: MapTile, allowFlooring: boolean, outgoing?: number) => {
+		const occupied = farmOccupancyProblem(
+			occupancyAt(tile),
+			tile,
+			allowFlooring,
+			outgoing,
+		);
+		if (occupied !== undefined) return { reason: occupied, occupied: true };
+		// A replacement retains the same occupied tile, so it introduces
+		// no new obstruction to a sapling's growth.
+		if (outgoing !== undefined) return undefined;
+		const reason = saplingProblem(tile);
+		return reason === undefined ? undefined : { reason, occupied: false };
+	};
+}
+
 export function planFarmObjectPlacement(
 	map: Pick<LocationMap, "width" | "height" | "placement"> &
 		Partial<Pick<LocationMap, "noSprinklers" | "water" | "noCrabPots">>,
@@ -503,7 +527,7 @@ export function planFarmObjectPlacement(
 
 	// Index the saved footprints once for the full selection. The outgoing
 	// record is exempted by index on its own replacement tile.
-	const occupancyAt = indexFarmOccupancy(occupancy, map);
+	const checkOccupancy = objectOccupancyCheck(occupancy, map);
 	for (const tile of placementPatternTiles(map, scope, pattern)) {
 		const target = matching.get(`${tile.x},${tile.y}`);
 		if (replacement && !target) continue;
@@ -522,20 +546,17 @@ export function planFarmObjectPlacement(
 		// Ignore just the outgoing record. A path can share the tile, but
 		// other occupancy still blocks the swap.
 		const mapProblem = objectMapProblem(map, tile, sprinkler, waterPlacement);
-		if (mapProblem !== undefined) {
-			problems.add(mapProblem);
-			blocked++;
-		} else if (
-			farmOccupancyProblem(
-				occupancyAt(tile),
-				tile,
-				undefined,
-				!waterPlacement,
-				target?.index,
-			) !== undefined
-		) {
-			// Group collisions into one explanation even for a large selection.
-			problems.add("Some tiles are already occupied.");
+		const collision =
+			mapProblem === undefined
+				? checkOccupancy(tile, !waterPlacement, target?.index)
+				: undefined;
+		const placementProblem =
+			mapProblem ??
+			(collision?.occupied === true
+				? "Some tiles are already occupied."
+				: collision?.reason);
+		if (placementProblem !== undefined) {
+			problems.add(placementProblem);
 			blocked++;
 		} else
 			tiles.push(
@@ -597,7 +618,7 @@ export function applyFarmObjectPlacement(
 		}
 	}
 	// Apply validates the same claims against the current saved footprints.
-	const occupancyAt = indexFarmOccupancy(readFarmOccupancy(farm), map);
+	const checkOccupancy = objectOccupancyCheck(readFarmOccupancy(farm), map);
 	const seen = new Set<string>();
 	for (const tile of action.tiles) {
 		const key = `${tile.x},${tile.y}`;
@@ -646,14 +667,9 @@ export function applyFarmObjectPlacement(
 					),
 				);
 		}
-		const problem = farmOccupancyProblem(
-			occupancyAt(tile),
-			tile,
-			undefined,
-			!("crabPot" in choice),
-			index,
-		);
-		if (problem !== undefined) return Result.fail(new MutationError(problem));
+		const collision = checkOccupancy(tile, !("crabPot" in choice), index);
+		if (collision !== undefined)
+			return Result.fail(new MutationError(collision.reason));
 		seen.add(key);
 	}
 

@@ -92,7 +92,8 @@ const coop: TransferPolicy<Building> = {
 	},
 	apply(building, destination, operation, farm) {
 		if (operation === "farm-group-move") {
-			// Move retains the existing interior and resident identities.
+			// The game reconnects the interior warps and animal home references
+			// on load. Keep the interior, residents, and Storage paths intact.
 			moveBuildingAnchor(building, destination);
 			return;
 		}

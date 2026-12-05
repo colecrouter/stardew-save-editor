@@ -1,11 +1,8 @@
-import { Result } from "effect";
-
 import type { SaveDocument } from "../domain.ts";
-import { MutationError } from "../mutation-error.ts";
 import { nonemptyText } from "../plain-data.ts";
 import { hasSeparateWalletItems } from "../storage-policy.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
+import { farmMapContains } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 
 type Farm = Extract<
@@ -150,10 +147,7 @@ export function buildingDoorApproaches(
 	return doors;
 }
 
-export function readFarmOccupancy(
-	farm: Farm,
-	exceptBuilding?: number,
-): FarmOccupancy {
+export function readFarmOccupancy(farm: Farm): FarmOccupancy {
 	const blocked: FarmOccupancy["blocked"][number][] = [];
 	let incomplete = false;
 
@@ -273,8 +267,9 @@ export function readFarmOccupancy(
 		);
 	}
 	for (const [index, building] of (farm.buildings ?? []).entries()) {
-		// Moving a building vacates its footprint and approaches together.
-		if (building === null || index === exceptBuilding) continue;
+		// Tag the footprint and its approaches with the same owner so
+		// transfer validation can vacate both together.
+		if (building === null) continue;
 		if (
 			building.$type === "$unknown" ||
 			building.tilesWide === undefined ||
@@ -457,25 +452,14 @@ export type FarmOccupancyLookup = ReturnType<typeof indexFarmOccupancy>;
 export function farmOccupancyProblem(
 	occupancy: FarmOccupancy,
 	tile: MapTile & { readonly door?: boolean },
-	exceptBuilding?: number,
 	allowFlooring = false,
 	exceptObject?: number,
 ) {
 	if (occupancy.incomplete)
 		return "Some saved objects have unknown footprints.";
 	const blocker = occupancy.blocked.find(
-		({
-			x,
-			y,
-			width,
-			height,
-			buildingIndex,
-			flooring,
-			objectIndex,
-			doorApproach,
-		}) =>
+		({ x, y, width, height, flooring, objectIndex, doorApproach }) =>
 			(exceptObject === undefined || exceptObject !== objectIndex) &&
-			(exceptBuilding === undefined || exceptBuilding !== buildingIndex) &&
 			(!allowFlooring || flooring !== true) &&
 			// Two approaches can share a tile. Only a solid claim blocks access.
 			(tile.door !== true || doorApproach !== true) &&
@@ -487,61 +471,6 @@ export function farmOccupancyProblem(
 	return blocker
 		? `Tile (${tile.x}, ${tile.y}) is occupied by ${blocker.label}.`
 		: undefined;
-}
-
-export interface MoveFarmChest {
-	readonly type: "farm-chest-move";
-	readonly locationIndex: number;
-	readonly objectIndex: number;
-	readonly source: MapTile;
-	readonly destination: MapTile;
-}
-
-/** Prepare only a placed chest's geometry, retaining the owner and item handles. */
-export function applyFarmChestMove(
-	document: SaveDocument,
-	{ locationIndex, objectIndex, source, destination }: MoveFarmChest,
-	map = rulesForSavedFarm(document, locationIndex),
-) {
-	const farm = document.SaveGame.locations?.[locationIndex];
-	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
-		return Result.fail(
-			new MutationError("The selected farm is no longer available."),
-		);
-
-	const entry = farm.objects?.[objectIndex];
-	if (
-		!entry ||
-		!isMovableChest(entry.value) ||
-		entry.key.X !== source.x ||
-		entry.key.Y !== source.y
-	)
-		return Result.fail(
-			new MutationError("The selected chest is no longer available."),
-		);
-
-	// Use the same layout restrictions as the map, then check saved occupancy
-	// inside the queued revision so another edit cannot claim the destination.
-	if (
-		!map ||
-		!farmMapContains(map, destination) ||
-		!farmMapAllowsPlacement(map, destination)
-	)
-		return Result.fail(new MutationError("Choose a tile inside the farm."));
-	const reason = farmOccupancyProblem(
-		readFarmOccupancy(farm),
-		destination,
-		undefined,
-		true,
-	);
-	if (reason !== undefined) return Result.fail(new MutationError(reason));
-
-	moveObjectGeometry(entry, destination);
-
-	return Result.succeed({
-		label: "Move farm chest",
-		review: "standalone" as const,
-	});
 }
 
 /** Keep the dictionary key, saved anchor and pixel bounds aligned after a move. */

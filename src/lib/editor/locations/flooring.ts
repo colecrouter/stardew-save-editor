@@ -217,12 +217,8 @@ export function planFlooringPlacement(
 		// path slot, and both use the same saved-layer rules as Move and Copy.
 		if (
 			(!add && !replace) ||
-			farmOccupancyProblem(
-				occupancyAt({ x, y }),
-				{ x, y },
-				undefined,
-				replace,
-			) !== undefined
+			farmOccupancyProblem(occupancyAt({ x, y }), { x, y }, replace) !==
+				undefined
 		) {
 			blocked++;
 			continue;
@@ -281,12 +277,7 @@ export function applyFarmFlooringPlacement(
 			return Result.fail(
 				new MutationError("The flooring at a previewed tile has changed."),
 			);
-		const problem = farmOccupancyProblem(
-			occupancyAt(tile),
-			tile,
-			undefined,
-			replace,
-		);
+		const problem = farmOccupancyProblem(occupancyAt(tile), tile, replace);
 		if (problem !== undefined) return Result.fail(new MutationError(problem));
 		keys.add(key);
 	}

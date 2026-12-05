@@ -1,4 +1,5 @@
 import { record } from "../plain-data.ts";
+import { hasSeparateWalletItems } from "../storage-policy.ts";
 
 /** Check nested saved state for records that need their existing owner or custom rules. */
 export function hasIndependentCopyState(
@@ -16,9 +17,12 @@ export function hasIndependentCopyState(
 	if (value["$type"] === "StardewValley.Objects.Chest") {
 		const shared = value["globalInventoryId"];
 		const special = value["specialChestType"];
-		// A caller may identify an exact, locally owned special chest. Its
-		// contents still go through the same recursive checks.
+		// A caller may identify an exact, locally owned special chest. That
+		// exception never grants ownership of wallet-specific slots.
 		if (
+			hasSeparateWalletItems({
+				separateWalletItems: value["separateWalletItems"],
+			}) ||
 			(shared != null && shared !== "") ||
 			(special != null &&
 				special !== "" &&

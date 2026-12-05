@@ -120,67 +120,6 @@ export function buildingDestinationTiles(
 	return tiles;
 }
 
-export interface MoveFarmCoop {
-	readonly type: "farm-coop-move";
-	readonly locationIndex: number;
-	readonly buildingIndex: number;
-	readonly source: MapTile;
-	readonly destination: MapTile;
-}
-
-export function applyFarmCoopMove(
-	document: SaveDocument,
-	action: MoveFarmCoop,
-	map = rulesForSavedFarm(document, action.locationIndex),
-) {
-	const farm = document.SaveGame.locations?.[action.locationIndex];
-	if (!map || farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
-		return Result.fail(
-			new MutationError("The selected farm is no longer available."),
-		);
-	const building = farm.buildings?.[action.buildingIndex];
-	const marker = building
-		? describeFarmBuilding(building, action.buildingIndex)
-		: undefined;
-	if (
-		!building ||
-		building.$type === "$unknown" ||
-		!marker?.doors ||
-		marker.x !== action.source.x ||
-		marker.y !== action.source.y
-	)
-		return Result.fail(
-			new MutationError("The selected coop is no longer available to move."),
-		);
-	// Recheck the same buildable and passable terrain as the viewport, plus
-	// occupancy from the queued save revision.
-	const occupancy = readFarmOccupancy(farm, action.buildingIndex);
-	for (const tile of buildingDestinationTiles(marker, action.destination)) {
-		if (
-			!farmMapContains(map, tile) ||
-			!farmMapAllowsPlacement(
-				map,
-				tile,
-				tile.door ? map.placement : map.buildable,
-			)
-		)
-			return Result.fail(
-				new MutationError("The coop and both doors must fit on the farm."),
-			);
-		const problem = farmOccupancyProblem(occupancy, tile, undefined, tile.door);
-		if (problem !== undefined) return Result.fail(new MutationError(problem));
-	}
-	// The game reconstructs interior warps and animal home references from the
-	// placed building and the same interior on load. Preserve that interior
-	// and its resident IDs, storage paths, and contents by moving only the anchor.
-	building.tileX = action.destination.x;
-	building.tileY = action.destination.y;
-	return Result.succeed({
-		label: `Move ${marker.name}`,
-		review: "standalone" as const,
-	});
-}
-
 // These vanilla structures have a verified rectangular footprint and no
 // additional map tiles outside it, apart from their configured door approaches.
 // Map-bound buildings and buildings with additional dependencies need their
@@ -340,7 +279,6 @@ export function previewFarmBuilding(
 		const problem = farmOccupancyProblem(
 			occupancy,
 			tile,
-			undefined,
 			tile.door || choice.marker.allowsFlooring,
 		);
 		if (problem !== undefined) return { anchor, tiles, problem };
@@ -390,7 +328,6 @@ export function applyFarmBuildingPlacement(
 		const problem = farmOccupancyProblem(
 			occupancy,
 			tile,
-			undefined,
 			tile.door || marker.allowsFlooring,
 		);
 		if (problem !== undefined) return Result.fail(new MutationError(problem));

@@ -118,6 +118,11 @@ it("uses Enter to activate the farm cursor in each picker", async () => {
 	await fireEvent.pointerDown(tool, { pointerId: 1, button: 0 });
 	await fireEvent.pointerUp(tool, { pointerId: 1, button: 0 });
 	expect(select).not.toHaveBeenCalled();
+	const zoom = getByRole("button", { name: "Zoom in" });
+	expect(map.contains(zoom)).toBe(false);
+	await fireEvent.click(zoom);
+	expect(select).not.toHaveBeenCalled();
+	await fireEvent.click(getByRole("button", { name: "Fit map" }));
 	map.focus();
 
 	// Moving the cursor leaves the active selection and preview untouched.

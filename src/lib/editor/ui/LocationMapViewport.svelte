@@ -863,6 +863,40 @@
 		onTileArrow={stepTile}
 	/>
 
+	<div
+		class="zoom-controls"
+		aria-label="Map zoom"
+		role="group"
+	>
+		<button
+			class="study-kit study-button"
+			type="button"
+			onclick={() => viewport.zoomFromCenter(0.8)}
+			aria-label="Zoom out"
+			title="Zoom out"
+		>
+			−
+		</button>
+		<button
+			class="study-kit study-button"
+			type="button"
+			onclick={() => viewport.fit()}
+			aria-label="Fit map"
+			title="Fit map"
+		>
+			Fit
+		</button>
+		<button
+			class="study-kit study-button"
+			type="button"
+			onclick={() => viewport.zoomFromCenter(1.25)}
+			aria-label="Zoom in"
+			title="Zoom in"
+		>
+			+
+		</button>
+	</div>
+
 	{@render toolbar?.()}
 </div>
 
@@ -873,63 +907,36 @@
 	Arrow keys move the tile cursor. Enter selects. Escape cancels a picker.
 </p>
 
-<div
-	class="controls"
-	aria-label="Map controls"
-	role="group"
->
-	<button
-		class="study-kit study-button"
-		type="button"
-		onclick={() => viewport.zoomFromCenter(0.8)}
-	>
-		Zoom out
-	</button>
-	<button
-		class="study-kit study-button"
-		type="button"
-		onclick={() => viewport.fit()}
-	>
-		Fit map
-	</button>
-	<button
-		class="study-kit study-button"
-		type="button"
-		onclick={() => viewport.zoomFromCenter(1.25)}
-	>
-		Zoom in
-	</button>
-	<details>
-		<summary>Keyboard shortcuts</summary>
-		<ul>
-			<li>
-				<kbd>Arrows</kbd>
-				Move the tile cursor
-			</li>
-			<li>
-				<kbd>Shift</kbd>
-				+
-				<kbd>Arrows</kbd>
-				Pan the map
-			</li>
-			<li>
-				<kbd>Enter</kbd>
-				Select the tile, area corner, or destination
-			</li>
-			<li>
-				<kbd>Escape</kbd>
-				Cancel the active picker
-			</li>
-			<li>
-				<kbd>+</kbd>
-				/
-				<kbd>−</kbd>
-				Zoom
-			</li>
-		</ul>
-		<p>Scroll over the map or pinch to zoom.</p>
-	</details>
-</div>
+<details class="keyboard-shortcuts">
+	<summary>Keyboard shortcuts</summary>
+	<ul>
+		<li>
+			<kbd>Arrows</kbd>
+			Move the tile cursor
+		</li>
+		<li>
+			<kbd>Shift</kbd>
+			+
+			<kbd>Arrows</kbd>
+			Pan the map
+		</li>
+		<li>
+			<kbd>Enter</kbd>
+			Select the tile, area corner, or destination
+		</li>
+		<li>
+			<kbd>Escape</kbd>
+			Cancel the active picker
+		</li>
+		<li>
+			<kbd>+</kbd>
+			/
+			<kbd>−</kbd>
+			Zoom
+		</li>
+	</ul>
+	<p>Scroll over the map or pinch to zoom.</p>
+</details>
 
 <style>
 	.map-surface {
@@ -1184,14 +1191,25 @@
 		display: block;
 	}
 
-	.controls {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin-block: 6px;
+	/* Center the zoom rail between the selection and edit overlays. Its
+	   gaps stay transparent to map gestures, as do the other tool strips. */
+	.zoom-controls {
+		position: absolute;
+		z-index: 1;
+		inset: 50% 8px auto auto;
+		transform: translateY(-50%);
+		display: grid;
+		gap: 4px;
+		pointer-events: none;
 	}
 
-	button {
-		min-height: 44px;
+	.zoom-controls button {
+		pointer-events: auto;
+		min-inline-size: 44px;
+		min-block-size: 44px;
+	}
+
+	.keyboard-shortcuts {
+		margin-block: 6px;
 	}
 </style>

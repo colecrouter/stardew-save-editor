@@ -1203,4 +1203,24 @@
 	.keyboard-shortcuts {
 		margin-block: 6px;
 	}
+
+	.keyboard-shortcuts li {
+		margin-block: 4px;
+	}
+
+	.keyboard-shortcuts kbd {
+		display: inline-block;
+		min-inline-size: 1.4em;
+		padding: 0.1em 0.4em;
+		border: 1px solid #946538;
+		border-block-end-width: 2px;
+		border-radius: 4px;
+		background: #fff3d5;
+		color: #45290e;
+		font:
+			600 0.85em/1.3 ui-monospace,
+			monospace;
+		text-align: center;
+		white-space: nowrap;
+	}
 </style>

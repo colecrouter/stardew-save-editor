@@ -955,6 +955,16 @@
 			: [],
 	);
 
+	// A bare tile already has its coordinates in the map strip.
+	const hasTileDetails = $derived(
+		selectedObject !== undefined ||
+			selectedBuilding !== undefined ||
+			tileObjects.length > 0 ||
+			tileBuildings.length > 0 ||
+			tileFurniture.length > 0 ||
+			selectedTerrain.length > 0,
+	);
+
 	// Let Storage decide whether the exact selected owner has editable slots.
 	const chest = $derived(
 		view.current?.chests.find(
@@ -1921,7 +1931,7 @@
 
 			<div class="map-tools">
 				<div class="tools-content">
-					{#if !transferActive && (selectedObject || selectedBuilding || selection?.kind === "tile")}
+					{#if !transferActive && hasTileDetails}
 						<div
 							class="selection"
 							role="region"
@@ -1931,9 +1941,11 @@
 						>
 							{#if selectedObject}
 								<strong id={tileDetailsId}>{selectedObject.name}</strong>
-								<span>
-									Tile {selectedObject.x ?? "?"}, {selectedObject.y ?? "?"}
-								</span>
+								{#if !singleTile}
+									<span>
+										Tile {selectedObject.x ?? "?"}, {selectedObject.y ?? "?"}
+									</span>
+								{/if}
 
 								{#if chest?.supported}
 									<button
@@ -1949,7 +1961,9 @@
 								{/if}
 							{:else if selectedBuilding}
 								<strong id={tileDetailsId}>{selectedBuilding.name}</strong>
-								<span>Tile {selectedBuilding.x}, {selectedBuilding.y}</span>
+								{#if !singleTile}
+									<span>Tile {selectedBuilding.x}, {selectedBuilding.y}</span>
+								{/if}
 								<span>
 									{selectedBuilding.width} × {selectedBuilding.height} tiles
 								</span>
@@ -1973,7 +1987,12 @@
 									</span>
 								{/if}
 							{:else if selection?.kind === "tile"}
-								<strong id={tileDetailsId}>
+								<!-- The map strip already shows these coordinates. Keep this
+								     label for assistive technology and mapless inspection. -->
+								<strong
+									id={tileDetailsId}
+									hidden={singleTile !== undefined}
+								>
 									Tile {selection.tile.x}, {selection.tile.y}
 								</strong>
 							{/if}

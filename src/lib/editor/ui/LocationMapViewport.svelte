@@ -765,7 +765,7 @@
 			{/each}
 
 			{#if placement.candidate}
-				{#each farmMoveCells(placement.members, placement.anchor, placement.candidate) as cell (`${cell.member.kind}:${cell.member.index}:${cell.x},${cell.y}`)}
+				{#each farmMoveCells(placement.members, placement.anchor, placement.candidate, map) as cell (`${cell.member.kind}:${cell.member.index}:${cell.x},${cell.y}`)}
 					<div
 						class="candidate"
 						class:door-approach={cell.door}

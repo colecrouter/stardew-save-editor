@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	farmGroupMoveProblem,
+	farmMoveCells,
 	previewFarmGroupMove,
 	readFarmMoveMembers,
 } from "../../src/lib/editor/locations/group-move.ts";
@@ -1223,4 +1224,98 @@ it("checks grass and tree destination masks for both Move and Copy", () => {
 		);
 		expect([...preview.blockedTiles]).toEqual(["0,1", "1,1"]);
 	}
+});
+
+it("rejects an oversized furniture footprint without expanding it", () => {
+	const farm = {
+		$type: "StardewValley.Farm",
+		furniture: [
+			{
+				$type: "StardewValley.Objects.Furniture",
+				boundingBox: { X: 0, Y: 0, Width: 64 * 128, Height: 64 },
+			},
+		],
+	} satisfies Parameters<typeof readFarmMoveMembers>[0];
+	// Use the same expansion as the map overlay and check both transfer modes.
+	const members = readFarmMoveMembers(farm);
+	const anchor = { x: 0, y: 0 };
+	const destination = { x: 2, y: 2 };
+	expect(farmMoveCells(members, anchor, destination)).toHaveLength(1);
+	for (const operation of ["move", "copy"] as const)
+		expect(
+			previewFarmGroupMove(
+				members,
+				anchor,
+				destination,
+				{ blocked: [], incomplete: false },
+				undefined,
+				operation,
+			).problem,
+		).toContain("must fit on the farm");
+});
+
+it("keeps a stationary fruit sapling clear of new transfer destinations", () => {
+	const farm = {
+		$type: "StardewValley.Farm",
+		terrainFeatures: [
+			{
+				key: { X: 1, Y: 1 },
+				value: {
+					$type: "StardewValley.TerrainFeatures.FruitTree",
+					treeId: "632",
+					daysUntilMature: 0,
+				},
+			},
+			{
+				key: { X: 6, Y: 6 },
+				value: {
+					$type: "StardewValley.TerrainFeatures.FruitTree",
+					treeId: "632",
+					daysUntilMature: 15,
+				},
+			},
+		],
+		objects: [
+			{
+				key: { X: 1, Y: 1 },
+				value: {
+					$type: "StardewValley.Object",
+					itemId: "12",
+					bigCraftable: true,
+				},
+			},
+		],
+	} satisfies Parameters<typeof readFarmOccupancy>[0];
+	const members = readFarmMoveMembers(farm);
+	const occupancy = readFarmOccupancy(farm);
+	const anchor = { x: 1, y: 1 };
+	// The mature tree needs two tiles of separation, and the sapling
+	// cannot acquire a new solid obstruction in its immediate ring.
+	for (const operation of ["move", "copy"] as const) {
+		const fruit = members.filter(({ fruitTree }) => fruitTree === "mature");
+		expect(
+			previewFarmGroupMove(
+				fruit,
+				anchor,
+				{ x: 8, y: 6 },
+				occupancy,
+				undefined,
+				operation,
+			).problem,
+		).toContain("too close");
+		expect(
+			previewFarmGroupMove(
+				fruit,
+				anchor,
+				{ x: 9, y: 6 },
+				occupancy,
+				undefined,
+				operation,
+			).problem,
+		).toBeUndefined();
+	}
+	const object = members.filter(({ kind }) => kind === "object");
+	expect(
+		previewFarmGroupMove(object, anchor, { x: 7, y: 7 }, occupancy).problem,
+	).toContain("needs clear ground");
 });

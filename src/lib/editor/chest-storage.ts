@@ -58,6 +58,10 @@ export function objectStorage(value: SavedObject) {
 			suffix: objectStorageSuffixes[0],
 			source: "chest" as const,
 		};
+	return heldObjectStorage(value);
+}
+
+function heldObjectStorage(value: SavedObject) {
 	if (
 		value.$type !== "$unknown" &&
 		value.heldObject?.$type === "StardewValley.Objects.Chest"
@@ -233,8 +237,13 @@ export function discoverPlacedChests(
 			const { X: x, Y: y } = entry.key;
 			const tile = x !== undefined && y !== undefined ? ` (${x}, ${y})` : "";
 			const objectPath = placedObjectPath(path, index);
-			const storage = objectStorage(raw);
-			if (storage)
+			// The inspector picks the primary chest. Storage also keeps a
+			// held chest's distinct owner path when both inventories exist.
+			const roots = [objectStorage(raw)];
+			if (raw.$type === "StardewValley.Objects.Chest")
+				roots.push(heldObjectStorage(raw));
+			for (const storage of roots) {
+				if (!storage) continue;
 				add(
 					storage.container,
 					objectPath + storage.suffix,
@@ -247,6 +256,7 @@ export function discoverPlacedChests(
 							? (nonemptyText(raw.name) ?? "Machine")
 							: undefined,
 				);
+			}
 		});
 		const buildings = knownLocation.buildings ?? [];
 		for (const [index, building] of (buildings ?? []).entries()) {

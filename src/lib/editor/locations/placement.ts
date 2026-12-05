@@ -87,12 +87,21 @@ export interface FarmOccupancy {
 		doorApproach?: true;
 		objectIndex?: number;
 		terrainIndex?: number;
+		youngFruit?: true;
 		terrainKind?: "bare-soil" | "fruit-tree" | "wild-tree" | "mature-wild-tree";
 		clumpIndex?: number;
 		largeTerrainIndex?: number;
 		furnitureIndex?: number;
 	}[];
 	readonly incomplete: boolean;
+}
+
+/** Older fruit tree records may only record the growth stage. */
+export function isYoungFruitTree(tree: {
+	daysUntilMature?: number;
+	growthStage?: number;
+}) {
+	return (tree.daysUntilMature ?? (tree.growthStage === 4 ? 0 : 1)) > 0;
 }
 
 /** Read exterior approach tiles from valid saved door offsets. */
@@ -148,7 +157,10 @@ export function readFarmOccupancy(
 		terrainIndex?: number,
 		furnitureIndex?: number,
 		terrainKind?: "bare-soil" | "fruit-tree" | "wild-tree" | "mature-wild-tree",
-		source?: { clumpIndex: number } | { largeTerrainIndex: number },
+		source?:
+			| { clumpIndex: number }
+			| { largeTerrainIndex: number }
+			| { youngFruit: true },
 	) {
 		if (
 			x === undefined ||
@@ -241,6 +253,10 @@ export function readFarmOccupancy(
 			index,
 			undefined,
 			kind,
+			value.$type === "StardewValley.TerrainFeatures.FruitTree" &&
+				isYoungFruitTree(value)
+				? { youngFruit: true }
+				: undefined,
 		);
 	}
 	for (const [index, building] of (farm.buildings ?? []).entries()) {

@@ -18,6 +18,7 @@ import {
 	farmMapAllowsSprinkler,
 	type FarmOccupancy,
 	farmOccupancyProblem,
+	isYoungFruitTree,
 	readFarmOccupancy,
 } from "./placement.ts";
 import {
@@ -248,10 +249,9 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 					: "This tree has unsupported saved data or attachments.",
 				...(fruit
 					? {
-							fruitTree:
-								(value.daysUntilMature ?? (value.growthStage === 4 ? 0 : 1)) > 0
-									? ("young" as const)
-									: ("mature" as const),
+							fruitTree: isYoungFruitTree(value)
+								? ("young" as const)
+								: ("mature" as const),
 						}
 					: {}),
 				...(!fruit && tapper !== undefined
@@ -409,14 +409,29 @@ export function farmMoveCells(
 	members: readonly FarmMoveMember[],
 	anchor: MapTile,
 	destination: MapTile,
+	bounds: Pick<LocationMap, "width" | "height"> = { width: 110, height: 110 },
 ) {
 	return members.flatMap((member) => {
 		const point = {
 			x: member.x + destination.x - anchor.x,
 			y: member.y + destination.y - anchor.y,
 		};
+		// Reject oversized rectangles before expanding them for either the
+		// validator or the overlay. One marker represents the rejected member.
+		if (
+			![point.x, point.y, member.width, member.height].every(
+				Number.isInteger,
+			) ||
+			point.x < 0 ||
+			point.y < 0 ||
+			member.width < 1 ||
+			member.height < 1 ||
+			point.x + member.width > bounds.width ||
+			point.y + member.height > bounds.height
+		)
+			return [{ ...point, door: false, member, outside: true }];
 		const cells = buildingDestinationTiles(member, point);
-		return cells.map((cell) => ({ ...cell, member }));
+		return cells.map((cell) => ({ ...cell, member, outside: false }));
 	});
 }
 
@@ -524,12 +539,13 @@ export function previewFarmGroupMove(
 	// Check each translated cell against the map and the occupants that stay
 	// in place. Track what the arriving group claims separately so we can
 	// also catch conflicts between records in the same selection.
-	const cells = farmMoveCells(members, anchor, destination);
+	const cells = farmMoveCells(members, anchor, destination, map);
 	for (const cell of cells) {
 		const { x, y, door, member } = cell;
 		const key = `${x},${y}`;
 		const label = door ? `${member.name} door approach` : member.name;
 		if (
+			cell.outside ||
 			!Number.isInteger(x) ||
 			!Number.isInteger(y) ||
 			x < 0 ||
@@ -632,26 +648,36 @@ export function previewFarmGroupMove(
 			blocksFloor: prior.blocksFloor || blocksFloor,
 		});
 	}
-	// Check young fruit trees against the final arrangement. Bare soil may
-	// surround them, and a second fruit tree needs at least three tiles of
-	// separation on one axis. Mature trees no longer need growth space.
-	if (members.some(({ fruitTree }) => fruitTree === "young")) {
+	// All arriving fruit trees need separation from nearby tree trunks.
+	// Saplings also need the immediate ring clear apart from bare soil.
+	if (members.some(({ fruitTree }) => fruitTree !== undefined)) {
 		const growthOccupancy = {
 			...remaining,
 			blocked: remaining.blocked.filter(
 				({ terrainKind }) => terrainKind !== "bare-soil",
 			),
 		};
-		const existingFruit = new Set(
+		const existingTrees = new Set(
 			remaining.blocked.flatMap(({ terrainKind, x, y }) =>
-				terrainKind === "fruit-tree" ? [`${x},${y}`] : [],
+				terrainKind === "fruit-tree" ||
+				terrainKind === "wild-tree" ||
+				terrainKind === "mature-wild-tree"
+					? [`${x},${y}`]
+					: [],
+			),
+		);
+		// A tapper can share a tree's claim, so index trunks directly from
+		// the arriving records instead of the representative solid occupant.
+		const arrivingTrees = new Set(
+			cells.flatMap(({ x, y, member }) =>
+				member.kind === "tree" ? [`${x},${y}`] : [],
 			),
 		);
 		for (const { x, y, member } of cells) {
-			if (member.fruitTree !== "young" || blockedTiles.has(`${x},${y}`))
+			if (member.fruitTree === undefined || blockedTiles.has(`${x},${y}`))
 				continue;
-			// Other fruit trees matter out to two tiles. Ordinary obstructions
-			// matter only in the immediate ring around the trunk.
+			// Other trees matter out to two tiles. Ordinary obstructions
+			// only affect saplings, in the immediate ring around the trunk.
 			let obstructed = false;
 			for (let dy = -2; dy <= 2 && !obstructed; dy++)
 				for (let dx = -2; dx <= 2 && !obstructed; dx++) {
@@ -659,12 +685,13 @@ export function previewFarmGroupMove(
 					const tile = { x: x + dx, y: y + dy };
 					const key = `${tile.x},${tile.y}`;
 					const neighbor = claimed.get(key);
-					if (
-						existingFruit.has(key) ||
-						neighbor?.solid?.fruitTree !== undefined
-					)
+					if (existingTrees.has(key) || arrivingTrees.has(key))
 						obstructed = true;
-					else if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1)
+					else if (
+						member.fruitTree === "young" &&
+						Math.abs(dx) <= 1 &&
+						Math.abs(dy) <= 1
+					)
 						obstructed =
 							(neighbor?.solid != null && neighbor.solid.bareSoil !== true) ||
 							neighbor?.paired === true ||
@@ -674,8 +701,31 @@ export function previewFarmGroupMove(
 			if (obstructed)
 				markBlocked(
 					`${x},${y}`,
-					`Fruit tree at (${x}, ${y}) needs clear ground around it to grow.`,
+					member.fruitTree === "young"
+						? `Fruit tree at (${x}, ${y}) needs clear ground around it to grow.`
+						: `Fruit tree at (${x}, ${y}) is too close to another tree.`,
 				);
+		}
+	}
+	// A stationary sapling may already have obstructions. Only charge the
+	// edit for arriving records, after removing the footprints Move vacates.
+	const stationarySaplings = new Set(
+		remaining.blocked.flatMap(({ youngFruit, x, y }) =>
+			youngFruit === true ? [`${x},${y}`] : [],
+		),
+	);
+	if (stationarySaplings.size > 0) {
+		for (const { x, y, door, member } of cells) {
+			if (door || member.bareSoil === true || blockedTiles.has(`${x},${y}`))
+				continue;
+			const radius = member.kind === "tree" ? 2 : 1;
+			for (let dy = -radius; dy <= radius; dy++)
+				for (let dx = -radius; dx <= radius; dx++)
+					if (stationarySaplings.has(`${x + dx},${y + dy}`))
+						markBlocked(
+							`${x},${y}`,
+							`Fruit tree at (${x + dx}, ${y + dy}) needs clear ground around it to grow.`,
+						);
 		}
 	}
 	return { problem: firstProblem, blockedTiles };

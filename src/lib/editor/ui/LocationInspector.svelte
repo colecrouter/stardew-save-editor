@@ -76,6 +76,7 @@
 	import ConfirmAction from "./ConfirmAction.svelte";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
+	import MapToolIcon from "./MapToolIcon.svelte";
 	import StoragePanel from "./StoragePanel.svelte";
 
 	let { model }: { model: EditorModel } = $props();
@@ -1685,10 +1686,12 @@
 					class="study-kit study-button"
 					type="button"
 					disabled={applyingAreaEdit || transferActive}
+					aria-label={area ? "Adjust area" : "Select area"}
+					title={area ? "Adjust area" : "Select area"}
 					bind:this={areaPickerButton}
 					onclick={beginArea}
 				>
-					{area ? "Adjust area" : "Select area"}
+					<MapToolIcon name="select-area" />
 				</button>
 			{/if}
 			{#if areaScope && !pickingArea}
@@ -1766,16 +1769,20 @@
 		>
 			<button
 				class="study-kit study-button area-mode-button"
+				aria-label="Remove"
+				title="Remove"
 				type="button"
 				aria-pressed={areaTool === "reclaim"}
 				disabled={applyingAreaEdit}
 				onclick={() => (areaTool = "reclaim")}
 			>
-				Remove
+				<MapToolIcon name="remove" />
 			</button>
 
 			<button
 				class="study-kit study-button area-mode-button"
+				aria-label="Place"
+				title="Place"
 				type="button"
 				aria-pressed={areaTool === "place"}
 				disabled={applyingAreaEdit}
@@ -1788,41 +1795,47 @@
 					areaTool = "place";
 				}}
 			>
-				Place
+				<MapToolIcon name="place" />
 			</button>
 			<button
 				class="study-kit study-button area-mode-button"
+				aria-label="Ground"
+				title="Ground"
 				type="button"
 				aria-pressed={areaTool === "ground"}
 				disabled={applyingAreaEdit}
 				onclick={() => (areaTool = "ground")}
 			>
-				Ground
+				<MapToolIcon name="ground" />
 			</button>
 
 			<button
 				class="study-kit study-button"
+				aria-label="Move"
+				title={groupSelection?.move.count
+					? `Move (${groupSelection.move.count})`
+					: "Move"}
 				type="button"
 				disabled={groupSelection?.move.status !== "needs-destination" ||
 					applyingAreaEdit}
 				bind:this={movePickerButton}
 				onclick={() => beginGroupEdit("move")}
 			>
-				Move{groupSelection?.move.count
-					? ` (${groupSelection.move.count})`
-					: ""}
+				<MapToolIcon name="move" />
 			</button>
 			<button
 				class="study-kit study-button"
+				aria-label="Copy"
+				title={groupSelection?.copy.count
+					? `Copy (${groupSelection.copy.count})`
+					: "Copy"}
 				type="button"
 				disabled={groupSelection?.copy.status !== "needs-destination" ||
 					applyingAreaEdit}
 				bind:this={copyPickerButton}
 				onclick={() => beginGroupEdit("copy")}
 			>
-				Copy{groupSelection?.copy.count
-					? ` (${groupSelection.copy.count})`
-					: ""}
+				<MapToolIcon name="copy" />
 			</button>
 		</div>
 	{/if}
@@ -2771,6 +2784,7 @@
 
 	.map-action-bar button {
 		pointer-events: auto;
+		min-inline-size: 44px;
 	}
 
 	.map-selection-bar {

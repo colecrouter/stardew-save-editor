@@ -27,6 +27,7 @@
 	} from "../locations/terrain.ts";
 	import type { WorldFrame } from "../locations/world-art.ts";
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
+	import MapToolIcon from "./MapToolIcon.svelte";
 
 	let {
 		map,
@@ -866,7 +867,7 @@
 			aria-label="Zoom out"
 			title="Zoom out"
 		>
-			−
+			<MapToolIcon name="zoom-out" />
 		</button>
 		<button
 			class="study-kit study-button"
@@ -875,7 +876,7 @@
 			aria-label="Fit map"
 			title="Fit map"
 		>
-			Fit
+			<MapToolIcon name="fit-map" />
 		</button>
 		<button
 			class="study-kit study-button"
@@ -884,7 +885,7 @@
 			aria-label="Zoom in"
 			title="Zoom in"
 		>
-			+
+			<MapToolIcon name="zoom-in" />
 		</button>
 	</div>
 

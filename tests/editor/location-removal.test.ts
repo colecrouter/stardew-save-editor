@@ -13,6 +13,7 @@ import {
 	readRemovalTargets,
 } from "../../src/lib/editor/locations/removal.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
+import { makeFarmHistory } from "../helpers/farm-history.ts";
 
 it.effect(
 	"clears only matching full footprints and keeps reindexed chest handles through Undo",
@@ -438,7 +439,7 @@ it.effect(
 				slots: [fertilizer],
 			});
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{ type: "item-remove", ownerId: owner, slot: 0 },

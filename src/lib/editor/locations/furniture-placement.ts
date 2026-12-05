@@ -3,6 +3,7 @@ import { Result } from "effect";
 import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
+import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	farmMapAllowsPlacement,
@@ -118,6 +119,7 @@ export interface PlaceFarmFurniture {
 export function applyFarmFurniture(
 	document: SaveDocument,
 	edit: PlaceFarmFurniture,
+	map = rulesForFarmLayout(document.SaveGame.whichFarm),
 ) {
 	const farm = document.SaveGame.locations?.[edit.locationIndex];
 	const choice = farmFurnitureChoices.find(({ id }) => id === edit.itemId);
@@ -125,6 +127,7 @@ export function applyFarmFurniture(
 		farm?.$type !== "StardewValley.Farm" ||
 		farm.name !== "Farm" ||
 		!choice ||
+		!map ||
 		!Number.isInteger(edit.rotation) ||
 		edit.rotation < 0 ||
 		edit.rotation > 3
@@ -134,15 +137,10 @@ export function applyFarmFurniture(
 	const { x, y } = edit.anchor;
 	const { rect, baseWidth, width, height, sourceRect, defaultSourceRect } =
 		furnitureGeometry(choice, edit.rotation);
-	// The map preview owns static scenery checks. Recheck saved occupancy
-	// across the exact rotated footprint before writing the furniture list.
+	// Check layout rules and saved occupancy across the exact rotated footprint.
 	const occupancy = readFarmOccupancy(farm);
 	for (const tile of furnitureFootprint(edit.anchor, width, height)) {
-		if (
-			![tile.x, tile.y].every(
-				(value) => Number.isInteger(value) && value >= 0 && value < 110,
-			)
-		)
+		if (!farmMapContains(map, tile) || !farmMapAllowsPlacement(map, tile))
 			return Result.fail(new MutationError("Invalid furniture footprint."));
 		const problem = farmOccupancyProblem(occupancy, tile, undefined, true);
 		if (problem !== undefined) return Result.fail(new MutationError(problem));

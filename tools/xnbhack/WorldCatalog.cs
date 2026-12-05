@@ -86,6 +86,7 @@ internal sealed partial class CatalogGenerator
         string destination = Path.Combine(assets, "farm-maps");
         Directory.CreateDirectory(destination);
         var sheets = new HashSet<string>(StringComparer.Ordinal);
+        var rules = new JObject();
         // Publish only the supported layouts and their shared sheets. Keep the
         // TMX tile properties with the artwork so preview and placement use
         // the same map data, including Diggable, water, and buildable tiles.
@@ -96,6 +97,7 @@ internal sealed partial class CatalogGenerator
             var map = XDocument.Load(mapPath).Root;
             if (map?.Name != "map")
                 throw new InvalidDataException($"Expected a TMX map: {filename}");
+            rules[name] = FarmMapCatalog.Rules(map);
             foreach (var tileset in map.Elements("tileset"))
             {
                 string? image = (string?)tileset.Element("image")?.Attribute("source");
@@ -105,6 +107,7 @@ internal sealed partial class CatalogGenerator
             }
             File.Copy(mapPath, Path.Combine(destination, filename), overwrite: true);
         }
+        Write("farm-map-rules", rules);
         foreach (string sheet in sheets)
             File.Copy(Path.Combine(source, sheet), Path.Combine(destination, sheet), overwrite: true);
         foreach (string path in FarmArtFiles)

@@ -44,7 +44,11 @@ import { type CharacterView, readCharacters } from "./character-operations.ts";
 import { type ChildView, readChildren } from "./children-data.ts";
 import type { CommandResult } from "./command-result.ts";
 import { type CommunityView, readCommunity } from "./community-data.ts";
-import { MutationError, type MutationRequest } from "./domain.ts";
+import {
+	MutationError,
+	type MutationRequest,
+	type SaveDocument,
+} from "./domain.ts";
 import type { EditGesture } from "./edit-gesture.ts";
 import { type EventFarmerView, readEvents } from "./event-operations.ts";
 import { type FarmView, readFarmSettings } from "./farm-operations.ts";
@@ -69,7 +73,6 @@ import {
 	type InventoryView,
 	projectChests,
 	readBackpacks,
-	readChests,
 } from "./inventory-views.ts";
 import { readLocations } from "./locations/inspection.ts";
 import { type PetView, readPets } from "./pet-data.ts";
@@ -162,8 +165,9 @@ export type EditorView = ImmutableView<EditorViewData>;
 // enter this function, and projection must not normalize the imported document.
 function project(
 	state: HistoryState,
-	includeProofs = false,
-	chests: readonly InventoryView[] = readChests(state),
+	includeProofs: boolean,
+	chests: readonly InventoryView[],
+	locations: EditorView["locations"],
 ): EditorView {
 	const game = state.document.SaveGame;
 	if (!Number.isFinite(game.year) || !Number.isFinite(game.dayOfMonth))
@@ -249,8 +253,7 @@ function project(
 		farmerChoices: readFarmerChoices(state.document),
 		recipes,
 		progress: readProgress(state.document, recipes),
-		// Only the comparison workspace exposes the unfinished inspector.
-		locations: readLocations(state.document),
+		locations,
 		events: readEvents(state.document),
 		questJournals: readQuestJournals(state.document),
 		qiOrders: readQiOrders(state.document),
@@ -430,6 +433,33 @@ export const makeEditorModel = (
 			view: EditorView | undefined;
 			chests: ChestProjection | undefined;
 		};
+		// History reuses unchanged save branches. Location views depend only on
+		// the locations tree, layout ID, and season, so unrelated revisions
+		// can reuse the immutable view without rebuilding map state.
+		const locationViews = new WeakMap<
+			NonNullable<SaveDocument["SaveGame"]["locations"]>,
+			{
+				layout: string | undefined;
+				season: string | undefined;
+				view: EditorView["locations"];
+			}
+		>();
+		const projectLocations = (
+			document: SaveDocument,
+		): EditorView["locations"] => {
+			const {
+				locations,
+				whichFarm: layout,
+				currentSeason: season,
+			} = document.SaveGame;
+			if (locations === undefined) return [];
+			const cached = locationViews.get(locations);
+			if (cached && cached.layout === layout && cached.season === season)
+				return cached.view;
+			const view = immutableView(readLocations(document));
+			locationViews.set(locations, { layout, season, view });
+			return view;
+		};
 		const projectPublication = (state: HistoryState): Publication => {
 			const stamp: Publication = {
 				revision: state.revision,
@@ -455,7 +485,12 @@ export const makeEditorModel = (
 				...stamp,
 				chests,
 				view: immutableView(
-					project(state, options.includeProofs, chests.views),
+					project(
+						state,
+						options.includeProofs ?? false,
+						chests.views,
+						projectLocations(state.document),
+					),
 				),
 			};
 		};

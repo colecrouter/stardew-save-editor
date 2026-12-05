@@ -3,6 +3,7 @@ import { Result } from "effect";
 import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
+import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	type FarmOccupancy,
@@ -216,13 +217,14 @@ export function planFlooringPlacement(
 export function applyFarmFlooringPlacement(
 	document: SaveDocument,
 	action: PlaceFarmFlooring,
+	map = rulesForFarmLayout(document.SaveGame.whichFarm),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
 		return Result.fail(
 			new MutationError("The selected farm is no longer available."),
 		);
-	if (!names.has(action.material) || action.tiles.length === 0)
+	if (!map || !names.has(action.material) || action.tiles.length === 0)
 		return Result.fail(new MutationError("No eligible flooring tiles."));
 
 	const occupancy = flooringOccupancy(readFarmOccupancy(farm));
@@ -237,17 +239,17 @@ export function applyFarmFlooringPlacement(
 	// replacement rejects the entire edit instead of applying only part of it.
 	for (const tile of action.tiles) {
 		const key = `${tile.x},${tile.y}`;
-		if (
-			![tile.x, tile.y].every(
-				(value) => Number.isInteger(value) && value >= 0 && value < 110,
-			) ||
-			keys.has(key)
-		)
+		if (!farmMapContains(map, tile) || keys.has(key))
 			return Result.fail(
 				new MutationError("The flooring preview contains an invalid tile."),
 			);
 		const existing = savedTiles.get(key);
 		const replace = tile.previous !== undefined;
+		// Replacements retain the existing floor slot, as in the preview.
+		if (!replace && !map.placement.has(tile.y * map.width + tile.x))
+			return Result.fail(
+				new MutationError("The map blocks flooring placement."),
+			);
 		if (
 			replace
 				? !names.has(tile.previous) ||

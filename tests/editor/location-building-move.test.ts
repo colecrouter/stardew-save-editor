@@ -2,7 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	applyFarmBuildingPlacement,
 	previewFarmBuilding,
@@ -16,6 +15,7 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { makeFarmHistory } from "../helpers/farm-history.ts";
 import { fixtureXml } from "./fixtures";
 
 it.effect(
@@ -59,7 +59,7 @@ it.effect(
 			];
 			farm.largeTerrainFeatures = [];
 			farm.resourceClumps = [];
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 
 			const request = {
@@ -117,7 +117,7 @@ it.effect(
 				previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem,
 			).toBeUndefined();
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const command = {
 				type: "farm-building-place",

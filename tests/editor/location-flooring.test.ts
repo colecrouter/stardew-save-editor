@@ -2,11 +2,11 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
+import { makeFarmHistory } from "../helpers/farm-history.ts";
 
 it.effect(
 	"replaces only the chosen material inside the area and undoes it in one step",
@@ -28,7 +28,7 @@ it.effect(
 				],
 			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
 			document.SaveGame.locations = [farm];
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 
 			// Match the first tile only. The tile of the other material and the
@@ -105,7 +105,7 @@ it.effect(
 				{ x: 4, y: 0 },
 			]);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{ type: "farm-flooring-place", locationIndex: 0, material: "8", tiles },
@@ -222,7 +222,7 @@ it.effect(
 				],
 				blocked: 1,
 			});
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{

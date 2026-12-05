@@ -4,6 +4,7 @@ import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import { nonemptyText } from "../plain-data.ts";
 import type { MapTile } from "./interaction.ts";
+import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 
 type Farm = Extract<
@@ -451,6 +452,7 @@ export interface MoveFarmChest {
 export function applyFarmChestMove(
 	document: SaveDocument,
 	{ locationIndex, objectIndex, source, destination }: MoveFarmChest,
+	map = rulesForFarmLayout(document.SaveGame.whichFarm),
 ) {
 	const farm = document.SaveGame.locations?.[locationIndex];
 	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
@@ -469,12 +471,12 @@ export function applyFarmChestMove(
 			new MutationError("The selected chest is no longer available."),
 		);
 
-	// The viewport checks the exported map. Recheck save-derived occupancy
+	// Use the same layout restrictions as the map, then check saved occupancy
 	// inside the queued revision so another edit cannot claim the destination.
 	if (
-		![destination.x, destination.y].every(
-			(value) => Number.isInteger(value) && value >= 0 && value < 110,
-		)
+		!map ||
+		!farmMapContains(map, destination) ||
+		!farmMapAllowsPlacement(map, destination)
 	)
 		return Result.fail(new MutationError("Choose a tile inside the farm."));
 	const reason = farmOccupancyProblem(

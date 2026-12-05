@@ -2,7 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import { planFarmObjectPlacement } from "../../src/lib/editor/locations/object-placement.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { readRemovalTargets } from "../../src/lib/editor/locations/removal.ts";
@@ -11,6 +10,7 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { makeFarmHistory } from "../helpers/farm-history.ts";
 
 it.effect(
 	"places a fence over flooring and preserves occupied object slots through Undo",
@@ -54,7 +54,7 @@ it.effect(
 				blocked: 1,
 				problems: ["Some tiles are already occupied."],
 			});
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{
@@ -128,7 +128,7 @@ it.effect(
 					"The map blocks placement on some tiles.",
 				],
 			});
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const command = {
 				type: "farm-objects-place",
@@ -236,7 +236,7 @@ it.effect(
 				blocked: 0,
 			});
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const command = {
 				type: "farm-fences-place",
@@ -319,7 +319,7 @@ it.effect(
 			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
 			document.SaveGame.locations = [farm];
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const command = {
 				type: "farm-objects-place",
 				locationIndex: 0,
@@ -350,6 +350,7 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			const document = tinyFixture();
+			const color = { R: 128, G: 40, B: 80, A: 255 };
 			const items = Array.from({ length: 61 }, (_, slot) =>
 				slot === 60
 					? ({
@@ -370,6 +371,7 @@ it.effect(
 							itemId: "BigChest",
 							playerChest: true,
 							specialChestType: "BigChest",
+							playerChoiceColor: color,
 							items,
 						},
 					},
@@ -410,7 +412,7 @@ it.effect(
 				],
 			});
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const command = {
 				type: "farm-objects-place",
@@ -445,6 +447,7 @@ it.effect(
 				itemId: "232",
 				specialChestType: "None",
 				currentLidFrame: 233,
+				playerChoiceColor: color,
 				lidFrameCount: 5,
 				items: [items[60]],
 			});
@@ -495,7 +498,7 @@ it.effect("places sprinklers and workbenches with their own save fields", () =>
 			blocked: 1,
 			problems: ["The map blocks sprinklers on some tiles."],
 		});
-		const session = yield* makeHistorySession(document);
+		const session = yield* makeFarmHistory(document);
 		const before = yield* session.snapshot;
 		yield* session.execute([
 			{
@@ -539,7 +542,7 @@ it.effect("places a vanilla torch and a rain-watered empty Garden Pot", () =>
 		document.SaveGame.locations = [
 			{ $type: "StardewValley.Farm", name: "Farm" },
 		];
-		const session = yield* makeHistorySession(document);
+		const session = yield* makeFarmHistory(document);
 		const before = yield* session.snapshot;
 		yield* session.execute([
 			{
@@ -594,7 +597,9 @@ it.effect("places a Crab Pot only on a valid run of water", () =>
 		);
 		expect(preview.tiles).toEqual([{ x: 1, y: 0 }]);
 		expect(preview.blocked).toBe(3);
-		const session = yield* makeHistorySession(document);
+		const session = yield* makeFarmHistory(document, {
+			water: new Set([0, 1, 2]),
+		});
 		yield* session.execute([
 			{
 				type: "farm-objects-place",

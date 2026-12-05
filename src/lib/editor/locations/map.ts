@@ -1,24 +1,10 @@
 import { farmAsset } from "./assets.ts";
-import type { FarmMap } from "./inspection.ts";
+import { type FarmMap, type FarmMapRules, rulesForMap } from "./map-rules.ts";
 
-/** A local map raster and its dimensions in saved tiles. */
-export interface LocationMap {
+/** Rendered map artwork paired with the authoritative layout rules. */
+export interface LocationMap extends FarmMapRules {
 	readonly canvas: HTMLCanvasElement;
-	readonly width: number;
-	readonly height: number;
 	readonly tileSize: number;
-	/** Tiles cleared by the base map. Saved records are checked separately. */
-	readonly placement: ReadonlySet<number>;
-	readonly buildable: ReadonlySet<number>;
-	/** Passable Back-layer tiles marked Diggable and clear of static scenery. */
-	readonly diggable: ReadonlySet<number>;
-	readonly water: ReadonlySet<number>;
-	/** Buildings-layer Passable tiles prevent crab-pot placement on water. */
-	readonly noCrabPots: ReadonlySet<number>;
-	/** Back-layer NoSpawn restrictions for wild vegetation. */
-	readonly noTrees: ReadonlySet<number>;
-	readonly noGrass: ReadonlySet<number>;
-	readonly noSprinklers: ReadonlySet<number>;
 }
 
 /** Load a farm and its tilesheets from the published asset export. */
@@ -47,12 +33,12 @@ export async function loadFarmMap(
 	const width = Number(map.getAttribute("width"));
 	const height = Number(map.getAttribute("height"));
 	const tileSize = 16;
+	const rules = rulesForMap(name);
 	if (
 		map.tagName !== "map" ||
 		map.getAttribute("orientation") !== "orthogonal" ||
-		![width, height].every(
-			(size) => Number.isInteger(size) && size > 0 && size <= 110,
-		) ||
+		width !== rules.width ||
+		height !== rules.height ||
 		Number(map.getAttribute("tilewidth")) !== tileSize ||
 		Number(map.getAttribute("tileheight")) !== tileSize
 	)
@@ -69,15 +55,6 @@ export async function loadFarmMap(
 	const layers = [...map.querySelectorAll(":scope > layer")].filter(
 		(layer) => layer.getAttribute("name") !== "Paths",
 	);
-	const ground = new Set<number>();
-	const buildable = new Set<number>();
-	const diggable = new Set<number>();
-	const water = new Set<number>();
-	const noCrabPots = new Set<number>();
-	const noTrees = new Set<number>();
-	const noGrass = new Set<number>();
-	const noSprinklers = new Set<number>();
-	const overlays = new Set<number>();
 	const sheets = [...map.querySelectorAll(":scope > tileset")];
 	const images: ImageBitmap[] = [];
 	try {
@@ -103,64 +80,10 @@ export async function loadFarmMap(
 			);
 			const image = await createImageBitmap(await sheetFile.blob());
 			images.push(image);
-			const restricted = new Set<number>();
-			const noSprinklerIds = new Set<number>();
-			const passableIds = new Set<number>();
-			const waterIds = new Set<number>();
-			const diggableIds = new Set<number>();
-			const buildableIds = new Set<number>();
-			const noSpawn = new Map<number, string>();
-			// Read each tile's properties directly so TMX parsing works on
-			// browsers that do not support the :has() selector.
-			for (const tile of sheet.querySelectorAll("tile")) {
-				const id = Number(tile.getAttribute("id"));
-				const properties = new Map(
-					[...tile.querySelectorAll("property")].map((property) => [
-						property.getAttribute("name"),
-						property.getAttribute("value") ?? "",
-					]),
-				);
-				const isWater = properties.has("Water");
-				const passable = properties.has("Passable");
-				if (isWater) waterIds.add(id);
-				if (passable) passableIds.add(id);
-				if (isWater || passable || properties.has("NoFurniture"))
-					restricted.add(id);
-				if (properties.get("NoSprinklers") === "T") noSprinklerIds.add(id);
-
-				// Diggable ground can still restrict furniture. Buildable
-				// defaults to diggable unless the tileset explicitly overrides it.
-				const isDiggable = properties.has("Diggable") && !isWater && !passable;
-				if (isDiggable) diggableIds.add(id);
-				const buildableValue = properties.get("Buildable")?.toLowerCase();
-				if (
-					buildableValue === "t" ||
-					buildableValue === "true" ||
-					(buildableValue !== "f" && buildableValue !== "false" && isDiggable)
-				)
-					buildableIds.add(id);
-
-				// An empty NoSpawn value still needs to reach the layer checks.
-				const spawn = properties.get("NoSpawn");
-				if (spawn !== undefined) noSpawn.set(id, spawn);
-			}
-			tilesets.push({
-				first,
-				count,
-				columns,
-				image,
-				restricted,
-				buildableIds,
-				diggableIds,
-				waterIds,
-				passableIds,
-				noSprinklerIds,
-				noSpawn,
-			});
+			tilesets.push({ first, count, columns, image });
 		}
 		if (layers.length === 0) throw new Error("The map has no scenery layers.");
 		for (const layer of layers) {
-			const layerName = layer.getAttribute("name");
 			const data = layer.querySelector("data");
 			const gids = data?.textContent?.trim().split(",").map(Number);
 			if (
@@ -177,24 +100,6 @@ export async function loadFarmMap(
 				if (!set || !Number.isInteger(gid))
 					throw new Error("The map contains an unsupported tile.");
 				const tile = gid - set.first;
-				if (layerName === "Back") {
-					if (set.diggableIds.has(tile)) diggable.add(index);
-					if (set.waterIds.has(tile)) water.add(index);
-					if (set.noSprinklerIds.has(tile)) noSprinklers.add(index);
-					const spawn = set.noSpawn.get(tile);
-					if (spawn !== undefined && spawn.toLowerCase() !== "false") {
-						if (spawn !== "Grass") noTrees.add(index);
-						if (spawn !== "Tree") noGrass.add(index);
-					}
-					if (!set.restricted.has(tile)) {
-						ground.add(index);
-						if (set.buildableIds.has(tile)) buildable.add(index);
-					}
-				} else {
-					overlays.add(index);
-					if (layerName === "Buildings" && set.passableIds.has(tile))
-						noCrabPots.add(index);
-				}
 				context.drawImage(
 					set.image,
 					(tile % set.columns) * tileSize,
@@ -212,36 +117,5 @@ export async function loadFarmMap(
 		// The raster retains the pixels after the temporary decoded sheets close.
 		for (const image of images) image.close();
 	}
-	// Warp destinations and scenery reserve their cells even if visually empty.
-	const warp =
-		map
-			.querySelector(':scope > properties > property[name="Warp"]')
-			?.getAttribute("value")
-			?.trim()
-			.split(/\s+/) ?? [];
-	for (let index = 0; index + 4 < warp.length; index += 5) {
-		const x = Number(warp[index]);
-		const y = Number(warp[index + 1]);
-		if (x >= 0 && x < width && y >= 0 && y < height)
-			overlays.add(y * width + x);
-	}
-	for (const index of overlays) {
-		ground.delete(index);
-		buildable.delete(index);
-		diggable.delete(index);
-	}
-	return {
-		canvas,
-		width,
-		height,
-		tileSize,
-		placement: ground,
-		buildable,
-		diggable,
-		water,
-		noCrabPots,
-		noTrees,
-		noGrass,
-		noSprinklers,
-	};
+	return { ...rules, canvas, tileSize };
 }

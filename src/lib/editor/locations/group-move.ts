@@ -9,6 +9,7 @@ import { buildingDestinationTiles } from "./building-move.ts";
 import { hasIndependentCopyState } from "./copy-state.ts";
 import { flooringOccupancy } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
+import { rulesForFarmLayout } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import { isFarmTapper } from "./object-transfer.ts";
 import {
@@ -742,12 +743,14 @@ export function applyFarmGroupEdit(
 	document: SaveDocument,
 	action: EditFarmGroup,
 	inventory?: InventoryIdentityState,
+	map = rulesForFarmLayout(document.SaveGame.whichFarm),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (
 		farm?.$type !== "StardewValley.Farm" ||
 		farm.name !== "Farm" ||
-		action.sources.length === 0
+		action.sources.length === 0 ||
+		!map
 	)
 		return Result.fail(
 			new MutationError("No supported farm records in the selection."),
@@ -778,7 +781,7 @@ export function applyFarmGroupEdit(
 		action.anchor,
 		action.destination,
 		readFarmOccupancy(farm),
-		undefined,
+		map,
 		copying ? "copy" : "move",
 	);
 	if (problem !== undefined) return Result.fail(new MutationError(problem));

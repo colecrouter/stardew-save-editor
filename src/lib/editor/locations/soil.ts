@@ -9,6 +9,7 @@ import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import { placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
+import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	type FarmOccupancy,
@@ -515,12 +516,17 @@ export interface EditFarmSoil {
 	readonly tiles: readonly SoilEditTile[];
 }
 
-export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
+export function applyFarmSoilEdit(
+	document: SaveDocument,
+	edit: EditFarmSoil,
+	map = rulesForFarmLayout(document.SaveGame.whichFarm),
+) {
 	const farm = document.SaveGame.locations?.[edit.locationIndex];
 	if (
 		farm?.$type !== "StardewValley.Farm" ||
 		farm.name !== "Farm" ||
-		edit.tiles.length === 0
+		edit.tiles.length === 0 ||
+		!map
 	)
 		return Result.fail(new MutationError("No eligible soil edit."));
 
@@ -537,9 +543,8 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 			if (
 				footprint.some(
 					({ x, y }) =>
-						![x, y].every(
-							(value) => Number.isInteger(value) && value >= 0 && value < 110,
-						),
+						!farmMapContains(map, { x, y }) ||
+						!map.placement.has(y * map.width + x),
 				)
 			)
 				return Result.fail(new MutationError("Invalid obstacle footprint."));
@@ -573,13 +578,14 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 		const seen = new Set<string>();
 		// Validate the whole batch before writing and repeat the preview's
 		// spacing check against trees already accepted in this command.
+		const forbidden = edit.action === "plant-grass" ? map.noGrass : map.noTrees;
 		for (const tile of edit.tiles) {
 			const key = `${tile.x},${tile.y}`;
 			if (
 				seen.has(key) ||
-				![tile.x, tile.y].every(
-					(value) => Number.isInteger(value) && value >= 0 && value < 110,
-				)
+				!farmMapContains(map, tile) ||
+				!map.placement.has(tile.y * map.width + tile.x) ||
+				forbidden.has(tile.y * map.width + tile.x)
 			)
 				return Result.fail(
 					new MutationError("The planting preview contains an invalid tile."),
@@ -636,8 +642,7 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 		if (problem !== undefined) return Result.fail(new MutationError(problem));
 	}
 
-	// Validate saved state for the full preview before writing. The editor
-	// command binds the preview's static map and selection to its revision.
+	// Validate the saved and static tile state for the full preview before writing.
 	const entries = farm.terrainFeatures ?? [];
 	const soil = new Map<string, { value: Soil; index: number }>();
 	for (const [index, { key, value }] of entries.entries())
@@ -658,9 +663,9 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 	for (const tile of edit.tiles) {
 		const key = `${tile.x},${tile.y}`;
 		if (
-			![tile.x, tile.y].every(
-				(value) => Number.isInteger(value) && value >= 0 && value < 110,
-			) ||
+			!farmMapContains(map, tile) ||
+			(edit.action === "till" &&
+				!map.diggable.has(tile.y * map.width + tile.x)) ||
 			seen.has(key)
 		)
 			return Result.fail(
@@ -715,7 +720,7 @@ export function applyFarmSoilEdit(document: SaveDocument, edit: EditFarmSoil) {
 			const cropId = mix === undefined ? seed.id : mix[roll.next(mix.length)];
 			const crop = cropBySeed.get(cropId ?? "");
 			if (!crop) return undefined;
-			const paddy = crop.paddy && tile.paddyWater === true;
+			const paddy = crop.paddy && isPaddyTile(map, tile);
 			const tint =
 				crop.tints.length === 0
 					? undefined

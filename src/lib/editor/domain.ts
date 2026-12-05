@@ -32,6 +32,7 @@ import {
 	applyFarmGroupEdit,
 	type EditFarmGroup,
 } from "./locations/group-move.ts";
+import type { FarmMapRules } from "./locations/map-rules.ts";
 import {
 	applyFarmObjectPlacement,
 	type PlaceFarmObjects,
@@ -197,6 +198,7 @@ export function applyResult(
 	document: SaveDocument,
 	mutation: ResolvedMutation,
 	inventory?: InventoryIdentityState,
+	map?: FarmMapRules,
 ): Result.Result<
 	{
 		label: string;
@@ -208,29 +210,29 @@ export function applyResult(
 	// Chest geometry is part of Storage's protected container record. This
 	// narrow command checks the move without granting draft writes to slots.
 	if (mutation.type === "farm-chest-move")
-		return applyFarmChestMove(document, mutation);
+		return applyFarmChestMove(document, mutation, map);
 	if (
 		mutation.type === "farm-group-move" ||
 		mutation.type === "farm-group-copy"
 	)
-		return applyFarmGroupEdit(document, mutation, inventory);
+		return applyFarmGroupEdit(document, mutation, inventory, map);
 	if (mutation.type === "farm-coop-move")
-		return applyFarmCoopMove(document, mutation);
+		return applyFarmCoopMove(document, mutation, map);
 	if (mutation.type === "farm-obstacles-remove")
 		return applyFarmRemoval(document, mutation, inventory);
 	if (
 		mutation.type === "farm-fences-place" ||
 		mutation.type === "farm-objects-place"
 	)
-		return applyFarmObjectPlacement(document, mutation, inventory);
+		return applyFarmObjectPlacement(document, mutation, inventory, map);
 	if (mutation.type === "farm-building-place")
-		return applyFarmBuildingPlacement(document, mutation);
+		return applyFarmBuildingPlacement(document, mutation, map);
 	if (mutation.type === "farm-furniture-place")
-		return applyFarmFurniture(document, mutation);
+		return applyFarmFurniture(document, mutation, map);
 	if (mutation.type === "farm-soil-edit")
-		return applyFarmSoilEdit(document, mutation);
+		return applyFarmSoilEdit(document, mutation, map);
 	if (mutation.type === "farm-flooring-place")
-		return applyFarmFlooringPlacement(document, mutation);
+		return applyFarmFlooringPlacement(document, mutation, map);
 	if (isInventoryMutation(mutation))
 		return applyInventoryMutation(document, mutation, inventory);
 	if (mutation.type === "bundle-complete")
@@ -314,13 +316,14 @@ export function prepareResult(
 	state: SessionState,
 	input: ResolvedMutation,
 	inspect: (draft: SaveDocument) => void = () => {},
+	map?: FarmMapRules,
 ): Result.Result<SessionState, MutationError> {
 	const mutation = structuredClone(input);
 	const draft = structuredClone(state.document);
 	const inventory = state.inventory
 		? structuredClone(state.inventory)
 		: undefined;
-	const result = applyResult(draft, mutation, inventory);
+	const result = applyResult(draft, mutation, inventory, map);
 	if (Result.isFailure(result)) return Result.fail(result.failure);
 	inspect(draft); // Trusted comparison fault injection runs before publication.
 	const { inventory: preparedInventory, ...presentation } = result.success;
@@ -345,8 +348,9 @@ export function prepareResult(
 export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 	state: SessionState,
 	input: ResolvedMutation,
+	map?: FarmMapRules,
 ) {
-	return yield* Effect.fromResult(prepareResult(state, input));
+	return yield* Effect.fromResult(prepareResult(state, input, undefined, map));
 });
 
 /** Historical plain-executor adapter; it intentionally retains synchronous throws. */

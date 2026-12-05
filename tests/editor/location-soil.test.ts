@@ -2,7 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import {
 	farmPlantingSeason,
@@ -15,6 +14,7 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { makeFarmHistory } from "../helpers/farm-history.ts";
 
 it.effect(
 	"tills only clear diggable ground, waters saved soil and protects planted or special soil from untilling",
@@ -85,7 +85,7 @@ it.effect(
 			expect(till.skipped.get("Occupied ground")).toBe(2);
 			expect(till.skipped.get("Ground cannot be tilled")).toBe(1);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const original = yield* session.snapshot;
 			const edit = { type: "farm-soil-edit", locationIndex: 0 } as const;
 			yield* session.execute([{ ...edit, action: "till", tiles: till.tiles }]);
@@ -199,7 +199,7 @@ it.effect(
 			expect(plan("490").skipped.get("Seed is out of season")).toBe(6);
 			expect(plan("487").tiles).toEqual(preview.tiles);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const command = {
 				type: "farm-soil-edit",
@@ -300,7 +300,7 @@ it.effect(
 				{ x: 2, y: 0, paddyWater: true },
 			]);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document, { water: new Set([4]) });
 			const plant = {
 				type: "farm-soil-edit",
 				locationIndex: 0,
@@ -387,7 +387,7 @@ it.effect(
 				["Custom crop", 1],
 			]);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const command = {
 				type: "farm-soil-edit",
@@ -475,7 +475,7 @@ it.effect(
 			expect(seeds.tiles.map(({ x }) => x)).toEqual([1, 2, 3, 5, 6]);
 			expect(grass.tiles.map(({ x }) => x)).toEqual([1, 2, 3, 4, 6]);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const command = { type: "farm-soil-edit", locationIndex: 0 } as const;
 			yield* session
@@ -611,7 +611,7 @@ it.effect(
 				{ x: 6, y: 1 },
 			]);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const command = {
 				type: "farm-soil-edit",
@@ -710,7 +710,7 @@ it.effect("places clumps only where all four tiles fit and are clear", () =>
 		);
 		expect(single.tiles).toEqual(preview.tiles);
 
-		const session = yield* makeHistorySession(document);
+		const session = yield* makeFarmHistory(document);
 		const before = yield* session.snapshot;
 		const command = {
 			type: "farm-soil-edit",

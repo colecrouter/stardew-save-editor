@@ -2,7 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	farmFurnitureChoices,
 	previewFarmFurniture,
@@ -13,6 +12,7 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { makeFarmHistory } from "../helpers/farm-history.ts";
 
 it.effect(
 	"rotates a bench footprint and round-trips its saved art and collision box",
@@ -50,7 +50,7 @@ it.effect(
 				problem: undefined,
 			});
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const command = {
 				type: "farm-furniture-place",

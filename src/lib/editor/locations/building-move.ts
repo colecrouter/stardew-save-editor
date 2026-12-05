@@ -6,6 +6,7 @@ import { placeIndoorItems } from "../animal-buildings.ts";
 import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
+import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	buildingDoorApproaches,
@@ -130,9 +131,10 @@ export interface MoveFarmCoop {
 export function applyFarmCoopMove(
 	document: SaveDocument,
 	action: MoveFarmCoop,
+	map = rulesForFarmLayout(document.SaveGame.whichFarm),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
-	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
+	if (!map || farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
 		return Result.fail(
 			new MutationError("The selected farm is no longer available."),
 		);
@@ -150,13 +152,16 @@ export function applyFarmCoopMove(
 		return Result.fail(
 			new MutationError("The selected coop is no longer available to move."),
 		);
-	// Repeat the saved occupancy checks at the queued revision. The viewport
-	// separately checks the exported map's buildable and passable terrain.
+	// Recheck the same buildable and passable terrain as the viewport, plus
+	// occupancy from the queued save revision.
 	const occupancy = readFarmOccupancy(farm, action.buildingIndex);
 	for (const tile of buildingDestinationTiles(marker, action.destination)) {
 		if (
-			![tile.x, tile.y].every(
-				(value) => Number.isInteger(value) && value >= 0 && value < 110,
+			!farmMapContains(map, tile) ||
+			!farmMapAllowsPlacement(
+				map,
+				tile,
+				tile.door ? map.placement : map.buildable,
 			)
 		)
 			return Result.fail(
@@ -353,20 +358,28 @@ export interface PlaceFarmBuilding {
 export function applyFarmBuildingPlacement(
 	document: SaveDocument,
 	action: PlaceFarmBuilding,
+	map = rulesForFarmLayout(document.SaveGame.whichFarm),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	const choice = buildingPlacementChoice(action.buildingType);
-	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm" || !choice)
+	if (
+		!map ||
+		farm?.$type !== "StardewValley.Farm" ||
+		farm.name !== "Farm" ||
+		!choice
+	)
 		return Result.fail(new MutationError("No eligible building placement."));
 
-	// Recheck saved collisions at the queued revision. Static map restrictions
-	// are checked by the preview that supplies the command's anchor.
+	// Recheck layout rules and saved collisions before constructing a building.
 	const { marker, data, animalHouse } = choice;
 	const occupancy = readFarmOccupancy(farm);
 	for (const tile of buildingDestinationTiles(marker, action.anchor)) {
 		if (
-			![tile.x, tile.y].every(
-				(value) => Number.isInteger(value) && value >= 0 && value < 110,
+			!farmMapContains(map, tile) ||
+			!farmMapAllowsPlacement(
+				map,
+				tile,
+				tile.door ? map.placement : map.buildable,
 			)
 		)
 			return Result.fail(

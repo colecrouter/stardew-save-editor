@@ -34,8 +34,9 @@ the host's build output is removed afterward; no files are installed into the ga
 
 The dump publishes the supported vanilla farm TMX layouts and their referenced
 tilesheets, world sprites, and flooring swatches under `static/assets/farm-maps`.
-The editor uses these files to draw the viewport and validate placement in
-development and production.
+The dump also generates `generated/farm-map-rules.json` from the same layouts.
+The viewport and save commands share those rules for placement in development
+and production.
 
 The [upstream submodule](https://github.com/Pathoschild/StardewXnbHack) is pinned to
 `e0b5d500bb8cb058c05325d1c6994765f7571256` (1.1.2). Its MIT license is in

@@ -11,6 +11,7 @@ import { MutationError } from "../mutation-error.ts";
 import { record } from "../plain-data.ts";
 import { type FlooringFillMode, placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
+import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	farmMapAllowsPlacement,
@@ -416,6 +417,27 @@ function canPlaceCrabPot(
 	);
 }
 
+type ObjectPlacementMap = Parameters<typeof planFarmObjectPlacement>[0];
+
+/** Use identical static terrain restrictions in preview and Apply. */
+function objectMapProblem(
+	map: ObjectPlacementMap,
+	tile: MapTile,
+	sprinkler: boolean,
+	waterPlacement: boolean,
+) {
+	if (!farmMapContains(map, tile)) return "The object must fit on the farm.";
+	if (sprinkler && !farmMapAllowsSprinkler(map, tile))
+		return "The map blocks sprinklers on some tiles.";
+	if (waterPlacement)
+		return canPlaceCrabPot(map, tile)
+			? undefined
+			: "Crab Pots need water with water on both sides along one axis.";
+	return farmMapAllowsPlacement(map, tile)
+		? undefined
+		: "The map blocks placement on some tiles.";
+}
+
 export function planFarmObjectPlacement(
 	map: Pick<LocationMap, "width" | "height" | "placement"> &
 		Partial<Pick<LocationMap, "noSprinklers" | "water" | "noCrabPots">>,
@@ -484,17 +506,9 @@ export function planFarmObjectPlacement(
 		}
 		// Ignore just the outgoing record. A path can share the tile, but
 		// other occupancy still blocks the swap.
-		if (sprinkler && !farmMapAllowsSprinkler(map, tile)) {
-			// Require the map's sprinkler mask to authorize an otherwise clear tile.
-			problems.add("The map blocks sprinklers on some tiles.");
-			blocked++;
-		} else if (waterPlacement && !canPlaceCrabPot(map, tile)) {
-			problems.add(
-				"Crab Pots need water with water on both sides along one axis.",
-			);
-			blocked++;
-		} else if (!waterPlacement && !farmMapAllowsPlacement(map, tile)) {
-			problems.add("The map blocks placement on some tiles.");
+		const mapProblem = objectMapProblem(map, tile, sprinkler, waterPlacement);
+		if (mapProblem !== undefined) {
+			problems.add(mapProblem);
 			blocked++;
 		} else if (
 			farmOccupancyProblem(
@@ -535,6 +549,7 @@ export function applyFarmObjectPlacement(
 	document: SaveDocument,
 	action: PlaceFarmObjects,
 	inventory?: InventoryIdentityState,
+	map = rulesForFarmLayout(document.SaveGame.whichFarm),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	// Keep the existing fence command and resolve each action against its own
@@ -546,6 +561,7 @@ export function applyFarmObjectPlacement(
 		farm?.$type !== "StardewValley.Farm" ||
 		farm.name !== "Farm" ||
 		!choice ||
+		!map ||
 		(action.replaceItemId !== undefined &&
 			!canReplaceFarmObject(action.replaceItemId, choice.id)) ||
 		action.tiles.length === 0
@@ -569,15 +585,18 @@ export function applyFarmObjectPlacement(
 	const seen = new Set<string>();
 	for (const tile of action.tiles) {
 		const key = `${tile.x},${tile.y}`;
-		if (
-			![tile.x, tile.y].every(
-				(value) => Number.isInteger(value) && value >= 0 && value < 110,
-			) ||
-			seen.has(key)
-		)
+		if (seen.has(key))
 			return Result.fail(
 				new MutationError("The object preview contains an invalid tile."),
 			);
+		const mapProblem = objectMapProblem(
+			map,
+			tile,
+			"sprinkler" in choice,
+			"crabPot" in choice,
+		);
+		if (mapProblem !== undefined)
+			return Result.fail(new MutationError(mapProblem));
 		const index = sourceIndexes.get(key);
 		if (action.replaceItemId !== undefined) {
 			const source =
@@ -615,7 +634,7 @@ export function applyFarmObjectPlacement(
 			occupancy,
 			tile,
 			undefined,
-			true,
+			!("crabPot" in choice),
 			index,
 		);
 		if (problem !== undefined) return Result.fail(new MutationError(problem));
@@ -649,10 +668,11 @@ export function applyFarmObjectPlacement(
 		);
 		// Keep the original slot positions when they fit. Only compact if an
 		// occupied slot would otherwise fall outside the smaller chest.
-		const oldItems =
+		const oldChest =
 			"capacity" in choice && source && isMovableChest(source)
-				? (source.items ?? [])
-				: [];
+				? source
+				: undefined;
+		const oldItems = oldChest?.items ?? [];
 		const compact =
 			"capacity" in choice &&
 			oldItems.slice(choice.capacity).some((item) => item != null);
@@ -718,6 +738,10 @@ export function applyFarmObjectPlacement(
 						...("capacity" in choice
 							? {
 									playerChest: true,
+									// Both ordinary and big player chests render the chosen color.
+									...(oldChest?.playerChoiceColor !== undefined
+										? { playerChoiceColor: oldChest.playerChoiceColor }
+										: {}),
 									specialChestType:
 										choice.capacity === 70
 											? ("BigChest" as const)

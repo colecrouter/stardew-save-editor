@@ -2,7 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	farmGroupMoveProblem,
 	farmMoveCells,
@@ -20,6 +19,7 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { makeFarmHistory } from "../helpers/farm-history.ts";
 import { fixtureXml } from "./fixtures";
 
 it.effect(
@@ -93,7 +93,7 @@ it.effect(
 			];
 			farm.largeTerrainFeatures = [];
 			farm.resourceClumps = [];
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const request = {
 				type: "farm-group-move",
@@ -191,7 +191,7 @@ it.effect(
 					currentRotation: 1,
 				},
 			];
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			// The barn extends one tile to the left of the selection. The path
 			// and bench share a tile, and the bench retains its pixel offset.
@@ -265,7 +265,7 @@ it.effect(
 			farm.furniture = [];
 			farm.largeTerrainFeatures = [];
 			farm.resourceClumps = [];
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const action = {
 				type: "farm-group-copy",
@@ -366,7 +366,7 @@ it.effect(
 			];
 			farm.largeTerrainFeatures = [];
 			farm.resourceClumps = [];
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			const index = coop.indoors.objects.length - 1;
 
@@ -529,7 +529,7 @@ it.effect(
 			);
 			expect([...mixedPreview.blockedTiles]).toEqual(["6,0", "7,0"]);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{
@@ -672,7 +672,7 @@ it.effect(
 			});
 			expect([...blocked.blockedTiles]).toEqual(["14,14"]);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{
@@ -797,7 +797,7 @@ it.effect(
 			});
 			expect([...blocked.blockedTiles]).toEqual(["8,6"]);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{
@@ -917,7 +917,7 @@ it.effect(
 			expect(sources.every(({ copyable }) => copyable === true)).toBe(true);
 			expect(members.find(({ x }) => x === 8)?.copyable).toBe(false);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{
@@ -1056,7 +1056,7 @@ it.effect(
 			expect([...blocked.blockedTiles]).toEqual(["1,1"]);
 			expect(blocked.problem).toContain("Sprinklers are blocked");
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{
@@ -1137,7 +1137,7 @@ it.effect(
 				),
 			).toBe(true);
 
-			const session = yield* makeHistorySession(document);
+			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
 			yield* session.execute([
 				{

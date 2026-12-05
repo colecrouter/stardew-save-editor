@@ -11,6 +11,7 @@ import {
 	type FarmBuildingMarker,
 } from "./building-move.ts";
 import { type FarmMoveMember, readFarmMoveMembers } from "./group-move.ts";
+import { type FarmMap, farmMapForLayout } from "./map-rules.ts";
 import {
 	farmFurnitureBounds,
 	type FarmOccupancy,
@@ -24,25 +25,6 @@ import {
 import { farmPlantingSeason } from "./soil.ts";
 import { readFarmTerrain, type TerrainMarker } from "./terrain.ts";
 import { fenceFrame, type WorldFrame } from "./world-art.ts";
-
-// Match the vanilla farm IDs to their exported map names. Meadowlands uses
-// the named additional-farm ID in the save, alongside the older numeric IDs.
-const vanillaFarmMaps = {
-	"0": "Farm",
-	"1": "Farm_Fishing",
-	"2": "Farm_Foraging",
-	"3": "Farm_Mining",
-	"4": "Farm_Combat",
-	"5": "Farm_FourCorners",
-	"6": "Farm_Island",
-	MeadowlandsFarm: "Farm_Ranching",
-} as const;
-
-/** Published vanilla farm layouts supported by the viewport. */
-export type FarmMap = (typeof vanillaFarmMaps)[keyof typeof vanillaFarmMaps];
-const farmMapsByLayout: ReadonlyMap<string, FarmMap> = new Map(
-	Object.entries(vanillaFarmMaps),
-);
 
 export interface LocationInspection {
 	id: string;
@@ -146,7 +128,7 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 			? (document.SaveGame.whichFarm ?? "0").trim()
 			: undefined;
 		const farmMap =
-			farmLayout === undefined ? undefined : farmMapsByLayout.get(farmLayout);
+			farmLayout === undefined ? undefined : farmMapForLayout(farmLayout);
 		locations.push({
 			id,
 			name: label,

@@ -174,6 +174,8 @@ export function applyFarmCoopMove(
 
 // These vanilla structures have a verified rectangular footprint and no
 // additional map tiles outside it, apart from their configured door approaches.
+// Map-bound buildings and buildings with additional dependencies need their
+// own policy. Building and resident follow-up is tracked in #288.
 const ordinaryBuildings = new Set([
 	"Barn",
 	"Big Barn",

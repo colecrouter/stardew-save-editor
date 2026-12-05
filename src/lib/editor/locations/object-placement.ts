@@ -595,8 +595,10 @@ export function applyFarmObjectPlacement(
 				if (problem !== undefined)
 					return Result.fail(new MutationError(problem));
 			}
-			// The preview may name discardable state, but only an explicit
-			// confirmation can authorize the queued replacement.
+			// Local chest replacement carries stacks that fit, and sprinkler
+			// replacement keeps the attachment and its fertilizer inventory.
+			// Other replacements that would discard hidden state require one
+			// explicit confirmation for the entire batch.
 			if (
 				!("capacity" in choice) &&
 				!("sprinkler" in choice) &&

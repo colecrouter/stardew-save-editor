@@ -522,7 +522,9 @@ export function applyFarmRemoval(
 		return Result.fail(
 			new MutationError("Nothing removable matches this selection."),
 		);
-	// A direct command must pass the same confirmation gate as the inspector.
+	// Confirm once when the edit discards state that the map does not show.
+	// Shared inventory survives endpoint removal, so confirm when the batch
+	// removes its last known access point.
 	if (
 		action.discardConfirmed !== true &&
 		describeObjectDiscard(

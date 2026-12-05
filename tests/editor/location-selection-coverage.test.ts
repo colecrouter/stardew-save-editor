@@ -1,9 +1,15 @@
-import { readFileSync } from "node:fs";
-
 import { expect, it } from "vitest";
 
 import buildings from "$generated/buildings.json";
 
+import type {
+	T_StardewValley_Buildings_Building,
+	T_StardewValley_Object,
+	T_StardewValley_Objects_Furniture,
+	T_StardewValley_TerrainFeatures_LargeTerrainFeature,
+	T_StardewValley_TerrainFeatures_ResourceClump,
+	T_StardewValley_TerrainFeatures_TerrainFeature,
+} from "../../generated/save-format/save.ts";
 import {
 	readFarmMoveMembers,
 	summarizeFarmGroupSelection,
@@ -87,45 +93,103 @@ it("accounts for the full footprints of records touched by the selection", () =>
 	);
 });
 
-it("documents capabilities for every generated location edit record and building definition", () => {
-	const coverage = readFileSync(
-		new URL("../../docs/locations-editing-coverage.md", import.meta.url),
-		"utf8",
-	);
-	// Read the classes from the generated unions so expanding a union requires
-	// an explicit decision in the coverage inventory. The codec entry point
-	// re-exports these unions from the namespace that declares each one.
-	for (const [namespace, family] of [
-		["StardewValley", "Object"],
-		["StardewValley.Objects", "Objects_Furniture"],
-		["StardewValley.Buildings", "Buildings_Building"],
-		["StardewValley.TerrainFeatures", "TerrainFeatures_TerrainFeature"],
-		["StardewValley.TerrainFeatures", "TerrainFeatures_ResourceClump"],
-		["StardewValley.TerrainFeatures", "TerrainFeatures_LargeTerrainFeature"],
-	]) {
-		const generated = readFileSync(
-			new URL(
-				`../../generated/save-format/save/${namespace}.ts`,
-				import.meta.url,
-			),
-			"utf8",
-		);
-		const union = generated.match(
-			new RegExp(`^export type T_StardewValley_${family} = (.*?);$`, "m"),
-		)?.[1];
-		if (union === undefined)
-			throw new Error(`Missing generated union: ${family}`);
-		for (const [, name] of union.matchAll(
-			/\$type: "StardewValley\.(?:[\w]+\.)*([\w]+)"/g,
-		))
-			expect(coverage, `${family}: ${name}`).toContain(`\`${name}\``);
-	}
+// Keep each recognized save class visible when the generated codec grows. These
+// are coverage notes. Runtime policies still decide eligibility from saved state
+// and the collection that owns the record.
+type LocationRecord =
+	| T_StardewValley_Buildings_Building
+	| T_StardewValley_Object
+	| T_StardewValley_Objects_Furniture
+	| T_StardewValley_TerrainFeatures_LargeTerrainFeature
+	| T_StardewValley_TerrainFeatures_ResourceClump
+	| T_StardewValley_TerrainFeatures_TerrainFeature;
 
-	// Check building names individually because several definitions share a class.
-	const buildingSection = coverage
-		.split("## Buildings and associated records")[1]
-		?.split("## Remaining work")[0]
-		?.replace(/\s+/g, " ");
-	for (const { name } of buildings)
-		expect(buildingSection, name).toContain(`\`${name}\``);
+const reviewedClasses = {
+	"StardewValley.Buildings.Barn": "Building definition selects capabilities",
+	"StardewValley.Buildings.Building":
+		"Building definition selects capabilities",
+	"StardewValley.Buildings.Coop": "Building definition selects capabilities",
+	"StardewValley.Buildings.FishPond":
+		"Building definition selects capabilities",
+	"StardewValley.Buildings.GreenhouseBuilding":
+		"Building definition selects capabilities",
+	"StardewValley.Buildings.JunimoHut":
+		"Building definition selects capabilities",
+	"StardewValley.Buildings.Mill": "Building definition selects capabilities",
+	"StardewValley.Buildings.PetBowl": "Building definition selects capabilities",
+	"StardewValley.Buildings.ShippingBin":
+		"Building definition selects capabilities",
+	"StardewValley.Buildings.Stable": "Building definition selects capabilities",
+	"StardewValley.Fence": "Supported placed subtype",
+	"StardewValley.Object": "Item ID selects capabilities",
+	"StardewValley.Objects.BedFurniture": "Move only in furniture list",
+	"StardewValley.Objects.BreakableContainer": "Unsupported placed subtype",
+	"StardewValley.Objects.Cask": "Needs location-aware transfer",
+	"StardewValley.Objects.Chest": "Local and shared ownership",
+	"StardewValley.Objects.ColoredObject": "Item ID selects capabilities",
+	"StardewValley.Objects.CrabPot": "Needs water-aware transfer",
+	"StardewValley.Objects.FishTankFurniture":
+		"Portable transfer in furniture list",
+	"StardewValley.Objects.Furniture": "Portable transfer in furniture list",
+	"StardewValley.Objects.IndoorPot": "Empty pot transfer",
+	"StardewValley.Objects.ItemPedestal": "Unsupported placed subtype",
+	"StardewValley.Objects.Mannequin": "Unsupported placed subtype",
+	"StardewValley.Objects.MiniJukebox": "Location counter and track",
+	"StardewValley.Objects.Phone": "Supported placed subtype",
+	"StardewValley.Objects.RandomizedPlantFurniture":
+		"Portable transfer in furniture list",
+	"StardewValley.Objects.Sign": "Supported placed subtype",
+	"StardewValley.Objects.StorageFurniture":
+		"Portable transfer in furniture list",
+	"StardewValley.Objects.TV": "Portable transfer in furniture list",
+	"StardewValley.Objects.Trinkets.Trinket": "Unsupported placed subtype",
+	"StardewValley.Objects.Wallpaper": "Unsupported placed subtype",
+	"StardewValley.Objects.WoodChipper": "Supported placed subtype",
+	"StardewValley.Objects.Workbench": "Supported placed subtype",
+	"StardewValley.TerrainFeatures.Bush": "Terrain policy checks saved state",
+	"StardewValley.TerrainFeatures.CosmeticPlant": "Stays in place",
+	"StardewValley.TerrainFeatures.Flooring": "Terrain policy checks saved state",
+	"StardewValley.TerrainFeatures.FruitTree":
+		"Terrain policy checks saved state",
+	"StardewValley.TerrainFeatures.GiantCrop":
+		"Terrain policy checks saved state",
+	"StardewValley.TerrainFeatures.Grass": "Terrain policy checks saved state",
+	"StardewValley.TerrainFeatures.HoeDirt": "Transfers with crop and amendments",
+	"StardewValley.TerrainFeatures.ResourceClump":
+		"Terrain policy checks saved state",
+	"StardewValley.TerrainFeatures.Tree": "Transfers with tapper",
+	"StardewValley.Torch": "Supported placed subtype",
+} satisfies Record<Exclude<LocationRecord["$type"], "$unknown">, string>;
+
+it("covers each generated building definition independently of its saved class", () => {
+	// Unlisted buildings require a policy review even when the codec reuses an
+	// existing saved class for the new definition.
+	expect(buildings.map(({ name }) => name).sort()).toEqual([
+		"Barn",
+		"Big Barn",
+		"Big Coop",
+		"Big Shed",
+		"Cabin",
+		"Coop",
+		"Deluxe Barn",
+		"Deluxe Coop",
+		"Desert Obelisk",
+		"Earth Obelisk",
+		"Farmhouse",
+		"Fish Pond",
+		"Gold Clock",
+		"Greenhouse",
+		"Island Obelisk",
+		"Junimo Hut",
+		"Mill",
+		"Pet Bowl",
+		"Shed",
+		"Shipping Bin",
+		"Silo",
+		"Slime Hutch",
+		"Stable",
+		"Water Obelisk",
+		"Well",
+	]);
+	expect(Object.keys(reviewedClasses)).not.toContain("$unknown");
 });

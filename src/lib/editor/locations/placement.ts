@@ -335,6 +335,11 @@ export function farmMapAllowsSprinkler(
 	return map.noSprinklers?.has(tile.y * map.width + tile.x) === false;
 }
 
+/**
+ * Saved flooring and placed objects have separate slots. Callers with a
+ * compatible footprint can allow the path underneath while still checking
+ * other saved occupants. Unknown footprints block edits until accounted for.
+ */
 export function farmOccupancyProblem(
 	occupancy: FarmOccupancy,
 	tile: MapTile,

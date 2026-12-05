@@ -20,7 +20,10 @@ export interface LocationMap {
 	readonly noSprinklers: ReadonlySet<number>;
 }
 
-/** Load a supported farm and its tilesheets from the dev server's workspace export. */
+/**
+ * Load a supported farm and its tilesheets from the dev server's workspace
+ * export. Production delivery is tracked in #285.
+ */
 export async function loadFarmMap(
 	name: FarmMap,
 	signal: AbortSignal,

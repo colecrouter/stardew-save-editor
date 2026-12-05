@@ -439,8 +439,8 @@
 {#snippet scene()}
 	<div
 		style:--tile-size={`${map.tileSize}px`}
-		style:--floor-image="url(/content/TerrainFeatures/Flooring.png)"
-		style:--soil-image="url(/content/TerrainFeatures/hoeDirt.png)"
+		style:--floor-image={`url(${asset("assets/farm-maps/Flooring.png")})`}
+		style:--soil-image={`url(${asset("assets/farm-maps/hoeDirt.png")})`}
 	>
 		<canvas
 			bind:this={background}
@@ -728,7 +728,7 @@
 									marker.x + dx,
 									marker.y + dy,
 									{
-										url: "/content/TerrainFeatures/Flooring.png",
+										url: asset("assets/farm-maps/Flooring.png"),
 										sourceX: swatch.x,
 										sourceY: swatch.y,
 										width: 16,

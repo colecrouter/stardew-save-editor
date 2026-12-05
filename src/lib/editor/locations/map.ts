@@ -1,3 +1,4 @@
+import { farmAsset } from "./assets.ts";
 import type { FarmMap } from "./inspection.ts";
 
 /** A local map raster and its dimensions in saved tiles. */
@@ -20,21 +21,17 @@ export interface LocationMap {
 	readonly noSprinklers: ReadonlySet<number>;
 }
 
-/**
- * Load a supported farm and its tilesheets from the dev server's workspace
- * export. Production delivery is tracked in #285.
- */
+/** Load a farm and its tilesheets from the published asset export. */
 export async function loadFarmMap(
 	name: FarmMap,
 	signal: AbortSignal,
 ): Promise<LocationMap> {
-	// Vite serves workspace files in development. Resolve them on the server
-	// running the editor so guests don't need a local copy of the export.
+	// The staged asset dump keeps each layout beside its sheets. Resolve both
+	// through Kit so the same files load under the production base path.
 	async function readAsset(filename: string) {
-		const response = await fetch(
-			`/content/Maps/${encodeURIComponent(filename)}`,
-			{ signal },
-		);
+		const response = await fetch(farmAsset(encodeURIComponent(filename)), {
+			signal,
+		});
 		if (!response.ok) throw new Error(`Map asset unavailable: ${filename}.`);
 		return response;
 	}
@@ -59,7 +56,7 @@ export async function loadFarmMap(
 		Number(map.getAttribute("tilewidth")) !== tileSize ||
 		Number(map.getAttribute("tileheight")) !== tileSize
 	)
-		throw new Error("The workspace export does not match this farm preview.");
+		throw new Error("The published map does not match this farm preview.");
 
 	const canvas = window.document.createElement("canvas");
 	canvas.width = width * tileSize;

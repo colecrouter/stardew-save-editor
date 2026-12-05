@@ -38,7 +38,7 @@ const vanillaFarmMaps = {
 	MeadowlandsFarm: "Farm_Ranching",
 } as const;
 
-/** Workspace map exports supported by the read-only viewport. */
+/** Published vanilla farm layouts supported by the viewport. */
 export type FarmMap = (typeof vanillaFarmMaps)[keyof typeof vanillaFarmMaps];
 const farmMapsByLayout: ReadonlyMap<string, FarmMap> = new Map(
 	Object.entries(vanillaFarmMaps),

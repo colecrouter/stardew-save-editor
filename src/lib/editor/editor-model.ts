@@ -250,7 +250,7 @@ function project(
 		recipes,
 		progress: readProgress(state.document, recipes),
 		// Only the comparison workspace exposes the unfinished inspector.
-		locations: includeProofs ? readLocations(state.document) : [],
+		locations: readLocations(state.document),
 		events: readEvents(state.document),
 		questJournals: readQuestJournals(state.document),
 		qiOrders: readQiOrders(state.document),

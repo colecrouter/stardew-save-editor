@@ -1,3 +1,7 @@
+import { asset } from "$app/paths";
+
+import { farmAsset } from "./assets.ts";
+
 /** One atlas frame and its offset in map tiles from a saved anchor. */
 export interface WorldFrame {
 	readonly url: string;
@@ -28,7 +32,7 @@ export function clumpFrame(index: number, url: string): WorldFrame {
 	};
 }
 
-// The farm preview already depends on workspace exports. Use known vanilla
+// Use the published vanilla
 // filenames only, with a representative spring frame for seasonal species.
 const wildSheets = new Map([
 	["1", "tree1_spring"],
@@ -66,7 +70,7 @@ export function wildTreeFrames(
 ): readonly WorldFrame[] {
 	const sheet = type === undefined ? undefined : wildSheets.get(type);
 	if (sheet === undefined || stage === undefined || stage < 0) return [];
-	const url = `/content/TerrainFeatures/${sheet}.png`;
+	const url = farmAsset(`${sheet}.png`);
 	// Young trees have individual frames. Mature trees have a separate trunk
 	// and canopy, both anchored to the same single saved tile.
 	const growthFrames = [
@@ -135,7 +139,7 @@ export function fruitTreeFrames(
 				? undefined
 				: (legacyFruitRows.get(legacyType) ?? fruitRows.get(legacyType));
 	if (row === undefined || stage === undefined || stage < 0) return [];
-	const url = "/content/TileSheets/fruitTrees.png";
+	const url = asset("assets/farm-maps/fruitTrees.png");
 	// The spring crown occupies the first seasonal column after the saplings.
 	const sourceY = row * 80;
 	if (stage < 4)
@@ -180,7 +184,7 @@ export function fruitTreeFrames(
 }
 
 export function bushFrames(size: number | undefined): readonly WorldFrame[] {
-	const url = "/content/TileSheets/bushes.png";
+	const url = asset("assets/farm-maps/bushes.png");
 	// Use spring frames for the three common hedge sizes. Special bushes keep
 	// their footprint markers until their individual frames are supported.
 	if (size === undefined) return [];
@@ -228,7 +232,7 @@ export function bushFrames(size: number | undefined): readonly WorldFrame[] {
 
 export const springGrassFrames: readonly WorldFrame[] = [
 	{
-		url: "/content/TerrainFeatures/grass.png",
+		url: asset("assets/farm-maps/grass.png"),
 		sourceX: 0,
 		sourceY: 0,
 		width: 15,
@@ -264,7 +268,7 @@ export function fenceFrame(
 		itemId ?? (legacyType == null ? undefined : legacyFences.get(legacyType));
 	const sheet = id === undefined ? undefined : fenceSheets.get(id);
 	if (sheet === undefined) return undefined;
-	const url = `/content/LooseSprites/Fence${sheet}.png`;
+	const url = farmAsset(`Fence${sheet}.png`);
 	return isGate || id === "325"
 		? {
 				url,

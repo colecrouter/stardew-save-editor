@@ -1,3 +1,5 @@
+import { asset } from "$app/paths";
+
 import { record } from "../plain-data.ts";
 import { bushWidth, type readFarmOccupancy } from "./placement.ts";
 import { farmClumps, readSoilState, type SoilState } from "./soil.ts";
@@ -231,9 +233,11 @@ export function readFarmTerrain(farm: Farm): TerrainMarker[] {
 	return markers;
 }
 
-/** Read representative atlas corners for the dev preview's vanilla sheet. */
+/** Read representative atlas corners for the published vanilla sheet. */
 export async function loadFloorSwatches(signal: AbortSignal) {
-	const response = await fetch("/content/Data/FloorsAndPaths.json", { signal });
+	const response = await fetch(asset("assets/farm-maps/FloorsAndPaths.json"), {
+		signal,
+	});
 	if (!response.ok) return new Map<string, { x: number; y: number }>();
 	const data: unknown = await response.json();
 	const swatches = new Map<string, { x: number; y: number }>();

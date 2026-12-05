@@ -11,8 +11,10 @@ it("follows the reconstruction guide to edit a crop shipment in the public edito
 	const opened = await renderTestWorkspace(document, "Rebuild lost progress");
 	try {
 		const { model, page } = opened;
-		expect(page.queryByRole("link", { name: "Locations" })).toBeNull();
-		expect(page.queryByRole("option", { name: "Locations" })).toBeNull();
+		// Locations now ships with the public editor. The comparison-only
+		// Bundles panel remains hidden in this workspace.
+		expect(page.getByRole("link", { name: "Locations" })).toBeTruthy();
+		expect(page.queryByRole("link", { name: /^Bundles$/ })).toBeNull();
 		const calendarDone = () =>
 			page.getByRole("checkbox", {
 				name: "Mark Date and weather done",

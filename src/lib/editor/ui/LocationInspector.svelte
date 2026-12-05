@@ -307,7 +307,7 @@
 			return (
 				swatch && {
 					...swatch,
-					url: "/content/TerrainFeatures/Flooring.png",
+					url: asset("assets/farm-maps/Flooring.png"),
 					width: 16,
 					height: 16,
 				}
@@ -549,28 +549,28 @@
 			height: 16,
 		},
 		grass: {
-			url: "/content/TerrainFeatures/grass.png",
+			url: asset("assets/farm-maps/grass.png"),
 			x: 0,
 			y: 0,
 			width: 15,
 			height: 20,
 		},
 		trees: {
-			url: "/content/TerrainFeatures/tree1_spring.png",
+			url: asset("assets/farm-maps/tree1_spring.png"),
 			x: 0,
 			y: 0,
 			width: 48,
 			height: 96,
 		},
 		"fruit-trees": {
-			url: "/content/TileSheets/fruitTrees.png",
+			url: asset("assets/farm-maps/fruitTrees.png"),
 			x: 64,
 			y: 0,
 			width: 48,
 			height: 80,
 		},
 		bushes: {
-			url: "/content/TileSheets/bushes.png",
+			url: asset("assets/farm-maps/bushes.png"),
 			x: 0,
 			y: 0,
 			width: 16,
@@ -775,7 +775,7 @@
 			if (swatch)
 				frames = [
 					{
-						url: "/content/TerrainFeatures/Flooring.png",
+						url: asset("assets/farm-maps/Flooring.png"),
 						sourceX: swatch.x,
 						sourceY: swatch.y,
 						width: 16,
@@ -1531,7 +1531,7 @@
 		{choose}
 		sprite={swatch && {
 			...swatch,
-			url: "/content/TerrainFeatures/Flooring.png",
+			url: asset("assets/farm-maps/Flooring.png"),
 			width: 16,
 			height: 16,
 		}}

@@ -122,7 +122,7 @@ describe("placed chest storage", () => {
 
 	it("discovers both chest owners while the map uses the primary chest", () => {
 		const nested = chest({ items: [item()] });
-		const primary = chest({ heldObject: nested });
+		const primary = { ...chest({ heldObject: nested }), $type: "StardewValley.Objects.Chest" as const };
 		const document = fixture([
 			{ $type: "StardewValley.Farm", name: "Farm", objects: [placed(primary)] },
 		]);

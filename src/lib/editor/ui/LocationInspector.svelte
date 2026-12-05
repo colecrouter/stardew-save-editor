@@ -80,8 +80,11 @@
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
-	const buildingLabelId = $props.id();
+	const inspectorId = $props.id();
+	const buildingLabelId = `${inspectorId}-building`;
+	const toolsPanelId = `${inspectorId}-tools`;
 	let selectedId = $state("");
+	let toolsExpanded = $state(true);
 	let search = $state("");
 	let map = $state.raw<LocationMap>();
 	let mapStatus = $state("");
@@ -1646,12 +1649,13 @@
 <!-- Keep the viewport mounted while Contents replaces the inspector so its
      camera, asset and selection survive returning from a nested action. -->
 <section
+	class="location-inspector"
 	aria-label="Location inspector"
 	hidden={openChest !== undefined}
 >
 	{#if location}
-		<label>
-			Location
+		<label class="location-picker">
+			<span>Location</span>
 			<select
 				class="study-input"
 				value={location.id}
@@ -1674,956 +1678,996 @@
 			</select>
 		</label>
 
-		{#if farmMap !== undefined}
-			{#if map}
-				{#if location.buildings?.length}
-					<label>
-						<span id={buildingLabelId}>Find a farm building</span>
-						<select
-							aria-labelledby={buildingLabelId}
-							class="study-input"
-							value={selectedBuilding?.index ?? ""}
-							disabled={transferActive || pickingArea || applyingAreaEdit}
-							onchange={(event) => {
-								const { value } = event.currentTarget;
-								if (value !== "")
-									select({
-										kind: "building",
-										locationId: location.id,
-										buildingIndex: Number(value),
-									});
-							}}
-						>
-							<option
-								value=""
-								disabled
+		<div
+			class="map-workspace"
+			class:has-map={map !== undefined}
+		>
+			<div class="map-pane">
+				{#if farmMap !== undefined}
+					{#if map}
+						{#if location.buildings?.length}
+							<label>
+								<span id={buildingLabelId}>Find a farm building</span>
+								<select
+									aria-labelledby={buildingLabelId}
+									class="study-input"
+									value={selectedBuilding?.index ?? ""}
+									disabled={transferActive || pickingArea || applyingAreaEdit}
+									onchange={(event) => {
+										const { value } = event.currentTarget;
+										if (value !== "")
+											select({
+												kind: "building",
+												locationId: location.id,
+												buildingIndex: Number(value),
+											});
+									}}
+								>
+									<option
+										value=""
+										disabled
+									>
+										Choose a building
+									</option>
+									{#each location.buildings as building (building.index)}
+										<option value={building.index}>
+											{building.name} ({building.x}, {building.y})
+										</option>
+									{/each}
+								</select>
+							</label>
+						{/if}
+						{#if location.removalTargets !== undefined}
+							<!-- Keep the source selection visible while picking a move destination. -->
+							<div
+								class="selection"
+								role="group"
+								aria-label="Area tools"
 							>
-								Choose a building
-							</option>
-							{#each location.buildings as building (building.index)}
-								<option value={building.index}>
-									{building.name} ({building.x}, {building.y})
-								</option>
-							{/each}
-						</select>
-					</label>
-				{/if}
-				{#if location.removalTargets !== undefined}
-					<!-- Keep the source selection visible while picking a move destination. -->
-					<div
-						class="selection"
-						role="group"
-						aria-label="Area tools"
-					>
-						{#if !pickingArea}
-							<button
-								class="study-kit study-button"
-								type="button"
-								disabled={applyingAreaEdit || transferActive}
-								bind:this={areaPickerButton}
-								onclick={beginArea}
-							>
-								{area ? "Adjust area" : "Select area"}
-							</button>
-							{#if map}
-								<details>
-									<summary>More selection options</summary>
+								{#if !pickingArea}
+									<button
+										class="study-kit study-button"
+										type="button"
+										disabled={applyingAreaEdit || transferActive}
+										bind:this={areaPickerButton}
+										onclick={beginArea}
+									>
+										{area ? "Adjust area" : "Select area"}
+									</button>
+									{#if map}
+										<details>
+											<summary>More selection options</summary>
 
+											<button
+												class="study-kit study-button"
+												type="button"
+												disabled={applyingAreaEdit || transferActive}
+												onclick={() => {
+													if (!map) return;
+													// Use the rendered map bounds so the shortcut follows
+													// the same footprint rules as a hand-drawn selection.
+													area = {
+														left: 0,
+														top: 0,
+														right: map.width - 1,
+														bottom: map.height - 1,
+													};
+													chosenRemoveFloor = undefined;
+													singleTile = undefined;
+													chosenFromFloor = undefined;
+													selected = undefined;
+												}}
+											>
+												Select entire farm
+											</button>
+										</details>
+									{/if}
+								{/if}
+								{#if areaScope && !pickingArea}
+									<strong>
+										{singleTile
+											? `Tile ${singleTile.x}, ${singleTile.y} selected`
+											: `${areaScope.right - areaScope.left + 1} × ${areaScope.bottom - areaScope.top + 1} tiles selected`}
+									</strong>
 									<button
 										class="study-kit study-button"
 										type="button"
 										disabled={applyingAreaEdit || transferActive}
 										onclick={() => {
-											if (!map) return;
-											// Use the rendered map bounds so the shortcut follows
-											// the same footprint rules as a hand-drawn selection.
-											area = {
-												left: 0,
-												top: 0,
-												right: map.width - 1,
-												bottom: map.height - 1,
-											};
-											chosenRemoveFloor = undefined;
+											area = undefined;
 											singleTile = undefined;
-											chosenFromFloor = undefined;
 											selected = undefined;
+											chosenRemoveFloor = undefined;
+											chosenFromFloor = undefined;
 										}}
 									>
-										Select entire farm
+										Clear selection
 									</button>
-								</details>
-							{/if}
+								{/if}
+								{#if pickingArea}
+									<button
+										class="study-kit study-button"
+										type="button"
+										onclick={cancelAreaPick}
+									>
+										Cancel selection
+									</button>
+								{/if}
+							</div>
 						{/if}
-						{#if areaScope && !pickingArea}
-							<strong>
-								{singleTile
-									? `Tile ${singleTile.x}, ${singleTile.y} selected`
-									: `${areaScope.right - areaScope.left + 1} × ${areaScope.bottom - areaScope.top + 1} tiles selected`}
-							</strong>
-							<button
-								class="study-kit study-button"
-								type="button"
-								disabled={applyingAreaEdit || transferActive}
-								onclick={() => {
-									area = undefined;
-									singleTile = undefined;
-									selected = undefined;
-									chosenRemoveFloor = undefined;
-									chosenFromFloor = undefined;
-								}}
-							>
-								Clear selection
-							</button>
-						{/if}
-						{#if pickingArea}
-							<button
-								class="study-kit study-button"
-								type="button"
-								onclick={cancelAreaPick}
-							>
-								Cancel selection
-							</button>
-						{/if}
-					</div>
-				{/if}
-				<LocationMapViewport
-					bind:this={viewport}
-					{map}
-					{location}
-					{selection}
-					select={(target) => {
-						if (!moving && !applyingAreaEdit && !pickingArea) select(target);
-					}}
-					area={areaOverlay}
-					{areaPrompt}
-					{pickingArea}
-					{pickAreaTile}
-					removalTargets={placement ? [] : removalTargets}
-					placementTargets={placement
-						? []
-						: buildingPreview
-							? buildingPreview.tiles.map((tile) => ({
-									...tile,
-									blocked: buildingPreview?.problem !== undefined,
-								}))
-							: furniturePreview
-								? furniturePreview.tiles.map((tile) => ({
-										...tile,
-										blocked: furniturePreview?.problem !== undefined,
-									}))
-								: soilPreview && soilTool.id === "place-clump"
-									? soilPreview.tiles.flatMap(clumpFootprint)
-									: (soilPreview?.tiles ?? placementPreview.tiles)}
-					{floorSwatches}
-					{placementArt}
-					{placement}
-					{placementProblem}
-					blockedPlacementTiles={groupPlacementPreview?.blockedTiles}
-					{pickDestination}
-					cancelPicker={() => void cancelPickerFromMap()}
-				/>
-			{:else}
-				<p role="status">{mapStatus}</p>
-			{/if}
-		{:else if location.farmLayout !== undefined}
-			<p>
-				No map preview is available for this farm layout ({location.farmLayout ||
-					"empty layout ID"}).
-			</p>
-		{:else}
-			<p>This location has no map preview.</p>
-		{/if}
-
-		{#if placement}
-			<div class="selection">
-				<button
-					class="study-kit study-button"
-					type="button"
-					disabled={moving ||
-						!groupPlacementPreview ||
-						placementProblem !== undefined}
-					onclick={() => void confirmGroupEdit()}
-				>
-					{placement.operation === "move" ? "Move here" : "Copy here"}
-				</button>
-				<button
-					class="study-kit study-button"
-					type="button"
-					disabled={moving}
-					onclick={cancelMove}
-				>
-					Cancel
-				</button>
-			</div>
-		{:else if !moving && (selectedObject || selectedBuilding || selection?.kind === "tile")}
-			<div
-				class="selection"
-				role="status"
-			>
-				{#if selectedObject}
-					<strong>{selectedObject.name}</strong>
-					<span>Tile {selectedObject.x ?? "?"}, {selectedObject.y ?? "?"}</span>
-
-					{#if chest?.supported}
-						<button
-							class="study-kit study-button"
-							type="button"
-							data-storage-owner={chest.ownerId}
-							onclick={() => void showContents(chest.ownerId)}
-						>
-							Open container
-						</button>
-					{:else if chest?.reason}
-						<span>{chest.reason}</span>
-					{/if}
-				{:else if selectedBuilding}
-					<strong>{selectedBuilding.name}</strong>
-					<span>Tile {selectedBuilding.x}, {selectedBuilding.y}</span>
-					<span>
-						{selectedBuilding.width} × {selectedBuilding.height} tiles
-					</span>
-					{#each buildingChests as owner (owner.ownerId)}
-						<button
-							class="study-kit study-button"
-							type="button"
-							data-storage-owner={owner.ownerId}
-							onclick={() => void showContents(owner.ownerId)}
-						>
-							Open {owner.name}
-						</button>
-					{/each}
-
-					{#if selectedBuilding.doors !== undefined}
-						<span>Keep both door approaches clear.</span>
+						<LocationMapViewport
+							bind:this={viewport}
+							{map}
+							{location}
+							{selection}
+							select={(target) => {
+								if (!moving && !applyingAreaEdit && !pickingArea)
+									select(target);
+							}}
+							area={areaOverlay}
+							{areaPrompt}
+							{pickingArea}
+							{pickAreaTile}
+							removalTargets={placement ? [] : removalTargets}
+							placementTargets={placement
+								? []
+								: buildingPreview
+									? buildingPreview.tiles.map((tile) => ({
+											...tile,
+											blocked: buildingPreview?.problem !== undefined,
+										}))
+									: furniturePreview
+										? furniturePreview.tiles.map((tile) => ({
+												...tile,
+												blocked: furniturePreview?.problem !== undefined,
+											}))
+										: soilPreview && soilTool.id === "place-clump"
+											? soilPreview.tiles.flatMap(clumpFootprint)
+											: (soilPreview?.tiles ?? placementPreview.tiles)}
+							{floorSwatches}
+							{placementArt}
+							{placement}
+							{placementProblem}
+							blockedPlacementTiles={groupPlacementPreview?.blockedTiles}
+							{pickDestination}
+							cancelPicker={() => void cancelPickerFromMap()}
+						/>
 					{:else}
-						<span>
-							{selectedBuilding.moveReason ??
-								"Some saved obstacles have unknown footprints."}
-						</span>
+						<p role="status">{mapStatus}</p>
 					{/if}
-				{:else if selection?.kind === "tile"}
-					<strong>Tile {selection.tile.x}, {selection.tile.y}</strong>
+				{:else if location.farmLayout !== undefined}
+					<p>
+						No map preview is available for this farm layout ({location.farmLayout ||
+							"empty layout ID"}).
+					</p>
+				{:else}
+					<p>This location has no map preview.</p>
 				{/if}
+			</div>
 
-				{#each tileObjects as object (object.index)}
+			<div class="map-tools">
+				{#if map}
 					<button
-						class="study-kit study-button"
+						class="study-kit study-button tools-toggle"
 						type="button"
-						onclick={() =>
-							select({
-								kind: "object",
-								locationId: location.id,
-								objectIndex: object.index,
-							})}
+						aria-controls={toolsPanelId}
+						aria-expanded={toolsExpanded}
+						onclick={() => (toolsExpanded = !toolsExpanded)}
 					>
-						{object.name}
+						Tile details and tools
 					</button>
-				{/each}
-				<!-- A placed-object selection can jump to a building on the same
-				     tile without opening the tile inspector first. -->
-				{#if inspectionTile}
-					{#each tileBuildings as building (building.index)}
-						<button
-							class="study-kit study-button"
-							type="button"
-							onclick={() =>
-								select({
-									kind: "building",
-									locationId: location.id,
-									buildingIndex: building.index,
-									tile: inspectionTile,
-								})}
-						>
-							{building.name}
-						</button>
-					{/each}
 				{/if}
 
-				<!-- Keep the shared tile details in the current selection so
-				     inspecting an object never adds a second navigation step. -->
-				{#each tileFurniture as item (item.index)}
-					<span>{item.name} · {item.width} × {item.height} tiles</span>
-				{/each}
-
-				{#each selectedTerrain as marker (marker.id)}
-					<span>
-						{flooringMaterialName(marker.material) ??
-							(marker.material === undefined
-								? marker.label
-								: `Flooring (material ${marker.material})`)}
-					</span>
-				{/each}
-			</div>
-		{/if}
-
-		{#if placement?.kind === "picking" && placement.error}
-			<p role="alert">{placement.error}</p>
-		{/if}
-
-		{#if map && location.removalTargets !== undefined && !transferActive}
-			<div
-				class="selection"
-				role="group"
-				aria-label="Area action"
-			>
-				<button
-					class="study-kit study-button area-mode-button"
-					type="button"
-					aria-pressed={areaTool === "reclaim"}
-					disabled={applyingAreaEdit}
-					onclick={() => (areaTool = "reclaim")}
-				>
-					Remove
-				</button>
-
-				<button
-					class="study-kit study-button area-mode-button"
-					type="button"
-					aria-pressed={areaTool === "place"}
-					disabled={applyingAreaEdit}
-					onclick={() => {
-						if (areaTool !== "place") {
-							catalogUsesGround = false;
-							furnitureChoice = undefined;
-							buildingChoice = undefined;
-						}
-						areaTool = "place";
-					}}
-				>
-					Place
-				</button>
-				<button
-					class="study-kit study-button area-mode-button"
-					type="button"
-					aria-pressed={areaTool === "ground"}
-					disabled={applyingAreaEdit}
-					onclick={() => (areaTool = "ground")}
-				>
-					Ground
-				</button>
-
-				<button
-					class="study-kit study-button"
-					type="button"
-					disabled={groupSelection?.move.status !== "needs-destination" ||
-						applyingAreaEdit}
-					bind:this={movePickerButton}
-					onclick={() => beginGroupEdit("move")}
-				>
-					Move{groupSelection?.move.count
-						? ` (${groupSelection.move.count})`
-						: ""}
-				</button>
-				<button
-					class="study-kit study-button"
-					type="button"
-					disabled={groupSelection?.copy.status !== "needs-destination" ||
-						applyingAreaEdit}
-					bind:this={copyPickerButton}
-					onclick={() => beginGroupEdit("copy")}
-				>
-					Copy{groupSelection?.copy.count
-						? ` (${groupSelection.copy.count})`
-						: ""}
-				</button>
-			</div>
-
-			{#if groupSelection}
 				<div
-					class="selection group-selection-summary"
-					role="group"
-					aria-label="Move and Copy selection"
+					id={toolsPanelId}
+					class="tools-content"
+					class:tools-collapsed={map !== undefined && !toolsExpanded}
 				>
-					{#if groupSelection.members.length > 0}
-						<p>
-							{Object.entries(groupSelection.counts)
-								.filter(([, count]) => count > 0)
-								.map(
-									([kind, count]) =>
-										`${count} ${groupMemberLabels[kind as FarmMoveMember["kind"]]}`,
-								)
-								.join(", ")} in selection.
-						</p>
-					{/if}
+					{#if placement}
+						<div class="selection">
+							<button
+								class="study-kit study-button"
+								type="button"
+								disabled={moving ||
+									!groupPlacementPreview ||
+									placementProblem !== undefined}
+								onclick={() => void confirmGroupEdit()}
+							>
+								{placement.operation === "move" ? "Move here" : "Copy here"}
+							</button>
+							<button
+								class="study-kit study-button"
+								type="button"
+								disabled={moving}
+								onclick={cancelMove}
+							>
+								Cancel
+							</button>
+						</div>
+					{:else if !moving && (selectedObject || selectedBuilding || selection?.kind === "tile")}
+						<div
+							class="selection"
+							role="status"
+						>
+							{#if selectedObject}
+								<strong>{selectedObject.name}</strong>
+								<span>
+									Tile {selectedObject.x ?? "?"}, {selectedObject.y ?? "?"}
+								</span>
 
-					{#if groupSelection.copy.count > 0 && groupSelection.members.some((member) => member.sharedStorage === true)}
-						<p>Copied shared chests open the same team inventory.</p>
-					{/if}
+								{#if chest?.supported}
+									<button
+										class="study-kit study-button"
+										type="button"
+										data-storage-owner={chest.ownerId}
+										onclick={() => void showContents(chest.ownerId)}
+									>
+										Open container
+									</button>
+								{:else if chest?.reason}
+									<span>{chest.reason}</span>
+								{/if}
+							{:else if selectedBuilding}
+								<strong>{selectedBuilding.name}</strong>
+								<span>Tile {selectedBuilding.x}, {selectedBuilding.y}</span>
+								<span>
+									{selectedBuilding.width} × {selectedBuilding.height} tiles
+								</span>
+								{#each buildingChests as owner (owner.ownerId)}
+									<button
+										class="study-kit study-button"
+										type="button"
+										data-storage-owner={owner.ownerId}
+										onclick={() => void showContents(owner.ownerId)}
+									>
+										Open {owner.name}
+									</button>
+								{/each}
 
-					{#if groupSelection.members.length === 0 && groupSelection.staying.size === 0}
-						<p>No records with known footprints in selection.</p>
-					{/if}
+								{#if selectedBuilding.doors !== undefined}
+									<span>Keep both door approaches clear.</span>
+								{:else}
+									<span>
+										{selectedBuilding.moveReason ??
+											"Some saved obstacles have unknown footprints."}
+									</span>
+								{/if}
+							{:else if selection?.kind === "tile"}
+								<strong>Tile {selection.tile.x}, {selection.tile.y}</strong>
+							{/if}
 
-					{#if groupSelection.staying.size > 0}
-						<p>
-							Stays in place:
-							{Array.from(
-								groupSelection.staying,
-								([label, count]) => `${count} ${label.toLowerCase()}`,
-							).join(", ")}.
-						</p>
-					{/if}
-
-					{#each groupOperations as operation (operation)}
-						{#if groupSelection[operation].problems.size > 0}
-							{@render placementProblems(
-								operation === "move" ? "Move unavailable" : "Copy unavailable",
-								groupSelection[operation].problems,
-							)}
-						{/if}
-					{/each}
-				</div>
-			{/if}
-
-			{#if areaTool === "reclaim"}
-				<section
-					class="selection area-action-panel"
-					aria-label="Remove"
-				>
-					<fieldset
-						class="area-action-palette"
-						disabled={applyingAreaEdit}
-					>
-						<legend>Remove category</legend>
-
-						<div class="sprite-palette">
-							{#each removalCategories as category (category.id)}
+							{#each tileObjects as object (object.index)}
 								<button
-									class="study-kit study-button area-mode-button"
+									class="study-kit study-button"
 									type="button"
-									aria-pressed={removalCategory === category.id}
-									onclick={() => (removalCategory = category.id)}
+									onclick={() =>
+										select({
+											kind: "object",
+											locationId: location.id,
+											objectIndex: object.index,
+										})}
 								>
-									{category.label}
+									{object.name}
 								</button>
 							{/each}
-						</div>
-					</fieldset>
-
-					{#if removalCategory === "obstacles"}
-						<fieldset
-							class="area-action-palette"
-							disabled={areaScope === undefined ||
-								pickingArea ||
-								applyingAreaEdit}
-						>
-							<legend>Obstacle presets</legend>
-							<div class="sprite-palette">
-								{#each targetCounts as group (group.id)}
-									<LocationSpriteButton
-										name={`${group.label} (${group.count})`}
-										pressed={groups.includes(group.id)}
-										sprite={removalSprites[group.id]}
-										fallback={group.label.slice(0, 1)}
-										choose={() => {
-											groups = groups.includes(group.id)
-												? groups.filter((id) => id !== group.id)
-												: [...groups, group.id];
-										}}
-									/>
-								{/each}
-							</div>
-
-							{#if groups.length > 0}
-								<p class="palette-summary">
-									{targetCounts
-										.filter(({ id }) => groups.includes(id))
-										.map(({ label, count }) => `${label} (${count})`)
-										.join(" · ")}
-								</p>
-							{/if}
-						</fieldset>
-					{:else if removalCategory === "flooring" && removeFloorChoices.length > 0}
-						<fieldset
-							class="area-action-palette"
-							disabled={pickingArea || applyingAreaEdit}
-						>
-							<legend>Materials to remove</legend>
-
-							{@render sourcePalette(
-								removeFloorChoices,
-								removeFloors,
-								(ids) => (chosenRemoveFloor = ids),
-							)}
-						</fieldset>
-					{/if}
-					{#if removalCategory === "objects" && protectedObjects.size > 0}
-						<details>
-							<summary>
-								{availableRemoval.length - removalTargets.length} protected in selection
-							</summary>
-
-							<ul>
-								{#each protectedObjects as [reason, count] (reason)}
-									<li>{count} × {reason}</li>
-								{/each}
-							</ul>
-						</details>
-					{/if}
-
-					<div class="area-action-footer">
-						<p
-							class="area-action-status"
-							role="status"
-						>
-							{#if pickingArea || areaScope === undefined}
-								Select a tile or area to preview removals.
-							{:else if removalCategory === "flooring" && removeFloorChoices.length === 0}
-								No removable flooring in this selection.
-							{:else if removalCategory === "flooring" && removeFloors.length === 0}
-								Choose flooring materials to remove.
-							{:else if removalCategory === "flooring"}
-								{removalTargets.length} flooring {removalTargets.length === 1
-									? "tile"
-									: "tiles"} to remove.
-							{:else if removalCategory === "objects"}
-								{removalTargets.length}
-								{removalTargets.length === 1 ? "object" : "objects"} to remove.
-							{:else if groups.length === 0}
-								Choose what to remove.
-							{:else if removalTargets.length === 0}
-								Nothing removable matches this selection.
-							{:else}
-								{removalTargets.length} selected for removal.
-							{/if}
-						</p>
-
-						{#if removalConfirmation.description !== ""}
-							{#key removalConfirmation}
-								<ConfirmAction
-									title="Remove selection?"
-									description={removalConfirmation.description}
-									label="Remove selection"
-									triggerClass="study-kit study-button area-action-apply"
-									disabled={applyingAreaEdit}
-									prepare={() => (confirmedAreaEdit = planRemoval(true))}
-									commit={commitConfirmedAreaEdit}
-								/>
-							{/key}
-						{:else}
-							<button
-								class="study-kit study-button area-action-apply"
-								type="button"
-								disabled={applyingAreaEdit || removalTargets.length === 0}
-								onclick={() => void applyRemoval()}
-							>
-								{applyingRemoval
-									? "Removing…"
-									: removalCategory === "flooring"
-										? "Remove flooring"
-										: removalCategory === "objects"
-											? "Remove objects"
-											: "Reclaim"}
-							</button>
-						{/if}
-					</div>
-				</section>
-			{:else if areaTool === "ground"}
-				<section
-					class="selection area-action-panel"
-					aria-label="Ground"
-				>
-					{#if areaTool === "ground"}
-						<fieldset
-							class="area-action-palette"
-							disabled={applyingAreaEdit}
-						>
-							<legend>Ground action</legend>
-
-							<div class="sprite-palette">
-								{#each soilActions as action (action.id)}
+							<!-- A placed-object selection can jump to a building on the same
+				     tile without opening the tile inspector first. -->
+							{#if inspectionTile}
+								{#each tileBuildings as building (building.index)}
 									<button
-										class="study-kit study-button area-mode-button"
+										class="study-kit study-button"
 										type="button"
-										aria-pressed={soilTool.id === action.id}
-										onclick={() => (soilTool = action)}
+										onclick={() =>
+											select({
+												kind: "building",
+												locationId: location.id,
+												buildingIndex: building.index,
+												tile: inspectionTile,
+											})}
 									>
-										{action.label}
+										{building.name}
 									</button>
 								{/each}
-							</div>
-						</fieldset>
-					{/if}
-
-					{#if areaTool === "ground" && soilTool.id === "plant"}
-						<fieldset
-							class="area-action-palette"
-							disabled={applyingAreaEdit}
-						>
-							<legend>
-								Seed to plant{location.farmSeason
-									? ` · ${location.farmSeason}`
-									: ""}
-							</legend>
-
-							<div class="sprite-palette">
-								{#each farmSeedsForSeason(location.farmSeason) as seed (seed.id)}
-									{@const newer = seed.sheet === "objects2"}
-									{@const sheetWidth = newer ? 128 : seedAtlas.width}
-									<LocationSpriteButton
-										name={`${seed.name} (${seed.seasons.join("/")})`}
-										pressed={seed.id === seedId}
-										sprite={{
-											url: newer ? newerSeedSheet : seedSheet,
-											x: (seed.sprite * 16) % sheetWidth,
-											y: Math.floor((seed.sprite * 16) / sheetWidth) * 16,
-											width: 16,
-											height: 16,
-										}}
-										fallback={seed.name}
-										choose={() => (seedId = seed.id)}
-									/>
-								{/each}
-							</div>
-
-							{#if selectedSeed}
-								<p class="palette-summary">
-									{selectedSeed.name} · {selectedSeed.seasons.join("/")}
-								</p>
 							{/if}
-						</fieldset>
+
+							<!-- Keep the shared tile details in the current selection so
+				     inspecting an object never adds a second navigation step. -->
+							{#each tileFurniture as item (item.index)}
+								<span>{item.name} · {item.width} × {item.height} tiles</span>
+							{/each}
+
+							{#each selectedTerrain as marker (marker.id)}
+								<span>
+									{flooringMaterialName(marker.material) ??
+										(marker.material === undefined
+											? marker.label
+											: `Flooring (material ${marker.material})`)}
+								</span>
+							{/each}
+						</div>
 					{/if}
 
-					{#if areaTool === "ground" && soilTool.id === "place-clump"}
-						<label>
-							Large obstacle
+					{#if placement?.kind === "picking" && placement.error}
+						<p role="alert">{placement.error}</p>
+					{/if}
 
-							<select
-								class="study-input"
-								bind:value={clumpId}
+					{#if map && location.removalTargets !== undefined && !transferActive}
+						<div
+							class="selection"
+							role="group"
+							aria-label="Area action"
+						>
+							<button
+								class="study-kit study-button area-mode-button"
+								type="button"
+								aria-pressed={areaTool === "reclaim"}
+								disabled={applyingAreaEdit}
+								onclick={() => (areaTool = "reclaim")}
 							>
-								<option value="">Choose an obstacle</option>
+								Remove
+							</button>
 
-								{#each farmClumps as clump (clump.id)}
-									<option value={clump.id}>{clump.name}</option>
-								{/each}
-							</select>
-						</label>
-					{/if}
-
-					{#if areaTool === "ground" && vegetationOptions}
-						<label>
-							{soilTool.id === "plant-grass" ? "Grass starter" : "Tree species"}
-
-							<select
-								class="study-input"
-								value={vegetationId}
-								onchange={(event) => {
-									if (soilTool.id === "plant-grass")
-										grassStarterId = event.currentTarget.value;
-									else if (isFruitTreeAction(soilTool.id))
-										fruitTreeId = event.currentTarget.value;
-									else wildTreeId = event.currentTarget.value;
+							<button
+								class="study-kit study-button area-mode-button"
+								type="button"
+								aria-pressed={areaTool === "place"}
+								disabled={applyingAreaEdit}
+								onclick={() => {
+									if (areaTool !== "place") {
+										catalogUsesGround = false;
+										furnitureChoice = undefined;
+										buildingChoice = undefined;
+									}
+									areaTool = "place";
 								}}
 							>
-								<option value="">Choose an option</option>
+								Place
+							</button>
+							<button
+								class="study-kit study-button area-mode-button"
+								type="button"
+								aria-pressed={areaTool === "ground"}
+								disabled={applyingAreaEdit}
+								onclick={() => (areaTool = "ground")}
+							>
+								Ground
+							</button>
 
-								{#each vegetationOptions as option (option.id)}
-									<option value={option.id}>{option.name}</option>
-								{/each}
-							</select>
-						</label>
-					{/if}
-
-					{#if soilPreview && soilPreview.skipped.size > 0}
-						<details>
-							<summary>Skipped tiles</summary>
-
-							<ul>
-								{#each soilPreview.skipped as [reason, count] (reason)}
-									<li>{reason} ({count})</li>
-								{/each}
-							</ul>
-						</details>
-					{/if}
-
-					<div class="area-action-footer">
-						<p
-							class="area-action-status"
-							role="status"
-						>
-							{#if soilTool.id === "plant" && location.farmSeason === undefined}
-								The saved season is unknown.
-							{:else if soilTool.id === "plant" && seedId === ""}
-								Choose a seed to plant.
-							{:else if soilTool.id === "plant" && soilPreview?.skipped.has("Seed is out of season")}
-								This seed cannot be planted in {location.farmSeason}.
-							{:else if soilPreview}
-								{soilPreview.tiles.length}
-								{soilTool.id === "remove-crops"
-									? soilPreview.tiles.length === 1
-										? "crop to remove"
-										: "crops to remove"
-									: "eligible"}, {Array.from(
-									soilPreview.skipped.values(),
-								).reduce((sum, count) => sum + count, 0)} skipped.
-							{:else}
-								Select a tile or area.
-							{/if}
-						</p>
-
-						<button
-							class="study-kit study-button area-action-apply"
-							type="button"
-							disabled={applyingAreaEdit || !soilPreview?.tiles.length}
-							onclick={() => void applySoil()}
-						>
-							{applyingSoil ? "Applying…" : soilTool.label}
-						</button>
-					</div>
-				</section>
-			{:else}
-				<section
-					class="selection area-action-panel"
-					aria-label="Place"
-				>
-					<fieldset
-						class="area-action-palette"
-						disabled={applyingAreaEdit}
-					>
-						<legend>Object to place</legend>
-
-						{@render objectPalette(
-							catalogUsesGround ||
-								buildingChoice ||
-								furnitureChoice ||
-								placeCategory !== "objects"
-								? ""
-								: placementObjectId,
-							(id) => {
-								catalogUsesGround = false;
-								furnitureChoice = undefined;
-								buildingChoice = undefined;
-								placeCategory = "objects";
-								if (
-									![...fenceChoices, ...farmObjectChoices].some((choice) =>
-										canReplaceFarmObject(choice.id, id),
-									)
-								)
-									objectPlaceMode = "empty";
-								if (placementObjectId !== id) replaceObjectId = "";
-								placementObjectId = id;
-							},
-							destinationObjectSearch,
-							(query) => (destinationObjectSearch = query),
-							"Search placeable objects",
-							true,
-						)}
-
-						<p class="palette-summary">
-							{placementName ?? "Choose an object to place."}
-						</p>
-					</fieldset>
-					{#if furnitureChoice}
-						<div class="sprite-palette">
 							<button
 								class="study-kit study-button"
 								type="button"
-								disabled={applyingAreaEdit}
-								onclick={() =>
-									(furnitureRotation = (furnitureRotation + 1) % 4)}
+								disabled={groupSelection?.move.status !== "needs-destination" ||
+									applyingAreaEdit}
+								bind:this={movePickerButton}
+								onclick={() => beginGroupEdit("move")}
 							>
-								Rotate
+								Move{groupSelection?.move.count
+									? ` (${groupSelection.move.count})`
+									: ""}
 							</button>
-							<span>{furnitureRotation * 90}°</span>
+							<button
+								class="study-kit study-button"
+								type="button"
+								disabled={groupSelection?.copy.status !== "needs-destination" ||
+									applyingAreaEdit}
+								bind:this={copyPickerButton}
+								onclick={() => beginGroupEdit("copy")}
+							>
+								Copy{groupSelection?.copy.count
+									? ` (${groupSelection.copy.count})`
+									: ""}
+							</button>
 						</div>
-					{:else if placementName && !catalogUsesGround && !buildingChoice}
-						<fieldset
-							class="area-action-palette"
-							disabled={areaScope === undefined ||
-								pickingArea ||
-								applyingAreaEdit}
-						>
-							<legend>
-								{placeCategory === "flooring"
-									? "Place flooring"
-									: "Place objects"}
-							</legend>
 
-							{#if placeCategory === "flooring"}
-								<fieldset class="material-group">
-									<legend>Placement behavior</legend>
+						{#if groupSelection}
+							<div
+								class="selection group-selection-summary"
+								role="group"
+								aria-label="Move and Copy selection"
+							>
+								{#if groupSelection.members.length > 0}
+									<p>
+										{Object.entries(groupSelection.counts)
+											.filter(([, count]) => count > 0)
+											.map(
+												([kind, count]) =>
+													`${count} ${groupMemberLabels[kind as FarmMoveMember["kind"]]}`,
+											)
+											.join(", ")} in selection.
+									</p>
+								{/if}
+
+								{#if groupSelection.copy.count > 0 && groupSelection.members.some((member) => member.sharedStorage === true)}
+									<p>Copied shared chests open the same team inventory.</p>
+								{/if}
+
+								{#if groupSelection.members.length === 0 && groupSelection.staying.size === 0}
+									<p>No records with known footprints in selection.</p>
+								{/if}
+
+								{#if groupSelection.staying.size > 0}
+									<p>
+										Stays in place:
+										{Array.from(
+											groupSelection.staying,
+											([label, count]) => `${count} ${label.toLowerCase()}`,
+										).join(", ")}.
+									</p>
+								{/if}
+
+								{#each groupOperations as operation (operation)}
+									{#if groupSelection[operation].problems.size > 0}
+										{@render placementProblems(
+											operation === "move"
+												? "Move unavailable"
+												: "Copy unavailable",
+											groupSelection[operation].problems,
+										)}
+									{/if}
+								{/each}
+							</div>
+						{/if}
+
+						{#if areaTool === "reclaim"}
+							<section
+								class="selection area-action-panel"
+								aria-label="Remove"
+							>
+								<fieldset
+									class="area-action-palette"
+									disabled={applyingAreaEdit}
+								>
+									<legend>Remove category</legend>
 
 									<div class="sprite-palette">
-										{#each placeModes as mode (mode.id)}
+										{#each removalCategories as category (category.id)}
 											<button
 												class="study-kit study-button area-mode-button"
 												type="button"
-												aria-pressed={placeMode === mode.id}
-												onclick={() => (placeMode = mode.id)}
+												aria-pressed={removalCategory === category.id}
+												onclick={() => (removalCategory = category.id)}
 											>
-												{mode.label}
+												{category.label}
 											</button>
 										{/each}
 									</div>
 								</fieldset>
-							{:else if supportsObjectReplacement}
-								<fieldset class="material-group">
-									<legend>Placement behavior</legend>
 
-									<div class="sprite-palette">
-										{#each objectPlaceModes as mode (mode.id)}
-											<button
-												class="study-kit study-button area-mode-button"
-												type="button"
-												aria-pressed={objectPlaceMode === mode.id}
-												onclick={() => (objectPlaceMode = mode.id)}
-											>
-												{mode.label}
-											</button>
-										{/each}
-									</div>
-								</fieldset>
-							{/if}
+								{#if removalCategory === "obstacles"}
+									<fieldset
+										class="area-action-palette"
+										disabled={areaScope === undefined ||
+											pickingArea ||
+											applyingAreaEdit}
+									>
+										<legend>Obstacle presets</legend>
+										<div class="sprite-palette">
+											{#each targetCounts as group (group.id)}
+												<LocationSpriteButton
+													name={`${group.label} (${group.count})`}
+													pressed={groups.includes(group.id)}
+													sprite={removalSprites[group.id]}
+													fallback={group.label.slice(0, 1)}
+													choose={() => {
+														groups = groups.includes(group.id)
+															? groups.filter((id) => id !== group.id)
+															: [...groups, group.id];
+													}}
+												/>
+											{/each}
+										</div>
 
-							<fieldset class="material-group">
-								<legend>Pattern</legend>
+										{#if groups.length > 0}
+											<p class="palette-summary">
+												{targetCounts
+													.filter(({ id }) => groups.includes(id))
+													.map(({ label, count }) => `${label} (${count})`)
+													.join(" · ")}
+											</p>
+										{/if}
+									</fieldset>
+								{:else if removalCategory === "flooring" && removeFloorChoices.length > 0}
+									<fieldset
+										class="area-action-palette"
+										disabled={pickingArea || applyingAreaEdit}
+									>
+										<legend>Materials to remove</legend>
 
-								<div class="sprite-palette">
-									{#each fillModes as mode (mode.id)}
+										{@render sourcePalette(
+											removeFloorChoices,
+											removeFloors,
+											(ids) => (chosenRemoveFloor = ids),
+										)}
+									</fieldset>
+								{/if}
+								{#if removalCategory === "objects" && protectedObjects.size > 0}
+									<details>
+										<summary>
+											{availableRemoval.length - removalTargets.length} protected
+											in selection
+										</summary>
+
+										<ul>
+											{#each protectedObjects as [reason, count] (reason)}
+												<li>{count} × {reason}</li>
+											{/each}
+										</ul>
+									</details>
+								{/if}
+
+								<div class="area-action-footer">
+									<p
+										class="area-action-status"
+										role="status"
+									>
+										{#if pickingArea || areaScope === undefined}
+											Select a tile or area to preview removals.
+										{:else if removalCategory === "flooring" && removeFloorChoices.length === 0}
+											No removable flooring in this selection.
+										{:else if removalCategory === "flooring" && removeFloors.length === 0}
+											Choose flooring materials to remove.
+										{:else if removalCategory === "flooring"}
+											{removalTargets.length} flooring {removalTargets.length ===
+											1
+												? "tile"
+												: "tiles"} to remove.
+										{:else if removalCategory === "objects"}
+											{removalTargets.length}
+											{removalTargets.length === 1 ? "object" : "objects"} to remove.
+										{:else if groups.length === 0}
+											Choose what to remove.
+										{:else if removalTargets.length === 0}
+											Nothing removable matches this selection.
+										{:else}
+											{removalTargets.length} selected for removal.
+										{/if}
+									</p>
+
+									{#if removalConfirmation.description !== ""}
+										{#key removalConfirmation}
+											<ConfirmAction
+												title="Remove selection?"
+												description={removalConfirmation.description}
+												label="Remove selection"
+												triggerClass="study-kit study-button area-action-apply"
+												disabled={applyingAreaEdit}
+												prepare={() => (confirmedAreaEdit = planRemoval(true))}
+												commit={commitConfirmedAreaEdit}
+											/>
+										{/key}
+									{:else}
 										<button
-											class="study-kit study-button area-mode-button"
+											class="study-kit study-button area-action-apply"
 											type="button"
-											aria-pressed={fillMode === mode.id}
-											onclick={() => {
-												fillMode = mode.id;
-												chosenFromFloor = undefined;
+											disabled={applyingAreaEdit || removalTargets.length === 0}
+											onclick={() => void applyRemoval()}
+										>
+											{applyingRemoval
+												? "Removing…"
+												: removalCategory === "flooring"
+													? "Remove flooring"
+													: removalCategory === "objects"
+														? "Remove objects"
+														: "Reclaim"}
+										</button>
+									{/if}
+								</div>
+							</section>
+						{:else if areaTool === "ground"}
+							<section
+								class="selection area-action-panel"
+								aria-label="Ground"
+							>
+								{#if areaTool === "ground"}
+									<fieldset
+										class="area-action-palette"
+										disabled={applyingAreaEdit}
+									>
+										<legend>Ground action</legend>
+
+										<div class="sprite-palette">
+											{#each soilActions as action (action.id)}
+												<button
+													class="study-kit study-button area-mode-button"
+													type="button"
+													aria-pressed={soilTool.id === action.id}
+													onclick={() => (soilTool = action)}
+												>
+													{action.label}
+												</button>
+											{/each}
+										</div>
+									</fieldset>
+								{/if}
+
+								{#if areaTool === "ground" && soilTool.id === "plant"}
+									<fieldset
+										class="area-action-palette"
+										disabled={applyingAreaEdit}
+									>
+										<legend>
+											Seed to plant{location.farmSeason
+												? ` · ${location.farmSeason}`
+												: ""}
+										</legend>
+
+										<div class="sprite-palette">
+											{#each farmSeedsForSeason(location.farmSeason) as seed (seed.id)}
+												{@const newer = seed.sheet === "objects2"}
+												{@const sheetWidth = newer ? 128 : seedAtlas.width}
+												<LocationSpriteButton
+													name={`${seed.name} (${seed.seasons.join("/")})`}
+													pressed={seed.id === seedId}
+													sprite={{
+														url: newer ? newerSeedSheet : seedSheet,
+														x: (seed.sprite * 16) % sheetWidth,
+														y: Math.floor((seed.sprite * 16) / sheetWidth) * 16,
+														width: 16,
+														height: 16,
+													}}
+													fallback={seed.name}
+													choose={() => (seedId = seed.id)}
+												/>
+											{/each}
+										</div>
+
+										{#if selectedSeed}
+											<p class="palette-summary">
+												{selectedSeed.name} · {selectedSeed.seasons.join("/")}
+											</p>
+										{/if}
+									</fieldset>
+								{/if}
+
+								{#if areaTool === "ground" && soilTool.id === "place-clump"}
+									<label>
+										Large obstacle
+
+										<select
+											class="study-input"
+											bind:value={clumpId}
+										>
+											<option value="">Choose an obstacle</option>
+
+											{#each farmClumps as clump (clump.id)}
+												<option value={clump.id}>{clump.name}</option>
+											{/each}
+										</select>
+									</label>
+								{/if}
+
+								{#if areaTool === "ground" && vegetationOptions}
+									<label>
+										{soilTool.id === "plant-grass"
+											? "Grass starter"
+											: "Tree species"}
+
+										<select
+											class="study-input"
+											value={vegetationId}
+											onchange={(event) => {
+												if (soilTool.id === "plant-grass")
+													grassStarterId = event.currentTarget.value;
+												else if (isFruitTreeAction(soilTool.id))
+													fruitTreeId = event.currentTarget.value;
+												else wildTreeId = event.currentTarget.value;
 											}}
 										>
-											{mode.label}
-										</button>
-									{/each}
+											<option value="">Choose an option</option>
+
+											{#each vegetationOptions as option (option.id)}
+												<option value={option.id}>{option.name}</option>
+											{/each}
+										</select>
+									</label>
+								{/if}
+
+								{#if soilPreview && soilPreview.skipped.size > 0}
+									<details>
+										<summary>Skipped tiles</summary>
+
+										<ul>
+											{#each soilPreview.skipped as [reason, count] (reason)}
+												<li>{reason} ({count})</li>
+											{/each}
+										</ul>
+									</details>
+								{/if}
+
+								<div class="area-action-footer">
+									<p
+										class="area-action-status"
+										role="status"
+									>
+										{#if soilTool.id === "plant" && location.farmSeason === undefined}
+											The saved season is unknown.
+										{:else if soilTool.id === "plant" && seedId === ""}
+											Choose a seed to plant.
+										{:else if soilTool.id === "plant" && soilPreview?.skipped.has("Seed is out of season")}
+											This seed cannot be planted in {location.farmSeason}.
+										{:else if soilPreview}
+											{soilPreview.tiles.length}
+											{soilTool.id === "remove-crops"
+												? soilPreview.tiles.length === 1
+													? "crop to remove"
+													: "crops to remove"
+												: "eligible"}, {Array.from(
+												soilPreview.skipped.values(),
+											).reduce((sum, count) => sum + count, 0)} skipped.
+										{:else}
+											Select a tile or area.
+										{/if}
+									</p>
+
+									<button
+										class="study-kit study-button area-action-apply"
+										type="button"
+										disabled={applyingAreaEdit || !soilPreview?.tiles.length}
+										onclick={() => void applySoil()}
+									>
+										{applyingSoil ? "Applying…" : soilTool.label}
+									</button>
 								</div>
-							</fieldset>
-
-							{#if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length > 0}
-								<fieldset class="material-group">
-									<legend>Replace materials</legend>
-
-									{@render sourcePalette(
-										sourceChoices,
-										fromFloors,
-										(ids) => (chosenFromFloor = ids),
-									)}
-								</fieldset>
-							{/if}
-							{#if replacingObjects && objectSourceIds.length > 0}
-								<fieldset class="material-group">
-									<legend>Object to replace</legend>
-									{@render objectPalette(
-										replaceObjectId,
-										(id) => (replaceObjectId = id),
-										"",
-										undefined,
-										"",
-										false,
-										objectSourceIds,
-									)}
-								</fieldset>
-							{/if}
-						</fieldset>
-					{/if}
-					{#if catalogUsesGround && soilPreview && soilPreview.skipped.size > 0}
-						{@render placementProblems(
-							"Skipped placements",
-							Array.from(
-								soilPreview.skipped,
-								([reason, count]) => `${reason} (${count})`,
-							),
-						)}
-					{:else if placementPreview.problems?.length}
-						{@render placementProblems(
-							"Skipped placements",
-							placementPreview.problems,
-						)}
-					{/if}
-
-					<!-- Keep the preview in the footer so it never wraps alongside the palette. -->
-					<div class="area-action-footer">
-						<p
-							class="area-action-status"
-							role="status"
-						>
-							{#if pickingArea || areaScope === undefined}
-								Select a tile or area to preview placement.
-							{:else if buildingChoice}
-								{buildingPreview?.problem ?? "Ready to place."}
-							{:else if furnitureChoice}
-								{furniturePreview?.problem ?? "Ready to place."}
-							{:else if catalogUsesGround}
-								{soilPreview?.tiles.length ?? 0} to place.
-							{:else if location.farmOccupancy?.incomplete}
-								Some saved objects have unknown footprints.
-							{:else if placeCategory === "objects" && !selectedPlacementObject}
-								Choose an object to place.
-							{:else if replacingObjects && objectSourceIds.length === 0}
-								No compatible objects in this selection.
-							{:else if replacingObjects && !validObjectReplacement}
-								Choose an object to replace.
-							{:else if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
-								No supported flooring matches the selection pattern.
-							{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.length === 0}
-								Choose materials to replace.
-							{:else if placeCategory === "flooring" && toFloor === ""}
-								Choose a material to place.
-							{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
-								Choose a different replacement material.
-							{:else}
-								{#if additions > 0}
-									<span class="preview-add">{additions} to add</span>
-								{/if}
-								{#if replacements > 0}
-									<span class="preview-replace">{replacements} to replace</span>
-								{/if}
-								{#if placementPreview.blocked > 0}
-									<span>{placementPreview.blocked} blocked</span>
-								{/if}
-								{#if placementPreview.tiles.length === 0 && placementPreview.blocked === 0}
-									No changes in this selection.
-								{/if}
-							{/if}
-						</p>
-
-						{#if replacementConfirmation.description !== ""}
-							{#key replacementConfirmation}
-								<ConfirmAction
-									title="Replace objects?"
-									description={replacementConfirmation.description}
-									label="Replace objects"
-									triggerLabel="Apply"
-									triggerClass="study-kit study-button area-action-apply"
-									disabled={applyingAreaEdit}
-									prepare={() => (confirmedAreaEdit = planPlacement(true))}
-									commit={commitConfirmedAreaEdit}
-								/>
-							{/key}
+							</section>
 						{:else}
-							<button
-								class="study-kit study-button area-action-apply"
-								type="button"
-								disabled={applyingAreaEdit ||
-									(buildingChoice
-										? !buildingPreview || buildingPreview.problem !== undefined
-										: furnitureChoice
-											? !furniturePreview ||
-												furniturePreview.problem !== undefined
-											: catalogUsesGround
-												? !soilPreview?.tiles.length
-												: placementPreview.tiles.length === 0)}
-								onclick={() => {
-									if (buildingChoice) void applyBuilding();
-									else if (furnitureChoice) void applyFurniture();
-									else if (catalogUsesGround) void applySoil();
-									else void applyPlacement();
-								}}
+							<section
+								class="selection area-action-panel"
+								aria-label="Place"
 							>
-								{applyingAreaEdit ? "Applying…" : "Apply"}
-							</button>
+								<fieldset
+									class="area-action-palette"
+									disabled={applyingAreaEdit}
+								>
+									<legend>Object to place</legend>
+
+									{@render objectPalette(
+										catalogUsesGround ||
+											buildingChoice ||
+											furnitureChoice ||
+											placeCategory !== "objects"
+											? ""
+											: placementObjectId,
+										(id) => {
+											catalogUsesGround = false;
+											furnitureChoice = undefined;
+											buildingChoice = undefined;
+											placeCategory = "objects";
+											if (
+												![...fenceChoices, ...farmObjectChoices].some(
+													(choice) => canReplaceFarmObject(choice.id, id),
+												)
+											)
+												objectPlaceMode = "empty";
+											if (placementObjectId !== id) replaceObjectId = "";
+											placementObjectId = id;
+										},
+										destinationObjectSearch,
+										(query) => (destinationObjectSearch = query),
+										"Search placeable objects",
+										true,
+									)}
+
+									<p class="palette-summary">
+										{placementName ?? "Choose an object to place."}
+									</p>
+								</fieldset>
+								{#if furnitureChoice}
+									<div class="sprite-palette">
+										<button
+											class="study-kit study-button"
+											type="button"
+											disabled={applyingAreaEdit}
+											onclick={() =>
+												(furnitureRotation = (furnitureRotation + 1) % 4)}
+										>
+											Rotate
+										</button>
+										<span>{furnitureRotation * 90}°</span>
+									</div>
+								{:else if placementName && !catalogUsesGround && !buildingChoice}
+									<fieldset
+										class="area-action-palette"
+										disabled={areaScope === undefined ||
+											pickingArea ||
+											applyingAreaEdit}
+									>
+										<legend>
+											{placeCategory === "flooring"
+												? "Place flooring"
+												: "Place objects"}
+										</legend>
+
+										{#if placeCategory === "flooring"}
+											<fieldset class="material-group">
+												<legend>Placement behavior</legend>
+
+												<div class="sprite-palette">
+													{#each placeModes as mode (mode.id)}
+														<button
+															class="study-kit study-button area-mode-button"
+															type="button"
+															aria-pressed={placeMode === mode.id}
+															onclick={() => (placeMode = mode.id)}
+														>
+															{mode.label}
+														</button>
+													{/each}
+												</div>
+											</fieldset>
+										{:else if supportsObjectReplacement}
+											<fieldset class="material-group">
+												<legend>Placement behavior</legend>
+
+												<div class="sprite-palette">
+													{#each objectPlaceModes as mode (mode.id)}
+														<button
+															class="study-kit study-button area-mode-button"
+															type="button"
+															aria-pressed={objectPlaceMode === mode.id}
+															onclick={() => (objectPlaceMode = mode.id)}
+														>
+															{mode.label}
+														</button>
+													{/each}
+												</div>
+											</fieldset>
+										{/if}
+
+										<fieldset class="material-group">
+											<legend>Pattern</legend>
+
+											<div class="sprite-palette">
+												{#each fillModes as mode (mode.id)}
+													<button
+														class="study-kit study-button area-mode-button"
+														type="button"
+														aria-pressed={fillMode === mode.id}
+														onclick={() => {
+															fillMode = mode.id;
+															chosenFromFloor = undefined;
+														}}
+													>
+														{mode.label}
+													</button>
+												{/each}
+											</div>
+										</fieldset>
+
+										{#if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length > 0}
+											<fieldset class="material-group">
+												<legend>Replace materials</legend>
+
+												{@render sourcePalette(
+													sourceChoices,
+													fromFloors,
+													(ids) => (chosenFromFloor = ids),
+												)}
+											</fieldset>
+										{/if}
+										{#if replacingObjects && objectSourceIds.length > 0}
+											<fieldset class="material-group">
+												<legend>Object to replace</legend>
+												{@render objectPalette(
+													replaceObjectId,
+													(id) => (replaceObjectId = id),
+													"",
+													undefined,
+													"",
+													false,
+													objectSourceIds,
+												)}
+											</fieldset>
+										{/if}
+									</fieldset>
+								{/if}
+								{#if catalogUsesGround && soilPreview && soilPreview.skipped.size > 0}
+									{@render placementProblems(
+										"Skipped placements",
+										Array.from(
+											soilPreview.skipped,
+											([reason, count]) => `${reason} (${count})`,
+										),
+									)}
+								{:else if placementPreview.problems?.length}
+									{@render placementProblems(
+										"Skipped placements",
+										placementPreview.problems,
+									)}
+								{/if}
+
+								<!-- Keep the preview in the footer so it never wraps alongside the palette. -->
+								<div class="area-action-footer">
+									<p
+										class="area-action-status"
+										role="status"
+									>
+										{#if pickingArea || areaScope === undefined}
+											Select a tile or area to preview placement.
+										{:else if buildingChoice}
+											{buildingPreview?.problem ?? "Ready to place."}
+										{:else if furnitureChoice}
+											{furniturePreview?.problem ?? "Ready to place."}
+										{:else if catalogUsesGround}
+											{soilPreview?.tiles.length ?? 0} to place.
+										{:else if location.farmOccupancy?.incomplete}
+											Some saved objects have unknown footprints.
+										{:else if placeCategory === "objects" && !selectedPlacementObject}
+											Choose an object to place.
+										{:else if replacingObjects && objectSourceIds.length === 0}
+											No compatible objects in this selection.
+										{:else if replacingObjects && !validObjectReplacement}
+											Choose an object to replace.
+										{:else if placeCategory === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
+											No supported flooring matches the selection pattern.
+										{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.length === 0}
+											Choose materials to replace.
+										{:else if placeCategory === "flooring" && toFloor === ""}
+											Choose a material to place.
+										{:else if placeCategory === "flooring" && placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
+											Choose a different replacement material.
+										{:else}
+											{#if additions > 0}
+												<span class="preview-add">{additions} to add</span>
+											{/if}
+											{#if replacements > 0}
+												<span class="preview-replace">
+													{replacements} to replace
+												</span>
+											{/if}
+											{#if placementPreview.blocked > 0}
+												<span>{placementPreview.blocked} blocked</span>
+											{/if}
+											{#if placementPreview.tiles.length === 0 && placementPreview.blocked === 0}
+												No changes in this selection.
+											{/if}
+										{/if}
+									</p>
+
+									{#if replacementConfirmation.description !== ""}
+										{#key replacementConfirmation}
+											<ConfirmAction
+												title="Replace objects?"
+												description={replacementConfirmation.description}
+												label="Replace objects"
+												triggerLabel="Apply"
+												triggerClass="study-kit study-button area-action-apply"
+												disabled={applyingAreaEdit}
+												prepare={() =>
+													(confirmedAreaEdit = planPlacement(true))}
+												commit={commitConfirmedAreaEdit}
+											/>
+										{/key}
+									{:else}
+										<button
+											class="study-kit study-button area-action-apply"
+											type="button"
+											disabled={applyingAreaEdit ||
+												(buildingChoice
+													? !buildingPreview ||
+														buildingPreview.problem !== undefined
+													: furnitureChoice
+														? !furniturePreview ||
+															furniturePreview.problem !== undefined
+														: catalogUsesGround
+															? !soilPreview?.tiles.length
+															: placementPreview.tiles.length === 0)}
+											onclick={() => {
+												if (buildingChoice) void applyBuilding();
+												else if (furnitureChoice) void applyFurniture();
+												else if (catalogUsesGround) void applySoil();
+												else void applyPlacement();
+											}}
+										>
+											{applyingAreaEdit ? "Applying…" : "Apply"}
+										</button>
+									{/if}
+								</div>
+							</section>
 						{/if}
-					</div>
-				</section>
-			{/if}
-		{/if}
+					{/if}
+				</div>
+			</div>
+		</div>
 
 		{#if location.readable && !transferActive && !pickingArea && area === undefined}
 			<label>
@@ -2706,6 +2750,71 @@
 {/if}
 
 <style>
+	.location-inspector {
+		container-type: inline-size;
+	}
+
+	.location-picker {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px 12px;
+		margin-block-end: 8px;
+	}
+
+	.location-picker select {
+		inline-size: auto;
+		max-inline-size: 100%;
+	}
+
+	.map-workspace {
+		display: grid;
+		gap: 8px;
+		align-items: start;
+	}
+
+	.map-pane,
+	.map-tools {
+		min-inline-size: 0;
+	}
+
+	.tools-toggle {
+		inline-size: 100%;
+	}
+
+	.tools-content {
+		display: grid;
+		gap: 6px;
+	}
+
+	.tools-collapsed {
+		display: none;
+	}
+
+	/* Size the layout against the editor's available width. Tool palettes
+	   scroll in their own pane so the map stays visible during an edit. */
+	@container (min-width: 56rem) {
+		.has-map {
+			--map-height: clamp(320px, 57dvh, 640px);
+			--tile-viewport-height: var(--map-height);
+			grid-template-columns: minmax(0, 1fr) minmax(19rem, 28%);
+		}
+
+		.tools-toggle {
+			display: none;
+		}
+
+		.tools-content {
+			display: grid;
+		}
+
+		.has-map .map-tools {
+			max-block-size: calc(var(--map-height) + 5rem);
+			overflow: auto;
+			scrollbar-gutter: stable;
+		}
+	}
+
 	.selection {
 		display: flex;
 		flex-wrap: wrap;

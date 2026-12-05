@@ -13,7 +13,7 @@
 		"format": "vp fmt --write .",
 		"format:check": "vp fmt --check .",
 		"test": "vp test run",
-		"test:browser": "vp test run --project browser",
+		"test:browser": "vp test run --project browser --project browser-routes",
 		"test:legacy": "vp test run --mode legacy-test",
 		"test:editor": "npm run sync && vp test run tests/editor",
 		"emulate:webkit": "node tests/webkit.js",

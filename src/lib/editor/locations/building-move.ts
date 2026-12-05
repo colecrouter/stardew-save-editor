@@ -1,18 +1,18 @@
 import { Result } from "effect";
 
-import catalog from "$generated/buildings.json";
-
 import { placeIndoorItems } from "../animal-buildings.ts";
 import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
+import { rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	buildingDoorApproaches,
-	farmMapAllowsPlacement,
+	buildingExteriorAreas,
+	farmBuildingData,
+	farmFootprintProblem,
 	type FarmOccupancy,
-	farmOccupancyProblem,
+	farmRectangleTiles,
 	readFarmOccupancy,
 } from "./placement.ts";
 
@@ -97,6 +97,9 @@ export function describeFarmBuilding(
 	return {
 		index,
 		name: building.buildingType ?? "Building",
+		allowsFlooring:
+			farmBuildingData(building.buildingType ?? "")
+				?.allowsFlooringUnderneath === true,
 		x,
 		y,
 		width,
@@ -106,17 +109,21 @@ export function describeFarmBuilding(
 	};
 }
 
-/** Enumerate the footprint and the approach tiles directly below both doors. */
+/** Enumerate the footprint, approach tiles, and external fixtures. */
 export function buildingDestinationTiles(
 	building: FarmBuildingMarker,
 	anchor: MapTile,
 ) {
-	const tiles: (MapTile & { door: boolean })[] = [];
-	for (let y = 0; y < building.height; y++)
-		for (let x = 0; x < building.width; x++)
-			tiles.push({ x: anchor.x + x, y: anchor.y + y, door: false });
-	for (const door of building.doors ?? [])
-		tiles.push({ x: anchor.x + door.x, y: anchor.y + door.y, door: true });
+	const tiles = farmRectangleTiles(anchor, building).map((tile) => ({
+		...tile,
+		door: false,
+	}));
+	for (const area of buildingExteriorAreas(building.name, building.doors ?? []))
+		for (const tile of farmRectangleTiles(
+			{ x: anchor.x + area.x, y: anchor.y + area.y },
+			area,
+		))
+			tiles.push({ ...tile, door: area.passable });
 	return tiles;
 }
 
@@ -143,9 +150,6 @@ const ordinaryBuildings = new Set([
 	"Island Obelisk",
 	"Gold Clock",
 ]);
-const buildingCatalog = new Map<string, (typeof catalog)[number]>(
-	catalog.map((row) => [row.name, row]),
-);
 
 export function describeGroupMoveBuilding(
 	building: Building | null,
@@ -153,8 +157,8 @@ export function describeGroupMoveBuilding(
 ) {
 	const marker = describeFarmBuilding(building, index);
 	if (!marker || !building || building.$type === "$unknown") return marker;
-	if (coopTiers.has(marker.name)) return { ...marker, allowsFlooring: true };
-	const data = buildingCatalog.get(marker.name);
+	if (coopTiers.has(marker.name)) return marker;
+	const data = farmBuildingData(marker.name);
 	if (!ordinaryBuildings.has(marker.name) || !data)
 		return {
 			...marker,
@@ -205,7 +209,7 @@ export function describeGroupMoveBuilding(
 		...marker,
 		doors,
 		moveReason: undefined,
-		allowsFlooring: marker.name !== "Well",
+		allowsFlooring: data.allowsFlooringUnderneath,
 	};
 }
 
@@ -222,7 +226,7 @@ type FarmBuildingChoice = (typeof farmBuildingChoices)[number];
 
 function buildingPlacementChoice(name: string) {
 	if (!farmBuildingChoices.some((choice) => choice === name)) return undefined;
-	const data = buildingCatalog.get(name);
+	const data = farmBuildingData(name);
 	if (!data?.footprint) return undefined;
 	const animalHouse = name === "Coop" || name === "Barn";
 	const doors = buildingDoorApproaches(
@@ -243,7 +247,7 @@ function buildingPlacementChoice(name: string) {
 			width: data.footprint.X,
 			height: data.footprint.Y,
 			doors,
-			allowsFlooring: name !== "Well",
+			allowsFlooring: data.allowsFlooringUnderneath,
 		},
 	};
 }
@@ -257,33 +261,17 @@ export function previewFarmBuilding(
 	const choice = buildingPlacementChoice(name);
 	if (!choice) return undefined;
 	const tiles = buildingDestinationTiles(choice.marker, anchor);
-	for (const tile of tiles) {
-		if (
-			tile.x < 0 ||
-			tile.y < 0 ||
-			tile.x >= map.width ||
-			tile.y >= map.height ||
-			!farmMapAllowsPlacement(
-				map,
-				tile,
-				tile.door ? map.placement : map.buildable,
-			)
-		)
-			return {
-				anchor,
-				tiles,
-				problem: tile.door
-					? "The map blocks an entrance approach."
-					: "The map blocks this footprint.",
-			};
-		const problem = farmOccupancyProblem(
+	return {
+		anchor,
+		tiles,
+		problem: farmFootprintProblem(
+			map,
 			occupancy,
-			tile,
-			tile.door || choice.marker.allowsFlooring,
-		);
-		if (problem !== undefined) return { anchor, tiles, problem };
-	}
-	return { anchor, tiles, problem: undefined };
+			tiles,
+			choice.marker.allowsFlooring,
+			map.buildable,
+		),
+	};
 }
 
 export interface PlaceFarmBuilding {
@@ -310,28 +298,14 @@ export function applyFarmBuildingPlacement(
 
 	// Recheck layout rules and saved collisions before constructing a building.
 	const { marker, data, animalHouse } = choice;
-	const occupancy = readFarmOccupancy(farm);
-	for (const tile of buildingDestinationTiles(marker, action.anchor)) {
-		if (
-			!farmMapContains(map, tile) ||
-			!farmMapAllowsPlacement(
-				map,
-				tile,
-				tile.door ? map.placement : map.buildable,
-			)
-		)
-			return Result.fail(
-				new MutationError(
-					"The building and its entrances must fit on the farm.",
-				),
-			);
-		const problem = farmOccupancyProblem(
-			occupancy,
-			tile,
-			tile.door || marker.allowsFlooring,
-		);
-		if (problem !== undefined) return Result.fail(new MutationError(problem));
-	}
+	const problem = farmFootprintProblem(
+		map,
+		readFarmOccupancy(farm),
+		buildingDestinationTiles(marker, action.anchor),
+		marker.allowsFlooring,
+		map.buildable,
+	);
+	if (problem !== undefined) return Result.fail(new MutationError(problem));
 
 	const id = globalThis.crypto.randomUUID();
 	const interiorBase = {

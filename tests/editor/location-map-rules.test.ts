@@ -1,9 +1,218 @@
 import { Result } from "effect";
 import { expect, it } from "vitest";
 
-import { applyResult } from "../../src/lib/editor/domain.ts";
+import { CalendarSeason } from "../../src/lib/calendarSeason.ts";
+import {
+	applyResult,
+	type ResolvedMutation,
+} from "../../src/lib/editor/domain.ts";
+import { previewFarmBuilding } from "../../src/lib/editor/locations/building-move.ts";
+import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
+import {
+	farmFurnitureChoices,
+	previewFarmFurniture,
+} from "../../src/lib/editor/locations/furniture-placement.ts";
+import {
+	previewFarmGroupMove,
+	readFarmMoveMembers,
+} from "../../src/lib/editor/locations/group-move.ts";
 import { rulesForMap } from "../../src/lib/editor/locations/map-rules.ts";
+import { planFarmObjectPlacement } from "../../src/lib/editor/locations/object-placement.ts";
+import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
+import { planFarmSoilEdit } from "../../src/lib/editor/locations/soil.ts";
+import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
+
+it("reserves the farmhouse mailbox outside the saved building rectangle", () => {
+	const document = tinyFixture();
+	document.SaveGame.whichFarm = "0";
+	const farm = {
+		$type: "StardewValley.Farm",
+		name: "Farm",
+		buildings: [
+			{
+				$type: "StardewValley.Buildings.Building",
+				buildingType: "Farmhouse",
+				tileX: 59,
+				tileY: 12,
+				tilesWide: 9,
+				tilesHigh: 5,
+				humanDoor: { X: 5, Y: 2 },
+			},
+		],
+		objects: [
+			{
+				key: { X: 30, Y: 20 },
+				value: { $type: "StardewValley.Fence", itemId: "322" },
+			},
+		],
+	} satisfies Parameters<typeof readFarmOccupancy>[0];
+	document.SaveGame.locations = [farm];
+	const map = rulesForMap("Farm");
+	const mailbox = { x: 68, y: 16 };
+	// The static map alone allows placement here. The saved farmhouse's
+	// catalog-relative exterior tile must prevent all new occupants.
+	expect(map.placement.has(mailbox.y * map.width + mailbox.x)).toBe(true);
+	const occupancy = readFarmOccupancy(farm);
+	const scope = { left: 68, right: 68, top: 16, bottom: 16 };
+	expect(
+		planFarmObjectPlacement(map, occupancy, scope, "area", undefined, "130")
+			.tiles,
+	).toEqual([]);
+	expect(
+		planFlooringPlacement(map, occupancy, [], scope, "8", { kind: "empty" })
+			.tiles,
+	).toEqual([]);
+	const members = readFarmMoveMembers(farm).filter(
+		({ kind }) => kind === "object",
+	);
+	const anchor = { x: 30, y: 20 };
+	expect(
+		previewFarmGroupMove(members, anchor, mailbox, occupancy, map).problem,
+	).toContain("Farmhouse exterior fixture");
+	const before = structuredClone(document);
+	const placement = applyResult(document, {
+		type: "farm-objects-place",
+		locationIndex: 0,
+		itemId: "130",
+		tiles: [mailbox],
+	});
+	const move = applyResult(document, {
+		type: "farm-group-move",
+		locationIndex: 0,
+		sources: members,
+		anchor,
+		destination: mailbox,
+	});
+	expect(Result.isFailure(placement) && placement.failure.message).toContain(
+		"Farmhouse exterior fixture",
+	);
+	expect(Result.isFailure(move) && move.failure.message).toContain(
+		"Farmhouse exterior fixture",
+	);
+	expect(document).toEqual(before);
+});
+
+it("protects sapling growth across farm tools while allowing bare tilling", () => {
+	const document = tinyFixture();
+	document.SaveGame.currentSeason = "spring";
+	const farm = {
+		$type: "StardewValley.Farm",
+		name: "Farm",
+		terrainFeatures: [
+			{
+				key: { X: 2, Y: 2 },
+				value: {
+					$type: "StardewValley.TerrainFeatures.FruitTree",
+					treeId: "632",
+					daysUntilMature: 15,
+				},
+			},
+		],
+	} satisfies Parameters<typeof readFarmOccupancy>[0];
+	document.SaveGame.locations = [farm];
+	// The synthetic map isolates saved sapling clearance from map scenery.
+	const ground = new Set(Array.from({ length: 100 }, (_, index) => index));
+	const map = {
+		width: 10,
+		height: 10,
+		placement: ground,
+		buildable: ground,
+		diggable: ground,
+		water: new Set<number>(),
+		noCrabPots: new Set<number>(),
+		noTrees: new Set<number>(),
+		noGrass: new Set<number>(),
+		noSprinklers: new Set<number>(),
+	};
+	const anchor = { x: 3, y: 3 };
+	const scope = { left: 3, right: 3, top: 3, bottom: 3 };
+	const occupancy = readFarmOccupancy(farm);
+	const terrain = readFarmTerrain(farm);
+	const chair = farmFurnitureChoices[0];
+	const problem = "Fruit tree at (2, 2) needs clear ground around it to grow.";
+	const soil = {
+		type: "farm-soil-edit",
+		locationIndex: 0,
+		tiles: [anchor],
+	} as const;
+	expect(previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem).toBe(
+		problem,
+	);
+	expect(previewFarmFurniture(map, occupancy, scope, chair, 0).problem).toBe(
+		problem,
+	);
+	expect(
+		planFlooringPlacement(map, occupancy, terrain, scope, "8", {
+			kind: "empty",
+		}).tiles,
+	).toEqual([]);
+	for (const action of [
+		"place-clump",
+		"plant-grass",
+		"plant-tree-seed",
+	] as const)
+		expect(
+			planFarmSoilEdit(map, occupancy, terrain, scope, action, {
+				clumpId: "600",
+				vegetationId: "1",
+				season: undefined,
+				seedId: "",
+			}).skipped.get(problem),
+		).toBe(1);
+	const commands: ResolvedMutation[] = [
+		{
+			type: "farm-building-place",
+			locationIndex: 0,
+			anchor,
+			buildingType: "Coop",
+		},
+		{
+			type: "farm-furniture-place",
+			locationIndex: 0,
+			anchor,
+			rotation: 0,
+			itemId: chair.id,
+		},
+		{
+			type: "farm-flooring-place",
+			locationIndex: 0,
+			material: "8",
+			tiles: [anchor],
+		},
+		{ ...soil, action: "place-clump", clumpId: "600" },
+		{ ...soil, action: "plant-grass", vegetationId: "1" },
+		{ ...soil, action: "plant-tree-seed", vegetationId: "1" },
+	];
+	const before = structuredClone(document);
+	for (const command of commands) {
+		const applied = applyResult(document, command, undefined, map);
+		expect(Result.isFailure(applied) && applied.failure.message).toBe(problem);
+	}
+	expect(document).toEqual(before);
+	expect(
+		Result.isSuccess(
+			applyResult(document, { ...soil, action: "till" }, undefined, map),
+		),
+	).toBe(true);
+	// A bare tile is safe, but the same tile becomes a blocker with a crop.
+	const crop = { ...soil, action: "plant", seedId: "472" } as const;
+	expect(
+		planFarmSoilEdit(
+			map,
+			readFarmOccupancy(farm),
+			readFarmTerrain(farm),
+			scope,
+			"plant",
+			{
+				seedId: crop.seedId,
+				season: CalendarSeason.Spring,
+			},
+		).skipped.get(problem),
+	).toBe(1);
+	const planted = applyResult(document, crop, undefined, map);
+	expect(Result.isFailure(planted) && planted.failure.message).toBe(problem);
+});
 
 it("validates direct farm commands against the saved layout before writing", () => {
 	const document = tinyFixture();

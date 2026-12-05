@@ -1,9 +1,12 @@
+import buildingCatalog from "$generated/buildings.json";
+
 import type { SaveDocument } from "../domain.ts";
 import { nonemptyText } from "../plain-data.ts";
 import { hasSeparateWalletItems } from "../storage-policy.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains } from "./map-rules.ts";
+import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
+import { fruitSaplingClearance } from "./tree-spacing.ts";
 
 type Farm = Extract<
 	NonNullable<NonNullable<SaveDocument["SaveGame"]["locations"]>[number]>,
@@ -147,6 +150,33 @@ export function buildingDoorApproaches(
 	return doors;
 }
 
+const buildingsByName = new Map<string, (typeof buildingCatalog)[number]>(
+	buildingCatalog.map((row) => [row.name, row]),
+);
+
+export function farmBuildingData(name: string) {
+	return buildingsByName.get(name);
+}
+
+/** Extra exterior areas use relative tile coordinates, like door approaches. */
+export function buildingExteriorAreas(name: string, doors: readonly MapTile[]) {
+	const data = farmBuildingData(name);
+	const additional =
+		data && "additionalPlacementTiles" in data
+			? (data.additionalPlacementTiles ?? [])
+			: [];
+	return [
+		...doors.map(({ x, y }) => ({ x, y, width: 1, height: 1, passable: true })),
+		...additional.map(({ area, passable }) => ({
+			x: area.X,
+			y: area.Y,
+			width: area.Width,
+			height: area.Height,
+			passable,
+		})),
+	];
+}
+
 export function readFarmOccupancy(farm: Farm): FarmOccupancy {
 	const blocked: FarmOccupancy["blocked"][number][] = [];
 	let incomplete = false;
@@ -282,21 +312,26 @@ export function readFarmOccupancy(farm: Farm): FarmOccupancy {
 		const label = nonemptyText(building.buildingType) ?? "a building";
 		reserve(label, tileX, tileY, tilesWide, tilesHigh, index);
 		if (tileX === undefined || tileY === undefined) continue;
-		for (const door of buildingDoorApproaches(
+		const doors = buildingDoorApproaches(
 			label,
 			tilesWide,
 			tilesHigh,
 			building.humanDoor,
 			building.animalDoor,
-		)) {
+		);
+		// Reserve external fixtures such as the mailbox as solid. Walkable
+		// approaches block new obstacles but can still share flooring.
+		for (const area of buildingExteriorAreas(label, doors)) {
 			blocked.push({
-				x: tileX + door.x,
-				y: tileY + door.y,
-				width: 1,
-				height: 1,
-				label: `${label} entrance approach`,
+				x: tileX + area.x,
+				y: tileY + area.y,
+				width: area.width,
+				height: area.height,
+				label: area.passable
+					? `${label} entrance approach`
+					: `${label} exterior fixture`,
 				buildingIndex: index,
-				doorApproach: true,
+				...(area.passable ? { doorApproach: true } : {}),
 			});
 		}
 	}
@@ -444,6 +479,17 @@ export function indexFarmOccupancy(
 
 export type FarmOccupancyLookup = ReturnType<typeof indexFarmOccupancy>;
 
+/** Expand a bounded rectangle in row order, without building-only claims. */
+export function farmRectangleTiles(
+	anchor: MapTile,
+	{ width, height }: { width: number; height: number },
+) {
+	return Array.from({ length: width * height }, (_, index) => ({
+		x: anchor.x + (index % width),
+		y: anchor.y + Math.floor(index / width),
+	}));
+}
+
 /**
  * Saved flooring and placed objects have separate slots. Callers with a
  * compatible footprint can allow the path underneath while still checking
@@ -471,6 +517,32 @@ export function farmOccupancyProblem(
 	return blocker
 		? `Tile (${tile.x}, ${tile.y}) is occupied by ${blocker.label}.`
 		: undefined;
+}
+
+/** Validate the same solid footprint for Preview and Apply. Door approaches
+ * reserve access, but they neither need buildable soil nor block growth. */
+export function farmFootprintProblem(
+	map: Pick<FarmMapRules, "width" | "height" | "placement">,
+	occupancy: FarmOccupancy,
+	tiles: readonly (MapTile & { readonly door?: boolean })[],
+	allowsFlooring: boolean,
+	buildable?: FarmMapRules["buildable"],
+) {
+	const occupancyAt = indexFarmOccupancy(occupancy, map);
+	const saplingProblem = fruitSaplingClearance(occupancy);
+	for (const tile of tiles) {
+		const door = tile.door === true;
+		const mask = door ? map.placement : (buildable ?? map.placement);
+		if (!farmMapContains(map, tile) || !farmMapAllowsPlacement(map, tile, mask))
+			return door
+				? "The map blocks an entrance approach."
+				: "The map blocks this footprint.";
+		const problem =
+			farmOccupancyProblem(occupancyAt(tile), tile, door || allowsFlooring) ??
+			(door ? undefined : saplingProblem(tile));
+		if (problem !== undefined) return problem;
+	}
+	return undefined;
 }
 
 /** Keep the dictionary key, saved anchor and pixel bounds aligned after a move. */

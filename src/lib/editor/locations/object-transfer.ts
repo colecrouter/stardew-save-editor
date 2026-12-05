@@ -1,7 +1,7 @@
 import { sprinklerEnricher } from "../chest-storage.ts";
-import { hasIndependentCopyState } from "./copy-state.ts";
 import type { FarmMoveMember } from "./group-move.ts";
-import { fenceChoices } from "./object-placement.ts";
+import { fenceChoices, isFarmSprinkler } from "./object-placement.ts";
+import { hasIndependentOwnedState } from "./owned-state.ts";
 import {
 	isMovableChest,
 	isSharedFarmChest,
@@ -24,15 +24,6 @@ export function isFarmTapper(value: SavedObject) {
 		value.$type === "StardewValley.Object" &&
 		value.bigCraftable === true &&
 		(value.itemId === "105" || value.itemId === "264")
-	);
-}
-
-function isFarmSprinkler(value: SavedObject) {
-	return (
-		(value.$type === "StardewValley.Object" ||
-			value.$type === "StardewValley.Objects.ColoredObject") &&
-		value.bigCraftable !== true &&
-		(value.itemId === "599" || value.itemId === "621" || value.itemId === "645")
 	);
 }
 
@@ -81,7 +72,7 @@ function isMovableFarmObject(value: SavedObject) {
 			(value.itemId === "105" || value.itemId === "264")
 		);
 	if (value.$type === "StardewValley.Torch") return true;
-	if (isStandaloneObjectSubclass(value)) return hasIndependentCopyState(value);
+	if (isStandaloneObjectSubclass(value)) return hasIndependentOwnedState(value);
 	if (value.$type === "StardewValley.Fence") {
 		// A fence can carry a vanilla torch at its own tile. Other attachments
 		// may have separate placement rules.
@@ -165,7 +156,7 @@ function isCopyableFarmObject(value: SavedObject) {
 	// with the attachment while continuing to reject shared or custom state.
 	if (
 		!isMovableFarmObject(value) ||
-		!hasIndependentCopyState(value, sprinklerEnricher(value))
+		!hasIndependentOwnedState(value, sprinklerEnricher(value))
 	)
 		return false;
 	if (
@@ -251,7 +242,7 @@ export const ordinaryObjectTransfer = placedObjectPolicy(
 			isFarmTapper(value) && treeIndex !== undefined
 				? { kind: "tree" as const, index: treeIndex }
 				: undefined;
-		const attached = companion !== undefined && hasIndependentCopyState(value);
+		const attached = companion !== undefined && hasIndependentOwnedState(value);
 		return {
 			moveable: attached || isMovableFarmObject(value),
 			copyable: attached || isCopyableFarmObject(value),
@@ -272,7 +263,7 @@ export const chestTransfer = placedObjectPolicy(
 			moveable: local || shared,
 			copyable: shared
 				? sharedChestEndpointProblem(value) === undefined
-				: local && hasIndependentCopyState(value),
+				: local && hasIndependentOwnedState(value),
 			...(shared ? { sharedStorage: true } : {}),
 		};
 	},
@@ -281,7 +272,7 @@ export const chestTransfer = placedObjectPolicy(
 export const jukeboxTransfer = placedObjectPolicy(
 	["StardewValley.Objects.MiniJukebox"],
 	(value) => {
-		const supported = isFarmJukebox(value) && hasIndependentCopyState(value);
+		const supported = isFarmJukebox(value) && hasIndependentOwnedState(value);
 		return { moveable: supported, copyable: supported };
 	},
 	(entry, target, operation, farm) => {

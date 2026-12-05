@@ -12,11 +12,11 @@ import { isKnownLocation } from "../saved-types.ts";
 import { editableFlooringMaterial } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import {
-	hasUnsupportedOwnedState,
 	objectDiscard,
 	type ObjectDiscard,
 	objectRemovalProblem,
 } from "./object-placement.ts";
+import { hasIndependentOwnedState } from "./owned-state.ts";
 import {
 	bushWidth,
 	farmFurnitureBounds,
@@ -263,7 +263,7 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 		const problem =
 			item.$type === "StardewValley.Objects.BedFurniture"
 				? `${name}: Beds need separate removal rules.`
-				: hasUnsupportedOwnedState(item)
+				: !hasIndependentOwnedState(item)
 					? `${name}: Contains custom or linked data.`
 					: undefined;
 		// A displayed object lives in heldObject, while tanks and storage
@@ -329,7 +329,7 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 			value.greenHouseTileTree !== true &&
 			isVanillaFruitTree(value) &&
 			!occupied.has(`${key.X},${key.Y}`) &&
-			!hasUnsupportedOwnedState(value.fruit)
+			hasIndependentOwnedState(value.fruit)
 		) {
 			// Legacy saves store only a count. Modern saves own the exact items.
 			const count =

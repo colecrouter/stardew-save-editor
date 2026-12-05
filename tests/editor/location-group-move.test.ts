@@ -23,6 +23,22 @@ import {
 import { makeFarmHistory } from "../helpers/farm-history.ts";
 import { fixtureXml } from "./fixtures";
 
+it("uses exterior claims only for building records, regardless of object names", () => {
+	const anchor = { x: 1, y: 1 };
+	const member = {
+		kind: "object",
+		index: 0,
+		name: "Farmhouse",
+		...anchor,
+		width: 1,
+		height: 1,
+	} as const;
+	// A custom display name cannot add a mailbox or an approach to an object.
+	expect(farmMoveCells([member], anchor, { x: 3, y: 3 })).toEqual([
+		{ member, x: 3, y: 3, door: false, outside: false },
+	]);
+});
+
 it.effect(
 	"slides a coop, lit fence, processing machine and filled chest together and rejects a blocked member atomically",
 	() =>

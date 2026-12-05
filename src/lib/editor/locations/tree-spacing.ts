@@ -1,6 +1,52 @@
 import type { MapTile } from "./interaction.ts";
 import type { FarmOccupancy } from "./placement.ts";
 
+/** Bare soil and walkable approaches reserve tiles without blocking growth. */
+export function fruitGrowthOccupancy(occupancy: FarmOccupancy): FarmOccupancy {
+	return {
+		...occupancy,
+		blocked: occupancy.blocked.filter(
+			({ terrainKind, doorApproach }) =>
+				terrainKind !== "bare-soil" && doorApproach !== true,
+		),
+	};
+}
+
+/** All saved tree trunks, including seeds, compete with a fruit tree for space. */
+export function fruitTreeNeighbors(occupancy: FarmOccupancy) {
+	return new Set(
+		occupancy.blocked.flatMap(({ x, y, terrainKind }) =>
+			terrainKind === "fruit-tree" ||
+			terrainKind === "wild-tree" ||
+			terrainKind === "mature-wild-tree"
+				? [`${x},${y}`]
+				: [],
+		),
+	);
+}
+
+/** Placement and transfer check the same rings against their own final claims. */
+export function fruitTreeSpacingProblem(
+	{ x, y }: MapTile,
+	hasTree: (key: string) => boolean,
+	blocksGrowth?: (tile: MapTile, key: string) => boolean,
+) {
+	for (let dy = -2; dy <= 2; dy++)
+		for (let dx = -2; dx <= 2; dx++) {
+			if (dx === 0 && dy === 0) continue;
+			const neighbor = { x: x + dx, y: y + dy };
+			const key = `${neighbor.x},${neighbor.y}`;
+			if (hasTree(key)) return "tree";
+			if (
+				Math.abs(dx) <= 1 &&
+				Math.abs(dy) <= 1 &&
+				blocksGrowth?.(neighbor, key) === true
+			)
+				return "growth";
+		}
+	return undefined;
+}
+
 /** Protect existing saplings from new blockers, including diagonal neighbors. */
 export function fruitSaplingClearance(occupancy: FarmOccupancy) {
 	const trunks = new Set(

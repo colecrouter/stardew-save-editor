@@ -8,12 +8,12 @@ import {
 import type { SaveDocument } from "../domain.ts";
 import type { InventoryIdentityState } from "../inventory-transition.ts";
 import { MutationError } from "../mutation-error.ts";
-import { record } from "../plain-data.ts";
 import { hasSeparateWalletItems } from "../storage-policy.ts";
 import { type FlooringFillMode, placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
+import { hasIndependentOwnedState } from "./owned-state.ts";
 import {
 	farmMapAllowsPlacement,
 	farmMapAllowsSprinkler,
@@ -187,7 +187,8 @@ export const farmObjectChoices = [
 	crabPot,
 ];
 
-function isFarmSprinkler(value: SavedObject) {
+/** Classify saved sprinklers against the same IDs offered by Place. */
+export function isFarmSprinkler(value: SavedObject) {
 	return (
 		(value.$type === "StardewValley.Object" ||
 			value.$type === "StardewValley.Objects.ColoredObject") &&
@@ -207,27 +208,6 @@ function chestReplacementProblem(
 	return occupied > capacity
 		? `The replacement chest holds ${capacity} slots, but this chest uses ${occupied}.`
 		: undefined;
-}
-
-export function hasUnsupportedOwnedState(value: unknown): boolean {
-	if (Array.isArray(value)) return value.some(hasUnsupportedOwnedState);
-	if (!record(value)) return false;
-	// Owned data can contain its own custom records or storage dependencies.
-	return (
-		value["$type"] === "$unknown" ||
-		(Array.isArray(value["modData"]) && value["modData"].length > 0) ||
-		(value["$type"] === "StardewValley.Objects.Chest" &&
-			(hasSeparateWalletItems({
-				separateWalletItems: value["separateWalletItems"],
-			}) ||
-				(value["globalInventoryId"] != null &&
-					value["globalInventoryId"] !== "") ||
-				(value["specialChestType"] != null &&
-					value["specialChestType"] !== "" &&
-					value["specialChestType"] !== "None" &&
-					value["specialChestType"] !== "BigChest"))) ||
-		Object.values(value).some(hasUnsupportedOwnedState)
-	);
 }
 
 // Verify both class and ID before treating a record as a palette object.
@@ -291,24 +271,24 @@ export function objectRemovalProblem(value: SavedObject): string | undefined {
 			attachment.itemId === "915" &&
 			attachment.bigCraftable !== true &&
 			attachment.heldObject == null;
-		if (nozzle && !hasUnsupportedOwnedState(attachment)) return undefined;
+		if (nozzle && hasIndependentOwnedState(attachment)) return undefined;
 		if (
 			enricher &&
 			attachment.$type !== "$unknown" &&
 			(attachment.modData?.length ?? 0) === 0 &&
 			(enricher.modData?.length ?? 0) === 0 &&
 			!hasSeparateWalletItems(enricher) &&
-			!hasUnsupportedOwnedState(enricher.items)
+			hasIndependentOwnedState(enricher.items)
 		)
 			return undefined;
 		return "Contains an unsupported sprinkler attachment.";
 	}
 	if (
-		hasUnsupportedOwnedState(value.heldObject) ||
-		hasUnsupportedOwnedState(value.lastInputItem) ||
+		!hasIndependentOwnedState(value.heldObject) ||
+		!hasIndependentOwnedState(value.lastInputItem) ||
 		(value.$type === "StardewValley.Objects.Sign" &&
-			hasUnsupportedOwnedState(value.displayItem)) ||
-		(isMovableChest(value) && hasUnsupportedOwnedState(value.items))
+			!hasIndependentOwnedState(value.displayItem)) ||
+		(isMovableChest(value) && !hasIndependentOwnedState(value.items))
 	)
 		return "Contains custom or linked contents.";
 

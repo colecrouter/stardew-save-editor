@@ -145,8 +145,14 @@ internal sealed partial class CatalogGenerator
             size = Object(("X", dimensions.Width), ("Y", dimensions.Height));
         }
         var description = ResolveDescription(data["Description"]);
+        // Some buildings reserve functional tiles outside their saved rectangle.
+        // Keep the passable distinction so paths can still share an approach.
+        var placement = new JArray((data["AdditionalPlacementTiles"] as JArray ?? []).Select(tile =>
+            Object(("area", tile["TileArea"]), ("passable", Truth(tile["OnlyNeedsToBePassable"])))));
         var result = Object(("name", key), ("footprint", data["Size"]), ("texture", texture), ("textureSize", size),
             ("sourceRect", rectangle), ("maxOccupants", data["MaxOccupants"]), ("hayCapacity", data["HayCapacity"]),
+            ("allowsFlooringUnderneath", data["AllowsFlooringUnderneath"]?.Value<bool>() ?? true),
+            ("additionalPlacementTiles", placement.Count == 0 ? null : placement),
             ("description", Truth(description) ? description : null), ("buildCost", Truth(data["BuildCost"]) ? data["BuildCost"] : null),
             ("buildMaterials", BuildMaterials(data["BuildMaterials"] as JArray, names)));
         result.Merge(BuildingUpgrade(data));

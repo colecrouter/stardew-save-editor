@@ -3,12 +3,12 @@ import { Result } from "effect";
 import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
+import { rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
-	farmMapAllowsPlacement,
+	farmFootprintProblem,
 	type FarmOccupancy,
-	farmOccupancyProblem,
+	farmRectangleTiles,
 	readFarmOccupancy,
 } from "./placement.ts";
 import type { TileArea } from "./removal.ts";
@@ -75,13 +75,6 @@ export function farmFurnitureFrame(choice: FurnitureChoice, rotation: number) {
 	};
 }
 
-function furnitureFootprint(anchor: MapTile, width: number, height: number) {
-	return Array.from({ length: width * height }, (_, index) => ({
-		x: anchor.x + (index % width),
-		y: anchor.y + Math.floor(index / width),
-	}));
-}
-
 export function previewFarmFurniture(
 	map: Pick<LocationMap, "width" | "height" | "placement">,
 	occupancy: FarmOccupancy,
@@ -92,20 +85,12 @@ export function previewFarmFurniture(
 	// One piece uses the selection's top-left tile as its placement anchor.
 	const anchor = { x: scope.left, y: scope.top };
 	const { width, height } = furnitureGeometry(choice, rotation);
-	const tiles = furnitureFootprint(anchor, width, height);
-	for (const tile of tiles) {
-		if (
-			tile.x < 0 ||
-			tile.y < 0 ||
-			tile.x >= map.width ||
-			tile.y >= map.height ||
-			!farmMapAllowsPlacement(map, tile)
-		)
-			return { anchor, tiles, problem: "The map blocks this footprint." };
-		const problem = farmOccupancyProblem(occupancy, tile, true);
-		if (problem !== undefined) return { anchor, tiles, problem };
-	}
-	return { anchor, tiles, problem: undefined };
+	const tiles = farmRectangleTiles(anchor, { width, height });
+	return {
+		anchor,
+		tiles,
+		problem: farmFootprintProblem(map, occupancy, tiles, true),
+	};
 }
 
 export interface PlaceFarmFurniture {
@@ -138,13 +123,13 @@ export function applyFarmFurniture(
 	const { rect, baseWidth, width, height, sourceRect, defaultSourceRect } =
 		furnitureGeometry(choice, edit.rotation);
 	// Check layout rules and saved occupancy across the exact rotated footprint.
-	const occupancy = readFarmOccupancy(farm);
-	for (const tile of furnitureFootprint(edit.anchor, width, height)) {
-		if (!farmMapContains(map, tile) || !farmMapAllowsPlacement(map, tile))
-			return Result.fail(new MutationError("Invalid furniture footprint."));
-		const problem = farmOccupancyProblem(occupancy, tile, true);
-		if (problem !== undefined) return Result.fail(new MutationError(problem));
-	}
+	const problem = farmFootprintProblem(
+		map,
+		readFarmOccupancy(farm),
+		farmRectangleTiles(edit.anchor, { width, height }),
+		true,
+	);
+	if (problem !== undefined) return Result.fail(new MutationError(problem));
 
 	(farm.furniture ??= []).push({
 		$type: "StardewValley.Objects.Furniture",

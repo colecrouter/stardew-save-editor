@@ -21,6 +21,10 @@ import {
 import type { TileArea } from "./removal.ts";
 import type { TerrainMarker } from "./terrain.ts";
 import {
+	fruitGrowthOccupancy,
+	fruitSaplingClearance,
+	fruitTreeNeighbors,
+	fruitTreeSpacingProblem,
 	matureTreeTiles,
 	matureWildTreeSpacingProblem,
 } from "./tree-spacing.ts";
@@ -91,11 +95,13 @@ function clumpPlacementProblem(
 	footprint: readonly MapTile[],
 	occupancyAt: FarmOccupancyLookup,
 	reserved: ReadonlySet<string>,
+	saplingProblem: ReturnType<typeof fruitSaplingClearance>,
 ) {
 	for (const tile of footprint) {
 		if (reserved.has(`${tile.x},${tile.y}`))
 			return "Overlaps another large obstacle";
-		const reason = farmOccupancyProblem(occupancyAt(tile), tile);
+		const reason =
+			farmOccupancyProblem(occupancyAt(tile), tile) ?? saplingProblem(tile);
 		if (reason !== undefined) return reason;
 	}
 	return undefined;
@@ -318,34 +324,17 @@ function vegetationSpacing(
 	occupancy: FarmOccupancy,
 	map: Pick<LocationMap, "width" | "height">,
 ) {
-	const fruit = isFruitTreeAction(action);
-	const trees = fruit
-		? new Set(
-				occupancy.blocked.flatMap(({ x, y, terrainKind }) =>
-					terrainKind === "fruit-tree" ||
-					terrainKind === "wild-tree" ||
-					terrainKind === "mature-wild-tree"
-						? [`${x},${y}`]
-						: [],
-				),
-			)
+	const trees = isFruitTreeAction(action)
+		? fruitTreeNeighbors(occupancy)
 		: matureTreeTiles(occupancy);
 	// Bare soil can surround a sapling; its own trunk still needs a free tile.
 	// Only saplings probe neighboring occupancy. Give those probes the same
 	// bounded lookup as the trunk, with bare soil exempted.
 	const growthAt =
 		action === "plant-fruit-sapling"
-			? indexFarmOccupancy(
-					{
-						...occupancy,
-						blocked: occupancy.blocked.filter(
-							({ terrainKind }) => terrainKind !== "bare-soil",
-						),
-					},
-					map,
-				)
+			? indexFarmOccupancy(fruitGrowthOccupancy(occupancy), map)
 			: undefined;
-	return { trees, growthAt };
+	return { trees, growthAt, saplingProblem: fruitSaplingClearance(occupancy) };
 }
 
 function vegetationProblem(
@@ -367,23 +356,25 @@ function vegetationProblem(
 		return "The map blocks planting here";
 	const blocked = farmOccupancyProblem(occupancyAt(tile), tile);
 	if (blocked !== undefined) return blocked;
+	// A new tree also needs separation from stationary fruit saplings.
+	// Grass occupies only the immediate growth ring.
+	const saplingProblem = spacing.saplingProblem(
+		tile,
+		action === "plant-grass" ? 1 : 2,
+	);
+	if (saplingProblem !== undefined) return saplingProblem;
 	if (isFruitTreeAction(action)) {
-		// Fruit planting keeps two clear tiles between tree trunks, including
-		// wild trees. Saplings also need their immediate growth area clear.
-		for (let dy = -2; dy <= 2; dy++)
-			for (let dx = -2; dx <= 2; dx++) {
-				const neighbor = { x: tile.x + dx, y: tile.y + dy };
-				if (spacing.trees.has(`${neighbor.x},${neighbor.y}`))
-					return "Too close to another tree";
-				if (
-					spacing.growthAt &&
-					Math.abs(dx) <= 1 &&
-					Math.abs(dy) <= 1 &&
-					farmOccupancyProblem(spacing.growthAt(neighbor), neighbor) !==
-						undefined
-				)
-					return "Fruit saplings need clear surrounding ground";
-			}
+		const { trees, growthAt } = spacing;
+		const problem = fruitTreeSpacingProblem(
+			tile,
+			(key) => trees.has(key),
+			growthAt &&
+				((neighbor) =>
+					farmOccupancyProblem(growthAt(neighbor), neighbor) !== undefined),
+		);
+		if (problem === "tree") return "Too close to another tree";
+		if (problem === "growth")
+			return "Fruit saplings need clear surrounding ground";
 		return undefined;
 	}
 	if (action !== "place-tree") return undefined;
@@ -410,6 +401,7 @@ export function planFarmSoilEdit(
 	const skipped = new Map<string, number>();
 	if (action === "place-clump") {
 		const occupancyAt = indexFarmOccupancy(occupancy, map);
+		const saplingProblem = fruitSaplingClearance(occupancy);
 		const chosen = farmClumps.some(({ id }) => id === planting?.clumpId);
 		const single = scope.left === scope.right && scope.top === scope.bottom;
 		const reserved = new Set<string>();
@@ -427,7 +419,12 @@ export function planFarmSoilEdit(
 								map.placement?.has(y * map.width + x) !== true,
 					  )
 					? "The footprint needs clear ground inside the map and selection"
-					: clumpPlacementProblem(footprint, occupancyAt, reserved);
+					: clumpPlacementProblem(
+							footprint,
+							occupancyAt,
+							reserved,
+							saplingProblem,
+						);
 			if (reason !== undefined)
 				skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
 			else {
@@ -483,10 +480,14 @@ export function planFarmSoilEdit(
 	const seed = farmSeeds.find(({ id }) => id === planting?.seedId);
 	const seedProblem =
 		action === "plant" ? plantingProblem(seed, planting?.season) : undefined;
+	// Bare HoeDirt is safe near saplings, but adding a crop blocks growth.
+	const saplingProblem =
+		action === "plant" ? fruitSaplingClearance(occupancy) : undefined;
 	for (const tile of placementPatternTiles(map, scope, "area")) {
 		let reason =
 			seedProblem ??
-			soilEditProblem(action, soil.get(`${tile.x},${tile.y}`)?.soil);
+			soilEditProblem(action, soil.get(`${tile.x},${tile.y}`)?.soil) ??
+			saplingProblem?.(tile);
 		// Only Till creates new soil and requires Diggable. Plant uses the
 		// existing soil record but cannot put a crop under another occupant.
 		if ((action === "till" || action === "plant") && reason === undefined) {
@@ -557,7 +558,9 @@ export function applyFarmSoilEdit(
 		const clump = farmClumps.find(({ id }) => id === edit.clumpId);
 		if (!clump)
 			return Result.fail(new MutationError("Choose a large obstacle."));
-		const occupancyAt = indexFarmOccupancy(readFarmOccupancy(farm), map);
+		const occupancy = readFarmOccupancy(farm);
+		const occupancyAt = indexFarmOccupancy(occupancy, map);
+		const saplingProblem = fruitSaplingClearance(occupancy);
 		const reserved = new Set<string>();
 		// Reject the entire command if any footprint overlaps saved state or
 		// another clump in the batch. The map preview checks static scenery.
@@ -571,7 +574,12 @@ export function applyFarmSoilEdit(
 				)
 			)
 				return Result.fail(new MutationError("Invalid obstacle footprint."));
-			const reason = clumpPlacementProblem(footprint, occupancyAt, reserved);
+			const reason = clumpPlacementProblem(
+				footprint,
+				occupancyAt,
+				reserved,
+				saplingProblem,
+			);
 			if (reason !== undefined) return Result.fail(new MutationError(reason));
 			for (const { x, y } of footprint) reserved.add(`${x},${y}`);
 		}
@@ -682,6 +690,10 @@ export function applyFarmSoilEdit(
 					)
 				: undefined;
 	const occupancyAt = occupancy && indexFarmOccupancy(occupancy, map);
+	const saplingProblem =
+		edit.action === "plant" && occupancy
+			? fruitSaplingClearance(occupancy)
+			: undefined;
 	const seen = new Set<string>();
 	const removals = new Set<number>();
 	const affectedSoil: { value: Soil; tile: SoilEditTile }[] = [];
@@ -703,7 +715,8 @@ export function applyFarmSoilEdit(
 		);
 		if (reason !== undefined) return Result.fail(new MutationError(reason));
 		const blocked =
-			occupancyAt && farmOccupancyProblem(occupancyAt(tile), tile);
+			saplingProblem?.(tile) ??
+			(occupancyAt && farmOccupancyProblem(occupancyAt(tile), tile));
 		if (blocked !== undefined) return Result.fail(new MutationError(blocked));
 		if (entry) {
 			if (edit.action === "untill") removals.add(entry.index);

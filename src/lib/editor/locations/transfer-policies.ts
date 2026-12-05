@@ -3,7 +3,6 @@ import {
 	describeGroupMoveBuilding,
 	vanillaCoopTiers,
 } from "./building-move.ts";
-import { hasIndependentCopyState } from "./copy-state.ts";
 import { editableFlooringMaterial, flooringMaterialName } from "./flooring.ts";
 import type { EditFarmGroup, FarmMoveMember } from "./group-move.ts";
 import type { MapTile } from "./interaction.ts";
@@ -13,6 +12,7 @@ import {
 	ordinaryObjectTransfer,
 	type PlacedObject,
 } from "./object-transfer.ts";
+import { hasIndependentOwnedState } from "./owned-state.ts";
 import type { readFarmOccupancy } from "./placement.ts";
 
 type Farm = Parameters<typeof readFarmOccupancy>[0];
@@ -69,26 +69,39 @@ const ordinaryBuilding: TransferPolicy<Building> = {
 	},
 };
 
+/** Prepare the exact state eligible for copying. Residents and their roster
+ * stay in the original, while every retained saved field is checked. */
+function coopCopyState(building: Exclude<Building, { $type: "$unknown" }>) {
+	const indoor = building.indoors;
+	if (
+		indoor?.$type !== "StardewValley.AnimalHouse" ||
+		(building.nonInstancedIndoorsName ?? "") !== "" ||
+		(indoor.buildings?.length ?? 0) !== 0 ||
+		(indoor.characters?.length ?? 0) !== 0
+	)
+		return undefined;
+	return {
+		...building,
+		currentOccupants: 0,
+		indoors: {
+			...indoor,
+			animals: [],
+			...(indoor.Animals == null ? {} : { Animals: [] }),
+			animalsThatLiveHere: [],
+		},
+	};
+}
+
 const coop: TransferPolicy<Building> = {
 	selectors: vanillaCoopTiers,
 	describe(building, index) {
 		const marker = describeFarmBuilding(building, index);
 		if (!marker || building.$type === "$unknown") return undefined;
-		const indoor = building.indoors;
-		// Residents stay in the original. Check only the interior state copied
-		// into the new building and require an independently owned interior.
+		const copyState =
+			marker.moveReason === undefined ? coopCopyState(building) : undefined;
 		const copyable =
-			marker.moveReason === undefined &&
-			indoor?.$type === "StardewValley.AnimalHouse" &&
-			(building.nonInstancedIndoorsName ?? "") === "" &&
-			(indoor.buildings?.length ?? 0) === 0 &&
-			(indoor.characters?.length ?? 0) === 0 &&
-			hasIndependentCopyState(indoor.objects) &&
-			hasIndependentCopyState(indoor.furniture) &&
-			hasIndependentCopyState(indoor.terrainFeatures) &&
-			hasIndependentCopyState(building.buildingChests) &&
-			(indoor.modData?.length ?? 0) === 0;
-		return { ...marker, kind: "building", allowsFlooring: true, copyable };
+			copyState !== undefined && hasIndependentOwnedState(copyState);
+		return { ...marker, kind: "building", copyable };
 	},
 	apply(building, destination, operation, farm) {
 		if (operation === "farm-group-move") {
@@ -100,18 +113,15 @@ const coop: TransferPolicy<Building> = {
 		if (building.$type === "$unknown") return;
 		// A copy has independent entrances and storage. Keep the layout and
 		// owned contents, and leave the original residents in their home.
-		const value = structuredClone(building);
+		const copyState = coopCopyState(building);
+		if (copyState === undefined) return;
+		const value = structuredClone(copyState);
 		const indoor = value.indoors;
-		if (indoor?.$type !== "StardewValley.AnimalHouse") return;
 		const id = globalThis.crypto.randomUUID();
 		value.id = id;
 		value.tileX = destination.x;
 		value.tileY = destination.y;
-		value.currentOccupants = 0;
 		indoor.uniqueName = `${indoor.name ?? value.buildingType ?? "Coop"}${id}`;
-		indoor.animals = [];
-		if (indoor.Animals != null) indoor.Animals = [];
-		indoor.animalsThatLiveHere = [];
 		farm.buildings?.push(value);
 	},
 };

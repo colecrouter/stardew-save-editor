@@ -1,13 +1,13 @@
 import { record } from "../plain-data.ts";
 import { hasSeparateWalletItems } from "../storage-policy.ts";
 
-/** Check nested saved state for records that need their existing owner or custom rules. */
-export function hasIndependentCopyState(
+/** Copy and discard both require nested state that belongs to the edited record. */
+export function hasIndependentOwnedState(
 	value: unknown,
 	ownedChest?: object,
 ): boolean {
 	if (Array.isArray(value))
-		return value.every((entry) => hasIndependentCopyState(entry, ownedChest));
+		return value.every((entry) => hasIndependentOwnedState(entry, ownedChest));
 	if (!record(value)) return true;
 	if (
 		value["$type"] === "$unknown" ||
@@ -33,6 +33,6 @@ export function hasIndependentCopyState(
 			return false;
 	}
 	return Object.values(value).every((entry) =>
-		hasIndependentCopyState(entry, ownedChest),
+		hasIndependentOwnedState(entry, ownedChest),
 	);
 }

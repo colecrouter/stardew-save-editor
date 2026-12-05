@@ -13,6 +13,7 @@ import {
 } from "./placement.ts";
 import type { TileArea } from "./removal.ts";
 import type { TerrainMarker } from "./terrain.ts";
+import { fruitSaplingClearance } from "./tree-spacing.ts";
 
 // Vanilla FloorsAndPaths IDs, named by their corresponding Objects items.
 export const flooringMaterials = [
@@ -170,6 +171,23 @@ export function flooringOccupancy(occupancy: FarmOccupancy): FarmOccupancy {
 	};
 }
 
+/** Additions reserve new growth space. Replacements keep an existing slot. */
+function flooringDestinationCheck(
+	map: Pick<LocationMap, "width" | "height" | "placement">,
+	occupancy: FarmOccupancy,
+) {
+	const occupancyAt = indexFarmOccupancy(flooringOccupancy(occupancy), map);
+	const saplingProblem = fruitSaplingClearance(occupancy);
+	return (tile: MapTile, replace: boolean) => {
+		if (!replace && !map.placement.has(tile.y * map.width + tile.x))
+			return "The map blocks flooring placement.";
+		return (
+			farmOccupancyProblem(occupancyAt(tile), tile, replace) ??
+			(replace ? undefined : saplingProblem(tile))
+		);
+	};
+}
+
 /** Preview additions and replacements together, using one placement pattern. */
 export function planFlooringPlacement(
 	map: Pick<LocationMap, "width" | "height" | "placement">,
@@ -196,9 +214,7 @@ export function planFlooringPlacement(
 		]),
 	);
 
-	// Build the same bounded occupancy view used by other bulk tools after
-	// excluding objects and approaches that can share the floor.
-	const occupancyAt = indexFarmOccupancy(flooringOccupancy(occupancy), map);
+	const checkDestination = flooringDestinationCheck(map, occupancy);
 	for (const { x, y } of placementPatternTiles(map, scope, pattern)) {
 		const floor = flooring.get(`${x},${y}`);
 		const previous = floor?.material;
@@ -212,13 +228,11 @@ export function planFlooringPlacement(
 			continue;
 		const replace =
 			floor?.editableFlooring !== undefined && mode.kind !== "empty";
-		const add = floor === undefined && map.placement.has(y * map.width + x);
-		// New floors need map-approved ground. Replacements keep the existing
-		// path slot, and both use the same saved-layer rules as Move and Copy.
+		// The destination check handles both new terrain and an occupied slot.
+		// An existing protected floor must never be treated as an addition.
 		if (
-			(!add && !replace) ||
-			farmOccupancyProblem(occupancyAt({ x, y }), { x, y }, replace) !==
-				undefined
+			(floor !== undefined && !replace) ||
+			checkDestination({ x, y }, replace) !== undefined
 		) {
 			blocked++;
 			continue;
@@ -241,9 +255,9 @@ export function applyFarmFlooringPlacement(
 	if (!map || !names.has(action.material) || action.tiles.length === 0)
 		return Result.fail(new MutationError("No eligible flooring tiles."));
 
-	const occupancyAt = indexFarmOccupancy(
-		flooringOccupancy(readFarmOccupancy(farm)),
+	const checkDestination = flooringDestinationCheck(
 		map,
+		readFarmOccupancy(farm),
 	);
 	const savedTiles = new Map(
 		(farm.terrainFeatures ?? []).map(({ key, value }) => [
@@ -262,11 +276,6 @@ export function applyFarmFlooringPlacement(
 			);
 		const existing = savedTiles.get(key);
 		const replace = tile.previous !== undefined;
-		// Replacements retain the existing floor slot, as in the preview.
-		if (!replace && !map.placement.has(tile.y * map.width + tile.x))
-			return Result.fail(
-				new MutationError("The map blocks flooring placement."),
-			);
 		if (
 			replace
 				? tile.previous === action.material ||
@@ -277,7 +286,7 @@ export function applyFarmFlooringPlacement(
 			return Result.fail(
 				new MutationError("The flooring at a previewed tile has changed."),
 			);
-		const problem = farmOccupancyProblem(occupancyAt(tile), tile, replace);
+		const problem = checkDestination(tile, replace);
 		if (problem !== undefined) return Result.fail(new MutationError(problem));
 		keys.add(key);
 	}

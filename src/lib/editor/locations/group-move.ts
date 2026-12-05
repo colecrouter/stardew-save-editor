@@ -6,12 +6,12 @@ import { inventoryContainers } from "../inventory-containers.ts";
 import type { InventoryIdentityState } from "../inventory-transition.ts";
 import { MutationError } from "../mutation-error.ts";
 import { buildingDestinationTiles } from "./building-move.ts";
-import { hasIndependentCopyState } from "./copy-state.ts";
 import { flooringOccupancy } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import { rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import { isFarmTapper } from "./object-transfer.ts";
+import { hasIndependentOwnedState } from "./owned-state.ts";
 import {
 	bushWidth,
 	farmFurnitureBounds,
@@ -19,6 +19,7 @@ import {
 	farmMapAllowsSprinkler,
 	type FarmOccupancy,
 	farmOccupancyProblem,
+	farmRectangleTiles,
 	indexFarmOccupancy,
 	isYoungFruitTree,
 	readFarmOccupancy,
@@ -37,7 +38,10 @@ import {
 	terrainTransferPolicy,
 } from "./transfer-policies.ts";
 import {
+	fruitGrowthOccupancy,
 	fruitSaplingClearance,
+	fruitTreeNeighbors,
+	fruitTreeSpacingProblem,
 	matureTreeTiles,
 	matureWildTreeSpacingProblem,
 } from "./tree-spacing.ts";
@@ -147,7 +151,7 @@ function groundMoveMember(
 	} else {
 		return undefined;
 	}
-	const supported = known && hasIndependentCopyState(value);
+	const supported = known && hasIndependentOwnedState(value);
 	return {
 		kind,
 		index,
@@ -205,7 +209,7 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 			const soil = readSoilState(value);
 			const supported =
 				(soil.moisture === 0 || soil.moisture === 1) &&
-				hasIndependentCopyState(value);
+				hasIndependentOwnedState(value);
 			members.push({
 				kind: "soil",
 				index,
@@ -234,7 +238,7 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 					vanillaWildTreeIds.has(value.treeType);
 			const supported =
 				known &&
-				hasIndependentCopyState(value) &&
+				hasIndependentOwnedState(value) &&
 				(fruit
 					? value.greenHouseTileTree !== true
 					: value.isTemporaryGreenRainTree !== true &&
@@ -312,7 +316,7 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 				// because sleeping arrangements can refer to their placement.
 				copyable:
 					item.$type !== "StardewValley.Objects.BedFurniture" &&
-					hasIndependentCopyState(item),
+					hasIndependentOwnedState(item),
 				moveReason:
 					(item.modData?.length ?? 0) > 0
 						? "This furniture has custom saved data."
@@ -440,7 +444,14 @@ export function farmMoveCells(
 			point.y + member.height > bounds.height
 		)
 			return [{ ...point, door: false, member, outside: true }];
-		const cells = buildingDestinationTiles(member, point);
+		// Saved display names on furniture and objects do not establish building geometry.
+		const cells =
+			member.kind === "building"
+				? buildingDestinationTiles(member, point)
+				: farmRectangleTiles(point, member).map((tile) => ({
+						...tile,
+						door: false,
+					}));
 		return cells.map((cell) => ({ ...cell, member, outside: false }));
 	});
 }
@@ -674,23 +685,10 @@ export function previewFarmGroupMove(
 	// Saplings also need the immediate ring clear apart from bare soil.
 	if (members.some(({ fruitTree }) => fruitTree !== undefined)) {
 		const growthAt = indexFarmOccupancy(
-			{
-				...remaining,
-				blocked: remaining.blocked.filter(
-					({ terrainKind }) => terrainKind !== "bare-soil",
-				),
-			},
+			fruitGrowthOccupancy(remaining),
 			bounds,
 		);
-		const existingTrees = new Set(
-			remaining.blocked.flatMap(({ terrainKind, x, y }) =>
-				terrainKind === "fruit-tree" ||
-				terrainKind === "wild-tree" ||
-				terrainKind === "mature-wild-tree"
-					? [`${x},${y}`]
-					: [],
-			),
-		);
+		const existingTrees = fruitTreeNeighbors(remaining);
 		// A tapper can share a tree's claim, so index trunks directly from
 		// the arriving records instead of the representative solid occupant.
 		const arrivingTrees = new Set(
@@ -701,29 +699,23 @@ export function previewFarmGroupMove(
 		for (const { x, y, member } of cells) {
 			if (member.fruitTree === undefined || blockedTiles.has(`${x},${y}`))
 				continue;
-			// Other trees matter out to two tiles. Ordinary obstructions
-			// only affect saplings, in the immediate ring around the trunk.
-			let obstructed = false;
-			for (let dy = -2; dy <= 2 && !obstructed; dy++)
-				for (let dx = -2; dx <= 2 && !obstructed; dx++) {
-					if (dx === 0 && dy === 0) continue;
-					const tile = { x: x + dx, y: y + dy };
-					const key = `${tile.x},${tile.y}`;
-					const neighbor = claimed.get(key);
-					if (existingTrees.has(key) || arrivingTrees.has(key))
-						obstructed = true;
-					else if (
-						member.fruitTree === "young" &&
-						Math.abs(dx) <= 1 &&
-						Math.abs(dy) <= 1
-					)
-						obstructed =
-							(neighbor?.solid != null && neighbor.solid.bareSoil !== true) ||
-							neighbor?.paired === true ||
-							neighbor?.floor === true ||
-							farmOccupancyProblem(growthAt(tile), tile) !== undefined;
-				}
-			if (obstructed)
+			// Arrival claims include other records translated with the tree.
+			const problem = fruitTreeSpacingProblem(
+				{ x, y },
+				(key) => existingTrees.has(key) || arrivingTrees.has(key),
+				member.fruitTree === "young"
+					? (tile, key) => {
+							const neighbor = claimed.get(key);
+							return (
+								(neighbor?.solid != null && neighbor.solid.bareSoil !== true) ||
+								neighbor?.paired === true ||
+								neighbor?.floor === true ||
+								farmOccupancyProblem(growthAt(tile), tile) !== undefined
+							);
+						}
+					: undefined,
+			);
+			if (problem !== undefined)
 				markBlocked(
 					`${x},${y}`,
 					member.fruitTree === "young"

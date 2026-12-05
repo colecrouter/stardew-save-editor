@@ -9,7 +9,7 @@ import { buildingDestinationTiles } from "./building-move.ts";
 import { hasIndependentCopyState } from "./copy-state.ts";
 import { flooringOccupancy } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
-import { rulesForFarmLayout } from "./map-rules.ts";
+import { rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import { isFarmTapper } from "./object-transfer.ts";
 import {
@@ -767,7 +767,7 @@ export function applyFarmGroupEdit(
 	document: SaveDocument,
 	action: EditFarmGroup,
 	inventory?: InventoryIdentityState,
-	map = rulesForFarmLayout(document.SaveGame.whichFarm),
+	map = rulesForSavedFarm(document, action.locationIndex),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (

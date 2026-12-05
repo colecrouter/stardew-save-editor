@@ -1,5 +1,7 @@
 import catalog from "$generated/farm-map-rules.json";
 
+import type { SaveDocument } from "../domain.ts";
+
 // Match the vanilla farm IDs to their exported map names. Meadowlands uses
 // the named additional-farm ID in the save, alongside the older numeric IDs.
 const vanillaFarmMaps = {
@@ -14,13 +16,28 @@ const vanillaFarmMaps = {
 } as const;
 
 /** Published vanilla farm layouts supported by the viewport. */
-export type FarmMap = (typeof vanillaFarmMaps)[keyof typeof vanillaFarmMaps];
+export type FarmMap = keyof typeof catalog;
 const farmMapsByLayout: ReadonlyMap<string, FarmMap> = new Map(
 	Object.entries(vanillaFarmMaps),
 );
 
-export function farmMapForLayout(layout: string | undefined) {
-	return farmMapsByLayout.get((layout ?? "0").trim());
+function isPublishedMap(name: string): name is FarmMap {
+	return Object.hasOwn(catalog, name);
+}
+
+/** Resolve the same asset key for the raster and command-side masks. */
+export function farmMapForLayout(
+	layout: string | undefined,
+	greenhouseMoved?: boolean,
+): FarmMap | undefined {
+	const name = farmMapsByLayout.get((layout ?? "0").trim());
+	if (name !== undefined && greenhouseMoved === true) {
+		// The asset generator publishes a variant only for layouts where the
+		// game replaces the original greenhouse site after a move.
+		const variant = `${name}_GreenhouseMoved`;
+		if (isPublishedMap(variant)) return variant;
+	}
+	return name;
 }
 
 /** Static rules shared by preview and Apply without loading any artwork. */
@@ -74,8 +91,15 @@ export function rulesForMap(name: FarmMap): FarmMapRules {
 	return rules;
 }
 
-export function rulesForFarmLayout(layout: string | undefined) {
-	const name = farmMapForLayout(layout);
+/** Select rules from the current farm record when a command is applied. */
+export function rulesForSavedFarm(
+	document: SaveDocument,
+	locationIndex: number,
+) {
+	const { locations, whichFarm } = document.SaveGame;
+	const farm = locations?.[locationIndex];
+	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm") return;
+	const name = farmMapForLayout(whichFarm, farm.greenhouseMoved);
 	return name === undefined ? undefined : rulesForMap(name);
 }
 

@@ -3,7 +3,7 @@ import { Result } from "effect";
 import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
+import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	farmMapAllowsPlacement,
@@ -119,7 +119,7 @@ export interface PlaceFarmFurniture {
 export function applyFarmFurniture(
 	document: SaveDocument,
 	edit: PlaceFarmFurniture,
-	map = rulesForFarmLayout(document.SaveGame.whichFarm),
+	map = rulesForSavedFarm(document, edit.locationIndex),
 ) {
 	const farm = document.SaveGame.locations?.[edit.locationIndex];
 	const choice = farmFurnitureChoices.find(({ id }) => id === edit.itemId);

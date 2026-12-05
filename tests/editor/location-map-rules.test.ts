@@ -77,3 +77,23 @@ it("honors the Meadowlands tree override without allowing grass", () => {
 		),
 	).toBe(true);
 });
+
+it("uses the relocated greenhouse's dirt for direct soil commands", () => {
+	const document = tinyFixture();
+	document.SaveGame.whichFarm = "0";
+	const farm = {
+		$type: "StardewValley.Farm",
+		name: "Farm",
+		greenhouseMoved: false,
+	} as const;
+	document.SaveGame.locations = [farm];
+	const command = {
+		type: "farm-soil-edit",
+		action: "till",
+		locationIndex: 0,
+		tiles: [{ x: 29, y: 12 }],
+	} as const;
+	expect(Result.isFailure(applyResult(document, command))).toBe(true);
+	document.SaveGame.locations = [{ ...farm, greenhouseMoved: true }];
+	expect(Result.isSuccess(applyResult(document, command))).toBe(true);
+});

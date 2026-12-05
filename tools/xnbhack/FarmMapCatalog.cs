@@ -6,6 +6,89 @@ namespace AssetDump;
 
 internal static class FarmMapCatalog
 {
+    // Farm.ClearGreenhouseGrassTiles applies these patches at the original
+    // greenhouse anchor. Other vanilla layouts keep their base terrain.
+    internal static XElement? RelocatedGreenhouse(string name, XElement farm, string source)
+    {
+        var placement = name switch
+        {
+            "Farm" or "Farm_Mining" or "Farm_Combat" => (Map: "Farm_Greenhouse_Dirt", X: 25, Y: 10),
+            "Farm_FourCorners" => (Map: "Farm_Greenhouse_Dirt_FourCorners", X: 36, Y: 29),
+            _ => (Map: "", X: 0, Y: 0),
+        };
+        if (placement.Map == "") return null;
+
+        var patch = XElement.Load(Path.Combine(source, placement.Map + ".tmx"));
+        // A map-defined greenhouse anchor takes precedence over the default.
+        var anchor = MapProperty(farm, "GreenhouseLocation")?.Split(
+            (char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        int x = anchor == null ? placement.X : int.Parse(anchor[0], CultureInfo.InvariantCulture);
+        int y = anchor == null ? placement.Y : int.Parse(anchor[1], CultureInfo.InvariantCulture);
+        return ApplyTileOverride(farm, patch, x, y);
+    }
+
+    internal static XElement ApplyTileOverride(XElement farm, XElement patch, int x, int y)
+    {
+        var result = new XElement(farm);
+        int width = RequiredInt(farm, "width");
+        int height = RequiredInt(farm, "height");
+        int patchWidth = RequiredInt(patch, "width");
+        int patchHeight = RequiredInt(patch, "height");
+        if (x < 0 || y < 0 || x + patchWidth > width || y + patchHeight > height)
+            throw new InvalidDataException("Farm map override falls outside the farm.");
+
+        // Give the patch independent GIDs so its indexed properties travel
+        // with the art, even if both maps use the same image.
+        var sheets = result.Elements("tileset").ToArray();
+        int nextGid = sheets.Max(sheet => RequiredInt(sheet, "firstgid") + RequiredInt(sheet, "tilecount"));
+        var patchGids = new Dictionary<int, int>();
+        foreach (var sheet in patch.Elements("tileset"))
+        {
+            int first = RequiredInt(sheet, "firstgid");
+            int count = RequiredInt(sheet, "tilecount");
+            for (int tile = 0; tile < count; tile++) patchGids.Add(first + tile, nextGid + tile);
+            var copy = new XElement(sheet);
+            copy.SetAttributeValue("firstgid", nextGid);
+            result.Elements("tileset").Last().AddAfterSelf(copy);
+            nextGid += count;
+        }
+
+        // Stardew preserves a tile until a lower layer at the same coordinate
+        // is overridden. Blank tiles above that replacement clear old scenery.
+        var replaced = new bool[patchWidth * patchHeight];
+        foreach (var layer in patch.Elements("layer"))
+        {
+            string? name = (string?)layer.Attribute("name");
+            var target = result.Elements("layer").SingleOrDefault(l => (string?)l.Attribute("name") == name)
+                ?? throw new InvalidDataException($"Farm map override layer is missing from the base map: {name}");
+            var targetGids = ReadLayer(target, width, height);
+            var sourceGids = ReadLayer(layer, patchWidth, patchHeight);
+            for (int index = 0; index < sourceGids.Length; index++)
+            {
+                int gid = sourceGids[index];
+                if (gid == 0 && !replaced[index]) continue;
+                replaced[index] = true;
+                int targetIndex = (y + index / patchWidth) * width + x + index % patchWidth;
+                targetGids[targetIndex] = gid == 0 ? 0 : patchGids[gid];
+            }
+            target.Element("data")!.Value = "\n" + string.Join(",\n", targetGids.Chunk(width).Select(row => string.Join(",", row))) + "\n";
+        }
+        return result;
+    }
+
+    private static string? MapProperty(XElement map, string name) =>
+        (string?)map.Element("properties")?.Elements("property")
+            .FirstOrDefault(p => (string?)p.Attribute("name") == name)?.Attribute("value");
+
+    private static int[] ReadLayer(XElement layer, int width, int height)
+    {
+        var data = layer.Element("data");
+        var gids = data?.Value.Trim().Split(',');
+        if ((string?)data?.Attribute("encoding") != "csv" || gids?.Length != width * height)
+            throw new InvalidDataException("Unsupported farm tile layer.");
+        return gids.Select(gid => int.Parse(gid, CultureInfo.InvariantCulture)).ToArray();
+    }
+
     internal static JObject Rules(XElement map)
     {
         int width = RequiredInt(map, "width");
@@ -32,13 +115,10 @@ internal static class FarmMapCatalog
         {
             string? name = (string?)layer.Attribute("name");
             if (name == "Paths") continue; // The save owns actual spawned obstacles.
-            var data = layer.Element("data");
-            var gids = data?.Value.Trim().Split(',');
-            if ((string?)data?.Attribute("encoding") != "csv" || gids?.Length != width * height)
-                throw new InvalidDataException("Unsupported farm tile layer.");
+            var gids = ReadLayer(layer, width, height);
             for (int index = 0; index < gids.Length; index++)
             {
-                int gid = int.Parse(gids[index], CultureInfo.InvariantCulture);
+                int gid = gids[index];
                 if (gid == 0) continue;
                 properties.TryGetValue(gid, out var tile);
                 bool Has(string key) => tile?.ContainsKey(key) == true;
@@ -72,8 +152,7 @@ internal static class FarmMapCatalog
         }
 
         // Warp entrances reserve otherwise empty tiles, just like scenery.
-        var warp = ((string?)map.Element("properties")?.Elements("property")
-            .FirstOrDefault(p => (string?)p.Attribute("name") == "Warp")?.Attribute("value") ?? "")
+        var warp = (MapProperty(map, "Warp") ?? "")
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         for (int index = 0; index + 4 < warp.Length; index += 5)
             if (int.TryParse(warp[index], out int x) && int.TryParse(warp[index + 1], out int y) &&

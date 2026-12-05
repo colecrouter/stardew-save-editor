@@ -127,8 +127,9 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 		const farmLayout = isFarm
 			? (document.SaveGame.whichFarm ?? "0").trim()
 			: undefined;
-		const farmMap =
-			farmLayout === undefined ? undefined : farmMapForLayout(farmLayout);
+		const farmMap = isFarm
+			? farmMapForLayout(farmLayout, location.greenhouseMoved)
+			: undefined;
 		locations.push({
 			id,
 			name: label,

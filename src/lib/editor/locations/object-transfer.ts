@@ -8,6 +8,7 @@ import {
 	moveObjectGeometry,
 	type readFarmOccupancy,
 	type SavedObject,
+	sharedChestEndpointProblem,
 } from "./placement.ts";
 import type { TransferPolicy } from "./transfer-policies.ts";
 
@@ -269,7 +270,9 @@ export const chestTransfer = placedObjectPolicy(
 		const shared = isSharedFarmChest(value);
 		return {
 			moveable: local || shared,
-			copyable: shared || (local && hasIndependentCopyState(value)),
+			copyable: shared
+				? sharedChestEndpointProblem(value) === undefined
+				: local && hasIndependentCopyState(value),
 			...(shared ? { sharedStorage: true } : {}),
 		};
 	},

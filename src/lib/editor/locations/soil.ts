@@ -9,11 +9,13 @@ import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import { placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
+import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	type FarmOccupancy,
+	type FarmOccupancyLookup,
 	farmOccupancyProblem,
+	indexFarmOccupancy,
 	readFarmOccupancy,
 } from "./placement.ts";
 import type { TileArea } from "./removal.ts";
@@ -87,13 +89,13 @@ export function clumpFootprint({ x, y }: MapTile): MapTile[] {
 
 function clumpPlacementProblem(
 	footprint: readonly MapTile[],
-	occupancy: FarmOccupancy,
+	occupancyAt: FarmOccupancyLookup,
 	reserved: ReadonlySet<string>,
 ) {
 	for (const tile of footprint) {
 		if (reserved.has(`${tile.x},${tile.y}`))
 			return "Overlaps another large obstacle";
-		const reason = farmOccupancyProblem(occupancy, tile);
+		const reason = farmOccupancyProblem(occupancyAt(tile), tile);
 		if (reason !== undefined) return reason;
 	}
 	return undefined;
@@ -311,7 +313,11 @@ function soilEditProblem(action: SoilAction, soil: SoilState | undefined) {
 }
 
 /** Share spacing state between preview and Apply, including each accepted tile. */
-function vegetationSpacing(action: SoilAction, occupancy: FarmOccupancy) {
+function vegetationSpacing(
+	action: SoilAction,
+	occupancy: FarmOccupancy,
+	map: Pick<LocationMap, "width" | "height">,
+) {
 	const fruit = isFruitTreeAction(action);
 	const trees = fruit
 		? new Set(
@@ -325,22 +331,41 @@ function vegetationSpacing(action: SoilAction, occupancy: FarmOccupancy) {
 			)
 		: matureTreeTiles(occupancy);
 	// Bare soil can surround a sapling; its own trunk still needs a free tile.
-	const growth = {
-		...occupancy,
-		blocked: occupancy.blocked.filter(
-			({ terrainKind }) => terrainKind !== "bare-soil",
-		),
-	};
-	return { trees, growth };
+	// Only saplings probe neighboring occupancy. Give those probes the same
+	// bounded lookup as the trunk, with bare soil exempted.
+	const growthAt =
+		action === "plant-fruit-sapling"
+			? indexFarmOccupancy(
+					{
+						...occupancy,
+						blocked: occupancy.blocked.filter(
+							({ terrainKind }) => terrainKind !== "bare-soil",
+						),
+					},
+					map,
+				)
+			: undefined;
+	return { trees, growthAt };
 }
 
 function vegetationProblem(
 	action: SoilAction,
-	occupancy: FarmOccupancy,
+	map: SoilMap,
+	occupancyAt: FarmOccupancyLookup,
 	spacing: ReturnType<typeof vegetationSpacing>,
 	tile: MapTile,
 ) {
-	const blocked = farmOccupancyProblem(occupancy, tile);
+	// Apply the same saved-map restrictions before checking trunk occupancy
+	// and spacing, whether the tile came from Preview or a direct command.
+	const index = tile.y * map.width + tile.x;
+	const forbidden = action === "plant-grass" ? map.noGrass : map.noTrees;
+	if (
+		!farmMapContains(map, tile) ||
+		map.placement?.has(index) !== true ||
+		forbidden?.has(index) === true
+	)
+		return "The map blocks planting here";
+	const blocked = farmOccupancyProblem(occupancyAt(tile), tile);
 	if (blocked !== undefined) return blocked;
 	if (isFruitTreeAction(action)) {
 		// Fruit planting keeps two clear tiles between tree trunks, including
@@ -351,10 +376,11 @@ function vegetationProblem(
 				if (spacing.trees.has(`${neighbor.x},${neighbor.y}`))
 					return "Too close to another tree";
 				if (
-					action === "plant-fruit-sapling" &&
+					spacing.growthAt &&
 					Math.abs(dx) <= 1 &&
 					Math.abs(dy) <= 1 &&
-					farmOccupancyProblem(spacing.growth, neighbor) !== undefined
+					farmOccupancyProblem(spacing.growthAt(neighbor), neighbor) !==
+						undefined
 				)
 					return "Fruit saplings need clear surrounding ground";
 			}
@@ -364,9 +390,11 @@ function vegetationProblem(
 	return matureWildTreeSpacingProblem(spacing.trees, tile);
 }
 
+type SoilMap = Pick<LocationMap, "width" | "height" | "diggable"> &
+	Partial<Pick<LocationMap, "water" | "placement" | "noTrees" | "noGrass">>;
+
 export function planFarmSoilEdit(
-	map: Pick<LocationMap, "width" | "height" | "diggable"> &
-		Partial<Pick<LocationMap, "water" | "placement" | "noTrees" | "noGrass">>,
+	map: SoilMap,
 	occupancy: FarmOccupancy,
 	terrain: readonly TerrainMarker[],
 	scope: TileArea,
@@ -381,6 +409,7 @@ export function planFarmSoilEdit(
 	const tiles: SoilEditTile[] = [];
 	const skipped = new Map<string, number>();
 	if (action === "place-clump") {
+		const occupancyAt = indexFarmOccupancy(occupancy, map);
 		const chosen = farmClumps.some(({ id }) => id === planting?.clumpId);
 		const single = scope.left === scope.right && scope.top === scope.bottom;
 		const reserved = new Set<string>();
@@ -398,7 +427,7 @@ export function planFarmSoilEdit(
 								map.placement?.has(y * map.width + x) !== true,
 					  )
 					? "The footprint needs clear ground inside the map and selection"
-					: clumpPlacementProblem(footprint, occupancy, reserved);
+					: clumpPlacementProblem(footprint, occupancyAt, reserved);
 			if (reason !== undefined)
 				skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
 			else {
@@ -412,17 +441,14 @@ export function planFarmSoilEdit(
 	const vegetation = vegetationChoices(action);
 	if (vegetation) {
 		const chosen = vegetation.some(({ id }) => id === planting?.vegetationId);
-		const spacing = vegetationSpacing(action, occupancy);
-		const forbidden = action === "plant-grass" ? map.noGrass : map.noTrees;
+		const occupancyAt = indexFarmOccupancy(occupancy, map);
+		const spacing = vegetationSpacing(action, occupancy, map);
 		// Only clear, map-approved tiles are eligible. Retain existing terrain
 		// even where planting in-game could replace a tilled tile.
 		for (const tile of placementPatternTiles(map, scope, "area")) {
-			const index = tile.y * map.width + tile.x;
 			const reason = !chosen
 				? "Choose a planting option"
-				: map.placement?.has(index) !== true || forbidden?.has(index) === true
-					? "The map blocks planting here"
-					: vegetationProblem(action, occupancy, spacing, tile);
+				: vegetationProblem(action, map, occupancyAt, spacing, tile);
 			if (reason === undefined) {
 				tiles.push(tile);
 				if (action === "place-tree" || isFruitTreeAction(action))
@@ -450,6 +476,10 @@ export function planFarmSoilEdit(
 					),
 				)
 			: occupancy;
+	const occupancyAt =
+		action === "till" || action === "plant"
+			? indexFarmOccupancy(occupied, map)
+			: undefined;
 	const seed = farmSeeds.find(({ id }) => id === planting?.seedId);
 	const seedProblem =
 		action === "plant" ? plantingProblem(seed, planting?.season) : undefined;
@@ -464,7 +494,10 @@ export function planFarmSoilEdit(
 				reason = "Ground cannot be tilled";
 			else if (occupied.incomplete)
 				reason = "Some saved footprints are unknown";
-			else if (farmOccupancyProblem(occupied, tile) !== undefined)
+			else if (
+				occupancyAt &&
+				farmOccupancyProblem(occupancyAt(tile), tile) !== undefined
+			)
 				reason = "Occupied ground";
 		}
 		if (reason === undefined)
@@ -509,7 +542,7 @@ export interface EditFarmSoil {
 export function applyFarmSoilEdit(
 	document: SaveDocument,
 	edit: EditFarmSoil,
-	map = rulesForFarmLayout(document.SaveGame.whichFarm),
+	map = rulesForSavedFarm(document, edit.locationIndex),
 ) {
 	const farm = document.SaveGame.locations?.[edit.locationIndex];
 	if (
@@ -524,7 +557,7 @@ export function applyFarmSoilEdit(
 		const clump = farmClumps.find(({ id }) => id === edit.clumpId);
 		if (!clump)
 			return Result.fail(new MutationError("Choose a large obstacle."));
-		const occupancy = readFarmOccupancy(farm);
+		const occupancyAt = indexFarmOccupancy(readFarmOccupancy(farm), map);
 		const reserved = new Set<string>();
 		// Reject the entire command if any footprint overlaps saved state or
 		// another clump in the batch. The map preview checks static scenery.
@@ -538,7 +571,7 @@ export function applyFarmSoilEdit(
 				)
 			)
 				return Result.fail(new MutationError("Invalid obstacle footprint."));
-			const reason = clumpPlacementProblem(footprint, occupancy, reserved);
+			const reason = clumpPlacementProblem(footprint, occupancyAt, reserved);
 			if (reason !== undefined) return Result.fail(new MutationError(reason));
 			for (const { x, y } of footprint) reserved.add(`${x},${y}`);
 		}
@@ -564,23 +597,24 @@ export function applyFarmSoilEdit(
 		if (!vegetation)
 			return Result.fail(new MutationError("Choose a planting option."));
 		const occupancy = readFarmOccupancy(farm);
-		const spacing = vegetationSpacing(edit.action, occupancy);
+		const occupancyAt = indexFarmOccupancy(occupancy, map);
+		const spacing = vegetationSpacing(edit.action, occupancy, map);
 		const seen = new Set<string>();
 		// Validate the whole batch before writing and repeat the preview's
 		// spacing check against trees already accepted in this command.
-		const forbidden = edit.action === "plant-grass" ? map.noGrass : map.noTrees;
 		for (const tile of edit.tiles) {
 			const key = `${tile.x},${tile.y}`;
-			if (
-				seen.has(key) ||
-				!farmMapContains(map, tile) ||
-				!map.placement.has(tile.y * map.width + tile.x) ||
-				forbidden.has(tile.y * map.width + tile.x)
-			)
+			if (seen.has(key))
 				return Result.fail(
 					new MutationError("The planting preview contains an invalid tile."),
 				);
-			const reason = vegetationProblem(edit.action, occupancy, spacing, tile);
+			const reason = vegetationProblem(
+				edit.action,
+				map,
+				occupancyAt,
+				spacing,
+				tile,
+			);
 			if (reason !== undefined) return Result.fail(new MutationError(reason));
 			seen.add(key);
 			if (edit.action === "place-tree" || isFruitTreeAction(edit.action))
@@ -647,6 +681,7 @@ export function applyFarmSoilEdit(
 						new Set(Array.from(soil.values(), ({ index }) => index)),
 					)
 				: undefined;
+	const occupancyAt = occupancy && indexFarmOccupancy(occupancy, map);
 	const seen = new Set<string>();
 	const removals = new Set<number>();
 	const affectedSoil: { value: Soil; tile: SoilEditTile }[] = [];
@@ -667,7 +702,8 @@ export function applyFarmSoilEdit(
 			entry && readSoilState(entry.value),
 		);
 		if (reason !== undefined) return Result.fail(new MutationError(reason));
-		const blocked = occupancy && farmOccupancyProblem(occupancy, tile);
+		const blocked =
+			occupancyAt && farmOccupancyProblem(occupancyAt(tile), tile);
 		if (blocked !== undefined) return Result.fail(new MutationError(blocked));
 		if (entry) {
 			if (edit.action === "untill") removals.add(entry.index);

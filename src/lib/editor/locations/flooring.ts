@@ -3,11 +3,12 @@ import { Result } from "effect";
 import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
+import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	type FarmOccupancy,
 	farmOccupancyProblem,
+	indexFarmOccupancy,
 	readFarmOccupancy,
 } from "./placement.ts";
 import type { TileArea } from "./removal.ts";
@@ -73,7 +74,20 @@ export function flooringMaterialName(id: string | undefined) {
 	return id === undefined ? undefined : names.get(id);
 }
 
-/** Find the flooring records eligible for choice in the selected area. */
+/** A vanilla material can be edited only when its record has no custom payload. */
+export function editableFlooringMaterial(value: {
+	whichFloor?: string | undefined;
+	modData?: readonly unknown[] | null | undefined;
+}) {
+	const material = value.whichFloor;
+	return material !== undefined &&
+		names.has(material) &&
+		(value.modData?.length ?? 0) === 0
+		? material
+		: undefined;
+}
+
+/** Include protected floors so their tiles cannot be treated as empty. */
 function flooringInScope(
 	terrain: readonly TerrainMarker[],
 	scope: TileArea,
@@ -97,7 +111,9 @@ export function flooringSourceChoices(
 	pattern: FlooringFillMode,
 ) {
 	return flooringMaterialChoices(
-		flooringInScope(terrain, scope, pattern).map(({ material }) => material),
+		flooringInScope(terrain, scope, pattern).map(
+			({ editableFlooring }) => editableFlooring,
+		),
 	);
 }
 
@@ -180,7 +196,9 @@ export function planFlooringPlacement(
 		]),
 	);
 
-	const destinationOccupancy = flooringOccupancy(occupancy);
+	// Build the same bounded occupancy view used by other bulk tools after
+	// excluding objects and approaches that can share the floor.
+	const occupancyAt = indexFarmOccupancy(flooringOccupancy(occupancy), map);
 	for (const { x, y } of placementPatternTiles(map, scope, pattern)) {
 		const floor = flooring.get(`${x},${y}`);
 		const previous = floor?.material;
@@ -193,14 +211,14 @@ export function planFlooringPlacement(
 		)
 			continue;
 		const replace =
-			previous !== undefined && names.has(previous) && mode.kind !== "empty";
+			floor?.editableFlooring !== undefined && mode.kind !== "empty";
 		const add = floor === undefined && map.placement.has(y * map.width + x);
 		// New floors need map-approved ground. Replacements keep the existing
 		// path slot, and both use the same saved-layer rules as Move and Copy.
 		if (
 			(!add && !replace) ||
 			farmOccupancyProblem(
-				destinationOccupancy,
+				occupancyAt({ x, y }),
 				{ x, y },
 				undefined,
 				replace,
@@ -209,7 +227,7 @@ export function planFlooringPlacement(
 			blocked++;
 			continue;
 		}
-		tiles.push(replace ? { x, y, previous } : { x, y });
+		tiles.push(replace ? { x, y, previous: floor.editableFlooring } : { x, y });
 	}
 	return { tiles, blocked };
 }
@@ -217,7 +235,7 @@ export function planFlooringPlacement(
 export function applyFarmFlooringPlacement(
 	document: SaveDocument,
 	action: PlaceFarmFlooring,
-	map = rulesForFarmLayout(document.SaveGame.whichFarm),
+	map = rulesForSavedFarm(document, action.locationIndex),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
@@ -227,7 +245,10 @@ export function applyFarmFlooringPlacement(
 	if (!map || !names.has(action.material) || action.tiles.length === 0)
 		return Result.fail(new MutationError("No eligible flooring tiles."));
 
-	const occupancy = flooringOccupancy(readFarmOccupancy(farm));
+	const occupancyAt = indexFarmOccupancy(
+		flooringOccupancy(readFarmOccupancy(farm)),
+		map,
+	);
 	const savedTiles = new Map(
 		(farm.terrainFeatures ?? []).map(({ key, value }) => [
 			`${key.X},${key.Y}`,
@@ -252,16 +273,20 @@ export function applyFarmFlooringPlacement(
 			);
 		if (
 			replace
-				? !names.has(tile.previous) ||
-					tile.previous === action.material ||
+				? tile.previous === action.material ||
 					existing?.$type !== "StardewValley.TerrainFeatures.Flooring" ||
-					existing.whichFloor !== tile.previous
+					editableFlooringMaterial(existing) !== tile.previous
 				: existing !== undefined
 		)
 			return Result.fail(
 				new MutationError("The flooring at a previewed tile has changed."),
 			);
-		const problem = farmOccupancyProblem(occupancy, tile, undefined, replace);
+		const problem = farmOccupancyProblem(
+			occupancyAt(tile),
+			tile,
+			undefined,
+			replace,
+		);
 		if (problem !== undefined) return Result.fail(new MutationError(problem));
 		keys.add(key);
 	}

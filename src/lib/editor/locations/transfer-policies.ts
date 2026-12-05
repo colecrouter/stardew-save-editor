@@ -4,7 +4,7 @@ import {
 	vanillaCoopTiers,
 } from "./building-move.ts";
 import { hasIndependentCopyState } from "./copy-state.ts";
-import { flooringMaterialName } from "./flooring.ts";
+import { editableFlooringMaterial, flooringMaterialName } from "./flooring.ts";
 import type { EditFarmGroup, FarmMoveMember } from "./group-move.ts";
 import type { MapTile } from "./interaction.ts";
 import {
@@ -126,7 +126,7 @@ const flooring: TransferPolicy<TerrainEntry> = {
 			return undefined;
 		// A known material with vanilla state travels as one flooring claim.
 		const name = flooringMaterialName(value.whichFloor);
-		const supported = name !== undefined && (value.modData?.length ?? 0) === 0;
+		const supported = editableFlooringMaterial(value) !== undefined;
 		return {
 			kind: "flooring",
 			index,

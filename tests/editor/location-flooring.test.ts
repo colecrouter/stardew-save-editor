@@ -1,12 +1,65 @@
 import { it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
+import { applyResult } from "../../src/lib/editor/domain.ts";
+import {
+	flooringSourceChoices,
+	planFlooringPlacement,
+} from "../../src/lib/editor/locations/flooring.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
+
+it("protects modded vanilla flooring in the picker, preview and command", () => {
+	const document = tinyFixture();
+	const farm = {
+		$type: "StardewValley.Farm",
+		name: "Farm",
+		terrainFeatures: [
+			{
+				key: { X: 7, Y: 14 },
+				value: {
+					$type: "StardewValley.TerrainFeatures.Flooring",
+					whichFloor: "8",
+					modData: [{ key: "example/path", value: "keep" }],
+				},
+			},
+		],
+	} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+	document.SaveGame.locations = [farm];
+	const terrain = readFarmTerrain(farm);
+	const scope = { left: 7, top: 14, right: 7, bottom: 14 };
+	expect(terrain[0]?.material).toBe("8");
+	expect(flooringSourceChoices(terrain, scope, "area")).toEqual([]);
+	for (const mode of [
+		{ kind: "overwrite" },
+		{ kind: "replace", from: ["8"] },
+	] as const)
+		expect(
+			planFlooringPlacement(
+				{ width: 10, height: 15, placement: new Set() },
+				readFarmOccupancy(farm),
+				terrain,
+				scope,
+				"12",
+				mode,
+			),
+		).toEqual({ tiles: [], blocked: 1 });
+	const before = structuredClone(document);
+	expect(
+		Result.isFailure(
+			applyResult(document, {
+				type: "farm-flooring-place",
+				locationIndex: 0,
+				material: "12",
+				tiles: [{ x: 7, y: 14, previous: "8" }],
+			}),
+		),
+	).toBe(true);
+	expect(document).toEqual(before);
+});
 
 it.effect(
 	"replaces only the chosen material inside the area and undoes it in one step",

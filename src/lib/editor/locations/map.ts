@@ -56,7 +56,7 @@ export async function loadFarmMap(
 		(layer) => layer.getAttribute("name") !== "Paths",
 	);
 	const sheets = [...map.querySelectorAll(":scope > tileset")];
-	const images: ImageBitmap[] = [];
+	const images = new Map<string, ImageBitmap>();
 	try {
 		const tilesets = [];
 		for (const sheet of sheets) {
@@ -75,11 +75,15 @@ export async function loadFarmMap(
 					`Missing or unsupported tilesheet: ${source ?? "unknown"}.`,
 				);
 			// Tilesheet names are confined to the exported Maps directory.
-			const sheetFile = await readAsset(
-				source.endsWith(".png") ? source : `${source}.png`,
-			);
-			const image = await createImageBitmap(await sheetFile.blob());
-			images.push(image);
+			const filename = source.endsWith(".png") ? source : `${source}.png`;
+			// A composed map can assign multiple GID ranges to one image.
+			// Reuse its decoded pixels even when those ranges carry different rules.
+			let image = images.get(filename);
+			if (!image) {
+				const sheetFile = await readAsset(filename);
+				image = await createImageBitmap(await sheetFile.blob());
+				images.set(filename, image);
+			}
 			tilesets.push({ first, count, columns, image });
 		}
 		if (layers.length === 0) throw new Error("The map has no scenery layers.");
@@ -115,7 +119,7 @@ export async function loadFarmMap(
 		}
 	} finally {
 		// The raster retains the pixels after the temporary decoded sheets close.
-		for (const image of images) image.close();
+		for (const image of images.values()) image.close();
 	}
 	return { ...rules, canvas, tileSize };
 }

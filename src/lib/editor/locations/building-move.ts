@@ -6,7 +6,7 @@ import { placeIndoorItems } from "../animal-buildings.ts";
 import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
+import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	buildingDoorApproaches,
@@ -131,7 +131,7 @@ export interface MoveFarmCoop {
 export function applyFarmCoopMove(
 	document: SaveDocument,
 	action: MoveFarmCoop,
-	map = rulesForFarmLayout(document.SaveGame.whichFarm),
+	map = rulesForSavedFarm(document, action.locationIndex),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (!map || farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
@@ -358,7 +358,7 @@ export interface PlaceFarmBuilding {
 export function applyFarmBuildingPlacement(
 	document: SaveDocument,
 	action: PlaceFarmBuilding,
-	map = rulesForFarmLayout(document.SaveGame.whichFarm),
+	map = rulesForSavedFarm(document, action.locationIndex),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	const choice = buildingPlacementChoice(action.buildingType);

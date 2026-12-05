@@ -9,7 +9,7 @@ import type { Location, SaveDocument } from "../domain.ts";
 import type { InventoryIdentityState } from "../inventory-transition.ts";
 import { MutationError } from "../mutation-error.ts";
 import { isKnownLocation } from "../saved-types.ts";
-import { flooringMaterialName } from "./flooring.ts";
+import { editableFlooringMaterial } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import {
 	hasUnsupportedOwnedState,
@@ -303,7 +303,7 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 		// on the same tile intact. Keep materials outside the vanilla catalog.
 		if (
 			value.$type === "StardewValley.TerrainFeatures.Flooring" &&
-			flooringMaterialName(value.whichFloor) !== undefined
+			editableFlooringMaterial(value) !== undefined
 		)
 			add(
 				"terrainFeatures",

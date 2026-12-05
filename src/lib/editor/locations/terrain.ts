@@ -1,6 +1,7 @@
 import { asset } from "$app/paths";
 
 import { record } from "../plain-data.ts";
+import { editableFlooringMaterial } from "./flooring.ts";
 import { bushWidth, type readFarmOccupancy } from "./placement.ts";
 import { farmClumps, readSoilState, type SoilState } from "./soil.ts";
 import {
@@ -30,6 +31,8 @@ export interface TerrainMarker {
 		| "unknown";
 	readonly label: string;
 	readonly material?: string;
+	/** Material offered by editing tools, independent of the rendered material. */
+	readonly editableFlooring?: string | undefined;
 	readonly clumpSprite?: number;
 	readonly frames?: readonly WorldFrame[];
 	readonly planted?: boolean;
@@ -95,6 +98,7 @@ export function readFarmTerrain(farm: Farm): TerrainMarker[] {
 						id,
 						kind: "flooring",
 						label: "Flooring",
+						editableFlooring: editableFlooringMaterial(value),
 						...(value.whichFloor === undefined
 							? {}
 							: { material: value.whichFloor }),

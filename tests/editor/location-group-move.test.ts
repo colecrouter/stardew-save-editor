@@ -2,6 +2,7 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
+import { applyResult } from "../../src/lib/editor/domain.ts";
 import {
 	farmGroupMoveProblem,
 	farmMoveCells,
@@ -1180,6 +1181,51 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );
+
+it("moves a shared chest with an attachment but rejects copying it", () => {
+	const document = tinyFixture();
+	document.SaveGame.whichFarm = "0";
+	const value = {
+		$type: "StardewValley.Objects.Chest",
+		itemId: "130",
+		playerChest: true,
+		globalInventoryId: "shared",
+		heldObject: { $type: "StardewValley.Object", itemId: "74", stack: 1 },
+	} as const;
+	const farm = {
+		$type: "StardewValley.Farm",
+		name: "Farm",
+		objects: [{ key: { X: 30, Y: 20 }, value }],
+	} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+	document.SaveGame.locations = [farm];
+	const sources = readFarmMoveMembers(farm);
+	expect(sources).toMatchObject([{ copyable: false, sharedStorage: true }]);
+	const transfer = {
+		locationIndex: 0,
+		sources,
+		anchor: { x: 30, y: 20 },
+		destination: { x: 30, y: 21 },
+	} as const;
+	const before = structuredClone(document);
+	expect(
+		Result.isFailure(
+			applyResult(document, {
+				...transfer,
+				type: "farm-group-copy",
+			}),
+		),
+	).toBe(true);
+	expect(document).toEqual(before);
+	expect(
+		Result.isSuccess(
+			applyResult(document, {
+				...transfer,
+				type: "farm-group-move",
+			}),
+		),
+	).toBe(true);
+	expect(farm.objects).toMatchObject([{ key: { X: 30, Y: 21 }, value }]);
+});
 
 it("checks grass and tree destination masks for both Move and Copy", () => {
 	const members = readFarmMoveMembers({

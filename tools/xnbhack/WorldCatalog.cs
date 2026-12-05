@@ -97,15 +97,29 @@ internal sealed partial class CatalogGenerator
             var map = XDocument.Load(mapPath).Root;
             if (map?.Name != "map")
                 throw new InvalidDataException($"Expected a TMX map: {filename}");
+            CollectMap(name, map);
+            File.Copy(mapPath, Path.Combine(destination, filename), overwrite: true);
+
+            // Export the composed map and derive its masks from those same
+            // layers so the viewport and commands agree on the cleared site.
+            var relocated = FarmMapCatalog.RelocatedGreenhouse(name, map, source);
+            if (relocated != null)
+            {
+                string variant = name + "_GreenhouseMoved";
+                CollectMap(variant, relocated);
+                relocated.Save(Path.Combine(destination, variant + ".tmx"));
+            }
+        }
+        void CollectMap(string name, XElement map)
+        {
             rules[name] = FarmMapCatalog.Rules(map);
             foreach (var tileset in map.Elements("tileset"))
             {
                 string? image = (string?)tileset.Element("image")?.Attribute("source");
                 if (image == null || !System.Text.RegularExpressions.Regex.IsMatch(image, @"\A[a-zA-Z0-9_]+(?:\.png)?\z"))
-                    throw new InvalidDataException($"Unsupported tilesheet in {filename}: {image}");
+                    throw new InvalidDataException($"Unsupported tilesheet in {name}: {image}");
                 sheets.Add(image.EndsWith(".png", StringComparison.Ordinal) ? image : image + ".png");
             }
-            File.Copy(mapPath, Path.Combine(destination, filename), overwrite: true);
         }
         Write("farm-map-rules", rules);
         foreach (string sheet in sheets)

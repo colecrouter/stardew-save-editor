@@ -3,8 +3,9 @@ import { Result } from "effect";
 import type { SaveDocument } from "../domain.ts";
 import { MutationError } from "../mutation-error.ts";
 import { nonemptyText } from "../plain-data.ts";
+import { hasSeparateWalletItems } from "../storage-policy.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
+import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 
 type Farm = Extract<
@@ -62,6 +63,17 @@ export function isSharedFarmChest(value: SavedObject) {
 		nonemptyText(value.globalInventoryId) !== undefined &&
 		(special === undefined || special === "None" || special === "BigChest")
 	);
+}
+
+/** Deleting or duplicating a shared endpoint is safe only for its team reference.
+ * Moving the original can preserve endpoint-owned state without duplicating it. */
+export function sharedChestEndpointProblem(value: SavedObject) {
+	if (value.$type !== "StardewValley.Objects.Chest")
+		return "Unknown shared chest data.";
+	if (hasSeparateWalletItems(value)) return "Contains separate-wallet items.";
+	if (value.heldObject != null || value.lastInputItem != null)
+		return "Contains unsupported state.";
+	return undefined;
 }
 
 /** Vanilla bush collision width. Unknown sizes keep a conservative footprint. */
@@ -435,6 +447,8 @@ export function indexFarmOccupancy(
 	});
 }
 
+export type FarmOccupancyLookup = ReturnType<typeof indexFarmOccupancy>;
+
 /**
  * Saved flooring and placed objects have separate slots. Callers with a
  * compatible footprint can allow the path underneath while still checking
@@ -487,7 +501,7 @@ export interface MoveFarmChest {
 export function applyFarmChestMove(
 	document: SaveDocument,
 	{ locationIndex, objectIndex, source, destination }: MoveFarmChest,
-	map = rulesForFarmLayout(document.SaveGame.whichFarm),
+	map = rulesForSavedFarm(document, locationIndex),
 ) {
 	const farm = document.SaveGame.locations?.[locationIndex];
 	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")

@@ -12,18 +12,20 @@ import { record } from "../plain-data.ts";
 import { hasSeparateWalletItems } from "../storage-policy.ts";
 import { type FlooringFillMode, placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForFarmLayout } from "./map-rules.ts";
+import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	farmMapAllowsPlacement,
 	farmMapAllowsSprinkler,
 	type FarmOccupancy,
 	farmOccupancyProblem,
+	indexFarmOccupancy,
 	isMovableChest,
 	isSharedFarmChest,
 	moveObjectGeometry,
 	readFarmOccupancy,
 	type SavedObject,
+	sharedChestEndpointProblem,
 } from "./placement.ts";
 import type { RemovalTarget, TileArea } from "./removal.ts";
 
@@ -271,6 +273,7 @@ function matchesPaletteObject(value: SavedObject) {
 export function objectRemovalProblem(value: SavedObject): string | undefined {
 	if (value.$type === "$unknown") return "Unknown object data.";
 	if ((value.modData?.length ?? 0) > 0) return "Contains custom data.";
+	if (isSharedFarmChest(value)) return sharedChestEndpointProblem(value);
 	// These inventories are outside the ordinary slots the farm tools can
 	// transfer or enumerate in a discard confirmation.
 	if (
@@ -299,9 +302,6 @@ export function objectRemovalProblem(value: SavedObject): string | undefined {
 			return undefined;
 		return "Contains an unsupported sprinkler attachment.";
 	}
-	if (isSharedFarmChest(value))
-		return value.heldObject == null ? undefined : "Contains unsupported state.";
-
 	if (
 		hasUnsupportedOwnedState(value.heldObject) ||
 		hasUnsupportedOwnedState(value.lastInputItem) ||
@@ -501,6 +501,9 @@ export function planFarmObjectPlacement(
 
 	const waterPlacement = destinationId === crabPot.id;
 
+	// Index the saved footprints once for the full selection. The outgoing
+	// record is exempted by index on its own replacement tile.
+	const occupancyAt = indexFarmOccupancy(occupancy, map);
 	for (const tile of placementPatternTiles(map, scope, pattern)) {
 		const target = matching.get(`${tile.x},${tile.y}`);
 		if (replacement && !target) continue;
@@ -524,7 +527,7 @@ export function planFarmObjectPlacement(
 			blocked++;
 		} else if (
 			farmOccupancyProblem(
-				occupancy,
+				occupancyAt(tile),
 				tile,
 				undefined,
 				!waterPlacement,
@@ -561,7 +564,7 @@ export function applyFarmObjectPlacement(
 	document: SaveDocument,
 	action: PlaceFarmObjects,
 	inventory?: InventoryIdentityState,
-	map = rulesForFarmLayout(document.SaveGame.whichFarm),
+	map = rulesForSavedFarm(document, action.locationIndex),
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	// Keep the existing fence command and resolve each action against its own
@@ -593,7 +596,8 @@ export function applyFarmObjectPlacement(
 				sourceIndexes.set(`${key.X},${key.Y}`, index);
 		}
 	}
-	const occupancy = readFarmOccupancy(farm);
+	// Apply validates the same claims against the current saved footprints.
+	const occupancyAt = indexFarmOccupancy(readFarmOccupancy(farm), map);
 	const seen = new Set<string>();
 	for (const tile of action.tiles) {
 		const key = `${tile.x},${tile.y}`;
@@ -643,7 +647,7 @@ export function applyFarmObjectPlacement(
 				);
 		}
 		const problem = farmOccupancyProblem(
-			occupancy,
+			occupancyAt(tile),
 			tile,
 			undefined,
 			!("crabPot" in choice),

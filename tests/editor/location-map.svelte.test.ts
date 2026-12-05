@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 
 import { readLocations } from "../../src/lib/editor/locations/inspection.ts";
+import { rulesForSavedFarm } from "../../src/lib/editor/locations/map-rules.ts";
 import { loadFarmMap } from "../../src/lib/editor/locations/map.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 
@@ -32,5 +33,30 @@ it.each(["0", "1", "2", "3", "4", "5", "6", "MeadowlandsFarm"])(
 		expect(map.diggable.size).toBeGreaterThan(0);
 		expect(map.buildable.size).toBeGreaterThan(0);
 		expect(map.placement.size).toBeLessThan(map.width * map.height);
+	},
+);
+
+it.each([
+	["0", "Farm_GreenhouseMoved"],
+	["3", "Farm_Mining_GreenhouseMoved"],
+	["4", "Farm_Combat_GreenhouseMoved"],
+	["5", "Farm_FourCorners_GreenhouseMoved"],
+	["1", "Farm_Fishing"],
+	["MeadowlandsFarm", "Farm_Ranching"],
+])(
+	"loads the saved greenhouse map for farm layout %s",
+	async (layout, expected) => {
+		const save = tinyEditorFixture();
+		save.SaveGame.whichFarm = layout;
+		save.SaveGame.locations = [
+			{ $type: "StardewValley.Farm", name: "Farm", greenhouseMoved: true },
+		];
+		const name = readLocations(save)[0]?.farmMap;
+		expect(name).toBe(expected);
+		if (name === undefined) throw new Error("Missing farm map");
+		const map = await loadFarmMap(name, new AbortController().signal);
+		// The raster should load with the exact same masks used by direct commands.
+		expect(map.diggable).toBe(rulesForSavedFarm(save, 0)?.diggable);
+		expect(map.canvas.width).toBe(map.width * map.tileSize);
 	},
 );

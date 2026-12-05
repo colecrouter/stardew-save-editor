@@ -139,13 +139,16 @@ export function* placementPatternTiles(
 }
 
 /** Paths can share the object and furniture layers. Keep terrain, structures,
- * existing flooring, and incomplete occupancy visible to destination checks. */
+ * existing flooring, and incomplete occupancy visible to destination checks.
+ * Walkable flooring can also share an entrance approach. */
 export function flooringOccupancy(occupancy: FarmOccupancy): FarmOccupancy {
 	return {
 		...occupancy,
 		blocked: occupancy.blocked.filter(
-			({ objectIndex, furnitureIndex }) =>
-				objectIndex === undefined && furnitureIndex === undefined,
+			({ objectIndex, furnitureIndex, doorApproach }) =>
+				objectIndex === undefined &&
+				furnitureIndex === undefined &&
+				doorApproach !== true,
 		),
 	};
 }

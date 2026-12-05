@@ -84,6 +84,7 @@ export interface FarmOccupancy {
 		label: string;
 		flooring?: boolean;
 		buildingIndex?: number;
+		doorApproach?: true;
 		objectIndex?: number;
 		terrainIndex?: number;
 		terrainKind?: "bare-soil" | "fruit-tree" | "wild-tree" | "mature-wild-tree";
@@ -92,6 +93,39 @@ export interface FarmOccupancy {
 		furnitureIndex?: number;
 	}[];
 	readonly incomplete: boolean;
+}
+
+/** Read exterior approach tiles from valid saved door offsets. */
+export function buildingDoorApproaches(
+	name: string,
+	width: number,
+	height: number,
+	humanDoor?: { X?: number; Y?: number } | null,
+	animalDoor?: { X?: number; Y?: number } | null,
+): MapTile[] {
+	const doors: MapTile[] = [];
+	const barn = name === "Barn" || name === "Big Barn" || name === "Deluxe Barn";
+	// Negative coordinates denote an absent door. A door inside the
+	// footprint already has its next tile covered by the building itself.
+	for (const [door, span] of [
+		[humanDoor, 1],
+		[animalDoor, barn ? 2 : 1],
+	] as const) {
+		const x = door?.X;
+		if (
+			x === undefined ||
+			!Number.isInteger(x) ||
+			x < 0 ||
+			x >= width ||
+			door?.Y !== height - 1
+		)
+			continue;
+		// Barn animal doors span two tiles. Clip malformed door offsets to
+		// the saved width without reserving a tile beside the building.
+		for (let column = x; column < Math.min(x + span, width); column++)
+			doors.push({ x: column, y: height });
+	}
+	return doors;
 }
 
 export function readFarmOccupancy(
@@ -210,23 +244,37 @@ export function readFarmOccupancy(
 		);
 	}
 	for (const [index, building] of (farm.buildings ?? []).entries()) {
-		// A building may slide partly over its original footprint.
+		// Moving a building vacates its footprint and approaches together.
 		if (building === null || index === exceptBuilding) continue;
 		if (
 			building.$type === "$unknown" ||
 			building.tilesWide === undefined ||
 			building.tilesHigh === undefined
-		)
+		) {
 			incomplete = true;
-		else
-			reserve(
-				nonemptyText(building.buildingType) ?? "a building",
-				building.tileX,
-				building.tileY,
-				building.tilesWide,
-				building.tilesHigh,
-				index,
-			);
+			continue;
+		}
+		const { tileX, tileY, tilesWide, tilesHigh } = building;
+		const label = nonemptyText(building.buildingType) ?? "a building";
+		reserve(label, tileX, tileY, tilesWide, tilesHigh, index);
+		if (tileX === undefined || tileY === undefined) continue;
+		for (const door of buildingDoorApproaches(
+			label,
+			tilesWide,
+			tilesHigh,
+			building.humanDoor,
+			building.animalDoor,
+		)) {
+			blocked.push({
+				x: tileX + door.x,
+				y: tileY + door.y,
+				width: 1,
+				height: 1,
+				label: `${label} entrance approach`,
+				buildingIndex: index,
+				doorApproach: true,
+			});
+		}
 	}
 	for (const [index, clump] of (farm.resourceClumps ?? []).entries()) {
 		if (clump === null) continue;
@@ -342,7 +390,7 @@ export function farmMapAllowsSprinkler(
  */
 export function farmOccupancyProblem(
 	occupancy: FarmOccupancy,
-	tile: MapTile,
+	tile: MapTile & { readonly door?: boolean },
 	exceptBuilding?: number,
 	allowFlooring = false,
 	exceptObject?: number,
@@ -350,10 +398,21 @@ export function farmOccupancyProblem(
 	if (occupancy.incomplete)
 		return "Some saved objects have unknown footprints.";
 	const blocker = occupancy.blocked.find(
-		({ x, y, width, height, buildingIndex, flooring, objectIndex }) =>
+		({
+			x,
+			y,
+			width,
+			height,
+			buildingIndex,
+			flooring,
+			objectIndex,
+			doorApproach,
+		}) =>
 			(exceptObject === undefined || exceptObject !== objectIndex) &&
 			(exceptBuilding === undefined || exceptBuilding !== buildingIndex) &&
 			(!allowFlooring || flooring !== true) &&
+			// Two approaches can share a tile. Only a solid claim blocks access.
+			(tile.door !== true || doorApproach !== true) &&
 			tile.x >= x &&
 			tile.y >= y &&
 			tile.x < x + width &&

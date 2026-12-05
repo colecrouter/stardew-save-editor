@@ -8,6 +8,7 @@ import { MutationError } from "../mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
 import type { LocationMap } from "./map.ts";
 import {
+	buildingDoorApproaches,
 	farmMapAllowsPlacement,
 	type FarmOccupancy,
 	farmOccupancyProblem,
@@ -84,10 +85,13 @@ export function describeFarmBuilding(
 
 	const doors =
 		moveReason === undefined
-			? [
-					{ x: 1, y: 3 },
-					{ x: 2, y: 3 },
-				]
+			? buildingDoorApproaches(
+					building.buildingType ?? "",
+					width,
+					height,
+					building.humanDoor,
+					building.animalDoor,
+				)
 			: undefined;
 	return {
 		index,
@@ -232,7 +236,6 @@ export function describeGroupMoveBuilding(
 		};
 	// Confirm saved door positions against the vanilla layout. Animal doors on
 	// barns span two tiles, so reserve both approach tiles for the group.
-	const doors: MapTile[] = [];
 	const human = data.humanDoor;
 	const animal = data.animalDoor;
 	if (
@@ -247,12 +250,13 @@ export function describeGroupMoveBuilding(
 			...marker,
 			moveReason: "This building’s saved doors do not match its layout.",
 		};
-	if (human) doors.push({ x: human.X, y: marker.height });
-	if (animal)
-		doors.push(
-			{ x: animal.X, y: marker.height },
-			{ x: animal.X + 1, y: marker.height },
-		);
+	const doors = buildingDoorApproaches(
+		marker.name,
+		marker.width,
+		marker.height,
+		human,
+		animal,
+	);
 	return {
 		...marker,
 		doors,
@@ -277,16 +281,13 @@ function buildingPlacementChoice(name: string) {
 	const data = buildingCatalog.get(name);
 	if (!data?.footprint) return undefined;
 	const animalHouse = name === "Coop" || name === "Barn";
-	const doors: MapTile[] = [];
-	// Approaches are immediately outside the footprint. The Barn has a
-	// double-width animal door, so both of its approach tiles stay clear.
-	if (data.humanDoor)
-		doors.push({ x: data.humanDoor.X, y: data.humanDoor.Y + 1 });
-	if (data.animalDoor) {
-		doors.push({ x: data.animalDoor.X, y: data.animalDoor.Y + 1 });
-		if (name === "Barn")
-			doors.push({ x: data.animalDoor.X + 1, y: data.animalDoor.Y + 1 });
-	}
+	const doors = buildingDoorApproaches(
+		name,
+		data.footprint.X,
+		data.footprint.Y,
+		data.humanDoor,
+		data.animalDoor,
+	);
 	return {
 		data,
 		animalHouse,

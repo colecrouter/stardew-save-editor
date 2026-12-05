@@ -103,79 +103,47 @@ export async function loadFarmMap(
 			);
 			const image = await createImageBitmap(await sheetFile.blob());
 			images.push(image);
-			const restricted = new Set(
-				[...sheet.querySelectorAll("tile")]
-					.filter(
-						(tile) =>
-							tile.querySelector(
-								'property[name="Water"], property[name="NoFurniture"], property[name="Passable"]',
-							) !== null,
-					)
-					.map((tile) => Number(tile.getAttribute("id"))),
-			);
-			// NoSprinklers is independent of normal object placement.
-			const noSprinklerIds = new Set(
-				[
-					...sheet.querySelectorAll(
-						'tile:has(property[name="NoSprinklers"][value="T"])',
-					),
-				].map((tile) => Number(tile.getAttribute("id"))),
-			);
-			const passableIds = new Set(
-				[...sheet.querySelectorAll('tile:has(property[name="Passable"])')].map(
-					(tile) => Number(tile.getAttribute("id")),
-				),
-			);
-			const waterIds = new Set(
-				[...sheet.querySelectorAll("tile")]
-					.filter(
-						(tile) => tile.querySelector('property[name="Water"]') !== null,
-					)
-					.map((tile) => Number(tile.getAttribute("id"))),
-			);
-			// The hoe requires Diggable and passable ground. NoFurniture only
-			// restricts object placement, so it does not disqualify soil.
-			const diggableIds = new Set(
-				[...sheet.querySelectorAll("tile")]
-					.filter(
-						(tile) =>
-							tile.querySelector('property[name="Diggable"]') !== null &&
-							tile.querySelector(
-								'property[name="Water"], property[name="Passable"]',
-							) === null,
-					)
-					.map((tile) => Number(tile.getAttribute("id"))),
-			);
-			// Stardew accepts explicitly buildable ground or diggable ground
-			// unless the tileset explicitly marks it unbuildable.
-			const buildableIds = new Set(
-				[...sheet.querySelectorAll("tile")]
-					.filter((tile) => {
-						const property = tile
-							.querySelector('property[name="Buildable"]')
-							?.getAttribute("value")
-							?.toLowerCase();
-						return (
-							property === "t" ||
-							property === "true" ||
-							(property !== "f" &&
-								property !== "false" &&
-								diggableIds.has(Number(tile.getAttribute("id"))))
-						);
-					})
-					.map((tile) => Number(tile.getAttribute("id"))),
-			);
-			// NoSpawn may name a single feature or prohibit spawning entirely.
-			const noSpawn = new Map(
-				[...sheet.querySelectorAll('tile:has(property[name="NoSpawn"])')].map(
-					(tile) => [
-						Number(tile.getAttribute("id")),
-						tile
-							.querySelector('property[name="NoSpawn"]')
-							?.getAttribute("value") ?? "",
-					],
-				),
-			);
+			const restricted = new Set<number>();
+			const noSprinklerIds = new Set<number>();
+			const passableIds = new Set<number>();
+			const waterIds = new Set<number>();
+			const diggableIds = new Set<number>();
+			const buildableIds = new Set<number>();
+			const noSpawn = new Map<number, string>();
+			// Read each tile's properties directly so TMX parsing works on
+			// browsers that do not support the :has() selector.
+			for (const tile of sheet.querySelectorAll("tile")) {
+				const id = Number(tile.getAttribute("id"));
+				const properties = new Map(
+					[...tile.querySelectorAll("property")].map((property) => [
+						property.getAttribute("name"),
+						property.getAttribute("value") ?? "",
+					]),
+				);
+				const isWater = properties.has("Water");
+				const passable = properties.has("Passable");
+				if (isWater) waterIds.add(id);
+				if (passable) passableIds.add(id);
+				if (isWater || passable || properties.has("NoFurniture"))
+					restricted.add(id);
+				if (properties.get("NoSprinklers") === "T") noSprinklerIds.add(id);
+
+				// Diggable ground can still restrict furniture. Buildable
+				// defaults to diggable unless the tileset explicitly overrides it.
+				const isDiggable = properties.has("Diggable") && !isWater && !passable;
+				if (isDiggable) diggableIds.add(id);
+				const buildableValue = properties.get("Buildable")?.toLowerCase();
+				if (
+					buildableValue === "t" ||
+					buildableValue === "true" ||
+					(buildableValue !== "f" && buildableValue !== "false" && isDiggable)
+				)
+					buildableIds.add(id);
+
+				// An empty NoSpawn value still needs to reach the layer checks.
+				const spawn = properties.get("NoSpawn");
+				if (spawn !== undefined) noSpawn.set(id, spawn);
+			}
 			tilesets.push({
 				first,
 				count,

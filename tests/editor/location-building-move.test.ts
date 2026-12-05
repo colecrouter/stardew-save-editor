@@ -3,7 +3,12 @@ import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { previewFarmBuilding } from "../../src/lib/editor/locations/building-move.ts";
+import {
+	applyFarmBuildingPlacement,
+	previewFarmBuilding,
+} from "../../src/lib/editor/locations/building-move.ts";
+import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
+import { applyFarmGroupEdit } from "../../src/lib/editor/locations/group-move.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { coopXml, withAnimalBuildings } from "../helpers/animalBuildings.ts";
 import {
@@ -151,3 +156,79 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );
+
+it("keeps an existing coop's approach clear across Place and Move", () => {
+	const document = tinyFixture();
+	const farm = {
+		$type: "StardewValley.Farm",
+		name: "Farm",
+		buildings: [
+			{
+				$type: "StardewValley.Buildings.Building",
+				buildingType: "Coop",
+				tileX: 1,
+				tileY: 1,
+				tilesWide: 6,
+				tilesHigh: 3,
+				humanDoor: { X: 1, Y: 2 },
+				animalDoor: { X: 2, Y: 2 },
+			},
+		],
+		objects: [
+			{
+				key: { X: 0, Y: 0 },
+				value: { $type: "StardewValley.Object", itemId: "390" },
+			},
+		],
+	} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+	document.SaveGame.locations = [farm];
+	const entrance = { x: 2, y: 4 };
+	const grid = new Set(Array.from({ length: 100 }, (_, index) => index));
+	const map = { width: 10, height: 10, buildable: grid, placement: grid };
+	const occupancy = readFarmOccupancy(farm);
+	const before = structuredClone(document);
+
+	// A shed footprint or relocated stone would close the saved entrance.
+	expect(
+		previewFarmBuilding(map, occupancy, entrance, "Shed")?.problem,
+	).toContain("Coop entrance approach");
+	expect(
+		Result.isFailure(
+			applyFarmBuildingPlacement(document, {
+				type: "farm-building-place",
+				locationIndex: 0,
+				buildingType: "Shed",
+				anchor: entrance,
+			}),
+		),
+	).toBe(true);
+	expect(
+		Result.isFailure(
+			applyFarmGroupEdit(document, {
+				type: "farm-group-move",
+				locationIndex: 0,
+				sources: [{ kind: "object", index: 0, x: 0, y: 0 }],
+				anchor: { x: 0, y: 0 },
+				destination: entrance,
+			}),
+		),
+	).toBe(true);
+	expect(document).toEqual(before);
+
+	// A walkable path can occupy the same tile as the approach.
+	expect(
+		planFlooringPlacement(
+			map,
+			occupancy,
+			[],
+			{
+				left: entrance.x,
+				right: entrance.x,
+				top: entrance.y,
+				bottom: entrance.y,
+			},
+			"8",
+			{ kind: "empty" },
+		).tiles,
+	).toHaveLength(1);
+});

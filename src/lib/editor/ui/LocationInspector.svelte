@@ -1907,61 +1907,101 @@
 
 		<div
 			class="map-workspace"
-			class:has-map={map !== undefined}
+			class:has-map={farmMap !== undefined}
 		>
 			<div class="map-pane">
 				{#if farmMap !== undefined}
-					{#if map}
-						<LocationMapViewport
-							bind:this={viewport}
-							{map}
-							{location}
-							{selection}
-							select={(target) => {
-								if (!moving && !applyingAreaEdit && !pickingArea)
-									select(target);
-							}}
-							area={areaOverlay}
-							areaPrompt={location.removalTargets === undefined
-								? areaPrompt
-								: ""}
-							{pickingArea}
-							{pickAreaTile}
-							removalTargets={placement ? [] : removalTargets}
-							placementTargets={placement
-								? []
-								: buildingPreview
-									? buildingPreview.tiles.map((tile) => ({
-											...tile,
-											blocked: buildingPreview?.problem !== undefined,
-										}))
-									: furniturePreview
-										? furniturePreview.tiles.map((tile) => ({
+					<!-- Reserve the viewport and shortcut row as soon as the farm has a map.
+					     Loading and errors use the same frame as the interactive map. -->
+					<div class="map-frame">
+						{#if map}
+							<LocationMapViewport
+								bind:this={viewport}
+								{map}
+								{location}
+								{selection}
+								select={(target) => {
+									if (!moving && !applyingAreaEdit && !pickingArea)
+										select(target);
+								}}
+								area={areaOverlay}
+								areaPrompt={location.removalTargets === undefined
+									? areaPrompt
+									: ""}
+								{pickingArea}
+								{pickAreaTile}
+								removalTargets={placement ? [] : removalTargets}
+								placementTargets={placement
+									? []
+									: buildingPreview
+										? buildingPreview.tiles.map((tile) => ({
 												...tile,
-												blocked: furniturePreview?.problem !== undefined,
+												blocked: buildingPreview?.problem !== undefined,
 											}))
-										: soilPreview && soilTool.id === "place-clump"
-											? soilPreview.tiles.flatMap(clumpFootprint)
-											: (soilPreview?.tiles ?? placementPreview.tiles)}
-							{floorSwatches}
-							{placementArt}
-							{placement}
-							{placementProblem}
-							blockedPlacementTiles={groupPlacementPreview?.blockedTiles}
-							{pickDestination}
-							cancelPicker={() => void cancelPickerFromMap()}
-						>
-							{#snippet toolbar()}
-								{#if location.removalTargets !== undefined}
-									{@render selectionActions()}
-								{/if}
+										: furniturePreview
+											? furniturePreview.tiles.map((tile) => ({
+													...tile,
+													blocked: furniturePreview?.problem !== undefined,
+												}))
+											: soilPreview && soilTool.id === "place-clump"
+												? soilPreview.tiles.flatMap(clumpFootprint)
+												: (soilPreview?.tiles ?? placementPreview.tiles)}
+								{floorSwatches}
+								{placementArt}
+								{placement}
+								{placementProblem}
+								blockedPlacementTiles={groupPlacementPreview?.blockedTiles}
+								{pickDestination}
+								cancelPicker={() => void cancelPickerFromMap()}
+							>
+								{#snippet toolbar()}
+									{#if location.removalTargets !== undefined}
+										{@render selectionActions()}
+									{/if}
 
-								{@render mapActions(location.removalTargets !== undefined)}
-							{/snippet}
-						</LocationMapViewport>
-					{:else}
-						<p role="status">{mapStatus}</p>
-					{/if}
+									{@render mapActions(location.removalTargets !== undefined)}
+								{/snippet}
+							</LocationMapViewport>
+						{:else}
+							<p
+								class="map-placeholder"
+								role="status"
+							>
+								{mapStatus || "Loading map…"}
+							</p>
+						{/if}
+					</div>
+
+					<details class="keyboard-shortcuts">
+						<summary>Keyboard shortcuts</summary>
+						<ul>
+							<li>
+								<kbd>Arrows</kbd>
+								Move the tile cursor
+							</li>
+							<li>
+								<kbd>Shift</kbd>
+								+
+								<kbd>Arrows</kbd>
+								Pan the map
+							</li>
+							<li>
+								<kbd>Enter</kbd>
+								Select the tile, area corner, or destination
+							</li>
+							<li>
+								<kbd>Escape</kbd>
+								Cancel the active picker
+							</li>
+							<li>
+								<kbd>+</kbd>
+								/
+								<kbd>−</kbd>
+								Zoom
+							</li>
+						</ul>
+						<p>Scroll over the map or pinch to zoom.</p>
+					</details>
 				{:else if location.farmLayout !== undefined}
 					<p>
 						No map preview is available for this farm layout ({location.farmLayout ||
@@ -2766,6 +2806,52 @@
 	.map-pane,
 	.map-tools {
 		min-inline-size: 0;
+	}
+
+	.has-map {
+		--tile-viewport-height: clamp(240px, 48dvh, 540px);
+	}
+
+	.map-frame {
+		border: 1px solid #ba8c52;
+	}
+
+	/* Match the viewport's height so swapping in the map leaves the tools
+	   and the keyboard shortcut row in place. */
+	.map-placeholder {
+		display: grid;
+		place-items: center;
+		box-sizing: border-box;
+		block-size: var(--tile-viewport-height);
+		margin: 0;
+		padding: 12px;
+		background: #fff0ce;
+		color: #311304;
+		text-align: center;
+	}
+
+	.keyboard-shortcuts {
+		margin-block: 6px;
+	}
+
+	.keyboard-shortcuts li {
+		margin-block: 4px;
+	}
+
+	.keyboard-shortcuts kbd {
+		display: inline-block;
+		min-inline-size: 1.4em;
+		padding: 0.1em 0.4em;
+		border: 1px solid #946538;
+		border-block-end-width: 2px;
+		border-radius: 4px;
+		background: #fff3d5;
+		color: #45290e;
+		font:
+			600 0.85em/1.3 ui-monospace,
+			monospace;
+		text-align: center;
+		white-space: nowrap;
 	}
 
 	.tools-content {

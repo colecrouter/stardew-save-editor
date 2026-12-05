@@ -913,37 +913,6 @@
 	Arrow keys move the tile cursor. Enter selects. Escape cancels a picker.
 </p>
 
-<details class="keyboard-shortcuts">
-	<summary>Keyboard shortcuts</summary>
-	<ul>
-		<li>
-			<kbd>Arrows</kbd>
-			Move the tile cursor
-		</li>
-		<li>
-			<kbd>Shift</kbd>
-			+
-			<kbd>Arrows</kbd>
-			Pan the map
-		</li>
-		<li>
-			<kbd>Enter</kbd>
-			Select the tile, area corner, or destination
-		</li>
-		<li>
-			<kbd>Escape</kbd>
-			Cancel the active picker
-		</li>
-		<li>
-			<kbd>+</kbd>
-			/
-			<kbd>−</kbd>
-			Zoom
-		</li>
-	</ul>
-	<p>Scroll over the map or pinch to zoom.</p>
-</details>
-
 <style>
 	.map-surface {
 		position: relative;
@@ -1213,29 +1182,5 @@
 		pointer-events: auto;
 		min-inline-size: 44px;
 		min-block-size: 44px;
-	}
-
-	.keyboard-shortcuts {
-		margin-block: 6px;
-	}
-
-	.keyboard-shortcuts li {
-		margin-block: 4px;
-	}
-
-	.keyboard-shortcuts kbd {
-		display: inline-block;
-		min-inline-size: 1.4em;
-		padding: 0.1em 0.4em;
-		border: 1px solid #946538;
-		border-block-end-width: 2px;
-		border-radius: 4px;
-		background: #fff3d5;
-		color: #45290e;
-		font:
-			600 0.85em/1.3 ui-monospace,
-			monospace;
-		text-align: center;
-		white-space: nowrap;
 	}
 </style>

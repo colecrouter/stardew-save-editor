@@ -5,14 +5,19 @@ import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import LocationHarness from "./LocationHarness.svelte";
 
+const mapLoad = vi.hoisted(() => ({
+	delay: undefined as Promise<void> | undefined,
+}));
+
 // Supply a small map so the test checks the inspector without workspace assets.
 vi.mock(import("../../src/lib/editor/locations/map.ts"), () => ({
-	loadFarmMap: () => {
+	loadFarmMap: async () => {
+		await mapLoad.delay;
 		const canvas = document.createElement("canvas");
 		canvas.width = 80;
 		canvas.height = 80;
 		const mask = new Set<number>();
-		return Promise.resolve({
+		return {
 			canvas,
 			width: 8,
 			height: 8,
@@ -25,9 +30,43 @@ vi.mock(import("../../src/lib/editor/locations/map.ts"), () => ({
 			noTrees: mask,
 			noGrass: mask,
 			noSprinklers: mask,
-		});
+		};
 	},
 }));
+
+it.each([360, 1150])(
+	"keeps the map frame in place while loading at %ipx",
+	async (width) => {
+		const save = tinyEditorFixture();
+		save.SaveGame.whichFarm = "0";
+		save.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
+		const opened = await openTestDocument(save, {}, { includeProofs: true });
+		const pending = Promise.withResolvers<void>();
+		mapLoad.delay = pending.promise;
+		const page = render(LocationHarness, { model: opened.model });
+		page.container.style.width = `${width}px`;
+		try {
+			const placeholder = await page.findByText("Loading map…");
+			const shortcuts = page.getByText("Keyboard shortcuts");
+			const before = placeholder.getBoundingClientRect();
+			const shortcutTop = shortcuts.getBoundingClientRect().top;
+			expect(before.height).toBeGreaterThan(0);
+			pending.resolve();
+			const viewport = await page.findByRole("application", {
+				name: "Farm map",
+			});
+			expect(viewport.getBoundingClientRect().toJSON()).toEqual(
+				before.toJSON(),
+			);
+			expect(shortcuts.getBoundingClientRect().top).toBe(shortcutTop);
+		} finally {
+			pending.resolve();
+			mapLoad.delay = undefined;
+			page.unmount();
+			await opened.close();
+		}
+	},
+);
 
 it("reaches overlapping records by keyboard and returns focus from storage", async () => {
 	const save = tinyEditorFixture();

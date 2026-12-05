@@ -184,6 +184,35 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 		});
 	}
 
+	// Both saved collections can carry clumps. Use their own anchors and
+	// apply the same eligibility and full-footprint rules to either one.
+	type Clump = NonNullable<NonNullable<Farm["resourceClumps"]>[number]>;
+	function addClump(
+		collection: "terrainFeatures" | "resourceClumps",
+		index: number,
+		value: Clump,
+		x: number | undefined,
+		y: number | undefined,
+	) {
+		if (
+			value.$type === "$unknown" ||
+			(value.modData?.length ?? 0) > 0 ||
+			value.width === undefined ||
+			value.height === undefined
+		)
+			return;
+		if (value.$type === "StardewValley.TerrainFeatures.GiantCrop") {
+			if (isVanillaGiantCrop(value))
+				add(collection, index, "giant-crops", x, y, value.width, value.height);
+		} else if (
+			(value.textureName ?? "") === "" &&
+			(value.parentSheetIndex === 600 ||
+				value.parentSheetIndex === 602 ||
+				value.parentSheetIndex === 672)
+		)
+			add(collection, index, "debris", x, y, value.width, value.height);
+	}
+
 	const occupied = new Set<string>();
 	for (const [index, { key, value }] of (farm.objects ?? []).entries()) {
 		occupied.add(`${key.X},${key.Y}`);
@@ -340,59 +369,14 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 				bushWidth(value.size),
 			);
 		if (
-			value.$type === "StardewValley.TerrainFeatures.GiantCrop" &&
-			isVanillaGiantCrop(value) &&
-			value.width !== undefined &&
-			value.height !== undefined
+			value.$type === "StardewValley.TerrainFeatures.GiantCrop" ||
+			value.$type === "StardewValley.TerrainFeatures.ResourceClump"
 		)
-			add(
-				"terrainFeatures",
-				index,
-				"giant-crops",
-				key.X,
-				key.Y,
-				value.width,
-				value.height,
-			);
+			addClump("terrainFeatures", index, value, key.X, key.Y);
 	}
 	for (const [index, clump] of (farm.resourceClumps ?? []).entries()) {
-		// Some saves use the dedicated clump list, others the terrain dictionary.
-		if (
-			clump?.$type === "StardewValley.TerrainFeatures.GiantCrop" &&
-			isVanillaGiantCrop(clump) &&
-			clump.width !== undefined &&
-			clump.height !== undefined &&
-			(clump.modData?.length ?? 0) === 0
-		)
-			add(
-				"resourceClumps",
-				index,
-				"giant-crops",
-				clump.tile?.X,
-				clump.tile?.Y,
-				clump.width,
-				clump.height,
-			);
-
-		// Ordinary stumps, logs and boulders are distinct from giant crops.
-		if (
-			clump?.$type === "StardewValley.TerrainFeatures.ResourceClump" &&
-			(clump.parentSheetIndex === 600 ||
-				clump.parentSheetIndex === 602 ||
-				clump.parentSheetIndex === 672) &&
-			clump.width !== undefined &&
-			clump.height !== undefined &&
-			(clump.modData?.length ?? 0) === 0
-		)
-			add(
-				"resourceClumps",
-				index,
-				"debris",
-				clump.tile?.X,
-				clump.tile?.Y,
-				clump.width,
-				clump.height,
-			);
+		if (!clump || clump.$type === "$unknown") continue;
+		addClump("resourceClumps", index, clump, clump.tile?.X, clump.tile?.Y);
 	}
 	for (const [index, bush] of (farm.largeTerrainFeatures ?? []).entries()) {
 		if (
@@ -423,18 +407,33 @@ export function planFarmRemoval(
 	materials?: readonly string[],
 	includeProtected = false,
 ) {
-	return targets.filter(
-		({ area, group, material, blockedReason }) =>
-			(includeProtected || blockedReason === undefined) &&
-			groups.includes(group) &&
-			(group !== "flooring" ||
-				materials === undefined ||
-				(material !== undefined && materials.includes(material))) &&
+	const singleTile = scope.left === scope.right && scope.top === scope.bottom;
+	return targets.filter(({ area, group, material, blockedReason }) => {
+		if (
+			(!includeProtected && blockedReason !== undefined) ||
+			!groups.includes(group) ||
+			(group === "flooring" &&
+				materials !== undefined &&
+				(material === undefined || !materials.includes(material)))
+		)
+			return false;
+
+		// A direct tile pick can target a whole stump, log, or boulder from
+		// any square it covers. A drawn area still skips clipped footprints.
+		if (singleTile && group === "debris")
+			return (
+				scope.left >= area.left &&
+				scope.left <= area.right &&
+				scope.top >= area.top &&
+				scope.top <= area.bottom
+			);
+		return (
 			area.left >= scope.left &&
 			area.top >= scope.top &&
 			area.right <= scope.right &&
-			area.bottom <= scope.bottom,
-	);
+			area.bottom <= scope.bottom
+		);
+	});
 }
 
 /** Count access points across saved maps, including building interiors. */

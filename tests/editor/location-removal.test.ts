@@ -582,3 +582,58 @@ it.effect(
 			expect((yield* session.snapshot).document).toEqual(before.document);
 		}),
 );
+
+it.effect(
+	"reclaims vanilla boulders and logs from either save collection",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			const boulder = {
+				$type: "StardewValley.TerrainFeatures.ResourceClump",
+				parentSheetIndex: 672,
+				width: 2,
+				height: 2,
+			} as const;
+			const custom = {
+				...boulder,
+				tile: { X: 5, Y: 0 },
+				textureName: "Custom/Rock",
+			};
+			const farm = {
+				$type: "StardewValley.Farm",
+				name: "Farm",
+				terrainFeatures: [{ key: { X: 0, Y: 0 }, value: boulder }],
+				resourceClumps: [
+					{ ...boulder, parentSheetIndex: 602, tile: { X: 3, Y: 0 } },
+					custom,
+				],
+			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
+			document.SaveGame.locations = [farm];
+			// Picking the lower-right tile still targets the whole boulder.
+			expect(
+				planFarmRemoval(
+					readRemovalTargets(farm),
+					{ left: 1, top: 1, right: 1, bottom: 1 },
+					["debris"],
+				),
+			).toMatchObject([{ collection: "terrainFeatures", index: 0 }]);
+
+			const session = yield* makeHistorySession(document);
+			// Include both full vanilla footprints; the custom-textured clump stays.
+			yield* session.execute([
+				{
+					type: "farm-obstacles-remove",
+					locationIndex: 0,
+					scope: { left: 0, top: 0, right: 6, bottom: 1 },
+					groups: ["debris"],
+				},
+			]);
+			expect(
+				(yield* session.snapshot).document.SaveGame.locations?.[0],
+			).toEqual({
+				...farm,
+				terrainFeatures: [],
+				resourceClumps: [custom],
+			});
+		}),
+);

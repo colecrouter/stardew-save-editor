@@ -133,7 +133,10 @@
 	] as const;
 	let removalCategory =
 		$state<(typeof removalCategories)[number]["id"]>("obstacles");
-	let groups = $state<RemovalGroup[]>([]);
+	// Enable all obstacle presets on a fresh location. Explicit toggles persist
+	// when the user adjusts the area or switches between removal categories.
+	const defaultObstacleGroups = obstacleGroups.map(({ id }) => id);
+	let groups = $state<RemovalGroup[]>([...defaultObstacleGroups]);
 	let areaTool = $state<"reclaim" | "place" | "ground">("reclaim");
 	let chosenFromFloor = $state.raw<readonly string[]>();
 	let chosenRemoveFloor = $state.raw<readonly string[]>();
@@ -498,7 +501,7 @@
 					location?.removalTargets ?? [],
 					areaScope,
 					removalCategory === "obstacles"
-						? obstacleGroups.map(({ id }) => id)
+						? defaultObstacleGroups
 						: activeRemovalGroups,
 					undefined,
 					removalCategory === "objects",
@@ -1871,7 +1874,7 @@
 					area = undefined;
 					singleTile = undefined;
 					chosenFromFloor = undefined;
-					groups = [];
+					groups = [...defaultObstacleGroups];
 					cancelAreaPick();
 				}}
 			>

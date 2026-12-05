@@ -85,6 +85,13 @@ it("reaches overlapping records by keyboard and returns focus from storage", asy
 		expect(page.queryByText("Find a placed object")).toBeNull();
 		expect(page.getByText("Records without map tiles")).toBeTruthy();
 
+		const presets = page.getByRole("group", { name: "Obstacle presets" });
+		const options = within(presets).getAllByRole("button");
+		expect(options).toHaveLength(6);
+		expect(
+			options.every((button) => button.getAttribute("aria-pressed") === "true"),
+		).toBe(true);
+
 		// The record chooser focuses the new details. Leaving Storage restores
 		// focus to the exact action that opened the selected container.
 		await fireEvent.click(

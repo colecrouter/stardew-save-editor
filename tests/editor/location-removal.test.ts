@@ -245,6 +245,9 @@ it.effect(
 			).toBe(
 				"This will discard 1 attachment, 2 machine batches, 1 chest slot, 1 sign display.",
 			);
+			expect(
+				describeObjectDiscard([{ discard: { "machine batches": 1 } }]),
+			).toBe("This will discard 1 machine batch.");
 
 			const session = yield* makeHistorySession(document);
 			const before = yield* session.snapshot;

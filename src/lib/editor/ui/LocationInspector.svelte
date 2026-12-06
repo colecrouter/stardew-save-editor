@@ -1272,9 +1272,11 @@
 				[edit.command],
 				edit.revision,
 			);
-			if (result && Result.isSuccess(result))
+			if (result && Result.isSuccess(result)) {
+				// Stamp the success notice after the edit's revision publishes.
+				await tick();
 				model.showNotice(edit.success, "success");
-			else if (result && !confirmed)
+			} else if (result && !confirmed)
 				model.showNotice(result.failure.message, "error");
 			return result;
 		} finally {

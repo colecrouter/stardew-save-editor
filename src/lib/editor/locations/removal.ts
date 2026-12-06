@@ -472,10 +472,21 @@ export function describeObjectDiscard(
 	}
 	const details = [];
 	if (owned.size > 0) {
-		const summary = [...owned].map(
-			([kind, count]) =>
-				`${count} ${count === 1 ? (kind === "units of fertilizer" ? "unit of fertilizer" : kind === "pieces of fruit" ? "piece of fruit" : kind.slice(0, -1)) : kind}`,
-		);
+		const summary = [...owned].map(([kind, count]) => {
+			if (count !== 1) return `${count} ${kind}`;
+			// Labels with an irregular ending or a plural inside the phrase
+			// need an explicit singular. The remaining labels end in "s".
+			switch (kind) {
+				case "units of fertilizer":
+					return "1 unit of fertilizer";
+				case "pieces of fruit":
+					return "1 piece of fruit";
+				case "machine batches":
+					return "1 machine batch";
+				default:
+					return `1 ${kind.slice(0, -1)}`;
+			}
+		});
 		details.push(`This will discard ${summary.join(", ")}.`);
 	}
 	// Compare the whole batch to the world count. Two endpoints selected

@@ -6,7 +6,7 @@
 	import { pageIconNames, type StudyIconName, studyIcons } from "./studyIcons";
 
 	let { name, size = 28 }: { name: StudyIconName; size?: number } = $props();
-	// The sixteen custom page icons use PNGs. Other names still use the atlas
+	// Custom page icons use PNGs. Other names still use the atlas
 	// (for legacy illustrations) or code-native action, season and newer section glyphs.
 	// Preserve the source canvas and aspect ratio so Photoshop replacements can
 	// adjust their optical bounds without changing navigation layout.

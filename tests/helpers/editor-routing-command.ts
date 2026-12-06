@@ -131,14 +131,25 @@ async function verifyRouting(
 				if (index !== -1) expectedDialogs.splice(index, 1);
 			}
 		};
-		await page.goto(new URL("/editor/calendar", origin).href);
+		// The client-rendered file picker is the readiness check. Commit the
+		// document first. Give compilation and hydration one startup budget
+		// for the cold dev server. Later interactions keep their own deadline.
+		const startupDeadline = Date.now() + testTimeouts.test / 2;
+		const startupTimeLeft = () => Math.max(1, startupDeadline - Date.now());
+		await page.goto(new URL("/editor/calendar", origin).href, {
+			waitUntil: "commit",
+			timeout: startupTimeLeft(),
+		});
 		// The caller supplies XML so Vite's Node configuration never imports
 		// the app's fixture dependency graph. The page still uses its real worker.
-		await page.getByLabel("Save file", { exact: true }).setInputFiles({
-			name: "RouteTest_1",
-			mimeType: "application/octet-stream",
-			buffer: Buffer.from(saveXml),
-		});
+		await page.getByLabel("Save file", { exact: true }).setInputFiles(
+			{
+				name: "RouteTest_1",
+				mimeType: "application/octet-stream",
+				buffer: Buffer.from(saveXml),
+			},
+			{ timeout: startupTimeLeft() },
+		);
 
 		const menu = page.locator(".section-menu");
 		const summary = menu.locator("summary");

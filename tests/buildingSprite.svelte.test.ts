@@ -20,9 +20,10 @@ describe("BuildingSprite", () => {
 		const { container } = render(BuildingSprite, {
 			building: { name: "Shipping Bin" },
 		});
-		expect(sprite(container).style.getPropertyValue("--sprite")).toBe(
-			'url("/stardew-save-editor/assets/buildings/Shipping Bin.png")',
-		);
+		// CSSOM can percent-encode spaces in the asset filename.
+		expect(
+			decodeURI(sprite(container).style.getPropertyValue("--sprite")),
+		).toBe('url("/stardew-save-editor/assets/buildings/Shipping Bin.png")');
 		expect(
 			container
 				.querySelector<HTMLElement>(".wrapper")

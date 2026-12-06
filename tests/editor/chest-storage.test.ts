@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	discoverPlacedChests,
+	objectStorage,
 	writeChestSlots,
 } from "../../src/lib/editor/chest-storage";
 import { tinyFixture } from "../helpers/editor-document.ts";
@@ -117,6 +118,26 @@ describe("placed chest storage", () => {
 			location: "Farm / Shed / Shed",
 			capacity: 70,
 		});
+	});
+
+	it("discovers both chest owners while the map uses the primary chest", () => {
+		const nested = chest({ items: [item()] });
+		const primary = {
+			...chest({ heldObject: nested }),
+			$type: "StardewValley.Objects.Chest" as const,
+		};
+		const document = fixture([
+			{ $type: "StardewValley.Farm", name: "Farm", objects: [placed(primary)] },
+		]);
+		const owners = discoverPlacedChests(document);
+		expect(owners.map(({ id }) => id)).toEqual([
+			"chest:locations.0.objects.0",
+			"chest:locations.0.objects.0.heldObject",
+		]);
+		expect(
+			discoverPlacedChests(document, "chest:locations.0.objects.0.heldObject"),
+		).toEqual([owners[1]]);
+		expect(objectStorage(primary)?.suffix).toBe("");
 	});
 
 	it.each([

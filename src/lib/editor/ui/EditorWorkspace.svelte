@@ -251,9 +251,9 @@
 		{@render sectionLink("farm", "Farm settings", "farm")}
 		{@render sectionLink("calendar", "Date and weather", "calendar")}
 		{@render sectionLink("reconstruct", "Rebuild lost progress", "rebuild")}
+		{@render sectionLink("locations", "Locations", "locations")}
 		{@render sectionLink("review", "Review changes", "review")}
-		{#if includeProofs}
-			{@render sectionLink("locations", "Locations", "locations")}
+		{#if includeProofs && !routed}
 			{@render sectionLink("bundles", "Bundles", "community")}
 		{/if}
 	{/snippet}
@@ -379,9 +379,9 @@
 							<option value="farm">Farm settings</option>
 							<option value="calendar">Date and weather</option>
 							<option value="reconstruct">Rebuild lost progress</option>
+							<option value="locations">Locations</option>
 							<option value="review">Review changes</option>
 							{#if includeProofs}
-								<option value="locations">Locations</option>
 								<option value="bundles">Bundles</option>
 							{/if}
 						</select>
@@ -565,7 +565,7 @@
 					/>
 				</div>{/if}
 
-			{#if includeProofs && tab === "locations"}
+			{#if tab === "locations"}
 				<LocationInspector {model} />
 			{/if}
 

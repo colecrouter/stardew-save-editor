@@ -13,6 +13,7 @@ import {
 	withReviewMetadata,
 } from "../../src/lib/editor/transaction-annotations";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { fixtureXml, parser, tinyFixture } from "./fixtures";
 
 const fullHistoryCopies = (calls: unknown[][]) =>
@@ -203,4 +204,40 @@ it.effect(
 				"Committed",
 			);
 		}),
+);
+
+it.effect("reuses location views until their saved inputs change", () =>
+	Effect.scoped(
+		Effect.gen(function* () {
+			const document = tinyEditorFixture();
+			document.SaveGame.locations = [
+				{ $type: "StardewValley.Farm", name: "Farm" },
+			];
+			const session = yield* makeHistorySession(document);
+			const model = yield* makeEditorModel(
+				session,
+				makeSaveProcessor(yield* SaveCodec),
+			);
+			const initial = get(model.view)?.locations;
+			expect(initial?.[0]?.name).toBe("Farm");
+			yield* Effect.promise(() =>
+				model.commands.transact(setFarmSettings({ name: "Other name" })),
+			);
+			expect(get(model.view)?.locations).toBe(initial);
+
+			// Layout changes can affect the projection even with the same locations array.
+			yield* Effect.promise(() =>
+				model.commands.transact(
+					Effect.gen(function* () {
+						const draft = yield* TransactionDraft;
+						const snapshot = yield* draft.read;
+						snapshot.state.document.SaveGame.whichFarm = "5";
+						yield* draft.replace(snapshot);
+					}),
+				),
+			);
+			expect(get(model.view)?.locations).not.toBe(initial);
+			expect(get(model.view)?.locations[0]?.farmMap).toBe("Farm_FourCorners");
+		}),
+	).pipe(Effect.provide(SaveCodecLive)),
 );

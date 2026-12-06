@@ -14,6 +14,32 @@ import {
 	isInventoryMutation,
 } from "./inventory-transition.ts";
 import type { SavedItem } from "./inventory-values.ts";
+import {
+	applyFarmBuildingPlacement,
+	type PlaceFarmBuilding,
+} from "./locations/building-move.ts";
+import {
+	applyFarmFlooringPlacement,
+	type PlaceFarmFlooring,
+} from "./locations/flooring.ts";
+import {
+	applyFarmFurniture,
+	type PlaceFarmFurniture,
+} from "./locations/furniture-placement.ts";
+import {
+	applyFarmGroupEdit,
+	type EditFarmGroup,
+} from "./locations/group-move.ts";
+import type { FarmMapRules } from "./locations/map-rules.ts";
+import {
+	applyFarmObjectPlacement,
+	type PlaceFarmObjects,
+} from "./locations/object-placement.ts";
+import {
+	applyFarmRemoval,
+	type RemoveFarmObstacles,
+} from "./locations/removal.ts";
+import { applyFarmSoilEdit, type EditFarmSoil } from "./locations/soil.ts";
 import { MutationError } from "./mutation-error.ts";
 import { record, samePlainData } from "./plain-data.ts";
 import { farmers } from "./saved-farmers.ts";
@@ -79,6 +105,13 @@ export type ResolvedMutation =
 			toSlot: number;
 	  }
 	| CalendarEdit
+	| EditFarmGroup
+	| RemoveFarmObstacles
+	| PlaceFarmFlooring
+	| EditFarmSoil
+	| PlaceFarmObjects
+	| PlaceFarmFurniture
+	| PlaceFarmBuilding
 	| { type: "bundle-complete"; bundleId: 13 }
 	| { type: "item-place"; ownerId: string; slot: number; item: SavedItem }
 	| {
@@ -157,6 +190,7 @@ export function applyResult(
 	document: SaveDocument,
 	mutation: ResolvedMutation,
 	inventory?: InventoryIdentityState,
+	map?: FarmMapRules,
 ): Result.Result<
 	{
 		label: string;
@@ -165,6 +199,26 @@ export function applyResult(
 	},
 	MutationError
 > {
+	if (
+		mutation.type === "farm-group-move" ||
+		mutation.type === "farm-group-copy"
+	)
+		return applyFarmGroupEdit(document, mutation, inventory, map);
+	if (mutation.type === "farm-obstacles-remove")
+		return applyFarmRemoval(document, mutation, inventory);
+	if (
+		mutation.type === "farm-fences-place" ||
+		mutation.type === "farm-objects-place"
+	)
+		return applyFarmObjectPlacement(document, mutation, inventory, map);
+	if (mutation.type === "farm-building-place")
+		return applyFarmBuildingPlacement(document, mutation, map);
+	if (mutation.type === "farm-furniture-place")
+		return applyFarmFurniture(document, mutation, map);
+	if (mutation.type === "farm-soil-edit")
+		return applyFarmSoilEdit(document, mutation, map);
+	if (mutation.type === "farm-flooring-place")
+		return applyFarmFlooringPlacement(document, mutation, map);
 	if (isInventoryMutation(mutation))
 		return applyInventoryMutation(document, mutation, inventory);
 	if (mutation.type === "bundle-complete")
@@ -248,13 +302,14 @@ export function prepareResult(
 	state: SessionState,
 	input: ResolvedMutation,
 	inspect: (draft: SaveDocument) => void = () => {},
+	map?: FarmMapRules,
 ): Result.Result<SessionState, MutationError> {
 	const mutation = structuredClone(input);
 	const draft = structuredClone(state.document);
 	const inventory = state.inventory
 		? structuredClone(state.inventory)
 		: undefined;
-	const result = applyResult(draft, mutation, inventory);
+	const result = applyResult(draft, mutation, inventory, map);
 	if (Result.isFailure(result)) return Result.fail(result.failure);
 	inspect(draft); // Trusted comparison fault injection runs before publication.
 	const { inventory: preparedInventory, ...presentation } = result.success;
@@ -279,8 +334,9 @@ export function prepareResult(
 export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 	state: SessionState,
 	input: ResolvedMutation,
+	map?: FarmMapRules,
 ) {
-	return yield* Effect.fromResult(prepareResult(state, input));
+	return yield* Effect.fromResult(prepareResult(state, input, undefined, map));
 });
 
 /** Historical plain-executor adapter; it intentionally retains synchronous throws. */

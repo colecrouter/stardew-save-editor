@@ -4,7 +4,7 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { playwright } from "@vitest/browser-playwright";
 import legacy from "vite-plugin-sveltekit-legacy";
 import { defineConfig } from "vite-plus";
-import { configDefaults } from "vitest/config";
+import { configDefaults, type UserWorkspaceConfig } from "vitest/config";
 
 import { lintPolicy } from "./lint-policy.ts";
 import { checkEditorRouting } from "./tests/helpers/editor-routing-command.ts";
@@ -54,6 +54,34 @@ const legacyTests = [
 	"tests/upload.svelte.test.ts",
 	"tests/walletFlags.migration.svelte.test.ts",
 ];
+
+const routedNavigationTest = "tests/editor/routed-navigation.svelte.test.ts";
+
+// Keep component rendering and real routing on the same browser harness.
+const browserProject = (tests: NonNullable<UserWorkspaceConfig["test"]>) =>
+	({
+		extends: true,
+		resolve: { conditions: ["browser"] },
+		test: {
+			...tests,
+			setupFiles: [
+				"./tests/helpers/fixture-browser-setup.ts",
+				"@testing-library/svelte/vitest",
+				"./tests/helpers/setup-dom.ts",
+				"./tests/helpers/setup.ts",
+			],
+			browser: {
+				enabled: true,
+				headless: true,
+				// Match the desktop navigation used by workspace tests. Responsive
+				// tests resize explicitly when exercising the phone section picker.
+				viewport: { width: 1280, height: 900 },
+				provider: playwright({ actionTimeout: testTimeouts.assertion }),
+				instances: [{ browser: "chromium" }],
+				commands: { checkEditorRouting },
+			},
+		},
+	}) satisfies UserWorkspaceConfig & { extends: true };
 
 export default defineConfig(({ mode }) => ({
 	// Parallel browser runs must not replace each other's optimized dependency
@@ -257,41 +285,34 @@ export default defineConfig(({ mode }) => ({
 					setupFiles: ["./tests/helpers/fixture-setup.ts"],
 				},
 			},
-			{
-				extends: true,
-				// Rendering always uses Svelte's browser runtime. Filename ownership
-				// stays the same for modern and opt-in legacy component suites.
-				resolve: { conditions: ["browser"] },
-				test: {
-					name: "browser",
-					include:
-						mode === "legacy-test"
-							? legacyTests
-									// Intersect broad legacy route globs with the component suffix;
-									// colocated route tests must run in the same browser project.
-									.map((file) =>
-										file.replace("**/*.test.ts", "**/*.svelte.test.ts"),
-									)
-									.filter((file) => file.endsWith(".svelte.test.ts"))
-							: ["**/*.svelte.test.ts"],
-					setupFiles: [
-						"./tests/helpers/fixture-browser-setup.ts",
-						"@testing-library/svelte/vitest",
-						"./tests/helpers/setup-dom.ts",
-						"./tests/helpers/setup.ts",
-					],
-					browser: {
-						enabled: true,
-						headless: true,
-						// Match the desktop navigation used by workspace tests. Responsive
-						// tests resize explicitly when exercising the phone section picker.
-						viewport: { width: 1280, height: 900 },
-						provider: playwright({ actionTimeout: testTimeouts.assertion }),
-						commands: { checkEditorRouting },
-						instances: [{ browser: "chromium" }],
-					},
-				},
-			},
+			browserProject({
+				name: "browser",
+				// Colocated Svelte route tests use the browser runtime too.
+				include:
+					mode === "legacy-test"
+						? legacyTests
+								.map((file) =>
+									file.replace("**/*.test.ts", "**/*.svelte.test.ts"),
+								)
+								.filter((file) => file.endsWith(".svelte.test.ts"))
+						: ["**/*.svelte.test.ts"],
+				exclude: [
+					...configDefaults.exclude,
+					...(mode === "legacy-test" ? [] : legacyTests),
+					routedNavigationTest,
+				],
+			}),
+			// Real routing boots a second Kit server on a cold cache. Run it
+			// after the parallel suites finish compiling their own modules.
+			...(mode === "legacy-test"
+				? []
+				: [
+						browserProject({
+							name: "browser-routes",
+							include: [routedNavigationTest],
+							sequence: { groupOrder: 1 },
+						}),
+					]),
 		],
 		// Preparation stays in Node; each runtime loads a private decoded baseline
 		// through its own filesystem adapter while preserving bigint values.

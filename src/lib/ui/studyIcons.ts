@@ -19,6 +19,7 @@ export const pageIconNames = [
 	"farm",
 	"calendar",
 	"review",
+	"locations",
 ] as const;
 export type PageIconName = (typeof pageIconNames)[number];
 
@@ -42,12 +43,6 @@ export const studyIcons = {
 			"var(--study-danger-surface, #ffe2ce)",
 			"M7 6h3v3h4V6h3v4h-3v4h3v4h-3v-3h-4v3H7v-4h3v-4H7z",
 		],
-	],
-	// A pin marks a place in the save, with a clear point at navigation size.
-	locations: [
-		["#643b25", "M7 2h10v2h3v3h2v6h-2v3h-3v3h-3v3h-4v-3H7v-3H4v-3H2V7h2V4h3z"],
-		["#c56343", "M8 4h8v2h3v2h1v4h-2v3h-3v3h-2v2h-2v-2H9v-3H6v-3H4V8h1V6h3z"],
-		["#fff0c6", "M9 7h6v2h2v4h-2v2H9v-2H7V9h2z"],
 	],
 	// A sprout emerging from soil represents rebuilding progress on a new farm.
 	rebuild: [

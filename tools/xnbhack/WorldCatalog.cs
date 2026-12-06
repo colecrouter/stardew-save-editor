@@ -46,9 +46,86 @@ internal sealed partial class CatalogGenerator
         Directory.CreateDirectory(Path.Combine(assets, "portraits"));
         foreach (string villager in Villagers)
             File.Copy(Path.Combine(content, "Portraits", (villager == "Leo" ? "ParrotBoy" : villager) + ".png"), Path.Combine(assets, "portraits", villager + ".png"), overwrite: true);
+        CopyFarmMaps();
         Directory.CreateDirectory(Path.Combine(assets, "buildings"));
         foreach (string path in Directory.EnumerateFiles(Path.Combine(content, "Buildings")))
             File.Copy(path, Path.Combine(assets, "buildings", Path.GetFileName(path)), overwrite: true);
+    }
+
+    private static readonly string[] FarmMaps = [
+        "Farm", "Farm_Fishing", "Farm_Foraging", "Farm_Mining",
+        "Farm_Combat", "Farm_FourCorners", "Farm_Island", "Farm_Ranching"];
+
+    // World sprites and the flooring swatch catalog are shared by all layouts.
+    private static readonly string[] FarmArtFiles = [
+        "TerrainFeatures/Flooring.png",
+        "TerrainFeatures/hoeDirt.png",
+        "TerrainFeatures/grass.png",
+        "TerrainFeatures/tree1_spring.png",
+        "TerrainFeatures/tree2_spring.png",
+        "TerrainFeatures/tree3_spring.png",
+        "TerrainFeatures/tree_palm.png",
+        "TerrainFeatures/mushroom_tree.png",
+        "TerrainFeatures/tree8_spring.png",
+        "TerrainFeatures/tree_palm2.png",
+        "TerrainFeatures/tree1_greenRain.png",
+        "TerrainFeatures/tree2_greenRain.png",
+        "TerrainFeatures/tree3_greenRain.png",
+        "TerrainFeatures/mystic_tree.png",
+        "TileSheets/fruitTrees.png",
+        "TileSheets/bushes.png",
+        "LooseSprites/Fence1.png",
+        "LooseSprites/Fence2.png",
+        "LooseSprites/Fence3.png",
+        "LooseSprites/Fence5.png",
+        "Data/FloorsAndPaths.json"];
+
+    private void CopyFarmMaps()
+    {
+        string source = Path.Combine(content, "Maps");
+        string destination = Path.Combine(assets, "farm-maps");
+        Directory.CreateDirectory(destination);
+        var sheets = new HashSet<string>(StringComparer.Ordinal);
+        var rules = new JObject();
+        // Publish only the supported layouts and their shared sheets. Keep the
+        // TMX tile properties with the artwork so preview and placement use
+        // the same map data, including Diggable, water, and buildable tiles.
+        foreach (string name in FarmMaps)
+        {
+            string filename = name + ".tmx";
+            string mapPath = Path.Combine(source, filename);
+            var map = XDocument.Load(mapPath).Root;
+            if (map?.Name != "map")
+                throw new InvalidDataException($"Expected a TMX map: {filename}");
+            CollectMap(name, map);
+            File.Copy(mapPath, Path.Combine(destination, filename), overwrite: true);
+
+            // Export the composed map and derive its masks from those same
+            // layers so the viewport and commands agree on the cleared site.
+            var relocated = FarmMapCatalog.RelocatedGreenhouse(name, map, source);
+            if (relocated != null)
+            {
+                string variant = name + "_GreenhouseMoved";
+                CollectMap(variant, relocated);
+                relocated.Save(Path.Combine(destination, variant + ".tmx"));
+            }
+        }
+        void CollectMap(string name, XElement map)
+        {
+            rules[name] = FarmMapCatalog.Rules(map);
+            foreach (var tileset in map.Elements("tileset"))
+            {
+                string? image = (string?)tileset.Element("image")?.Attribute("source");
+                if (image == null || !System.Text.RegularExpressions.Regex.IsMatch(image, @"\A[a-zA-Z0-9_]+(?:\.png)?\z"))
+                    throw new InvalidDataException($"Unsupported tilesheet in {name}: {image}");
+                sheets.Add(image.EndsWith(".png", StringComparison.Ordinal) ? image : image + ".png");
+            }
+        }
+        Write("farm-map-rules", rules);
+        foreach (string sheet in sheets)
+            File.Copy(Path.Combine(source, sheet), Path.Combine(destination, sheet), overwrite: true);
+        foreach (string path in FarmArtFiles)
+            File.Copy(Path.Combine(content, path), Path.Combine(destination, Path.GetFileName(path)), overwrite: true);
     }
 
     internal static JObject? Point(JToken? point) => point is not JObject ? null : Object(("X", point["X"]), ("Y", point["Y"]));
@@ -68,8 +145,14 @@ internal sealed partial class CatalogGenerator
             size = Object(("X", dimensions.Width), ("Y", dimensions.Height));
         }
         var description = ResolveDescription(data["Description"]);
+        // Some buildings reserve functional tiles outside their saved rectangle.
+        // Keep the passable distinction so paths can still share an approach.
+        var placement = new JArray((data["AdditionalPlacementTiles"] as JArray ?? []).Select(tile =>
+            Object(("area", tile["TileArea"]), ("passable", Truth(tile["OnlyNeedsToBePassable"])))));
         var result = Object(("name", key), ("footprint", data["Size"]), ("texture", texture), ("textureSize", size),
             ("sourceRect", rectangle), ("maxOccupants", data["MaxOccupants"]), ("hayCapacity", data["HayCapacity"]),
+            ("allowsFlooringUnderneath", data["AllowsFlooringUnderneath"]?.Value<bool>() ?? true),
+            ("additionalPlacementTiles", placement.Count == 0 ? null : placement),
             ("description", Truth(description) ? description : null), ("buildCost", Truth(data["BuildCost"]) ? data["BuildCost"] : null),
             ("buildMaterials", BuildMaterials(data["BuildMaterials"] as JArray, names)));
         result.Merge(BuildingUpgrade(data));

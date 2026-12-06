@@ -6,6 +6,9 @@ import svelte from "eslint-plugin-svelte";
 const components = ["src/**/*.svelte", "tests/**/*.svelte"];
 
 export default [
+	// Browser tests create per-process Kit workspaces beneath this directory.
+	// Skip them before walking the tree so lint only visits source files.
+	{ ignores: [".svelte-kit/"] },
 	...svelte.configs.recommended.map((config) => ({
 		...config,
 		files: components,

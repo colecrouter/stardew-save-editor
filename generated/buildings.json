@@ -12,6 +12,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Junimos will harvest crops around the hut for you.",
 		"buildCost": 20000,
 		"buildMaterials": [
@@ -42,6 +43,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Warps you to the mountains.",
 		"buildCost": 500000,
 		"buildMaterials": [
@@ -68,6 +70,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Warps you to the beach.",
 		"buildCost": 500000,
 		"buildMaterials": [
@@ -98,6 +101,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Warps you to the desert.",
 		"buildCost": 1000000,
 		"buildMaterials": [
@@ -128,6 +132,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Warps you to Ginger Island.",
 		"buildCost": 1000000,
 		"buildMaterials": [
@@ -158,6 +163,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Prevents debris from appearing on your farm. Keeps fences from decaying.",
 		"buildCost": 10000000,
 		"buildMaterials": []
@@ -181,6 +187,7 @@
 		},
 		"maxOccupants": 4,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Houses 4 coop-dwelling animals.",
 		"validOccupantTypes": [
 			"Coop"
@@ -235,6 +242,7 @@
 		},
 		"maxOccupants": 4,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Houses 4 barn-dwelling animals.",
 		"validOccupantTypes": [
 			"Barn"
@@ -283,6 +291,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": false,
 		"description": "Provides a place for you to refill your watering can.",
 		"buildCost": 1000,
 		"buildMaterials": [
@@ -305,6 +314,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 240,
+		"allowsFlooringUnderneath": true,
 		"description": "Allows you to cut and store grass for feed.",
 		"buildCost": 100,
 		"buildMaterials": [
@@ -341,6 +351,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Allows you to mill wheat, beets and rice.",
 		"buildCost": 2500,
 		"buildMaterials": [
@@ -371,6 +382,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "An empty building. Fill it with whatever you like! The interior can be decorated.",
 		"humanDoor": {
 			"X": 3,
@@ -397,6 +409,7 @@
 		},
 		"maxOccupants": -1,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Raise fish and harvest their produce. Fish multiply over time.",
 		"buildCost": 5000,
 		"buildMaterials": [
@@ -433,6 +446,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "A home for a friend! Subsidized by the town agricultural fund.",
 		"humanDoor": {
 			"X": 2,
@@ -460,6 +474,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Provides a dedicated home for one pet.",
 		"buildCost": 5000,
 		"buildMaterials": [
@@ -482,6 +497,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Allows you to keep and ride a horse. Horse included.",
 		"buildCost": 10000,
 		"buildMaterials": [
@@ -514,6 +530,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Raise up to 20 slimes. Fill water troughs and slimes will create slime balls.",
 		"validOccupantTypes": [
 			"Slime"
@@ -567,6 +584,7 @@
 		},
 		"maxOccupants": 8,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Houses 8 coop-dwelling animals. Comes with an incubator. Unlocks ducks.",
 		"buildingToUpgrade": "Coop",
 		"validOccupantTypes": [
@@ -667,6 +685,7 @@
 		},
 		"maxOccupants": 12,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Houses 12 coop-dwelling animals. Comes with an auto-feed system. Unlocks rabbits.",
 		"buildingToUpgrade": "Big Coop",
 		"validOccupantTypes": [
@@ -766,6 +785,7 @@
 		},
 		"maxOccupants": 8,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Houses 8 barn-dwelling animals. Allows animals to give birth. Unlocks goats.",
 		"buildingToUpgrade": "Barn",
 		"validOccupantTypes": [
@@ -867,6 +887,7 @@
 		},
 		"maxOccupants": 12,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Houses 12 barn-dwelling animals. Comes with an auto-feed system. Unlocks sheep and pigs.",
 		"buildingToUpgrade": "Big Barn",
 		"validOccupantTypes": [
@@ -972,6 +993,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Doubles the size of the shed. The interior can be decorated.",
 		"buildingToUpgrade": "Shed",
 		"humanDoor": {
@@ -1003,6 +1025,7 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
 		"description": "Throw items inside to sell them overnight.",
 		"buildCost": 250,
 		"buildMaterials": [
@@ -1031,6 +1054,27 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"additionalPlacementTiles": [
+			{
+				"area": {
+					"X": 9,
+					"Y": 4,
+					"Width": 1,
+					"Height": 1
+				},
+				"passable": false
+			},
+			{
+				"area": {
+					"X": 5,
+					"Y": 5,
+					"Width": 1,
+					"Height": 1
+				},
+				"passable": true
+			}
+		],
 		"description": "Farmhouse",
 		"humanDoor": {
 			"X": 5,
@@ -1057,6 +1101,18 @@
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"additionalPlacementTiles": [
+			{
+				"area": {
+					"X": 2,
+					"Y": 6,
+					"Width": 3,
+					"Height": 2
+				},
+				"passable": true
+			}
+		],
 		"description": "A place to grow crops from any season, year round!",
 		"humanDoor": {
 			"X": 3,

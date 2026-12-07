@@ -36,6 +36,49 @@
 	$effect(() => {
 		if (!opening && fileInput) fileInput.value = "";
 	});
+	// True while a file is being dragged over the drop zone, for highlighting.
+	let dragging = $state(false);
+	// Only react to drags that carry files (not dragged text or links).
+	function hasFiles(event: DragEvent): boolean {
+		return event.dataTransfer?.types.includes("Files") ?? false;
+	}
+	function handleDragOver(event: DragEvent) {
+		// Other drags (text, links) keep their default behavior.
+		if (!hasFiles(event)) return;
+		// Always cancel dragover for file drags, even while an import is running:
+		// an uncancelled drop would let the browser navigate to the dropped file
+		// and abandon the import. handleDrop ignores the file while opening.
+		event.preventDefault();
+		// Show the "can drop" highlight and cursor only when a drop will be used.
+		if (opening) {
+			if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+			dragging = false;
+			return;
+		}
+		dragging = true;
+	}
+	function handleDragLeave(event: DragEvent) {
+		// dragleave also fires when moving onto a child element; only clear the
+		// highlight when the pointer really leaves the zone.
+		const zone = event.currentTarget as HTMLElement;
+		if (
+			event.relatedTarget instanceof Node &&
+			zone.contains(event.relatedTarget)
+		)
+			return;
+		dragging = false;
+	}
+	function handleDrop(event: DragEvent) {
+		if (!hasFiles(event)) return;
+		// Stop the browser from navigating to the dropped file.
+		event.preventDefault();
+		dragging = false;
+		if (opening) return;
+		// Like the picker, hand the first original File to the owner unchanged;
+		// the owner validates it before backing it up.
+		const file = event.dataTransfer?.files[0];
+		if (file) void onfile(file);
+	}
 	let copying = $state(false);
 	let copyFeedback = $state("");
 	let copyFailed = $state(false);
@@ -105,9 +148,17 @@
 
 					<div
 						class="file-picker"
+						class:dragging
 						aria-busy={opening}
+						role="presentation"
+						ondragover={handleDragOver}
+						ondragleave={handleDragLeave}
+						ondrop={handleDrop}
 					>
 						<label for="farm-save">Save file</label>
+						<p class="drop-hint">
+							Drag your save file here, or choose it below.
+						</p>
 						<input
 							bind:this={fileInput}
 							id="farm-save"
@@ -399,6 +450,19 @@
 		padding: 20px;
 		display: grid;
 		gap: 12px;
+	}
+	/* Dashed border signals a drop zone; it turns solid green while a file hovers. */
+	.file-picker {
+		border-style: dashed;
+	}
+	.file-picker.dragging {
+		border-style: solid;
+		border-color: #285f30;
+		background: #e6f0c8;
+	}
+	.drop-hint {
+		color: #735436;
+		font-size: 19px;
 	}
 	label {
 		font-size: 24px;

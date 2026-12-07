@@ -43,9 +43,18 @@
 		return event.dataTransfer?.types.includes("Files") ?? false;
 	}
 	function handleDragOver(event: DragEvent) {
-		if (opening || !hasFiles(event)) return;
-		// Cancelling dragover is what marks this element as a valid drop target.
+		// Other drags (text, links) keep their default behavior.
+		if (!hasFiles(event)) return;
+		// Always cancel dragover for file drags, even while an import is running:
+		// an uncancelled drop would let the browser navigate to the dropped file
+		// and abandon the import. handleDrop ignores the file while opening.
 		event.preventDefault();
+		// Show the "can drop" highlight and cursor only when a drop will be used.
+		if (opening) {
+			if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+			dragging = false;
+			return;
+		}
 		dragging = true;
 	}
 	function handleDragLeave(event: DragEvent) {

@@ -167,9 +167,9 @@ it("keeps profile edits across internal tabs and links clothing to Inventory", a
 });
 
 it("loads a shipped custom shoe palette and clears it when the portrait changes", async () => {
-	// Use the opaque day background's first four pixels as a synthetic palette
-	// row. This exercises real manifest resolution and the browser's image loader.
-	const farmer = { gender: "Male", skin: 0, shoes: "daybg:0" };
+	// In this wider sheet, palette group 1 starts at x=4 on the first
+	// scanline. Sampling the second scanline would produce a different tint.
+	const farmer = { gender: "Male", skin: 0, shoes: "daybg:1" };
 	const page = render(AppearanceFigure, { preview: appearanceLayers(farmer) });
 	const primary = () => {
 		const layer = Array.from(
@@ -177,7 +177,7 @@ it("loads a shipped custom shoe palette and clears it when the portrait changes"
 		).at(-1);
 		return layer?.style.getPropertyValue("--tint");
 	};
-	await waitFor(() => expect(primary()).toBe("rgba(196,122,72,1)"));
+	await waitFor(() => expect(primary()).toBe("rgba(133,54,5,1)"));
 	await page.rerender({ preview: appearanceLayers({ ...farmer, shoes: "7" }) });
 	await waitFor(() => expect(primary()).toBe("rgba(66,66,66,1)"));
 });

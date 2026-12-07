@@ -131,7 +131,8 @@ export function appearanceLayers(
 
 	const boots =
 		farmer.boots == null ? undefined : ResolveItemData(farmer.boots);
-	const savedShoes = farmer.shoes ?? "";
+	// Missing XML keeps the farmer constructor’s palette. Invalid text falls back below.
+	const savedShoes = farmer.shoes ?? "2";
 	const separator = savedShoes.lastIndexOf(":");
 	const savedRow = savedShoes.slice(separator + 1).trim();
 	const parsedRow = /^\+?\d+$/.test(savedRow) ? Number(savedRow) : undefined;

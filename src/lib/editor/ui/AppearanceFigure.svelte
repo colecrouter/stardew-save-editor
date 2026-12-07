@@ -22,8 +22,8 @@
 		// Require CORS for a configured asset origin so sampling cannot taint the canvas.
 		image.crossOrigin = "anonymous";
 		const samplePalette = () => {
-			// FarmerRenderer reads four adjacent shades, darkest first. Crop
-			// just one row and keep the built-in palette if sampling fails.
+			// FarmerRenderer reads groups of four from the flat pixel buffer.
+			// A group can cross a scanline when the custom texture is wider.
 			if (image.naturalWidth < 4 || image.naturalHeight === 0) return;
 			const canvas = document.createElement("canvas");
 			canvas.width = 4;
@@ -31,7 +31,12 @@
 			const context = canvas.getContext("2d");
 			if (!context) return;
 			const row = Math.min(requested.row, image.naturalHeight - 1);
-			context.drawImage(image, 0, row, 4, 1, 0, 0, 4, 1);
+			for (let shade = 0; shade < 4; shade++) {
+				const pixel = row * 4 + shade;
+				const x = pixel % image.naturalWidth;
+				const y = Math.floor(pixel / image.naturalWidth);
+				context.drawImage(image, x, y, 1, 1, shade, 0, 1, 1);
+			}
 			const pixels = context.getImageData(0, 0, 4, 1).data;
 			palette = [0, 4, 8, 12].map((offset) =>
 				Array.from(pixels.subarray(offset, offset + 4)),

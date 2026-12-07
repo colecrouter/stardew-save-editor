@@ -37,7 +37,9 @@
 			shirt: String(player[Raw].shirt ?? "-1"),
 			pants: String(player[Raw].pants ?? "-1"),
 			pantsColor: player[Raw].pantsColor,
-			shoes: String(player[Raw].shoes ?? ""),
+			...(player[Raw].shoes == null
+				? {}
+				: { shoes: String(player[Raw].shoes) }),
 			hat: player.hat?.[Raw] ?? null,
 			boots: player.boots?.[Raw] ?? null,
 			shirtItem: clothing(player.shirt),

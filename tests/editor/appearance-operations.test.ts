@@ -368,10 +368,9 @@ it("uses default feet without a supported saved palette and preserves equipped b
 			(layer) => layer.part === "boots" && layer.x === 0,
 		)?.tint;
 	const expected = (index: number) => farmerAppearance.shoeColors[index]?.[3];
-	for (const shoes of [undefined, "custom:7", "-1"])
-		expect(
-			primary({ ...base, ...(shoes === undefined ? {} : { shoes }) }),
-		).toEqual(expected(12));
+	expect(primary(base)).toEqual(expected(2));
+	for (const shoes of ["custom:7", "-1"])
+		expect(primary({ ...base, shoes })).toEqual(expected(12));
 	expect(primary({ ...base, shoes: "9999" })).toEqual(
 		expected(farmerAppearance.shoeColors.length - 1),
 	);
@@ -398,7 +397,7 @@ it("uses default feet without a supported saved palette and preserves equipped b
 	expect(appearanceLayers(unresolved).notice).toMatch(
 		/equipment cannot be previewed/,
 	);
-	expect(primary(unresolved)).toEqual(expected(12));
+	expect(primary(unresolved)).toEqual(expected(2));
 	expect(
 		appearanceLayers({
 			...unresolved,

@@ -139,6 +139,16 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         return item;
     }).ToList();
 
+    // Boots reference content keys, so retain their directory structure. The
+    // asset dump only publishes relative PNG paths inside the unpacked content.
+    private static string? BootTexture(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        var parts = path.Replace('\\', '/').Split('/');
+        if (parts.Any(part => part is "" or "." or ".." || part.Contains(':'))) return null;
+        return string.Join('/', parts) + ".png";
+    }
+
     internal static IEnumerable<JObject> LegacyItems(JObject data, string type) => Entries(data).Select(p =>
     {
         var fields = Text(p.Value).Split('/');
@@ -149,11 +159,16 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         if (type == "Boots")
         {
             item.Merge(Object(("description", Required(1)), ("defense", Numeric(3)), ("immunity", Numeric(4)),
-                ("colorIndex", Numeric(5)), ("displayName", Required(6))));
+                ("colorIndex", Numeric(5)), ("displayName", Required(6)),
+                // Boots.onEquip uses the palette path; the inventory uses its own sprite override.
+                ("colorTexture", BootTexture(Optional(7))),
+                ("spriteIndex", string.IsNullOrEmpty(Optional(8)) || Numeric(8) < 0 ? null : Numeric(8)),
+                ("texture", BootTexture(Optional(9)))));
         }
         else if (type == "Hat")
         {
             item.Merge(Object(("description", Required(1)), ("showRealHair", Optional(2) == "true"),
+                ("hidesHair", Optional(2) == "hide" ? true : null),
                 ("skipHairstyleOffset", Optional(3) == "true"), ("displayName", Required(5)),
                 ("spriteIndex", string.IsNullOrEmpty(Optional(6)) ? null : Numeric(6)), ("texture", Texture(Optional(7)))));
         }

@@ -91,6 +91,7 @@ export interface Furniture extends ItemBase {
 export interface Hat extends ItemBase {
 	_type: "Hat";
 	showRealHair: boolean;
+	hidesHair?: boolean;
 	skipHairstyleOffset: boolean;
 }
 

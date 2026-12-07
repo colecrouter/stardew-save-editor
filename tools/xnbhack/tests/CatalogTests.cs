@@ -19,6 +19,7 @@ internal static class CatalogTests
             {
                 object? result = Text(test["op"]) switch
                 {
+                    "legacyItems" => LegacyItems((JObject)args[0], Text(args[1])),
                     "petAppearances" => PetAppearances((JObject)args[0]),
                     "progress" => ProgressCatalog.Build((JObject)args[0], (JObject)args[1], (JObject)args[2], (JObject)args[3]),
                     "achievementRequirements" => ProgressCatalog.AchievementRequirements((JObject)args[0], (JObject)args[1]),

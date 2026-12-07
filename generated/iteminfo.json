@@ -31491,6 +31491,7 @@
 			"name": "Wearable Dwarf Helm",
 			"description": "A slightly larger, human sized version of the helmets worn by dwarves.",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "Wearable Dwarf Helm"
 		}
@@ -31515,6 +31516,7 @@
 			"name": "Pumpkin Mask",
 			"description": "This must have been a pretty big pumpkin once...",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "Pumpkin Mask"
 		}
@@ -31539,6 +31541,7 @@
 			"name": "Knight's Helmet",
 			"description": "It looks just like the real thing!",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "Knight's Helmet"
 		}
@@ -31551,6 +31554,7 @@
 			"name": "Squire's Helmet",
 			"description": "The face is exposed to increase air flow.",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "Squire's Helmet"
 		}
@@ -31563,6 +31567,7 @@
 			"name": "Spotted Headscarf",
 			"description": "A red polka-dot scarf tied around the head.",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "Spotted Headscarf"
 		}
@@ -31899,6 +31904,7 @@
 			"name": "Bluebird Mask",
 			"description": "Wear this to look just like your favorite island trader.",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "Bluebird Mask"
 		}
@@ -31971,6 +31977,7 @@
 			"name": "Qi Mask",
 			"description": "???",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "Qi Mask"
 		}
@@ -32043,6 +32050,7 @@
 			"name": "???",
 			"description": "???",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "???"
 		}
@@ -32158,6 +32166,7 @@
 			"name": "Mummy Mask",
 			"description": "A large mummy mask... frightening!",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "Mummy Mask",
 			"spriteIndex": 101
@@ -32405,6 +32414,7 @@
 			"name": "Space Helmet",
 			"description": "Warning: This helmet has not actually been tested in outer space.",
 			"showRealHair": false,
+			"hidesHair": true,
 			"skipHairstyleOffset": true,
 			"displayName": "Space Helmet",
 			"spriteIndex": 120

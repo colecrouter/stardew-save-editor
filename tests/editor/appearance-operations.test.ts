@@ -17,8 +17,6 @@ import {
 import { appearanceLayers } from "../../src/lib/editor/appearance-preview.ts";
 import type { Farmer } from "../../src/lib/editor/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { ItemData } from "../../src/lib/ItemData.ts";
-import { Sprite } from "../../src/lib/Sprite.svelte.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 
 function fixture() {
@@ -273,22 +271,28 @@ describe("appearance operations", () => {
 // The game draws a complete standing frame from each 192×688 pants block;
 // inventory icons live below the animation and must never replace the legs.
 it("previews standing pants frames for both body types instead of inventory icons", () => {
-	const info = ItemData.get("Polka Dot Shorts");
-	if (!info) throw new Error("Missing preview pants");
-	const sprite = new Sprite(info);
 	for (const [gender, column] of [
 		["Male", 0],
 		["Female", 96],
 	] as const) {
-		const pants = appearanceLayers({
+		const { layers } = appearanceLayers({
 			gender,
 			skin: 0,
 			hair: 0,
 			accessory: -1,
-		}).layers.find((layer) => layer.part === "pants");
-		if (!pants) throw new Error("Missing pants layer");
-		expect((sprite.sheetSize.height - pants.y) % 688).toBe(0);
-		expect((sprite.sheetSize.width - pants.x) % 192).toBe(column);
+		});
+		expect(layers.find((layer) => layer.part === "pants")).toMatchObject({
+			sheet: "/assets/pants.png",
+			x: 768 + column,
+			y: 688,
+			width: 16,
+			height: 32,
+			top: 0,
+		});
+		expect(layers.find((layer) => layer.part === "shirt")).toMatchObject({
+			x: 8 * (gender === "Male" ? 1 : 9),
+			y: 32 * (gender === "Male" ? 13 : 2),
+		});
 	}
 });
 
@@ -311,7 +315,7 @@ it("keeps complete feet for omitted and nil boots on both body types", () => {
 				(layer) => layer.part === "boots",
 			);
 			expect(layers).toHaveLength(4);
-			expect(layers.map((layer) => layer.x)).toEqual([48, 32, 0, 16]);
+			expect(layers.map((layer) => layer.x)).toEqual([48, 32, 16, 0]);
 			expect(
 				layers.every(
 					(layer) =>
@@ -320,10 +324,10 @@ it("keeps complete feet for omitted and nil boots on both body types", () => {
 			).toBe(true);
 			expect(layers.map((layer) => layer.tint)).toEqual(
 				[
-					PrimaryBootColors,
-					SecondaryBootColors,
-					TertiaryBootColors,
 					QuaternaryBootColors,
+					TertiaryBootColors,
+					SecondaryBootColors,
+					PrimaryBootColors,
 				].map((palette) => {
 					const c = palette[7];
 					if (!c) throw new Error("Missing supported boot palette");
@@ -338,16 +342,22 @@ it("keeps complete feet for omitted and nil boots on both body types", () => {
 it("uses default feet without a supported saved palette and preserves equipped boot colors", () => {
 	const base = { gender: "Male", skin: 0, hair: 0, accessory: -1 };
 	const primary = (raw: Farmer) =>
-		appearanceLayers(raw).layers.find((layer) => layer.part === "boots")?.tint;
+		appearanceLayers(raw).layers.find(
+			(layer) => layer.part === "boots" && layer.x === 0,
+		)?.tint;
 	const expected = (index: number) => {
 		const c = PrimaryBootColors[index];
 		if (!c) throw new Error("Missing supported boot palette");
 		return [c.R, c.G, c.B, c.A];
 	};
-	for (const shoes of [undefined, "custom:7", "-1", "9999"])
+	for (const shoes of [undefined, "custom:7", "-1"])
 		expect(
 			primary({ ...base, ...(shoes === undefined ? {} : { shoes }) }),
-		).toEqual(expected(2));
+		).toEqual(expected(12));
+	expect(primary({ ...base, shoes: "9999" })).toEqual(expected(18));
+	expect(
+		primary({ ...base, shoes: "Characters\\Farmer\\shoeColors:7" }),
+	).toEqual(expected(7));
 	const equipped = {
 		...base,
 		shoes: "2",
@@ -368,5 +378,64 @@ it("uses default feet without a supported saved palette and preserves equipped b
 	expect(appearanceLayers(unresolved).notice).toMatch(
 		/equipment cannot be previewed/,
 	);
-	expect(primary(unresolved)).toEqual(expected(2));
+	expect(primary(unresolved)).toEqual(expected(12));
+	expect(
+		appearanceLayers({
+			...unresolved,
+			shoes: "Mods\\Palette:4",
+		}).bootPalette,
+	).toEqual({ sheet: "/assets/Mods/Palette.png", row: 4 });
+});
+
+// Display overrides are saved separately from clothing items. The standing
+// renderer uses the override ID and opaque pants tint, even with an empty slot.
+it("uses saved clothing overrides and their own color rules", () => {
+	const { layers } = appearanceLayers({
+		gender: "Male",
+		skin: 0,
+		pants: "1",
+		shirt: "1209",
+		pantsColor: { R: 10, G: 20, B: 30, A: 100 },
+	});
+	expect(layers.find((layer) => layer.part === "pants")).toMatchObject({
+		x: 192,
+		y: 0,
+		tint: [10, 20, 30, 255],
+	});
+	expect(layers.find((layer) => layer.part === "shirt-dye")).toMatchObject({
+		x: 136,
+		y: 416,
+		tint: [255, 0, 0, 255],
+	});
+});
+
+// The same hairstyle can show its full frame, a covered variant, or no frame
+// depending on the hat. Glasses remain untinted above the surviving hair.
+it("uses hat hair modes and orders an untinted accessory above hair", () => {
+	const farmer = {
+		gender: "Male",
+		skin: 0,
+		hair: 101,
+		accessory: 10,
+		hairstyleColor: { R: 10, G: 20, B: 30, A: 255 },
+	};
+	const full = appearanceLayers(farmer).layers;
+	expect(full.find((layer) => layer.part === "hair")).toMatchObject({
+		x: 16,
+		y: 0,
+	});
+	const covered = appearanceLayers({
+		...farmer,
+		hat: { name: "Cowboy Hat", hairDrawType: 1 },
+	}).layers;
+	const hairIndex = covered.findIndex((layer) => layer.part === "hair");
+	expect(covered[hairIndex]).toMatchObject({ x: 32, y: 256 });
+	expect(covered[hairIndex + 1]?.part).toBe("accessory");
+	expect(covered[hairIndex + 1]?.tint).toBeUndefined();
+	const hidden = appearanceLayers({
+		...farmer,
+		hat: { name: "Wearable Dwarf Helm" },
+	}).layers;
+	expect(hidden.some((layer) => layer.part === "hat")).toBe(true);
+	expect(hidden.some((layer) => layer.part === "hair")).toBe(false);
 });

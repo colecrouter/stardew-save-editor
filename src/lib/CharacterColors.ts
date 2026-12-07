@@ -81,6 +81,7 @@ export const TertiarySkinColors = [
 	{ R: 114, G: 47, B: 50, A: 255, PackedValue: 0 },
 ] satisfies Array<Color>;
 
+// Vanilla shoeColors rows, split into lightest through darkest columns.
 export const PrimaryBootColors = [
 	{ R: 212, G: 0, B: 0, A: 255, PackedValue: 0 },
 	{ R: 136, G: 178, B: 77, A: 255, PackedValue: 0 },
@@ -88,7 +89,7 @@ export const PrimaryBootColors = [
 	{ R: 163, G: 118, B: 42, A: 255, PackedValue: 0 },
 	{ R: 150, G: 162, B: 162, A: 255, PackedValue: 0 },
 	{ R: 181, G: 125, B: 116, A: 255, PackedValue: 0 },
-	{ R: 92, G: 239, B: 255, A: 255, PackedValue: 0 },
+	{ R: 0, G: 206, B: 206, A: 255, PackedValue: 0 },
 	{ R: 66, G: 66, B: 66, A: 255, PackedValue: 0 },
 	{ R: 103, G: 0, B: 0, A: 255, PackedValue: 0 },
 	{ R: 188, G: 0, B: 235, A: 255, PackedValue: 0 },
@@ -110,7 +111,7 @@ export const SecondaryBootColors = [
 	{ R: 123, G: 85, B: 26, A: 255, PackedValue: 0 },
 	{ R: 109, G: 116, B: 131, A: 255, PackedValue: 0 },
 	{ R: 152, G: 105, B: 96, A: 255, PackedValue: 0 },
-	{ R: 43, G: 197, B: 226, A: 255, PackedValue: 0 },
+	{ R: 0, G: 147, B: 167, A: 255, PackedValue: 0 },
 	{ R: 54, G: 54, B: 54, A: 255, PackedValue: 0 },
 	{ R: 77, G: 0, B: 0, A: 255, PackedValue: 0 },
 	{ R: 140, G: 0, B: 175, A: 255, PackedValue: 0 },
@@ -165,7 +166,7 @@ export const QuaternaryBootColors = [
 	{ R: 0, G: 30, B: 42, A: 255, PackedValue: 0 },
 	{ R: 16, G: 10, B: 9, A: 255, PackedValue: 0 },
 	{ R: 14, G: 14, B: 51, A: 255, PackedValue: 0 },
-	{ R: 30, G: 38, B: 104, A: 255, PackedValue: 0 },
+	{ R: 0, G: 21, B: 58, A: 255, PackedValue: 0 },
 	{ R: 33, G: 33, B: 33, A: 255, PackedValue: 0 },
 ] satisfies Array<Color>;
 

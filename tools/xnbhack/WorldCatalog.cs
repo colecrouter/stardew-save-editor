@@ -34,11 +34,19 @@ internal sealed partial class CatalogGenerator
         // Keep the editor's maintained asset selection. Unpacked source files
         // remain outside the published assets; portraits retain their editor names.
         var dimensions = new List<JArray>();
-        foreach (string path in AssetFiles)
+        // Boot icon sheets have their own dimensions. Palette sheets are
+        // published under the same content keys used in saved shoe references.
+        var bootTextures = LegacyItems(Read("Data/Boots"), "Boots")
+            .SelectMany(boot => new[] { Text(boot["texture"]), Text(boot["colorTexture"]) })
+            .Where(path => path.Length != 0)
+            .Distinct(StringComparer.Ordinal);
+        foreach ((string path, string name) in AssetFiles.Select(path => (path, Path.GetFileName(path)))
+            .Concat(bootTextures.Select(path => (path, path))))
         {
             string source = Path.Combine(content, path);
-            string name = Path.GetFileName(path);
-            File.Copy(source, Path.Combine(assets, name), overwrite: true);
+            string target = Path.Combine(assets, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(source, target, overwrite: true);
             var size = PngSize(source);
             dimensions.Add(new JArray(name, Object(("width", size.Width), ("height", size.Height))));
         }

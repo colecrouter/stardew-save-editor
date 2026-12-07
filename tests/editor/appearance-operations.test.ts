@@ -2,12 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { describe, expect } from "vitest";
 
-import {
-	PrimaryBootColors,
-	QuaternaryBootColors,
-	SecondaryBootColors,
-	TertiaryBootColors,
-} from "../../src/lib/CharacterColors.ts";
 import { packRgba } from "../../src/lib/color.ts";
 import {
 	type AppearanceChange,
@@ -17,6 +11,10 @@ import {
 import { appearanceLayers } from "../../src/lib/editor/appearance-preview.ts";
 import type { Farmer } from "../../src/lib/editor/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
+import {
+	farmerAppearance,
+	maxFarmerAccessory,
+} from "../../src/lib/farmer-appearance.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 
 function fixture() {
@@ -137,6 +135,39 @@ describe("appearance operations", () => {
 				yield* session.redo;
 				expect((yield* session.snapshot).document).toEqual(after.document);
 			}),
+	);
+	it.effect("uses the exported accessory limit for edits and drawing", () =>
+		Effect.gen(function* () {
+			const session = yield* makeHistorySession(fixture());
+			// The last selectable ID is editable. The next atlas slot can still
+			// be projected for an old import, but it cannot be assigned by the picker.
+			yield* session.transact(
+				setAppearance({
+					farmerId: "1",
+					kind: "accessory",
+					value: maxFarmerAccessory,
+				}),
+			);
+			const before = yield* session.snapshot;
+			const view = readAppearances(before.document)[0];
+			expect(
+				view?.numbers.find((field) => field.key === "accessory")?.max,
+			).toBe(maxFarmerAccessory);
+			expect(
+				view?.preview.layers.some((layer) => layer.part === "accessory"),
+			).toBe(true);
+			const rejected = yield* session
+				.transact(
+					setAppearance({
+						farmerId: "1",
+						kind: "accessory",
+						value: maxFarmerAccessory + 1,
+					}),
+				)
+				.pipe(Effect.result);
+			expect(rejected._tag).toBe("Failure");
+			expect((yield* session.snapshot).document).toEqual(before.document);
+		}),
 	);
 	it.effect(
 		"preserves alpha, opaque color members and unrelated equipment",
@@ -323,16 +354,7 @@ it("keeps complete feet for omitted and nil boots on both body types", () => {
 				),
 			).toBe(true);
 			expect(layers.map((layer) => layer.tint)).toEqual(
-				[
-					QuaternaryBootColors,
-					TertiaryBootColors,
-					SecondaryBootColors,
-					PrimaryBootColors,
-				].map((palette) => {
-					const c = palette[7];
-					if (!c) throw new Error("Missing supported boot palette");
-					return [c.R, c.G, c.B, c.A];
-				}),
+				farmerAppearance.shoeColors[7],
 			);
 			expect(raw).toEqual(before);
 		}
@@ -345,16 +367,14 @@ it("uses default feet without a supported saved palette and preserves equipped b
 		appearanceLayers(raw).layers.find(
 			(layer) => layer.part === "boots" && layer.x === 0,
 		)?.tint;
-	const expected = (index: number) => {
-		const c = PrimaryBootColors[index];
-		if (!c) throw new Error("Missing supported boot palette");
-		return [c.R, c.G, c.B, c.A];
-	};
+	const expected = (index: number) => farmerAppearance.shoeColors[index]?.[3];
 	for (const shoes of [undefined, "custom:7", "-1"])
 		expect(
 			primary({ ...base, ...(shoes === undefined ? {} : { shoes }) }),
 		).toEqual(expected(12));
-	expect(primary({ ...base, shoes: "9999" })).toEqual(expected(18));
+	expect(primary({ ...base, shoes: "9999" })).toEqual(
+		expected(farmerAppearance.shoeColors.length - 1),
+	);
 	expect(
 		primary({ ...base, shoes: "Characters\\Farmer\\shoeColors:7" }),
 	).toEqual(expected(7));

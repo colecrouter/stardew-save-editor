@@ -24,13 +24,13 @@
 	}
 
 	// Read the active legacy equipment proxies so slot and dye changes render
-	// immediately. Convert the legacy hair picker index back to the saved ID.
+	// immediately. The proxy exposes the saved hairstyle ID for previews.
 	const preview = $derived(
 		appearanceLayers({
 			// Preserve the legacy loader's female fallback for unfamiliar gender values.
 			gender: player.gender === Gender.Male ? "Male" : "Female",
 			skin: player.skin,
-			hair: player.hairstyle >= 56 ? player.hairstyle + 44 : player.hairstyle,
+			hair: player.hairId,
 			accessory: player.accessory,
 			hairstyleColor: player.hairColor,
 			newEyeColor: player.eyeColor,

@@ -1,13 +1,5 @@
-import {
-	PrimaryBootColors,
-	PrimarySkinColors,
-	QuaternaryBootColors,
-	SecondaryBootColors,
-	SecondarySkinColors,
-	TertiaryBootColors,
-	TertiarySkinColors,
-} from "../CharacterColors.ts";
 import { readRgba } from "../color.ts";
+import { farmerAppearance, farmerHairFrame } from "../farmer-appearance.ts";
 import {
 	type CatalogItem,
 	ItemData,
@@ -72,51 +64,6 @@ const pantsById = new Map(
 	),
 );
 
-const hatOffsets = [0, 0, 0, 4, 0, 0, 3, 0, 4, 0, 0, 0, 0, 0, 0, 0];
-const shortHairUnderHat = new Set([
-	1, 5, 6, 9, 11, 17, 20, 23, 24, 25, 27, 28, 29, 30, 32, 33, 34, 36, 39, 41,
-	43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 55,
-]);
-// Farmer.getHair remaps vanilla styles for obscuring hats. HairData supplies
-// separate covered frames on the second sheet, including negative metadata IDs.
-const coveredHair = new Map([
-	[3, 11],
-	[18, 23],
-	[19, 23],
-	[21, 23],
-	[31, 23],
-	[42, 46],
-	[48, 6],
-	[49, 52],
-	[101, -101],
-	[104, 103],
-	[106, 105],
-	[107, -111],
-	[108, 116],
-	[109, -111],
-	[110, -110],
-	[111, 112],
-	[114, -114],
-	[115, -115],
-	[117, 112],
-]);
-const coveredFrames = new Map([
-	[-101, 18],
-	[-114, 19],
-	[-115, 20],
-	[-110, 21],
-	[-111, 22],
-]);
-
-function hairUnderHat(hair: number) {
-	// Explicit replacements take priority. Short styles and metadata-backed
-	// styles keep their existing frame unless they declare a covered frame.
-	const replacement = coveredHair.get(hair);
-	if (replacement !== undefined) return replacement;
-	if (shortHairUnderHat.has(hair) || hair >= 100) return hair;
-	return hair >= 16 ? 30 : 7;
-}
-
 // Clothing dyes always reach the game renderer with full alpha.
 function opaqueTint(color: readonly number[] | undefined) {
 	return color === undefined
@@ -149,12 +96,10 @@ export function appearanceLayers(
 
 	const gender = farmer.gender === "Male" ? "male" : "female";
 	const female = gender === "female";
-	const skin = [
-		PrimarySkinColors[farmer.skin],
-		SecondarySkinColors[farmer.skin],
-		TertiarySkinColors[farmer.skin],
-	];
-	if (skin.some((color) => !color))
+	// Palette rows follow the game texture. The split body masks run in the
+	// reverse order, with the lightest shade at the left of the sheet.
+	const skin = farmerAppearance.skinColors[farmer.skin]?.slice().reverse();
+	if (skin === undefined)
 		return { layers, gender, notice: "This custom skin cannot be previewed." };
 
 	const add = (
@@ -179,7 +124,7 @@ export function appearanceLayers(
 	const skinLayer = (part: string, sheet: string) => {
 		// The split art has one frame per skin shade, ordered light to dark.
 		for (const [index, color] of skin.entries()) {
-			if (color) add(part, sheet, index * 16, 0, { tint: readRgba(color) });
+			add(part, sheet, index * 16, 0, { tint: color });
 		}
 	};
 	skinLayer("base", `/img/${gender}_farmer.png`);
@@ -216,21 +161,16 @@ export function appearanceLayers(
 					row: bootRow,
 				}
 			: undefined;
-	const bootPalettes = [
-		QuaternaryBootColors,
-		TertiaryBootColors,
-		SecondaryBootColors,
-		PrimaryBootColors,
-	];
+
 	// The game swaps shade slots in darkest-to-lightest order. Each slot
 	// corresponds to a different frame in the split footwear sheet.
 	const fallbackRow =
 		bootPalette === undefined && bootRow >= 0
-			? Math.min(bootRow, PrimaryBootColors.length - 1)
+			? Math.min(bootRow, farmerAppearance.shoeColors.length - 1)
 			: 12;
 	for (const [column, x] of [48, 32, 16, 0].entries()) {
 		add("boots", `/img/${gender}_farmer_boots.png`, x, 0, {
-			tint: readRgba(bootPalettes[column]?.[fallbackRow]),
+			tint: farmerAppearance.shoeColors[fallbackRow]?.[column],
 			paletteColumn: column,
 		});
 	}
@@ -262,13 +202,15 @@ export function appearanceLayers(
 			? rawPants?.indexInTileSheet
 			: undefined) ??
 		pants?.spriteIndex ??
-		14;
+		farmerAppearance.underwear.pants;
 	const shirtIndex =
 		(shirtOverride === undefined && shirt !== undefined
 			? rawShirt?.indexInTileSheet
 			: undefined) ??
 		shirt?.spriteIndex ??
-		(female ? 41 : 209);
+		(female
+			? farmerAppearance.underwear.femaleShirt
+			: farmerAppearance.underwear.maleShirt);
 	const pantsTint = opaqueTint(
 		readRgba(
 			farmer.pants !== undefined && farmer.pants !== "-1"
@@ -327,26 +269,19 @@ export function appearanceLayers(
 			"Some imported equipment cannot be previewed; clothing stand-ins may be shown.";
 
 	const hairTint = readRgba(farmer.hairstyleColor);
-	const accessory = farmer.accessory ?? -1;
-	const facialHair = accessory < 6 || (accessory >= 19 && accessory <= 22);
+	// Use the game's draw flags for each atlas slot. The picker separately
+	// restricts edits to the IDs the game accepts.
+	const accessory = farmerAppearance.accessories[farmer.accessory ?? -1];
 	const drawAccessory = () => {
-		if (accessory >= 0 && accessory <= 31) {
-			add(
-				"accessory",
-				"/assets/accessories.png",
-				(accessory % 8) * 16,
-				Math.floor(accessory / 8) * 32,
-				{
-					height: 16,
-					top: female ? 3 : 2,
-					tint: facialHair ? hairTint : undefined,
-					multiply: true,
-				},
-			);
-		}
+		if (accessory === undefined) return;
+		add("accessory", "/assets/accessories.png", accessory.x, accessory.y, {
+			height: 16,
+			top: female ? 3 : 2,
+			tint: accessory.hairTint ? hairTint : undefined,
+			multiply: true,
+		});
 	};
-	const underHair = accessory < 8 || facialHair;
-	if (underHair) drawAccessory();
+	if (accessory?.underHair === true) drawAccessory();
 
 	const savedHair = farmer.hair ?? 0;
 	const hairMode =
@@ -357,37 +292,27 @@ export function appearanceLayers(
 	// Full-hair hats keep the selected style, obscuring hats use the game's
 	// shorter lookup, and masks marked HideHair omit the hair layer entirely.
 	if (hairMode !== 2) {
-		const hair = hairMode === 1 ? hairUnderHat(savedHair) : savedHair;
-		const extraFrame =
-			coveredFrames.get(hair) ??
-			(hair >= 100 && hair <= 117 ? hair - 100 : undefined);
-		const frame = extraFrame ?? hair;
-		if (extraFrame !== undefined || (frame >= 0 && frame <= 55)) {
-			add(
-				"hair",
-				extraFrame === undefined
-					? "/assets/hairstyles.png"
-					: "/assets/hairstyles2.png",
-				(frame % 8) * 16,
-				Math.floor(frame / 8) * (extraFrame === undefined ? 96 : 128),
-				{
-					height: 32,
-					top: 1 + (female ? Number(savedHair < 16) : -Number(savedHair >= 16)),
-					tint: hairTint,
-					multiply: true,
-				},
-			);
-		} else if (hair !== -1)
+		const frame = farmerHairFrame(savedHair, hairMode === 1);
+		if (frame !== undefined) {
+			add("hair", `/assets/${frame.sheet}`, frame.x, frame.y, {
+				height: 32,
+				top: 1 + (female ? Number(savedHair < 16) : -Number(savedHair >= 16)),
+				tint: hairTint,
+				multiply: true,
+			});
+		} else if (savedHair !== -1)
 			notice ??= "This custom hairstyle cannot be previewed.";
 	}
-	if (!underHair) drawAccessory();
+	if (accessory?.underHair === false) drawAccessory();
 
 	if (hat?._type === "Hat") {
 		const sprite = new Sprite(hat);
 		const offset =
 			(farmer.hat?.ignoreHairstyleOffset ?? hat.skipHairstyleOffset)
 				? 0
-				: (hatOffsets[savedHair % 16] ?? 0) / 4;
+				: (farmerAppearance.hatOffsets[
+						savedHair % farmerAppearance.hatOffsets.length
+					] ?? 0) / 4;
 		add(
 			"hat",
 			`/assets/${sprite.sheet}`,

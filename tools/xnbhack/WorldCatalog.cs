@@ -29,7 +29,7 @@ internal sealed partial class CatalogGenerator
         return (BinaryPrimitives.ReadInt32BigEndian(header[16..20]), BinaryPrimitives.ReadInt32BigEndian(header[20..24]));
     }
 
-    private void CopyAssets()
+    private void CopyAssets(JObject appearance)
     {
         // Keep the editor's maintained asset selection. Unpacked source files
         // remain outside the published assets; portraits retain their editor names.
@@ -40,8 +40,14 @@ internal sealed partial class CatalogGenerator
             .SelectMany(boot => new[] { Text(boot["texture"]), Text(boot["colorTexture"]) })
             .Where(path => path.Length != 0)
             .Distinct(StringComparer.Ordinal);
+        // Publish any additional hair sheets named by HairData alongside the
+        // two standard sheets, using the same names as the generated crops.
+        var hairTextures = ((JObject)appearance["hairFrames"]!).Properties()
+            .Select(frame => Text(frame.Value["sheet"]))
+            .Distinct(StringComparer.Ordinal)
+            .Select(name => ("Characters/Farmer/" + name, name));
         foreach ((string path, string name) in AssetFiles.Select(path => (path, Path.GetFileName(path)))
-            .Concat(bootTextures.Select(path => (path, path))))
+            .Concat(hairTextures).Distinct().Concat(bootTextures.Select(path => (path, path))))
         {
             string source = Path.Combine(content, path);
             string target = Path.Combine(assets, name);

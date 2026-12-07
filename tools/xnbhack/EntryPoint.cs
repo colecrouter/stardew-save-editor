@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
+using Newtonsoft.Json.Linq;
 using StardewXnbHack.Framework;
 using StardewXnbHack.ProgressHandling;
 
@@ -43,12 +44,13 @@ internal static class EntryPoint
             Directory.SetCurrentDirectory(workspace.WorkingDirectory);
             try
             {
-                if (Run(gamePath, workspace.OutputDirectory) != 0)
+                var appearance = Run(gamePath, workspace.OutputDirectory);
+                if (appearance == null)
                     return 1;
                 // Transform the fresh unpack before replacing any maintained output.
                 Console.WriteLine("Generating editor catalogs and assets...");
                 workspace.PrepareGeneratedOutput();
-                new CatalogGenerator(workspace.OutputDirectory, workspace.GeneratedDirectory, workspace.AssetsDirectory).Generate();
+                new CatalogGenerator(workspace.OutputDirectory, workspace.GeneratedDirectory, workspace.AssetsDirectory).Generate(appearance);
                 workspace.Publish();
                 Console.WriteLine($"Updated catalogs and assets in {projectRoot}.");
                 return 0;
@@ -67,7 +69,7 @@ internal static class EntryPoint
 
     // Keep JIT resolution of XnbHack/game types behind the resolver registration.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int Run(string gamePath, string outputPath)
+    private static JObject? Run(string gamePath, string outputPath)
     {
         // XnbHack reports failures through its logger instead of its return value.
         // Treat unsupported shader files as expected, but reject broken exports.
@@ -79,7 +81,7 @@ internal static class EntryPoint
                 return logger;
             },
             showPressAnyKeyToExit: false);
-        return logger.Completed && !logger.Failed ? 0 : 1;
+        return logger.Completed && !logger.Failed ? logger.Appearance : null;
     }
 
     private sealed class ExportLogger(string outputPath) : IProgressLogger
@@ -87,6 +89,7 @@ internal static class EntryPoint
         public UnpackContext Context { private get; set; }
         public bool Failed { get; private set; }
         public bool Completed { get; private set; }
+        public JObject? Appearance { get; private set; }
         private int filesStarted;
 
         public void OnStepChanged(ProgressStep step, string message)
@@ -95,6 +98,9 @@ internal static class EntryPoint
             // Redirect it before any files are written, preserving the game folder.
             if (step == ProgressStep.GameFound)
                 Context.ExportPath = outputPath;
+            // UnpackingFiles fires after game initialization and before disposal.
+            if (step == ProgressStep.UnpackingFiles)
+                Appearance = FarmerAppearanceProbe.Read();
             if (step == ProgressStep.Done)
                 Completed = true;
             Console.WriteLine(message);

@@ -71,3 +71,19 @@ The initial pet lookup and new cursor sheet came from pinned unmodified 1.6.15
 and [sheet](https://github.com/wsir78933-rgb/stardew-planner/blob/984ba4a77ace42ec5c3dbf0b75ea23472b6f9b6d/public/game-assets/1.6.15/tilesheets/Cursors_1_6.png)
 mirrors. Game-derived data and artwork belong to ConcernedApe and follow the
 repository's [game-asset policy](../../README.md#legal).
+
+## Farmer appearance
+
+The dump captures appearance data while XnbHack's temporary game is running and
+writes `generated/farmer-appearance.json`. It probes a fresh farmer's accessory
+picker and the renderer's
+tint and layer flags for each atlas slot, so a game update can expose an existing
+spare slot without changing the texture size. The editor keeps imported atlas
+slots renderable even when the game's picker skips them.
+
+The same probe exports the selectable hairstyle order, front-facing crops and
+covered styles from the game's hair APIs and `Data/HairData`. Covered-only IDs
+remain available to the renderer. The dump publishes any sheets referenced by
+those crops. It also samples the game textures for skin and shoe palettes and
+reads the renderer's hat offsets and empty-slot clothing indices. Both editor
+pickers and the standing preview consume the resulting catalog.

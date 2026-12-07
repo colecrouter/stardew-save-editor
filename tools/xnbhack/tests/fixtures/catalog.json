@@ -1,5 +1,30 @@
 [
 	{
+		"name": "custom boot palette and menu sprite remain separate",
+		"op": "legacyItems",
+		"args": [
+			{
+				"ExampleBoots": "Example Boots/Description/50/1/2/7/Example Boots/Mods\\Colors/42/Mods\\Icons"
+			},
+			"Boots"
+		],
+		"expected": [
+			{
+				"_type": "Boots",
+				"_key": "ExampleBoots",
+				"name": "Example Boots",
+				"description": "Description",
+				"defense": 1,
+				"immunity": 2,
+				"colorIndex": 7,
+				"displayName": "Example Boots",
+				"colorTexture": "Mods/Colors.png",
+				"spriteIndex": 42,
+				"texture": "Mods/Icons.png"
+			}
+		]
+	},
+	{
 		"name": "building upgrade data: maps the fields an upgrade uses",
 		"op": "getBuildingUpgradeData",
 		"args": [

@@ -1581,9 +1581,13 @@ describe("Save Manager Integration Tests", () => {
 			);
 			saveManager = harness.saveManager;
 			const page = harness.render(appearancePage);
-			const styles = [
-				...page.container.querySelectorAll(".appearance > div"),
-			].map((layer) => layer.getAttribute("style") ?? "");
+			// Inspect only the composited portrait layers regardless of stage wrappers.
+			const preview = page.getByRole("img", {
+				name: "Character appearance preview",
+			});
+			const styles = [...preview.querySelectorAll("[style]")].map(
+				(layer) => layer.getAttribute("style") ?? "",
+			);
 			expect(styles.length).toBeGreaterThan(0);
 			expect(styles.join("\n")).not.toContain("attacker.example");
 			// Like the game, anything but Male draws the female farmer

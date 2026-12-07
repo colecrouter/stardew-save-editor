@@ -2,6 +2,8 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { readAppearances } from "../../src/lib/editor/appearance-operations.ts";
+import { appearanceLayers } from "../../src/lib/editor/appearance-preview.ts";
+import AppearanceFigure from "../../src/lib/editor/ui/AppearanceFigure.svelte";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
@@ -162,4 +164,20 @@ it("keeps profile edits across internal tabs and links clothing to Inventory", a
 		page.unmount();
 		await opened.close();
 	}
+});
+
+it("loads a shipped custom shoe palette and clears it when the portrait changes", async () => {
+	// In this wider sheet, palette group 1 starts at x=4 on the first
+	// scanline. Sampling the second scanline would produce a different tint.
+	const farmer = { gender: "Male", skin: 0, shoes: "daybg:1" };
+	const page = render(AppearanceFigure, { preview: appearanceLayers(farmer) });
+	const primary = () => {
+		const layer = Array.from(
+			page.container.querySelectorAll<HTMLElement>(".boots"),
+		).at(-1);
+		return layer?.style.getPropertyValue("--tint");
+	};
+	await waitFor(() => expect(primary()).toBe("rgba(133,54,5,1)"));
+	await page.rerender({ preview: appearanceLayers({ ...farmer, shoes: "7" }) });
+	await waitFor(() => expect(primary()).toBe("rgba(66,66,66,1)"));
 });

@@ -37,7 +37,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
     private void Write(string name, object value) => File.WriteAllText(Path.Combine(generated, name + ".json"), JsonConvert.SerializeObject(value));
     internal static string? Texture(string? path) => string.IsNullOrEmpty(path) ? null : path.Replace("TileSheets", "").Replace("/", "").Replace("\\", "") + ".png";
 
-    public void Generate()
+    public void Generate(JObject appearance)
     {
         Directory.CreateDirectory(generated);
         Directory.CreateDirectory(assets);
@@ -102,7 +102,8 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         Write("qiquests", SpecialOrders(Read("Data/SpecialOrders"), Read("Strings/SpecialOrderStrings")));
         // Building dimensions come from the selected texture copies; weather
         // metadata instead joins map properties to the game's location catalog.
-        CopyAssets();
+        Write("farmer-appearance", appearance);
+        CopyAssets(appearance);
         // Pet selection uses the same staged publication as its preview sheets.
         Write("pets", PetAppearances(Read("Data/Pets")));
         Write("farmanimals", Entries(Read("Data/FarmAnimals")).Select(p => Object(
@@ -139,6 +140,16 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         return item;
     }).ToList();
 
+    // Some appearance textures use content keys. Retain their directory structure. The
+    // asset dump only publishes relative PNG paths inside the unpacked content.
+    internal static string? ContentTexture(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        var parts = path.Replace('\\', '/').Split('/');
+        if (parts.Any(part => part is "" or "." or ".." || part.Contains(':'))) return null;
+        return string.Join('/', parts) + ".png";
+    }
+
     internal static IEnumerable<JObject> LegacyItems(JObject data, string type) => Entries(data).Select(p =>
     {
         var fields = Text(p.Value).Split('/');
@@ -149,11 +160,16 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         if (type == "Boots")
         {
             item.Merge(Object(("description", Required(1)), ("defense", Numeric(3)), ("immunity", Numeric(4)),
-                ("colorIndex", Numeric(5)), ("displayName", Required(6))));
+                ("colorIndex", Numeric(5)), ("displayName", Required(6)),
+                // Boots.onEquip uses the palette path; the inventory uses its own sprite override.
+                ("colorTexture", ContentTexture(Optional(7))),
+                ("spriteIndex", string.IsNullOrEmpty(Optional(8)) || Numeric(8) < 0 ? null : Numeric(8)),
+                ("texture", ContentTexture(Optional(9)))));
         }
         else if (type == "Hat")
         {
             item.Merge(Object(("description", Required(1)), ("showRealHair", Optional(2) == "true"),
+                ("hidesHair", Optional(2) == "hide" ? true : null),
                 ("skipHairstyleOffset", Optional(3) == "true"), ("displayName", Required(5)),
                 ("spriteIndex", string.IsNullOrEmpty(Optional(6)) ? null : Numeric(6)), ("texture", Texture(Optional(7)))));
         }

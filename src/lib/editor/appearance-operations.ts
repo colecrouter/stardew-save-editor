@@ -2,6 +2,11 @@ import { Data, Effect, Result, Schema } from "effect";
 
 import { colorHex, itemColorPatch } from "../color.ts";
 import {
+	farmerAppearance,
+	hairPickerPosition,
+	maxFarmerAccessory,
+} from "../farmer-appearance.ts";
+import {
 	appearanceLayers,
 	type AppearancePreviewView,
 } from "./appearance-preview.ts";
@@ -21,10 +26,19 @@ import { TransactionDraft } from "./transaction-draft.ts";
 // The codec decodes Int64 IDs as bigint. Missing IDs cannot identify an owner;
 // present IDs become strings only for the editor's selection keys.
 const idOf = (owner: Farmer) => owner.UniqueMultiplayerID?.toString();
+// The form and command validator share bounds from the same installed-game export.
+const maxSkin = farmerAppearance.skinColors.length - 1;
+const maxHair = farmerAppearance.hairIds.length - 1;
 export const appearanceNumbers = [
-	{ key: "skin", label: "Skin", raw: "skin", min: 0, max: 23 },
-	{ key: "hair", label: "Hairstyle", raw: "hair", min: 0, max: 73 },
-	{ key: "accessory", label: "Accessory", raw: "accessory", min: -1, max: 29 },
+	{ key: "skin", label: "Skin", raw: "skin", min: 0, max: maxSkin },
+	{ key: "hair", label: "Hairstyle", raw: "hair", min: 0, max: maxHair },
+	{
+		key: "accessory",
+		label: "Accessory",
+		raw: "accessory",
+		min: -1,
+		max: maxFarmerAccessory,
+	},
 ] as const;
 export class AppearanceInvalid extends Data.TaggedError("AppearanceInvalid")<{
 	readonly message: string;
@@ -48,17 +62,17 @@ const changeSchema = Schema.Union([
 	Schema.Struct({
 		farmerId: Schema.String,
 		kind: Schema.Literal("skin"),
-		value: integerBetween(0, 23),
+		value: integerBetween(0, maxSkin),
 	}),
 	Schema.Struct({
 		farmerId: Schema.String,
 		kind: Schema.Literal("hair"),
-		value: integerBetween(0, 73),
+		value: integerBetween(0, maxHair),
 	}),
 	Schema.Struct({
 		farmerId: Schema.String,
 		kind: Schema.Literal("accessory"),
-		value: integerBetween(-1, 29),
+		value: integerBetween(-1, maxFarmerAccessory),
 	}),
 	Schema.Struct({
 		farmerId: Schema.String,
@@ -153,13 +167,11 @@ export function readAppearances(document: SaveDocument): AppearanceView[] {
 			numbers: appearanceNumbers.map((def) => {
 				const raw = owner[def.raw];
 				// The codec guarantees an integer when this optional field is present.
-				// The second hair sheet starts at save ID100 but follows ID55 in the picker.
+				// Convert saved hairstyle IDs to their current picker positions.
 				const value =
-					raw !== undefined
-						? def.key === "hair" && raw >= 100
-							? raw - 44
-							: raw
-						: undefined;
+					raw !== undefined && def.key === "hair"
+						? hairPickerPosition(raw)
+						: raw;
 				return {
 					key: def.key,
 					label: def.label,
@@ -283,12 +295,15 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 				message: "This saved appearance index cannot be edited safely.",
 			});
 		// Re-encode only this explicit change; imported custom IDs survive inspection.
-		changed = setField(
-			def.raw,
-			request.kind === "hair" && request.value >= 56
-				? request.value + 44
-				: request.value,
-		);
+		const value =
+			request.kind === "hair"
+				? farmerAppearance.hairIds[request.value]
+				: request.value;
+		if (value === undefined)
+			return yield* new AppearanceInvalid({
+				message: "This hairstyle is unavailable.",
+			});
+		changed = setField(def.raw, value);
 	}
 	if (!changed) return;
 	yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(

@@ -1,3 +1,7 @@
+import {
+	farmerAppearance,
+	hairPickerPosition,
+} from "$lib/farmer-appearance.ts";
 import { Color } from "$lib/proxies/Color.svelte";
 import { Inventory } from "$lib/proxies/Inventory.svelte";
 import { MailBox, MailFlag } from "$lib/proxies/Mail.svelte";
@@ -86,7 +90,22 @@ export class Farmer implements DataProxy<Player> {
 	public skin: number;
 	public accessory: number;
 	public gender: Gender;
-	public hairstyle: number;
+	#hairId = $state(0);
+
+	// Keep the saved ID as state, and translate only at the number input
+	// boundary so opening an unknown style cannot rewrite the save.
+	get hairId() {
+		return this.#hairId;
+	}
+
+	get hairstyle() {
+		return hairPickerPosition(this.#hairId);
+	}
+
+	set hairstyle(position: number) {
+		const id = farmerAppearance.hairIds[position];
+		if (id !== undefined) this.#hairId = id;
+	}
 	public hairColor: Color;
 	public inventory: Inventory;
 
@@ -412,15 +431,9 @@ export class Farmer implements DataProxy<Player> {
 			this[Raw].Gender = this.gender;
 		});
 
-		this.hairstyle = $state(
-			this[Raw].hair >= 100 ? this[Raw].hair - 100 + 56 : this[Raw].hair,
-		);
+		this.#hairId = this[Raw].hair;
 		$effect(() => {
-			if (this.hairstyle >= 56) {
-				this[Raw].hair = this.hairstyle + 100 - 56;
-			} else {
-				this[Raw].hair = this.hairstyle;
-			}
+			this[Raw].hair = this.#hairId;
 		});
 
 		// Hair color: keep a reactive Color and sync channel changes into raw

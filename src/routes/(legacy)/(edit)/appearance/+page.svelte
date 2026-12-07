@@ -1,4 +1,8 @@
 <script lang="ts">
+	import {
+		farmerAppearance,
+		maxFarmerAccessory,
+	} from "$lib/farmer-appearance.ts";
 	import { Color } from "$lib/proxies/Color.svelte";
 	import type { Farmer } from "$lib/proxies/Farmer.svelte";
 	import { getSaveManager } from "$lib/SaveManager.svelte";
@@ -19,11 +23,11 @@
 		["Hair Color", "hairColor"],
 	] satisfies [string, keyof Farmer][];
 
-	// Label, key, min, max
+	// Share the exported numeric picker bounds with the current editor.
 	const numberFields = [
-		["Skin", "skin", 0, 23],
-		["Hair", "hairstyle", 0, 73],
-		["Acc", "accessory", -1, 29],
+		["Skin", "skin", 0, farmerAppearance.skinColors.length - 1],
+		["Hair", "hairstyle", 0, farmerAppearance.hairIds.length - 1],
+		["Acc", "accessory", -1, maxFarmerAccessory],
 	] satisfies [string, keyof Farmer, number, number][];
 
 	const save = getSaveManager().save;

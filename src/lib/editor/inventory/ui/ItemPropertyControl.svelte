@@ -1,9 +1,9 @@
 <script lang="ts">
+	import CheckboxField from "../../ui/fields/CheckboxField.svelte";
+	import ColorField from "../../ui/fields/ColorField.svelte";
+	import NumberField from "../../ui/fields/NumberField.svelte";
+	import SelectField from "../../ui/fields/SelectField.svelte";
 	import type { InventoryPropertyField } from "../inventory-domain.ts";
-	import CheckboxField from "./fields/CheckboxField.svelte";
-	import ColorField from "./fields/ColorField.svelte";
-	import NumberField from "./fields/NumberField.svelte";
-	import SelectField from "./fields/SelectField.svelte";
 
 	interface Props {
 		field: InventoryPropertyField;

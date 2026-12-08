@@ -6,7 +6,7 @@
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import type { ChildView } from "../children-data.ts";
 	import { runEntryCommand } from "../entry-operations.ts";
-	import type { CatalogChoice } from "../item-catalog.ts";
+	import type { CatalogChoice } from "../inventory/item-catalog.ts";
 	import { resolveItemMetadata } from "../item-presentation.ts";
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 
@@ -37,7 +37,7 @@
 	onMount(() => {
 		let active = true;
 		void runEntryCommand(
-			Effect.promise(() => import("../item-catalog.ts")),
+			Effect.promise(() => import("../inventory/item-catalog.ts")),
 			(message) => {
 				if (active) error = message;
 			},

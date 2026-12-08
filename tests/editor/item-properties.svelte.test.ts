@@ -3,7 +3,7 @@ import { Result } from "effect";
 import { describe, expect, it } from "vitest";
 
 import type { SaveDocument } from "../../src/lib/editor/domain";
-import { createCatalogItem } from "../../src/lib/editor/item-catalog";
+import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import { createRandom, rollTrinket } from "../../src/lib/TrinketStats";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import {

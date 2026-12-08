@@ -1,14 +1,14 @@
 <script lang="ts">
-	import type { EditorModel } from "../editor-model.ts";
+	import type { EditorModel } from "../../editor-model.ts";
+	import { createImmediateFieldController } from "../../immediate-field.svelte.ts";
+	import BackpackItemVisual from "../../ui/BackpackItemVisual.svelte";
+	import NumberField from "../../ui/fields/NumberField.svelte";
+	import QualityBadge from "../../ui/QualityBadge.svelte";
 	import type { EquipmentSlotView } from "../equipment.ts";
-	import { createImmediateFieldController } from "../immediate-field.svelte.ts";
 	import { createInventoryQuantityFields } from "../inventory-domain.ts";
 	import { inventoryQualities } from "../inventory-policy.ts";
 	import type { InventorySlotView } from "../inventory-views.ts";
-	import BackpackItemVisual from "./BackpackItemVisual.svelte";
-	import NumberField from "./fields/NumberField.svelte";
 	import ItemPropertyControls from "./ItemPropertyControls.svelte";
-	import QualityBadge from "./QualityBadge.svelte";
 
 	interface Props {
 		model: EditorModel;

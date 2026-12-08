@@ -3,14 +3,14 @@ import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
 import type { Item } from "../../src/lib/editor/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/history";
 import {
 	canEquipItem,
 	equipmentSlots,
 	trinketAvailable,
-} from "../../src/lib/editor/equipment";
-import { makeHistorySession } from "../../src/lib/editor/history";
-import type { InventoryMoveRequest } from "../../src/lib/editor/inventory-movement.ts";
-import { readBackpacks } from "../../src/lib/editor/inventory-views";
+} from "../../src/lib/editor/inventory/equipment";
+import type { InventoryMoveRequest } from "../../src/lib/editor/inventory/inventory-movement.ts";
+import { readBackpacks } from "../../src/lib/editor/inventory/inventory-views";
 import { savedTypeId } from "../../src/lib/editor/saved-types";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";

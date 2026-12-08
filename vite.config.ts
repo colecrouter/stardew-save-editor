@@ -81,6 +81,7 @@ export default defineConfig(({ mode }) => ({
 			{
 				files: [
 					"src/lib/editor/ui/**/*.svelte",
+					"src/lib/editor/inventory/ui/**/*.svelte",
 					"src/lib/ui/kit/**/*.svelte",
 					"tests/ui/**/*.svelte",
 				],

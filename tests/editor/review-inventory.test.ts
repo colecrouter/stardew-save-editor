@@ -2,14 +2,14 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { discoverPlacedChests } from "../../src/lib/editor/chest-storage";
 import { makeHistorySession } from "../../src/lib/editor/history";
+import { discoverPlacedChests } from "../../src/lib/editor/inventory/chest-storage";
 import {
 	setInventoryItem,
 	setInventoryItemProperty,
-} from "../../src/lib/editor/inventory-operations";
-import { createCatalogItem } from "../../src/lib/editor/item-catalog";
-import type { ItemPropertyChange } from "../../src/lib/editor/item-properties";
+} from "../../src/lib/editor/inventory/inventory-operations";
+import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
+import type { ItemPropertyChange } from "../../src/lib/editor/inventory/item-properties";
 import {
 	type InventoryItemFieldChange,
 	type InventoryReviewFields,

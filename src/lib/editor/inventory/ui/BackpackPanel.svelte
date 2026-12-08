@@ -3,14 +3,14 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { onDestroy, tick } from "svelte";
 
-	import type { EditorModel } from "../editor-model.ts";
-	import { createFarmerSelectionField } from "../farmer-selection.ts";
+	import type { EditorModel } from "../../editor-model.ts";
+	import { createFarmerSelectionField } from "../../farmer-selection.ts";
+	import BackpackItemVisual from "../../ui/BackpackItemVisual.svelte";
+	import FarmerSelector from "../../ui/fields/FarmerSelector.svelte";
 	import { catalogChoices } from "../item-catalog.ts";
 	import { createStorageDomain } from "../storage-domain.ts";
 	import BackpackItemEditor from "./BackpackItemEditor.svelte";
 	import BackpackItemPicker from "./BackpackItemPicker.svelte";
-	import BackpackItemVisual from "./BackpackItemVisual.svelte";
-	import FarmerSelector from "./fields/FarmerSelector.svelte";
 	import {
 		createInventoryDrag,
 		type InventoryDragSource,

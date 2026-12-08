@@ -1,5 +1,13 @@
-import { CategoriesWithQuality } from "../ItemData.ts";
-import type { TrinketRollContext } from "../TrinketStats.ts";
+import { CategoriesWithQuality } from "../../ItemData.ts";
+import type { TrinketRollContext } from "../../TrinketStats.ts";
+import type { HistoryState } from "../history.ts";
+import { immutableView, type ImmutableView } from "../immutable-view.ts";
+import {
+	type ItemPresentation,
+	readItemPresentation,
+	resolveItemMetadata,
+} from "../item-presentation.ts";
+import { emptySlot } from "../saved-farmers.ts";
 import { discoverPlacedChests } from "./chest-storage.ts";
 import {
 	type EquipmentIdentities,
@@ -9,8 +17,6 @@ import {
 	readEquipmentSlot,
 	trinketAvailable,
 } from "./equipment.ts";
-import type { HistoryState } from "./history.ts";
-import { immutableView, type ImmutableView } from "./immutable-view.ts";
 import { inventoryContainers } from "./inventory-containers.ts";
 import {
 	backpackFarmers,
@@ -19,13 +25,7 @@ import {
 	objectMetadataAllowsEdits,
 } from "./inventory-operations.ts";
 import { isSavedItem, type SavedItem } from "./inventory-values.ts";
-import {
-	type ItemPresentation,
-	readItemPresentation,
-	resolveItemMetadata,
-} from "./item-presentation.ts";
 import { readItemPropertyContext } from "./item-properties.ts";
-import { emptySlot } from "./saved-farmers.ts";
 import {
 	storageCapabilities,
 	type StorageCapabilities,

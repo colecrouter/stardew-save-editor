@@ -2,12 +2,12 @@ import { it } from "@effect/vitest";
 import { Effect, Exit, Fiber, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import type { InventoryValue } from "../../src/lib/editor/inventory-values.ts";
+import type { InventoryValue } from "../../src/lib/editor/inventory/inventory-values.ts";
 import {
 	prepareTrinketPropertyChange,
 	readTrinketProperties,
 	type TrinketPropertyChange,
-} from "../../src/lib/editor/trinket-properties";
+} from "../../src/lib/editor/inventory/trinket-properties";
 import {
 	createRandom,
 	rollTrinket,
@@ -291,7 +291,7 @@ it.effect(
 				() => import("../../src/lib/editor/history.ts"),
 			);
 			const { setInventoryItemProperty } = yield* Effect.promise(
-				() => import("../../src/lib/editor/inventory-operations.ts"),
+				() => import("../../src/lib/editor/inventory/inventory-operations.ts"),
 			);
 			const document = tinyFixture();
 			document.SaveGame.player.items = [rawItem("MagicQuiver", 1)];

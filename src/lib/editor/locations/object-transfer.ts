@@ -1,4 +1,4 @@
-import { sprinklerEnricher } from "../chest-storage.ts";
+import { sprinklerEnricher } from "../inventory/chest-storage.ts";
 import type { FarmMoveMember } from "./group-move.ts";
 import { fenceChoices, isFarmSprinkler } from "./object-placement.ts";
 import { hasIndependentOwnedState } from "./owned-state.ts";

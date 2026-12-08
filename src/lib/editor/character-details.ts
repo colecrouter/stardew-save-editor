@@ -1,7 +1,7 @@
 import { Data, Effect, Result, Schema } from "effect";
 
 import { type Farmer, farmers, type SaveDocument } from "./domain.ts";
-import { InventoryEdits } from "./inventory-operations.ts";
+import { InventoryEdits } from "./inventory/inventory-operations.ts";
 import {
 	recordAnnotatedOperation,
 	withReviewMetadata,

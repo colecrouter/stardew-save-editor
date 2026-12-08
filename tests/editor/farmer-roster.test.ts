@@ -10,7 +10,7 @@ import {
 } from "../../src/lib/editor/farmer-roster-data";
 import { swapFarmers } from "../../src/lib/editor/farmer-roster-operations";
 import { makeHistorySession } from "../../src/lib/editor/history";
-import { setInventoryItem } from "../../src/lib/editor/inventory-operations";
+import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
 import { SaveProcessingSync } from "../../src/lib/editor/save-processing.ts";
 import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";

@@ -445,7 +445,7 @@
 		{:else}
 			{#if tab === "inventory"}
 				<div class="inventory-section">
-					{#await import("./BackpackPanel.svelte")}
+					{#await import("../inventory/ui/BackpackPanel.svelte")}
 						<p role="status">Loading inventory…</p>
 					{:then panel}
 						<panel.default {model} />
@@ -498,7 +498,7 @@
 
 			{#if tab === "storage"}
 				<div>
-					{#await import("./StoragePanel.svelte")}
+					{#await import("../inventory/ui/StoragePanel.svelte")}
 						<p role="status">Loading storage…</p>
 					{:then panel}
 						<panel.default {model} />

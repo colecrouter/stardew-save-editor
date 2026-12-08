@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 
-import { catalogEntries } from "../../src/lib/editor/item-catalog";
+import { catalogEntries } from "../../src/lib/editor/inventory/item-catalog";
 import { malformedFixture } from "../helpers/editor-document.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import BackpackHarness from "./BackpackHarness.svelte";

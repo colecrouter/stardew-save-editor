@@ -1,13 +1,14 @@
 import { Result } from "effect";
 
-import { compareInventoryItems, isInventoryTool } from "../inventory-order.ts";
-import { emptyChestSlot } from "./chest-storage.ts";
 import type {
 	Item,
 	OperationChange,
 	ResolvedMutation,
 	SaveDocument,
-} from "./domain.ts";
+} from "../domain.ts";
+import { MutationError } from "../mutation-error.ts";
+import { nonemptyText } from "../plain-data.ts";
+import { emptyChestSlot } from "./chest-storage.ts";
 import {
 	canEquipItem,
 	type EquipmentIdentities,
@@ -22,6 +23,7 @@ import {
 	type InventoryContainer,
 	inventoryContainers,
 } from "./inventory-containers.ts";
+import { compareInventoryItems, isInventoryTool } from "./inventory-order.ts";
 import {
 	type InventorySlot,
 	type InventoryValue,
@@ -29,8 +31,6 @@ import {
 	isKnownItem,
 	isSavedItem,
 } from "./inventory-values.ts";
-import { MutationError } from "./mutation-error.ts";
-import { nonemptyText } from "./plain-data.ts";
 import { storageCapabilities, storageTypes } from "./storage-policy.ts";
 
 /** Session-only item lifetimes travel with records; this state is never exported to XML. */

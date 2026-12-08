@@ -10,10 +10,13 @@ import {
 } from "../ItemData.ts";
 import { Sprite } from "../Sprite.svelte.ts";
 import type { TrinketRollContext } from "../TrinketStats.ts";
-import { canEquipItem, equipmentSlots } from "./equipment.ts";
 import type { ImmutableView } from "./immutable-view.ts";
-import { type InventoryValue, isSavedItem } from "./inventory-values.ts";
-import { getItemPropertyFields } from "./item-properties.ts";
+import { canEquipItem, equipmentSlots } from "./inventory/equipment.ts";
+import {
+	type InventoryValue,
+	isSavedItem,
+} from "./inventory/inventory-values.ts";
+import { getItemPropertyFields } from "./inventory/item-properties.ts";
 
 /** Plain drawing instructions: renderers need no saved record, catalog or Sprite instance. */
 export interface ItemVisual {

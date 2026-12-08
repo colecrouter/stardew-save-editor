@@ -7,7 +7,7 @@ import {
 	setCharacterDetails,
 } from "../../src/lib/editor/character-details.ts";
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { setInventoryItem } from "../../src/lib/editor/inventory-operations.ts";
+import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations.ts";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
 import {
 	exportDocument,

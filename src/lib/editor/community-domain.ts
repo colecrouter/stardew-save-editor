@@ -12,7 +12,7 @@ import {
 } from "./community-requirements.ts";
 import type { DomainEditPort } from "./field-binding.ts";
 import type { ImmutableView } from "./immutable-view.ts";
-import { inventoryQualities } from "./inventory-policy.ts";
+import { inventoryQualities } from "./inventory/inventory-policy.ts";
 import {
 	type ItemVisual,
 	readItemPresentation,

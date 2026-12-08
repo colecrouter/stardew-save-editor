@@ -1,12 +1,12 @@
 import { Result } from "effect";
 
+import type { Location, SaveDocument } from "../domain.ts";
 import {
 	chestOwnerId,
 	objectStorageSuffixes,
 	placedObjectPath,
-} from "../chest-storage.ts";
-import type { Location, SaveDocument } from "../domain.ts";
-import type { InventoryIdentityState } from "../inventory-transition.ts";
+} from "../inventory/chest-storage.ts";
+import type { InventoryIdentityState } from "../inventory/inventory-transition.ts";
 import { MutationError } from "../mutation-error.ts";
 import { isKnownLocation } from "../saved-types.ts";
 import { editableFlooringMaterial } from "./flooring.ts";

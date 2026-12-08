@@ -3,12 +3,12 @@ import { Effect, Result, Schema } from "effect";
 import { describe, expect } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history";
-import type { InventorySlotRequest } from "../../src/lib/editor/inventory-lifecycle.ts";
+import type { InventorySlotRequest } from "../../src/lib/editor/inventory/inventory-lifecycle.ts";
 import {
 	catalogEntries,
 	createCatalogItem,
 	searchCatalog,
-} from "../../src/lib/editor/item-catalog";
+} from "../../src/lib/editor/inventory/item-catalog";
 import { requireRecord } from "../helpers/assertions.ts";
 import {
 	exportDocument,

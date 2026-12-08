@@ -2,8 +2,8 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { discoverPlacedChests } from "../../src/lib/editor/chest-storage.ts";
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
+import { discoverPlacedChests } from "../../src/lib/editor/inventory/chest-storage.ts";
 import { readLocations } from "../../src/lib/editor/locations/inspection.ts";
 import type { SavedObject } from "../../src/lib/editor/locations/placement.ts";
 import {

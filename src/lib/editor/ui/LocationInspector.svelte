@@ -9,6 +9,7 @@
 	import { uiAtlases } from "$lib/ui/uiAssets.ts";
 
 	import type { EditorModel } from "../editor-model.ts";
+	import StoragePanel from "../inventory/ui/StoragePanel.svelte";
 	import {
 		farmBuildingChoices,
 		previewFarmBuilding,
@@ -78,7 +79,6 @@
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
 	import MapToolIcon from "./MapToolIcon.svelte";
-	import StoragePanel from "./StoragePanel.svelte";
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);

@@ -3,11 +3,11 @@ import { Cause, Effect, Exit, Result } from "effect";
 import { describe, expect, vi } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history";
-import { setInventoryItem } from "../../src/lib/editor/inventory-operations";
+import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
 import {
 	readBackpacks,
 	readChests,
-} from "../../src/lib/editor/inventory-views";
+} from "../../src/lib/editor/inventory/inventory-views";
 import {
 	coreOperations,
 	EditorOperations,

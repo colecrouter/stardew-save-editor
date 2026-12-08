@@ -5,7 +5,7 @@ import {
 	MutationError,
 	type ResolvedMutation,
 	type SaveDocument,
-} from "./domain.ts";
+} from "../domain.ts";
 import { resolveInventoryContainer } from "./inventory-containers.ts";
 
 /** UI requests name a session instance, never a position or an arbitrary item record.

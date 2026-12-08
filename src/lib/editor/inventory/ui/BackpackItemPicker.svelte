@@ -1,6 +1,6 @@
 <script lang="ts">
+	import BackpackItemVisual from "../../ui/BackpackItemVisual.svelte";
 	import { type CatalogChoice, searchCatalog } from "../item-catalog.ts";
-	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 
 	interface Props {
 		slot: number;

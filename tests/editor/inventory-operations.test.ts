@@ -8,8 +8,8 @@ import {
 	decodeInventoryItemChange,
 	type InventoryItemChange,
 	setInventoryItem,
-} from "../../src/lib/editor/inventory-operations";
-import { readBackpacks } from "../../src/lib/editor/inventory-views";
+} from "../../src/lib/editor/inventory/inventory-operations";
+import { readBackpacks } from "../../src/lib/editor/inventory/inventory-views";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
 import { requireRecord } from "../helpers/assertions.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";

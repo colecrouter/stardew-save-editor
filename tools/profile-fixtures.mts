@@ -17,7 +17,7 @@ export function makeLargeProfileFixture(
 			const codec = yield* SaveCodec;
 			const document = yield* codec.decode(fixtureBytes);
 			const farm = document.SaveGame.locations?.find(
-				(location) => location.name === "Farm",
+				(location) => location?.name === "Farm",
 			);
 			if (farm?.$type !== "StardewValley.Farm" || farm.objects === undefined)
 				throw new Error("Fixture has no Farm object dictionary");

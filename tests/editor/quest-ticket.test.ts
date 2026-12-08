@@ -6,7 +6,7 @@ import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	InventoryEdits,
 	setInventoryItem,
-} from "../../src/lib/editor/inventory-operations.ts";
+} from "../../src/lib/editor/inventory/inventory-operations.ts";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 

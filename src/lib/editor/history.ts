@@ -15,18 +15,18 @@ import {
 	type SaveDocument,
 	type SessionState,
 } from "./domain.ts";
-import type { EquipmentIdentities } from "./equipment.ts";
-import { inventoryContainers } from "./inventory-containers.ts";
-import { resolveInventorySlotChange } from "./inventory-lifecycle.ts";
-import { resolveInventoryMove } from "./inventory-movement.ts";
+import type { EquipmentIdentities } from "./inventory/equipment.ts";
+import { inventoryContainers } from "./inventory/inventory-containers.ts";
+import { resolveInventorySlotChange } from "./inventory/inventory-lifecycle.ts";
+import { resolveInventoryMove } from "./inventory/inventory-movement.ts";
 import {
 	backpackFarmers,
 	hasBackpackFarmerId,
 	InventoryEdits,
 	makeInventoryEdits,
 	sameChestProjectionInputs,
-} from "./inventory-operations.ts";
-import { isInventoryMutation } from "./inventory-transition.ts";
+} from "./inventory/inventory-operations.ts";
+import { isInventoryMutation } from "./inventory/inventory-transition.ts";
 import { coreOperations, EditorOperations } from "./operations.ts";
 import { nonemptyText } from "./plain-data.ts";
 import { isSavedData, patchValue, savedBytes } from "./saved-data.ts";

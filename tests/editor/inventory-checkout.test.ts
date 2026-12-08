@@ -3,8 +3,8 @@ import { Effect, Result } from "effect";
 import { expect, vi } from "vitest";
 
 import { makeHistorySession } from "../../src/lib/editor/history";
-import { setInventoryItem } from "../../src/lib/editor/inventory-operations";
-import { setStorageQuality } from "../../src/lib/editor/storage-operations";
+import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
+import { setStorageQuality } from "../../src/lib/editor/inventory/storage-operations";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
 import type * as ItemCatalog from "../../src/lib/ItemData.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";

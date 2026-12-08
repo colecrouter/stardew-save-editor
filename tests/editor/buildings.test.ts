@@ -12,9 +12,9 @@ import {
 	setAnimal,
 	upgradeBuilding,
 } from "../../src/lib/editor/building-operations";
-import { discoverPlacedChests } from "../../src/lib/editor/chest-storage";
 import { makeHistorySession } from "../../src/lib/editor/history";
-import { setInventoryItem } from "../../src/lib/editor/inventory-operations";
+import { discoverPlacedChests } from "../../src/lib/editor/inventory/chest-storage";
+import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
 import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
 import {

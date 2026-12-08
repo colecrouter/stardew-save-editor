@@ -15,7 +15,7 @@ import { readEvents } from "./event-operations.ts";
 import { type FarmSettings, readFarmSettings } from "./farm-operations.ts";
 import { readFarmerRoster } from "./farmer-roster-data.ts";
 import type { HistoryState } from "./history.ts";
-import { inventoryQualities } from "./inventory-policy.ts";
+import { inventoryQualities } from "./inventory/inventory-policy.ts";
 import { resolveItemMetadata } from "./item-presentation.ts";
 import { inspectPets, readPets } from "./pet-data.ts";
 import { nonemptyText, record } from "./plain-data.ts";

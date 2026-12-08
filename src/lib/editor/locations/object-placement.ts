@@ -1,14 +1,14 @@
 import { Result } from "effect";
 
+import type { SaveDocument } from "../domain.ts";
 import {
 	chestOwnerId,
 	placedObjectPath,
 	sprinklerEnricher,
-} from "../chest-storage.ts";
-import type { SaveDocument } from "../domain.ts";
-import type { InventoryIdentityState } from "../inventory-transition.ts";
+} from "../inventory/chest-storage.ts";
+import type { InventoryIdentityState } from "../inventory/inventory-transition.ts";
+import { hasSeparateWalletItems } from "../inventory/storage-policy.ts";
 import { MutationError } from "../mutation-error.ts";
-import { hasSeparateWalletItems } from "../storage-policy.ts";
 import { type FlooringFillMode, placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";

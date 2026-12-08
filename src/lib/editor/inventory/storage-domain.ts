@@ -1,4 +1,4 @@
-import type { EditorModel } from "./editor-model.ts";
+import type { EditorModel } from "../editor-model.ts";
 import type { InventorySlotView, InventoryView } from "./inventory-views.ts";
 import {
 	setStorageQuality,

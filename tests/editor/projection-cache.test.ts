@@ -5,8 +5,8 @@ import { expect } from "vitest";
 
 import { setFarmSettings } from "../../src/lib/editor/farm-operations";
 import { makeHistorySession } from "../../src/lib/editor/history";
-import { setInventoryItem } from "../../src/lib/editor/inventory-operations";
-import { readChests } from "../../src/lib/editor/inventory-views";
+import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
+import { readChests } from "../../src/lib/editor/inventory/inventory-views";
 import {
 	coreOperations,
 	EditorOperations,

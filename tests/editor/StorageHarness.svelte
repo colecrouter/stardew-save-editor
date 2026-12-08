@@ -2,7 +2,7 @@
 	import { RegistryProvider } from "effect-atom-svelte";
 
 	import type { EditorModel } from "../../src/lib/editor/editor-model.ts";
-	import StoragePanel from "../../src/lib/editor/ui/StoragePanel.svelte";
+	import StoragePanel from "../../src/lib/editor/inventory/ui/StoragePanel.svelte";
 
 	let { model }: { model: EditorModel } = $props();
 </script>

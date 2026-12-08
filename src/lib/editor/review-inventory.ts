@@ -1,17 +1,17 @@
 import type { SaveDocument } from "./domain.ts";
-import { readEquipmentSlot } from "./equipment.ts";
 import type { HistoryState } from "./history.ts";
-import { inventoryContainers } from "./inventory-containers.ts";
-import { isSavedItem, type SavedItem } from "./inventory-values.ts";
+import { readEquipmentSlot } from "./inventory/equipment.ts";
+import { inventoryContainers } from "./inventory/inventory-containers.ts";
+import { isSavedItem, type SavedItem } from "./inventory/inventory-values.ts";
 import {
 	type InventoryView,
 	readBackpacks,
 	readChests,
-} from "./inventory-views.ts";
+} from "./inventory/inventory-views.ts";
 import type {
 	ItemPropertyChange,
 	ItemPropertyField,
-} from "./item-properties.ts";
+} from "./inventory/item-properties.ts";
 import { record, samePlainData } from "./plain-data.ts";
 
 /** Reuse the write contract's field/value relationship rather than a second edit vocabulary. */

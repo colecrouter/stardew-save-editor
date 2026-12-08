@@ -7,7 +7,7 @@ import {
 	type HistorySession,
 	makeHistorySession,
 } from "../../src/lib/editor/history.ts";
-import type { InventoryEdits } from "../../src/lib/editor/inventory-operations.ts";
+import type { InventoryEdits } from "../../src/lib/editor/inventory/inventory-operations.ts";
 import {
 	readQuestJournals,
 	setQuest,

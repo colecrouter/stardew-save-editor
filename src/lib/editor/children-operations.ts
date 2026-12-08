@@ -135,7 +135,7 @@ export const editChild = Effect.fn("Children.edit")(function* (
 		// A missing deployed chunk/network failure is recoverable form feedback;
 		// catalog construction errors below still remain programming defects.
 		const catalog = yield* Effect.tryPromise({
-			try: () => import("./item-catalog.ts"),
+			try: () => import("./inventory/item-catalog.ts"),
 			catch: () =>
 				new ChildRenameInvalid({
 					message: "The hat catalog could not be loaded. Please try again.",

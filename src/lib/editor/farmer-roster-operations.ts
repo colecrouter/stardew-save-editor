@@ -3,7 +3,7 @@ import { Data, Effect, Result } from "effect";
 import { writeOptionalField } from "../optional-field.ts";
 import { isHostFarmer, type SaveDocument } from "./domain.ts";
 import { inspectFarmerRoster } from "./farmer-roster-data.ts";
-import { InventoryEdits } from "./inventory-operations.ts";
+import { InventoryEdits } from "./inventory/inventory-operations.ts";
 import {
 	recordAnnotatedOperation,
 	withReviewMetadata,

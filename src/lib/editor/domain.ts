@@ -5,15 +5,15 @@ import type {
 	T_StardewValley_Farmer,
 } from "../../../generated/save-format/save.ts";
 import type { CalendarEdit } from "./calendar-document.ts";
-import type { InventoryLocation } from "./equipment.ts";
-import type { InventorySlotRequest } from "./inventory-lifecycle.ts";
-import type { InventoryMoveRequest } from "./inventory-movement.ts";
+import type { InventoryLocation } from "./inventory/equipment.ts";
+import type { InventorySlotRequest } from "./inventory/inventory-lifecycle.ts";
+import type { InventoryMoveRequest } from "./inventory/inventory-movement.ts";
 import {
 	applyInventoryMutation,
 	type InventoryIdentityState,
 	isInventoryMutation,
-} from "./inventory-transition.ts";
-import type { SavedItem } from "./inventory-values.ts";
+} from "./inventory/inventory-transition.ts";
+import type { SavedItem } from "./inventory/inventory-values.ts";
 import {
 	applyFarmBuildingPlacement,
 	type PlaceFarmBuilding,

@@ -2,13 +2,13 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import { discoverPlacedChests } from "../../src/lib/editor/chest-storage";
 import type { Item } from "../../src/lib/editor/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/history";
-import { readChests } from "../../src/lib/editor/inventory-views";
-import { createCatalogItem } from "../../src/lib/editor/item-catalog";
-import { searchStorage } from "../../src/lib/editor/storage-domain";
-import { setStorageQuality } from "../../src/lib/editor/storage-operations";
+import { discoverPlacedChests } from "../../src/lib/editor/inventory/chest-storage";
+import { readChests } from "../../src/lib/editor/inventory/inventory-views";
+import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
+import { searchStorage } from "../../src/lib/editor/inventory/storage-domain";
+import { setStorageQuality } from "../../src/lib/editor/inventory/storage-operations";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 
 const required = <T>(value: T | undefined): T => {

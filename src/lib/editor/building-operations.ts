@@ -14,7 +14,7 @@ import {
 } from "./building-data.ts";
 import type { Farmer, SaveDocument } from "./domain.ts";
 import { createFarmAnimal, newAnimalId } from "./farm-animal-data.ts";
-import { InventoryEdits } from "./inventory-operations.ts";
+import { InventoryEdits } from "./inventory/inventory-operations.ts";
 import { progressionFarmers } from "./progression-farmers.ts";
 import {
 	recordAnnotatedOperation,

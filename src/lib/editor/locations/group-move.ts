@@ -2,8 +2,8 @@ import { Result } from "effect";
 
 import type { T_Microsoft_Xna_Framework_Rectangle as Rectangle } from "../../../../generated/save-format/save.ts";
 import type { SaveDocument } from "../domain.ts";
-import { inventoryContainers } from "../inventory-containers.ts";
-import type { InventoryIdentityState } from "../inventory-transition.ts";
+import { inventoryContainers } from "../inventory/inventory-containers.ts";
+import type { InventoryIdentityState } from "../inventory/inventory-transition.ts";
 import { MutationError } from "../mutation-error.ts";
 import { buildingDestinationTiles } from "./building-move.ts";
 import { flooringOccupancy } from "./flooring.ts";

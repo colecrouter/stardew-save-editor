@@ -12,7 +12,7 @@ import {
 } from "../../src/lib/editor/children-operations.ts";
 import { farmers } from "../../src/lib/editor/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { createCatalogItem } from "../../src/lib/editor/item-catalog.ts";
+import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { exportDocument, parser } from "../helpers/editor-document.ts";
 import { childrenFixture, renameRequest } from "./children-fixture.ts";
@@ -56,7 +56,7 @@ it.effect(
 			const session = yield* makeHistorySession(before);
 			// Reject the lazy module load itself, rather than a catalog factory call:
 			// deployment/network failures must reach the expected-error channel.
-			vi.doMock("../../src/lib/editor/item-catalog.ts", () => {
+			vi.doMock("../../src/lib/editor/inventory/item-catalog.ts", () => {
 				throw new Error("Unavailable catalog chunk");
 			});
 			const result = yield* session
@@ -80,7 +80,7 @@ it.effect(
 		}).pipe(
 			Effect.ensuring(
 				Effect.sync(() => {
-					vi.doUnmock("../../src/lib/editor/item-catalog.ts");
+					vi.doUnmock("../../src/lib/editor/inventory/item-catalog.ts");
 				}),
 			),
 		),

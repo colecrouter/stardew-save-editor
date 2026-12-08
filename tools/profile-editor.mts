@@ -19,7 +19,7 @@ import {
 import {
 	readBackpacks,
 	readChests,
-} from "../src/lib/editor/inventory-views.ts";
+} from "../src/lib/editor/inventory/inventory-views.ts";
 import { readQiOrders } from "../src/lib/editor/qi-order-operations.ts";
 import { readQuestJournals } from "../src/lib/editor/quest-operations.ts";
 import { readRecipes } from "../src/lib/editor/recipe-operations.ts";
@@ -235,15 +235,15 @@ const sourcePaths = [
 	"src/lib/editor/transaction-draft.ts",
 	"src/lib/editor/history.ts",
 	"src/lib/editor/editor-model.ts",
-	"src/lib/editor/inventory-operations.ts",
-	"src/lib/editor/inventory-containers.ts",
-	"src/lib/editor/chest-storage.ts",
-	"src/lib/editor/inventory-views.ts",
+	"src/lib/editor/inventory/inventory-operations.ts",
+	"src/lib/editor/inventory/inventory-containers.ts",
+	"src/lib/editor/inventory/chest-storage.ts",
+	"src/lib/editor/inventory/inventory-views.ts",
 	"src/lib/editor/item-presentation.ts",
 	"src/lib/editor/immutable-view.ts",
 	"src/lib/editor/appearance-operations.ts",
 	"src/lib/editor/appearance-preview.ts",
-	"src/lib/editor/item-catalog.ts",
+	"src/lib/editor/inventory/item-catalog.ts",
 ];
 const sourceFingerprint = () =>
 	Object.fromEntries(

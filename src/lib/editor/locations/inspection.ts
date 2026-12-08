@@ -1,9 +1,9 @@
+import type { Location, SaveDocument } from "../domain.ts";
 import {
 	chestOwnerId,
 	objectStorage,
 	placedObjectPath,
-} from "../chest-storage.ts";
-import type { Location, SaveDocument } from "../domain.ts";
+} from "../inventory/chest-storage.ts";
 import { type ItemVisual, readItemVisual } from "../item-presentation.ts";
 import { isKnownLocation, savedType } from "../saved-types.ts";
 import {

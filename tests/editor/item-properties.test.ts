@@ -2,24 +2,24 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import { canEquipItem } from "../../src/lib/editor/equipment";
 import { makeHistorySession } from "../../src/lib/editor/history";
+import { canEquipItem } from "../../src/lib/editor/inventory/equipment";
 import {
 	getInventoryItemCapabilities,
 	InventoryEdits,
 	setInventoryItem,
 	setInventoryItemProperty,
-} from "../../src/lib/editor/inventory-operations";
+} from "../../src/lib/editor/inventory/inventory-operations";
 import {
 	catalogEntries,
 	createCatalogItem,
-} from "../../src/lib/editor/item-catalog";
+} from "../../src/lib/editor/inventory/item-catalog";
 import {
 	decodeItemPropertyChange,
 	getItemPropertyFields,
 	type ItemPropertyChange,
 	readItemPropertyContext,
-} from "../../src/lib/editor/item-properties";
+} from "../../src/lib/editor/inventory/item-properties";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import {

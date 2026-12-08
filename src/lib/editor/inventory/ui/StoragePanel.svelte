@@ -3,25 +3,25 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { onDestroy } from "svelte";
 
-	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import StudyButton from "../../ui/kit/StudyButton.svelte";
-	import StudyCheckbox from "../../ui/kit/StudyCheckbox.svelte";
-	import StudyField from "../../ui/kit/StudyField.svelte";
-	import StudyIcon from "../../ui/StudyIcon.svelte";
-	import type { CommandResult } from "../command-result.ts";
-	import type { EditorModel } from "../editor-model.ts";
+	import StudyAlert from "../../../ui/kit/StudyAlert.svelte";
+	import StudyButton from "../../../ui/kit/StudyButton.svelte";
+	import StudyCheckbox from "../../../ui/kit/StudyCheckbox.svelte";
+	import StudyField from "../../../ui/kit/StudyField.svelte";
+	import StudyIcon from "../../../ui/StudyIcon.svelte";
+	import type { CommandResult } from "../../command-result.ts";
+	import type { EditorModel } from "../../editor-model.ts";
+	import BackpackItemVisual from "../../ui/BackpackItemVisual.svelte";
+	import QualityBadge from "../../ui/QualityBadge.svelte";
 	import { inventoryQualities } from "../inventory-policy.ts";
 	import type { InventorySlotView, InventoryView } from "../inventory-views.ts";
 	import { createStorageDomain, searchStorage } from "../storage-domain.ts";
 	import { storageTypes } from "../storage-policy.ts";
 	import BackpackItemEditor from "./BackpackItemEditor.svelte";
-	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import {
 		createInventoryDrag,
 		type InventoryDragSource,
 	} from "./inventory-drag.svelte.ts";
 	import type { InventorySlot } from "./inventory-slot.ts";
-	import QualityBadge from "./QualityBadge.svelte";
 
 	interface Props {
 		model: EditorModel;

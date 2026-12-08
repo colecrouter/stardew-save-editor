@@ -65,15 +65,15 @@ import {
 	makeHistorySession,
 } from "./history.ts";
 import { immutableView, type ImmutableView } from "./immutable-view.ts";
-import type { InventorySlotRequest } from "./inventory-lifecycle.ts";
-import type { InventoryMoveRequest } from "./inventory-movement.ts";
-import type { InventoryEdits } from "./inventory-operations.ts";
+import type { InventorySlotRequest } from "./inventory/inventory-lifecycle.ts";
+import type { InventoryMoveRequest } from "./inventory/inventory-movement.ts";
+import type { InventoryEdits } from "./inventory/inventory-operations.ts";
 import {
 	type ChestProjection,
 	type InventoryView,
 	projectChests,
 	readBackpacks,
-} from "./inventory-views.ts";
+} from "./inventory/inventory-views.ts";
 import { readLocations } from "./locations/inspection.ts";
 import { type PetView, readPets } from "./pet-data.ts";
 import { nonemptyText, record } from "./plain-data.ts";

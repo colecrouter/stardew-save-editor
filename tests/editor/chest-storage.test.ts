@@ -4,7 +4,7 @@ import {
 	discoverPlacedChests,
 	objectStorage,
 	writeChestSlots,
-} from "../../src/lib/editor/chest-storage";
+} from "../../src/lib/editor/inventory/chest-storage";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 const item = (name = "Parsnip") => ({

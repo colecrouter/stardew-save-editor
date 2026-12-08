@@ -6,19 +6,19 @@ import { TypeEnum } from "$types/save";
 import {
 	type T_StardewValley_Object,
 	ValueSchema,
-} from "../../../generated/save-format/save.ts";
+} from "../../../../generated/save-format/save.ts";
 import {
 	FurnitureTypeToNumber,
 	ItemData,
 	ItemDescription,
-} from "../ItemData.ts";
-import { writeOptionalField } from "../optional-field.ts";
-import { Sprite } from "../Sprite.svelte.ts";
-import type { Item, KnownFields } from "./domain.ts";
-import { immutableView } from "./immutable-view.ts";
-import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
-import { nonemptyText } from "./plain-data.ts";
-import { savedType, savedTypeId } from "./saved-types.ts";
+} from "../../ItemData.ts";
+import { writeOptionalField } from "../../optional-field.ts";
+import { Sprite } from "../../Sprite.svelte.ts";
+import type { Item, KnownFields } from "../domain.ts";
+import { immutableView } from "../immutable-view.ts";
+import { type ItemVisual, readItemVisual } from "../item-presentation.ts";
+import { nonemptyText } from "../plain-data.ts";
+import { savedType, savedTypeId } from "../saved-types.ts";
 
 // Construction selects the class after accumulating shared and family defaults.
 // Retain every known field's generated value type, but exclude extension keys so

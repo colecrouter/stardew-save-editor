@@ -2,15 +2,15 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import { discoverPlacedChests } from "../../src/lib/editor/chest-storage";
 import type { SaveDocument } from "../../src/lib/editor/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/history";
+import { discoverPlacedChests } from "../../src/lib/editor/inventory/chest-storage";
 import {
 	setInventoryItem,
 	setInventoryItemProperty,
-} from "../../src/lib/editor/inventory-operations";
-import { readChests } from "../../src/lib/editor/inventory-views";
-import { createCatalogItem } from "../../src/lib/editor/item-catalog";
+} from "../../src/lib/editor/inventory/inventory-operations";
+import { readChests } from "../../src/lib/editor/inventory/inventory-views";
+import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import {

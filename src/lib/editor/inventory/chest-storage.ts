@@ -1,9 +1,9 @@
-import type { T_StardewValley_Objects_Chest as Chest } from "../../../generated/save-format/save.ts";
-import type { Location, SaveDocument } from "./domain.ts";
+import type { T_StardewValley_Objects_Chest as Chest } from "../../../../generated/save-format/save.ts";
+import type { Location, SaveDocument } from "../domain.ts";
+import type { SavedObject } from "../locations/placement.ts";
+import { nonemptyText } from "../plain-data.ts";
+import { isKnownLocation } from "../saved-types.ts";
 import type { InventorySlot, InventoryValue } from "./inventory-values.ts";
-import type { SavedObject } from "./locations/placement.ts";
-import { nonemptyText } from "./plain-data.ts";
-import { isKnownLocation } from "./saved-types.ts";
 
 /** A reachable local storage inventory; raw references belong only to the supplied document. */
 export interface PlacedChest {

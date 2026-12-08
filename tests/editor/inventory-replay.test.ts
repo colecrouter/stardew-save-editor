@@ -4,7 +4,7 @@ import { expect } from "vitest";
 
 import { MutationError } from "../../src/lib/editor/domain";
 import { makeHistorySession } from "../../src/lib/editor/history";
-import { setInventoryItem } from "../../src/lib/editor/inventory-operations";
+import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";

@@ -1,14 +1,14 @@
 import { Effect } from "effect";
 
 import {
+	recordAnnotatedOperation,
+	withReviewMetadata,
+} from "../transaction-annotations.ts";
+import {
 	decodeInventoryQualityBatch,
 	InventoryEdits,
 	type InventoryQualityBatch,
 } from "./inventory-operations.ts";
-import {
-	recordAnnotatedOperation,
-	withReviewMetadata,
-} from "./transaction-annotations.ts";
 
 export type StorageItemHandle = InventoryQualityBatch["items"][number];
 /** One checked capability owns the batch; no item-by-item history/authority replay. */

@@ -1,7 +1,5 @@
 # Save guide
 
-This guide describes the default editor. The `/legacy` fallback opens a separate editing session.
-
 ## Choose the right file
 
 Use a save tagged Stardew Valley **1.6.x**. Open the main file inside the farm's
@@ -156,8 +154,9 @@ entries. These are originals, not snapshots of your editing progress.
 - **Download original** retrieves the stored original bytes and filename.
 - **Delete backup** requires confirmation and removes only that archive entry.
 
-Backups are not cloud sync. Legacy and v2 share backups on the same site origin. Another browser/profile or site origin will have different
-storage; private browsing, clearing site data or browser eviction can remove them.
+Backups from earlier editor versions remain available in the same browser profile
+and site origin. Private browsing, clearing site data or browser eviction can
+remove them.
 If archiving fails, editing remains available with a warning. Keep a separate folder
 backup regardless. Undo history is session-only and does not survive Exit, reload
 or opening another file. To retain edits, export before leaving.

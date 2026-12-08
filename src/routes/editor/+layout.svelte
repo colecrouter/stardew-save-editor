@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { dev } from "$app/env";
 	import { beforeNavigate } from "$app/navigation";
-	import { resolve } from "$app/paths";
+	import { page } from "$app/state";
 	import {
 		createPanelDrafts,
 		setPanelDrafts,
@@ -9,6 +9,7 @@
 	import { SaveProcessingBrowser } from "$lib/editor/save-processing-browser.ts";
 	import EditorApp from "$lib/editor/ui/EditorApp.svelte";
 	import EditorWorkspace from "$lib/editor/ui/EditorWorkspace.svelte";
+	import { originalBackupsAnchor } from "$lib/legacy-bookmarks.ts";
 	import { saveOriginalBackup } from "$lib/saveBackups";
 
 	let { children: panel } = $props();
@@ -34,7 +35,7 @@
 <svelte:head><title>Stardew Save Editor</title></svelte:head>
 
 <EditorApp
-	legacyHref={resolve("legacy")}
+	showBackups={page.url.hash === originalBackupsAnchor}
 	backupOriginal={saveOriginalBackup}
 	processingLayer={SaveProcessingBrowser}
 	includeProofs={dev}

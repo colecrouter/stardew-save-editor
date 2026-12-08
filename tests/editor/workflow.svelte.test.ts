@@ -20,7 +20,6 @@ describe("full-save application workflow", () => {
 		const page = render(EditorApp, {
 			props: {
 				processingLayer: SaveProcessingSync,
-				legacyHref: "/",
 				backupOriginal,
 			},
 		});

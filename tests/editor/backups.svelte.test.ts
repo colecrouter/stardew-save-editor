@@ -17,7 +17,7 @@ import {
 	openOriginalBackupStore,
 	saveOriginalBackup,
 } from "../../src/lib/saveBackups";
-import { requireRecord } from "../helpers/assertions.ts";
+import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import {
 	exportDocument,
 	tinyEditorFixture,
@@ -169,28 +169,44 @@ it("requires explicit confirmation for deletion and leaves originals untouched w
 	}
 });
 
-it("opens an archived original through the v2 import owner without appending a duplicate backup", async () => {
-	await saveOriginalBackup(
-		new File([fixtureXml], "ArchivedFarm", { lastModified: 12 }),
-	);
+it("downloads and opens a legacy archive entry without appending a duplicate backup", async () => {
+	// Populate the same IndexedDB store with the old text wrapper.
+	const db = await openOriginalBackupStore();
+	try {
+		await db.add("files", {
+			name: "ArchivedFarm",
+			data: fixtureXml,
+			type: "text/xml",
+			size: new TextEncoder().encode(fixtureXml).length,
+			lastModified: 12,
+		});
+	} finally {
+		db.close();
+	}
 	const backup = vi.fn<(file: File) => Promise<void>>(saveOriginalBackup);
+	const download = vi.mocked(downloads.downloadSave).mockResolvedValue(true);
 	const page = render(EditorApp, {
 		processingLayer: SaveProcessingSync,
 		backupOriginal: backup,
+		showBackups: true,
 	});
 	try {
+		// A direct archive entry opens the disclosure and uses the same
+		// original bytes and filename for both download and import.
 		await fireEvent.click(
-			page.getByText("Original save backups", { selector: "summary" }),
+			await page.findByRole("button", { name: "Download original" }),
 		);
-		// The native disclosure toggle loads the archive before Open is queried.
-		await fireEvent.click(
-			await page.findByRole("button", { name: "Open original" }),
-		);
+		await waitFor(() => expect(download).toHaveBeenCalledOnce());
+		const [file, filename] = requireDefined(download.mock.calls[0]);
+		expect(filename).toBe("ArchivedFarm");
+		expect(await file.text()).toBe(fixtureXml);
+		await fireEvent.click(page.getByRole("button", { name: "Open original" }));
 		await page.findByRole("button", { name: "Export save" });
 		expect(backup).not.toHaveBeenCalled();
 		expect(await Effect.runPromise(readOriginalBackups())).toHaveLength(1);
 	} finally {
 		page.unmount();
+		download.mockRestore();
 	}
 });
 

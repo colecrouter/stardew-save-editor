@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { chromium } from "playwright";
 
-// Compare the currently shipped legacy and V2 flows on the same public save.
+// Measure export preparation on the public save. An optional baseline URL
+// lets the same probe measure a separately served older build.
 // Measure click-to-write preparation only: OS interaction and disk writes vary
 // independently of the editor. The destination accepts bytes without touching disk.
 /** @template {string | undefined} T @param {string} name @param {T} fallback @returns {string | T} */
@@ -13,11 +14,13 @@ const argument = (name, fallback) => {
 	return index < 0 ? fallback : (process.argv[index + 1] ?? fallback);
 };
 const base = argument("--url", "http://127.0.0.1:4269/stardew-save-editor/");
+const baseline = argument("--baseline-url", undefined);
 const output = argument("--output", undefined);
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const results = [];
 try {
-	for (const editor of ["v2", "legacy"]) {
+	for (const [editor, url] of Object.entries({ current: base, baseline })) {
+		if (url === undefined) continue;
 		const page = await browser.newPage();
 		try {
 			await page.route(/sentry\.io/, (route) => route.abort());
@@ -101,7 +104,7 @@ try {
 					},
 				});
 			});
-			await page.goto(editor === "legacy" ? `${base}legacy` : base);
+			await page.goto(url);
 			await page
 				.getByLabel("Save file", { exact: true })
 				.setInputFiles(
@@ -114,7 +117,7 @@ try {
 			await button.waitFor({ timeout: 120_000 });
 			const cdp = await page.context().newCDPSession(page);
 			for (const rate of [1, 6]) {
-				// CDP throttles this renderer's main thread, not the legacy XML worker.
+				// CDP throttles this renderer's main thread, while workers run at their ordinary speed.
 				// Rate 1 compares wall time fairly; rate 6 exposes main-thread work
 				// placement and must not be presented as equal slow-device emulation.
 				await cdp.send("Emulation.setCPUThrottlingRate", { rate });
@@ -158,5 +161,5 @@ try {
 } finally {
 	await browser.close();
 	if (output !== undefined && output.length > 0)
-		writeFileSync(output, JSON.stringify({ base, results }, null, 2));
+		writeFileSync(output, JSON.stringify({ base, baseline, results }, null, 2));
 }

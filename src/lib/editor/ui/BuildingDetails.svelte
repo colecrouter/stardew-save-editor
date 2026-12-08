@@ -2,12 +2,12 @@
 	import { Result } from "effect";
 
 	import { defaultAnimalName } from "../../animalBuildingData.ts";
-	import { describeUnplaced } from "../../animalBuildings.ts";
 	import BuildingSprite from "../../ui/BuildingSprite.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyTooltip from "../../ui/kit/StudyTooltip.svelte";
+	import { describeUnplaced } from "../animal-buildings.ts";
 
 	import "../../ui/kit/styles.css";
 	import type { BuildingDomain } from "../building-domain.ts";

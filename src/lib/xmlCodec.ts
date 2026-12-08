@@ -1,4 +1,4 @@
-// Legacy save representation codec, wrapped in workers/xml.ts for the old UI.
+// Compatibility codec for tooling and tests that consume the older save representation.
 // The current editor uses its generated typed codec in save-format instead.
 
 import { buildXmlObject, parseXmlObject } from "./xmlObject.ts";

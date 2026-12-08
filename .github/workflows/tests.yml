@@ -43,7 +43,7 @@ jobs:
           node-version: 24
           cache: "npm"
       - run: npm ci
-      # The default suite includes engine contracts and excludes opt-in legacy regressions.
+      # The default suite includes engine contracts and browser component coverage.
       - run: npx playwright install --with-deps chromium
       - run: npm run test
       - name: Preserve component browser failure evidence

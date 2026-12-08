@@ -10,51 +10,6 @@ import { lintPolicy } from "./lint-policy.ts";
 import { checkEditorRouting } from "./tests/helpers/editor-routing-command.ts";
 import { testTimeouts } from "./tests/helpers/timeouts.ts";
 
-// Legacy editor regressions are opt-in for local development and CI alike.
-// Keep ownership explicit: shared controls, catalogs, validation and save-format
-// compatibility remain in the default suite even when they serve both editors.
-const legacyTests = [
-	"src/lib/proxies/**/*.spec.ts",
-	// Match the route group's literal parentheses rather than glob grouping.
-	"src/routes/[(]legacy[)]/**/*.test.ts",
-	"tests/animalBuildings.svelte.test.ts",
-	"tests/babyQuestion.svelte.test.ts",
-	"tests/backupManager.svelte.test.ts",
-	"tests/bundleRequirements.stringIds.svelte.test.ts",
-	"tests/bundleReward.riverFish.svelte.test.ts",
-	"tests/bundleRewards.sanitizer.svelte.test.ts",
-	"tests/bundleSideEffects.svelte.test.ts",
-	"tests/calendar.svelte.test.ts",
-	"tests/calendarDocument.svelte.test.ts",
-	"tests/chest.svelte.test.ts",
-	"tests/chestGroups.test.ts",
-	"tests/chestMoves.svelte.test.ts",
-	"tests/chestTypes.svelte.test.ts",
-	"tests/e2e.import-export.svelte.test.ts",
-	"tests/e2e.svelte.test.ts",
-	"tests/editor/legacy-boundary.svelte.test.ts",
-	"tests/equipment-omission.svelte.test.ts",
-	"tests/eventsSeen.svelte.test.ts",
-	"tests/farmerStats.svelte.test.ts",
-	"tests/friendship.svelte.test.ts",
-	"tests/heartBar.svelte.test.ts",
-	"tests/inventorySwap.svelte.test.ts",
-	"tests/issue101.iridium-pan-hat.svelte.test.ts",
-	"tests/item.svelte.test.ts",
-	"tests/itemLifetime.svelte.test.ts",
-	"tests/itemResolution.svelte.test.ts",
-	"tests/itemSpriteDispose.svelte.test.ts",
-	"tests/itemSprites.svelte.test.ts",
-	"tests/navigation-layouts.svelte.test.ts",
-	"tests/qiQuests.svelte.test.ts",
-	"tests/quests.svelte.test.ts",
-	"tests/saveFile.svelte.test.ts",
-	"tests/saveValidation.legacy.svelte.test.ts",
-	"tests/upgrades.svelte.test.ts",
-	"tests/upload.svelte.test.ts",
-	"tests/walletFlags.migration.svelte.test.ts",
-];
-
 const routedNavigationTest = "tests/editor/routed-navigation.svelte.test.ts";
 
 // Keep component rendering and real routing on the same browser harness.
@@ -231,8 +186,6 @@ export default defineConfig(({ mode }) => ({
 		// to avoid eagerly optimizing its entire export surface.
 		include: [
 			"idb",
-			"@thisux/sveltednd",
-			"comlink",
 			"@sentry/sveltekit",
 			"@effect/platform-browser/BrowserWorker",
 			"@effect/platform-browser/BrowserWorkerRunner",
@@ -264,12 +217,6 @@ export default defineConfig(({ mode }) => ({
 			requireAssertions: true,
 			poll: { timeout: testTimeouts.assertion },
 		},
-		// A dedicated mode keeps the opt-in command portable across shells. Both
-		// selections retain Vitest's built-in exclusions and the same runtime setup.
-		exclude: [
-			...configDefaults.exclude,
-			...(mode === "legacy-test" ? [] : legacyTests),
-		],
 		css: true,
 		// Domain tests use native Node globals; rendering tests opt into the DOM.
 		projects: [
@@ -278,8 +225,6 @@ export default defineConfig(({ mode }) => ({
 				test: {
 					name: "node",
 					environment: "node",
-					include:
-						mode === "legacy-test" ? legacyTests : configDefaults.include,
 					// Keep rendering tests in the Svelte project and preserve runner exclusions.
 					exclude: [...configDefaults.exclude, "**/*.svelte.test.ts"],
 					setupFiles: ["./tests/helpers/fixture-setup.ts"],
@@ -287,32 +232,16 @@ export default defineConfig(({ mode }) => ({
 			},
 			browserProject({
 				name: "browser",
-				// Colocated Svelte route tests use the browser runtime too.
-				include:
-					mode === "legacy-test"
-						? legacyTests
-								.map((file) =>
-									file.replace("**/*.test.ts", "**/*.svelte.test.ts"),
-								)
-								.filter((file) => file.endsWith(".svelte.test.ts"))
-						: ["**/*.svelte.test.ts"],
-				exclude: [
-					...configDefaults.exclude,
-					...(mode === "legacy-test" ? [] : legacyTests),
-					routedNavigationTest,
-				],
+				include: ["**/*.svelte.test.ts"],
+				exclude: [...configDefaults.exclude, routedNavigationTest],
 			}),
 			// Real routing boots a second Kit server on a cold cache. Run it
 			// after the parallel suites finish compiling their own modules.
-			...(mode === "legacy-test"
-				? []
-				: [
-						browserProject({
-							name: "browser-routes",
-							include: [routedNavigationTest],
-							sequence: { groupOrder: 1 },
-						}),
-					]),
+			browserProject({
+				name: "browser-routes",
+				include: [routedNavigationTest],
+				sequence: { groupOrder: 1 },
+			}),
 		],
 		// Preparation stays in Node; each runtime loads a private decoded baseline
 		// through its own filesystem adapter while preserving bigint values.
@@ -323,7 +252,6 @@ export default defineConfig(({ mode }) => ({
 			deps: {
 				inline: [
 					/@sveltejs\/kit/,
-					/@thisux\/sveltednd/,
 					/@sentry\/sveltekit/,
 					// Load the Effect adapter through the test runner so its test
 					// declarations use the same Vitest suite state as direct imports.

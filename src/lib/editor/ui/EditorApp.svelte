@@ -22,13 +22,13 @@
 		children?: Snippet<
 			[Omit<ComponentProps<typeof EditorWorkspace>, "children">]
 		>;
-		legacyHref?: string;
+		showBackups?: boolean;
 		backupOriginal?: (file: File) => Promise<void>;
 		processingLayer: Layer.Layer<SaveProcessor>;
 	}
 	let {
 		includeProofs = false,
-		legacyHref,
+		showBackups = false,
 		backupOriginal,
 		processingLayer,
 		children,
@@ -258,7 +258,7 @@
 			{opening}
 			status={openingStatus}
 			{error}
-			{legacyHref}
+			{showBackups}
 			onfile={(file) => load(file)}
 			onoriginal={(file) => load(file, false)}
 			oncancel={() => void close()}

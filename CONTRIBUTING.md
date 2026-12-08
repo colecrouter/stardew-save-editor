@@ -458,7 +458,7 @@ generated production polyfills.
 - `src/lib/save-format`: XML runtime for the generated save codec.
 - `src/lib/ui`: reusable controls, artwork, frames, and viewport primitives.
 - `tools/xnbhack`: game-data extraction and catalog generation.
-- `codegen`: application-facing catalog and save types.
+- `codegen`: application-facing catalog types.
 - `generated`: committed game-data output.
 
 Use UI-friendly immutable domain views rather than exposing raw save records to

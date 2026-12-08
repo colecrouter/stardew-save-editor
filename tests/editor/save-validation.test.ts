@@ -11,8 +11,10 @@ import publicSaveXml from "../TestSave?raw";
 
 // Read the same arrays and dictionary entries the editor receives from the codec.
 const locationNamed = (parsed: SaveDocument, name: string) => {
-	const location = parsed.SaveGame.locations?.find((l) => l.name === name);
-	if (!location) throw new Error(`No ${name} location`);
+	const location = parsed.SaveGame.locations?.find((l) => l?.name === name);
+	// These cases edit vanilla locations. Opaque mod locations are read-only.
+	if (!location || location.$type === "$unknown")
+		throw new Error(`No known ${name} location`);
 	return location;
 };
 
@@ -26,9 +28,15 @@ const communityCenter = (parsed: SaveDocument) => {
 
 const firstItemWithQuality = (parsed: SaveDocument) => {
 	const item = parsed.SaveGame.player.items.find(
-		(i) => i != null && "quality" in i && typeof i.quality === "number",
+		(i) =>
+			i != null &&
+			i.$type !== "$unknown" &&
+			"quality" in i &&
+			typeof i.quality === "number",
 	);
-	if (!item) throw new Error("No item with a quality");
+	// Validation cases edit a known item so opaque records stay read-only.
+	if (!item || item.$type === "$unknown")
+		throw new Error("No known item with a quality");
 	return item;
 };
 

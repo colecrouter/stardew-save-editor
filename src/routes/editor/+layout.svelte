@@ -2,6 +2,7 @@
 	import { dev } from "$app/env";
 	import { beforeNavigate } from "$app/navigation";
 	import { page } from "$app/state";
+	import { originalBackupsAnchor } from "$lib/editor/backup-link.ts";
 	import {
 		createPanelDrafts,
 		setPanelDrafts,
@@ -9,7 +10,6 @@
 	import { SaveProcessingBrowser } from "$lib/editor/save-processing-browser.ts";
 	import EditorApp from "$lib/editor/ui/EditorApp.svelte";
 	import EditorWorkspace from "$lib/editor/ui/EditorWorkspace.svelte";
-	import { originalBackupsAnchor } from "$lib/legacy-bookmarks.ts";
 	import { saveOriginalBackup } from "$lib/saveBackups";
 
 	let { children: panel } = $props();

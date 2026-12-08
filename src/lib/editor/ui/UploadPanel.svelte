@@ -2,12 +2,12 @@
 	import { Result } from "effect";
 	import { onDestroy } from "svelte";
 
-	import { originalBackupsAnchor } from "../../legacy-bookmarks.ts";
 	import AppMark from "../../ui/AppMark.svelte";
 	import ParchmentPane from "../../ui/frame/ParchmentPane.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyFrame from "../../ui/StudyFrame.svelte";
+	import { originalBackupsId } from "../backup-link.ts";
 	import { copySaveLocation, runEntryCommand } from "../entry-operations.ts";
 	import BackupPanel from "./BackupPanel.svelte";
 
@@ -297,7 +297,7 @@
 			<!-- Load the browser archive only when requested. Archived originals
                  reopen through the same import path without creating another copy. -->
 			<details
-				id={originalBackupsAnchor.slice(1)}
+				id={originalBackupsId}
 				class="archive"
 				bind:open={backupsOpen}
 			>

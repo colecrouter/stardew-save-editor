@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { readCommunity } from "../../src/lib/editor/community-data";
+import { readCommunity } from "../../src/lib/editor/community/community-data";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";

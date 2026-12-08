@@ -16,7 +16,7 @@ import {
 	rollParrotEgg,
 	rollTrinket,
 	type TrinketStats,
-} from "$lib/TrinketStats";
+} from "$lib/editor/inventory/TrinketStats";
 
 import { requireNumber } from "./helpers/assertions.ts";
 

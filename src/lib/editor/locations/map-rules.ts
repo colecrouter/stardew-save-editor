@@ -1,6 +1,6 @@
 import catalog from "$generated/farm-map-rules.json";
 
-import type { SaveDocument } from "../domain.ts";
+import type { SaveDocument } from "../session/domain.ts";
 
 // Match the vanilla farm IDs to their exported map names. Meadowlands uses
 // the named additional-farm ID in the save, alongside the older numeric IDs.

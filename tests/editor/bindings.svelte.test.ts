@@ -52,7 +52,7 @@ it("a centrally handled defect shows one toast and the mounted UI can keep editi
 	const { openTestEditor: openEditor } =
 		await import("../helpers/open-editor.ts");
 	const { setCalendarDate } =
-		await import("../../src/lib/editor/calendar-operations.ts");
+		await import("../../src/lib/editor/calendar/calendar-operations.ts");
 	const { default: Probe } =
 		await import("./components/CommandBoundaryProbe.svelte");
 	const report = vi.spyOn(console, "error").mockImplementation(() => {});

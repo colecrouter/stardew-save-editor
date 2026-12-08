@@ -3,16 +3,19 @@ import { Deferred, Effect, Exit } from "effect";
 import { get } from "svelte/store";
 import { expect, vi } from "vitest";
 
-import { makeEditorModel } from "../../src/lib/editor/editor-model";
-import { setFarmSettings } from "../../src/lib/editor/farm-operations";
-import { makeHistorySession } from "../../src/lib/editor/history";
-import { makeSaveProcessor } from "../../src/lib/editor/save-processing.ts";
-import { SaveCodec, SaveCodecLive } from "../../src/lib/editor/save-service";
+import { setFarmSettings } from "../../src/lib/editor/farm/farm-operations";
+import { makeSaveProcessor } from "../../src/lib/editor/files/save-processing.ts";
+import {
+	SaveCodec,
+	SaveCodecLive,
+} from "../../src/lib/editor/files/save-service";
+import { makeEditorModel } from "../../src/lib/editor/session/editor-model";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
 import {
 	recordAnnotatedOperation,
 	withReviewMetadata,
-} from "../../src/lib/editor/transaction-annotations";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+} from "../../src/lib/editor/session/transaction-annotations";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { fixtureXml, parser, tinyFixture } from "./fixtures";
 

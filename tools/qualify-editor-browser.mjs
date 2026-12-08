@@ -26,16 +26,17 @@ const executablePath = arg("--chromium", undefined);
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const decodeSave = Schema.decodeUnknownSync(XmlSchema);
 const fixture = readFileSync(new URL("../tests/TestSave", import.meta.url));
-const large = Buffer.from(makeLargeProfileFixture(fixture));
+const large = Buffer.from(await makeLargeProfileFixture(fixture));
 // A changed hash means a different workload. Stop rather than silently comparing
-// current timings against the old fixture's budgets and evidence.
+// current timings against the old fixture's budgets and evidence. The large
+// fixture hash below is for the generated codec and its typed mod-data entries.
 assert.equal(
 	hash(fixture),
 	"16f6dfe6a94d84f7a3c36e26850b0efc9bfb72ddd1261857d1bab57a0529aae9",
 );
 assert.equal(
 	hash(large),
-	"4a2e22fa6e3e004d09b224ecc7710facfc9d63b389accb5bdf0c2c603e7a825a",
+	"02ed0bbe286e4f2719b63ca18cd85fa5a6dfff35fc6b789bbb43261341d89a8e",
 );
 const fingerprint = () => {
 	const paths = execFileSync(

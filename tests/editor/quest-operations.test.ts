@@ -2,18 +2,18 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { describe, expect } from "vitest";
 
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
-import {
-	type HistorySession,
-	makeHistorySession,
-} from "../../src/lib/editor/history.ts";
 import type { InventoryEdits } from "../../src/lib/editor/inventory/inventory-operations.ts";
 import {
 	readQuestJournals,
 	setQuest,
-} from "../../src/lib/editor/quest-operations.ts";
-import type { ReviewJournal } from "../../src/lib/editor/transaction-annotations.ts";
-import type { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
+} from "../../src/lib/editor/quests/quest-operations.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
+import {
+	type HistorySession,
+	makeHistorySession,
+} from "../../src/lib/editor/session/history.ts";
+import type { ReviewJournal } from "../../src/lib/editor/session/transaction-annotations.ts";
+import type { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import {
 	exportDocument,

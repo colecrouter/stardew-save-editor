@@ -2,7 +2,10 @@ import { Effect, Schema } from "effect";
 import { expect, it } from "vitest";
 
 import { ValueSchema, XmlSchema } from "../../generated/save-format/save.ts";
-import { SaveCodec, SaveCodecLive } from "../../src/lib/editor/save-service.ts";
+import {
+	SaveCodec,
+	SaveCodecLive,
+} from "../../src/lib/editor/files/save-service.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 
 it.each(["text", "1.5", "NaN", "2147483648"])(

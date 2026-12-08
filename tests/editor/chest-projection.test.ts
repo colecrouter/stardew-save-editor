@@ -2,13 +2,13 @@ import { Result } from "effect";
 import { get } from "svelte/store";
 import { expect, it } from "vitest";
 
-import { freezeDraftState } from "../../src/lib/editor/draft-state";
-import { discoverPlacedChests } from "../../src/lib/editor/inventory/chest-storage";
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
 import {
 	projectChests,
 	readChests,
 } from "../../src/lib/editor/inventory/inventory-views";
+import { freezeDraftState } from "../../src/lib/editor/session/draft-state";
+import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage";
 import {
 	malformedFixture,
 	tinyEditorFixture,

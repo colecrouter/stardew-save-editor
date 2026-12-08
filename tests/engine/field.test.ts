@@ -7,7 +7,7 @@ import {
 	createDraft,
 	type FieldValue,
 	parseStack,
-} from "../../src/lib/editor/field.ts";
+} from "../../src/lib/editor/fields/field.ts";
 import { makeAtomInventory } from "./inventory-atoms.ts";
 import { openInventory } from "./inventory-model.ts";
 import { makeStoreInventory } from "./inventory-stores.ts";

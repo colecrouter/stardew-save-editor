@@ -1,10 +1,10 @@
 import { Result } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { createCharacterDomain } from "../../src/lib/editor/character-domain.ts";
-import { readCharacters } from "../../src/lib/editor/character-operations.ts";
-import { createFarmFields } from "../../src/lib/editor/farm-domain.ts";
-import { readFarmSettings } from "../../src/lib/editor/farm-operations.ts";
+import { createCharacterDomain } from "../../src/lib/editor/character/character-domain.ts";
+import { readCharacters } from "../../src/lib/editor/character/character-operations.ts";
+import { createFarmFields } from "../../src/lib/editor/farm/farm-domain.ts";
+import { readFarmSettings } from "../../src/lib/editor/farm/farm-operations.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 

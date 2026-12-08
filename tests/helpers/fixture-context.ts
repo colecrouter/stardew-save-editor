@@ -1,5 +1,5 @@
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
-import { isRecord } from "../../src/lib/unknown.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
+import { isRecord } from "../../src/lib/shared/unknown.ts";
 
 // The runner installs plain fixture data without loading the XML runtime into
 // legacy/component suites which never consume the generated save model.

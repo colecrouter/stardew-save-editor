@@ -5,8 +5,8 @@ import { deflateSync } from "node:zlib";
 import { expect, it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 
-import { openEditor } from "../../src/lib/editor/editor-model.ts";
-import { SaveProcessor } from "../../src/lib/editor/save-processing.ts";
+import { SaveProcessor } from "../../src/lib/editor/files/save-processing.ts";
+import { openEditor } from "../../src/lib/editor/session/editor-model.ts";
 import { parser } from "../helpers/editor-document.ts";
 import { SaveProcessingNode } from "../helpers/save-processing-node.ts";
 

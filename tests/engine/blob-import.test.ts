@@ -4,9 +4,12 @@ import { Effect, Fiber, Stream } from "effect";
 import { deflate } from "pako";
 import { expect, it } from "vitest";
 
-import { openEditorBlob } from "../../src/lib/editor/editor-model.ts";
-import { saveBlobBytes } from "../../src/lib/editor/save-blob-stream.ts";
-import { SaveCodec, SaveCodecLive } from "../../src/lib/editor/save-service.ts";
+import { saveBlobBytes } from "../../src/lib/editor/files/save-blob-stream.ts";
+import {
+	SaveCodec,
+	SaveCodecLive,
+} from "../../src/lib/editor/files/save-service.ts";
+import { openEditorBlob } from "../../src/lib/editor/session/editor-model.ts";
 import {
 	decodeByteStream,
 	decodeChunks,

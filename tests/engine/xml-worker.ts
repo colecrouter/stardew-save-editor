@@ -2,8 +2,11 @@ import { parentPort } from "node:worker_threads";
 
 import { Effect } from "effect";
 
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
-import { SaveCodec, SaveCodecLive } from "../../src/lib/editor/save-service.ts";
+import {
+	SaveCodec,
+	SaveCodecLive,
+} from "../../src/lib/editor/files/save-service.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 
 if (!parentPort) throw new Error("XML worker requires parentPort");
 parentPort.once(

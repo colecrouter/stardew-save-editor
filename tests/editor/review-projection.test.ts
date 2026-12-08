@@ -2,12 +2,12 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	isReviewPathCovered,
 	projectReview,
-} from "../../src/lib/editor/review-projection.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
+} from "../../src/lib/editor/review/review-projection.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 
 const fixture = () => parser.parse(fixtureXml);

@@ -1,7 +1,7 @@
 import { Effect, FileSystem } from "effect";
 
-import type { ResolvedMutation } from "../../src/lib/editor/domain.ts";
-import { SaveCodec } from "../../src/lib/editor/save-service.ts";
+import { SaveCodec } from "../../src/lib/editor/files/save-service.ts";
+import type { ResolvedMutation } from "../../src/lib/editor/session/domain.ts";
 import { makeEffectSession } from "./effect.ts";
 
 // The domain program asks for abstract filesystem and codec services. Node layers

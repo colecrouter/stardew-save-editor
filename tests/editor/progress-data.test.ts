@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 
 import catalog from "../../generated/progress.json";
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
-import { readProgress } from "../../src/lib/editor/progress-data.ts";
-import { recipeDefinitions } from "../../src/lib/editor/recipe-data.ts";
+import { readProgress } from "../../src/lib/editor/progress/progress-data.ts";
+import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 

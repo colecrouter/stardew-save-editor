@@ -2,11 +2,11 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { applyResult } from "../../src/lib/editor/domain.ts";
 import { rulesForMap } from "../../src/lib/editor/locations/map-rules.ts";
 import { planFarmObjectPlacement } from "../../src/lib/editor/locations/object-placement.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { readRemovalTargets } from "../../src/lib/editor/locations/removal.ts";
+import { applyResult } from "../../src/lib/editor/session/domain.ts";
 import {
 	exportDocument,
 	parser,

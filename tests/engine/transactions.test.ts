@@ -6,8 +6,8 @@ import {
 	prepare,
 	type SaveDocument,
 	type SessionState,
-} from "../../src/lib/editor/domain.ts";
-import { patchValue } from "../../src/lib/editor/saved-data.ts";
+} from "../../src/lib/editor/session/domain.ts";
+import { patchValue } from "../../src/lib/editor/session/saved-data.ts";
 import { scenarios, tinyFixture } from "./fixture.ts";
 
 it.effect("Effect transactions commit document and receipt refs together", () =>

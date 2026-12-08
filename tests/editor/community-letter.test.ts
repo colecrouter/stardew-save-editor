@@ -6,11 +6,11 @@ import {
 	inspectCommunity,
 	progressId,
 	readCommunity,
-} from "../../src/lib/editor/community-data";
-import { setCommunityProgress } from "../../src/lib/editor/community-operations";
-import { farmers } from "../../src/lib/editor/domain";
-import { makeHistorySession } from "../../src/lib/editor/history";
-import { record } from "../../src/lib/editor/plain-data";
+} from "../../src/lib/editor/community/community-data";
+import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
+import { farmers } from "../../src/lib/editor/session/domain";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { record } from "../../src/lib/editor/session/plain-data";
 import { exportDocument, fixtureXml, parser } from "./fixtures";
 
 function fixture() {

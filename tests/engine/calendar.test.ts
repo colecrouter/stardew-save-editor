@@ -1,23 +1,23 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
 
-import { CalendarSeason } from "../../src/lib/calendarSeason.ts";
 import {
 	initializeCalendarDocument,
 	valleyWeather,
-} from "../../src/lib/editor/calendar-document.ts";
+} from "../../src/lib/editor/calendar/calendar-document.ts";
+import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason.ts";
+import { getStatValue } from "../../src/lib/editor/character/player-stats.ts";
 import type {
 	DomainState,
 	DomainValue,
 	SaveDocument,
-} from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+} from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	coreOperations,
 	EditorOperations,
 	type Operations,
-} from "../../src/lib/editor/operations.ts";
-import { getStatValue } from "../../src/lib/editor/player-stats.ts";
+} from "../../src/lib/editor/session/operations.ts";
 import {
 	requireArray,
 	requireDefined,

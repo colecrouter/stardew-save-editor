@@ -1,8 +1,8 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { petAppearanceKey } from "../../src/lib/editor/pet-appearance.ts";
-import { readPets } from "../../src/lib/editor/pet-data.ts";
+import { petAppearanceKey } from "../../src/lib/editor/pets/pet-appearance.ts";
+import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
 import { catId, dogId, fixturePet, withPets } from "./pet-fixtures.ts";

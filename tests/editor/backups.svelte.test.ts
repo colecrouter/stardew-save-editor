@@ -3,20 +3,20 @@ import { Effect, Result } from "effect";
 import { openDB } from "idb";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import * as downloads from "../../src/lib/downloadSave";
 import {
 	deleteOriginalBackup,
 	downloadOriginalBackup,
 	readOriginalBackups,
 	runBackupCommand,
-} from "../../src/lib/editor/backup-operations";
-import { SaveProcessingSync } from "../../src/lib/editor/save-processing.ts";
-import BackupPanel from "../../src/lib/editor/ui/BackupPanel.svelte";
-import EditorApp from "../../src/lib/editor/ui/EditorApp.svelte";
+} from "../../src/lib/editor/files/backup-operations";
+import BackupPanel from "../../src/lib/editor/files/BackupPanel.svelte";
+import * as downloads from "../../src/lib/editor/files/downloadSave";
+import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
 import {
 	openOriginalBackupStore,
 	saveOriginalBackup,
-} from "../../src/lib/saveBackups";
+} from "../../src/lib/editor/files/saveBackups";
+import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import {
 	exportDocument,
@@ -362,4 +362,4 @@ it.each(["browser", "defect"] as const)(
 
 // Browser ESM exports are immutable. Hoisted spies keep the real implementations
 // while allowing individual tests to replace the module boundary they observe.
-vi.mock("../../src/lib/downloadSave", { spy: true });
+vi.mock("../../src/lib/editor/files/downloadSave", { spy: true });

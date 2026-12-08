@@ -1,11 +1,7 @@
 import { Result } from "effect";
 import { expect, it } from "vitest";
 
-import { CalendarSeason } from "../../src/lib/calendarSeason.ts";
-import {
-	applyResult,
-	type ResolvedMutation,
-} from "../../src/lib/editor/domain.ts";
+import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason.ts";
 import { previewFarmBuilding } from "../../src/lib/editor/locations/building-move.ts";
 import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
 import {
@@ -21,6 +17,10 @@ import { planFarmObjectPlacement } from "../../src/lib/editor/locations/object-p
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { planFarmSoilEdit } from "../../src/lib/editor/locations/soil.ts";
 import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
+import {
+	applyResult,
+	type ResolvedMutation,
+} from "../../src/lib/editor/session/domain.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 it("reserves the farmhouse mailbox outside the saved building rectangle", () => {

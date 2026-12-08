@@ -2,13 +2,13 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 
 import generatedGifts from "../../generated/gifttastes.json";
-import { buildingConstructionCost } from "../../src/lib/editor/building-costs";
+import { buildingConstructionCost } from "../../src/lib/editor/farm/building-costs";
+import { ItemData } from "../../src/lib/editor/inventory/ItemData";
 import {
 	relationshipGifts,
 	relationshipMatches,
-} from "../../src/lib/editor/relationship-gifts";
-import RelationshipGifts from "../../src/lib/editor/ui/RelationshipGifts.svelte";
-import { ItemData } from "../../src/lib/ItemData";
+} from "../../src/lib/editor/relationships/relationship-gifts";
+import RelationshipGifts from "../../src/lib/editor/relationships/RelationshipGifts.svelte";
 
 describe("catalog guidance in the editor", () => {
 	it("retains villager exceptions and searches members of grouped gifts", () => {

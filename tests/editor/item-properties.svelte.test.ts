@@ -2,9 +2,12 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { Result } from "effect";
 import { describe, expect, it } from "vitest";
 
-import type { SaveDocument } from "../../src/lib/editor/domain";
 import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
-import { createRandom, rollTrinket } from "../../src/lib/TrinketStats";
+import {
+	createRandom,
+	rollTrinket,
+} from "../../src/lib/editor/inventory/TrinketStats";
+import type { SaveDocument } from "../../src/lib/editor/session/domain";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import {
 	catalogFixture,

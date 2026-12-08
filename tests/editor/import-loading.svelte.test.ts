@@ -2,18 +2,18 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { Effect, Layer } from "effect";
 import { expect, it, vi } from "vitest";
 
-import { editorResources } from "../../src/lib/editor/editor-model.ts";
 import {
 	type ImportedSave,
 	makeSaveProcessor,
 	SaveProcessor,
-} from "../../src/lib/editor/save-processing.ts";
+} from "../../src/lib/editor/files/save-processing.ts";
 import {
 	SaveCodec,
 	SaveCodecLive,
 	SaveReadError,
-} from "../../src/lib/editor/save-service.ts";
-import EditorApp from "../../src/lib/editor/ui/EditorApp.svelte";
+} from "../../src/lib/editor/files/save-service.ts";
+import { editorResources } from "../../src/lib/editor/session/editor-model.ts";
+import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireInstance } from "../helpers/assertions.ts";
 import {
 	exportDocument,

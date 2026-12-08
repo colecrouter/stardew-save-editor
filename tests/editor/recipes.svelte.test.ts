@@ -1,7 +1,7 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { readRecipes } from "../../src/lib/editor/recipe-operations.ts";
+import { readRecipes } from "../../src/lib/editor/progress/recipe-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { renderTestWorkspace } from "./workspace.ts";

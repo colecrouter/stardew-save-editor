@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
-import { recipeProgress } from "../../src/lib/editor/progress.ts";
-import { readRecipes } from "../../src/lib/editor/recipe-operations.ts";
+import { recipeProgress } from "../../src/lib/editor/progress/progress.ts";
+import { readRecipes } from "../../src/lib/editor/progress/recipe-operations.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 

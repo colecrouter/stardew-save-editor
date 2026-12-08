@@ -5,7 +5,7 @@ import {
 	MutationError,
 	type ResolvedMutation,
 	type SaveDocument,
-} from "../domain.ts";
+} from "../session/domain.ts";
 import {
 	type EquipmentIdentities,
 	equipmentSlots,

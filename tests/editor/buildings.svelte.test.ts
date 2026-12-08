@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { inspectBuildings } from "../../src/lib/editor/building-data";
+import { inspectBuildings } from "../../src/lib/editor/farm/building-data";
 import {
 	COOP_ANIMALS,
 	COOP_ID,

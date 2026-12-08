@@ -5,10 +5,10 @@ import { describe, expect } from "vitest";
 import {
 	readCharacterDetails,
 	setCharacterDetails,
-} from "../../src/lib/editor/character-details.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+} from "../../src/lib/editor/character/character-details.ts";
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import {
 	exportDocument,
 	parser,

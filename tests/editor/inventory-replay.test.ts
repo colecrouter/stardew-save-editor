@@ -2,10 +2,10 @@ import { it } from "@effect/vitest";
 import { Deferred, Effect, Fiber, Result } from "effect";
 import { expect } from "vitest";
 
-import { MutationError } from "../../src/lib/editor/domain";
-import { makeHistorySession } from "../../src/lib/editor/history";
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+import { MutationError } from "../../src/lib/editor/session/domain";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 

@@ -2,13 +2,13 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { applyResult } from "../../src/lib/editor/domain.ts";
 import {
 	flooringSourceChoices,
 	planFlooringPlacement,
 } from "../../src/lib/editor/locations/flooring.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
+import { applyResult } from "../../src/lib/editor/session/domain.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
 

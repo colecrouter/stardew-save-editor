@@ -1,13 +1,13 @@
 import { Effect } from "effect";
 import { expect, test } from "vitest";
 
-import { CalendarSeason } from "../../src/lib/calendarSeason.ts";
 import {
 	initializeCalendarDocument,
 	prepareCalendarDocument,
-} from "../../src/lib/editor/calendar-document.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { getStatValue } from "../../src/lib/editor/player-stats.ts";
+} from "../../src/lib/editor/calendar/calendar-document.ts";
+import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason.ts";
+import { getStatValue } from "../../src/lib/editor/character/player-stats.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { fixtureGame, loadFixture } from "./fixture.ts";
 
 test("the complete Effect calendar history graph supports editing and undo", async () => {

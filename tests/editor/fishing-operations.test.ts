@@ -5,9 +5,9 @@ import { expect } from "vitest";
 import {
 	readFishing,
 	setFishCount,
-} from "../../src/lib/editor/fishing-operations.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { readProgress } from "../../src/lib/editor/progress-data.ts";
+} from "../../src/lib/editor/progress/fishing-operations.ts";
+import { readProgress } from "../../src/lib/editor/progress/progress-data.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import {
 	exportDocument,

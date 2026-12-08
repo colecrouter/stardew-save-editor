@@ -4,20 +4,20 @@ import { expect, it } from "@effect/vitest";
 import { Effect, Exit, Fiber } from "effect";
 import { get } from "svelte/store";
 
-import { completeSpringForaging } from "../../src/lib/editor/bundle-operations.ts";
 import {
 	setCalendarDate,
 	setCalendarWeather,
-} from "../../src/lib/editor/calendar-operations.ts";
-import type { SessionState } from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+} from "../../src/lib/editor/calendar/calendar-operations.ts";
+import { completeSpringForaging } from "../../src/lib/editor/community/bundle-operations.ts";
+import type { SessionState } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	recordAnnotatedOperation,
 	ReviewJournal,
 	type ReviewMetadata,
 	withReviewMetadata,
-} from "../../src/lib/editor/transaction-annotations.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
+} from "../../src/lib/editor/session/transaction-annotations.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { malformedFixture } from "../helpers/editor-document.ts";
 import { editorResources, openDocument, openEditor } from "./editor-model.ts";
 import { parser } from "./fixture.ts";

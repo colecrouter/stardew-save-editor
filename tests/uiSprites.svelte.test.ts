@@ -7,7 +7,7 @@ import {
 	uiAtlases,
 	uiIconAtlases,
 	uiIcons,
-} from "$lib/ui/uiAssets";
+} from "$lib/ui/art/uiAssets";
 
 import { requireInstance } from "./helpers/assertions.ts";
 import Harness from "./helpers/PixelFrameHarness.svelte";

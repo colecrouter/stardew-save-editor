@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 
-import { CalendarSeason } from "../../src/lib/calendarSeason.ts";
 import {
 	type CalendarEventContext,
 	calendarEventsForMonth,
 	readCalendarEventContext,
-} from "../../src/lib/editor/calendar-events.ts";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
+} from "../../src/lib/editor/calendar/calendar-events.ts";
+import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason.ts";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { fixtureXml, parser, tinyFixture } from "./fixtures.ts";
 
 const context: CalendarEventContext = {

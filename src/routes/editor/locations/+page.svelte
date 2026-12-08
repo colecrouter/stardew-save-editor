@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { getEditorPanel } from "$lib/editor/panel-context.ts";
-	import LocationInspector from "$lib/editor/ui/LocationInspector.svelte";
+	import LocationInspector from "$lib/editor/locations/LocationInspector.svelte";
+	import { getEditorPanel } from "$lib/editor/session/panel-context.ts";
 
 	const { model } = getEditorPanel();
 </script>

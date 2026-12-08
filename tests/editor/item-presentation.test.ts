@@ -3,8 +3,8 @@ import { expect, it, vi } from "vitest";
 import {
 	readItemPresentation,
 	readItemVisual,
-} from "../../src/lib/editor/item-presentation";
-import * as catalog from "../../src/lib/ItemData";
+} from "../../src/lib/editor/inventory/item-presentation";
+import * as catalog from "../../src/lib/editor/inventory/ItemData";
 
 const metadata = (name: string) => {
 	const value = catalog.ItemData.get(name);

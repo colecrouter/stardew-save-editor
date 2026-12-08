@@ -1,6 +1,6 @@
-import type { MapTile } from "../../ui/tile-camera.ts";
+import type { MapTile } from "../../ui/viewport/tile-camera.ts";
 
-export type { MapTile } from "../../ui/tile-camera.ts";
+export type { MapTile } from "../../ui/viewport/tile-camera.ts";
 
 /**
  * The existing inspection path and object index identify records within one

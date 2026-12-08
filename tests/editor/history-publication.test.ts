@@ -2,12 +2,12 @@ import { it } from "@effect/vitest";
 import { Effect, JsonPatch } from "effect";
 import { expect } from "vitest";
 
-import type { SessionState } from "../../src/lib/editor/domain";
-import { makeHistorySession } from "../../src/lib/editor/history";
+import type { SessionState } from "../../src/lib/editor/session/domain";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
 import {
 	coreOperations,
 	EditorOperations,
-} from "../../src/lib/editor/operations";
+} from "../../src/lib/editor/session/operations";
 import { requireRecord } from "../helpers/assertions.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 

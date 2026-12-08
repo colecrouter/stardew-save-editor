@@ -1,8 +1,8 @@
 <script lang="ts">
-	import PixelFrame from "$lib/ui/PixelFrame.svelte";
-	import { resolveUiAssets, setUiAssets } from "$lib/ui/uiAssets";
-	import UiIcon from "$lib/ui/UIIcon.svelte";
-	import UiInput from "$lib/ui/UIInput.svelte";
+	import { resolveUiAssets, setUiAssets } from "$lib/ui/art/uiAssets";
+	import UiIcon from "$lib/ui/controls/UIIcon.svelte";
+	import UiInput from "$lib/ui/controls/UIInput.svelte";
+	import PixelFrame from "$lib/ui/frame/PixelFrame.svelte";
 
 	setUiAssets(resolveUiAssets((_, path) => `/${path}`));
 	let enabled = $state(true);

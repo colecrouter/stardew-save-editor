@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { RegistryProvider } from "effect-atom-svelte";
 
-	import type { EditorModel } from "../../src/lib/editor/editor-model";
-	import BackpackPanel from "../../src/lib/editor/inventory/ui/BackpackPanel.svelte";
+	import BackpackPanel from "../../src/lib/editor/inventory/BackpackPanel.svelte";
+	import type { EditorModel } from "../../src/lib/editor/session/editor-model";
 
 	let { model }: { model: EditorModel } = $props();
 </script>

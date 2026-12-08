@@ -1,8 +1,8 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
+import BackpackItemPicker from "../../src/lib/editor/inventory/BackpackItemPicker.svelte";
 import type { CatalogChoice } from "../../src/lib/editor/inventory/item-catalog";
-import BackpackItemPicker from "../../src/lib/editor/inventory/ui/BackpackItemPicker.svelte";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
 
 // Small catalog fixtures isolate browsing from save construction; integration

@@ -1,24 +1,23 @@
 import { Schema } from "effect";
 
 import { FurnitureType, type ItemInformation } from "$types/items";
-import { TypeEnum } from "$types/save";
 
 import {
 	type T_StardewValley_Object,
 	ValueSchema,
 } from "../../../../generated/save-format/save.ts";
+import { writeOptionalField } from "../../shared/optional-field.ts";
+import { Sprite } from "../../ui/art/Sprite.svelte.ts";
+import type { Item, KnownFields } from "../session/domain.ts";
+import { immutableView } from "../session/immutable-view.ts";
+import { nonemptyText } from "../session/plain-data.ts";
+import { savedType, savedTypeId } from "../session/saved-types.ts";
+import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
 import {
 	FurnitureTypeToNumber,
 	ItemData,
 	ItemDescription,
-} from "../../ItemData.ts";
-import { writeOptionalField } from "../../optional-field.ts";
-import { Sprite } from "../../Sprite.svelte.ts";
-import type { Item, KnownFields } from "../domain.ts";
-import { immutableView } from "../immutable-view.ts";
-import { type ItemVisual, readItemVisual } from "../item-presentation.ts";
-import { nonemptyText } from "../plain-data.ts";
-import { savedType, savedTypeId } from "../saved-types.ts";
+} from "./ItemData.ts";
 
 // Construction selects the class after accumulating shared and family defaults.
 // Retain every known field's generated value type, but exclude extension keys so
@@ -303,7 +302,7 @@ function construct(
 	// those saves: two glow rings sharing one ID would share one light. The old
 	// game varied the ID per ring, so each placed ring gets its own random ID
 	// rather than one fixed number per kind. Newer games skip the element.
-	if (data._type === "Object" && data.type === TypeEnum.Ring) {
+	if (data._type === "Object" && data.type === "Ring") {
 		item.$type = savedTypeId("Ring");
 		// Any non-negative Int32 is valid; the game only adds it to a player ID.
 		if (fresh) item.uniqueID = String(Math.floor(Math.random() * 2 ** 31));

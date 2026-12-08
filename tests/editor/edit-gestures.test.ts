@@ -2,13 +2,13 @@ import { it } from "@effect/vitest";
 import { Deferred, Effect, Fiber, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import { MutationError } from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+import { MutationError } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	coreOperations,
 	EditorOperations,
-} from "../../src/lib/editor/operations.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
+} from "../../src/lib/editor/session/operations.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 const money = (value: number) =>
@@ -179,7 +179,7 @@ it.effect(
 it("groups field commands while shared farmer selection and export create explicit boundaries", async () => {
 	const { openEditor } = await import("../helpers/open-editor.ts");
 	const { setCharacter } =
-		await import("../../src/lib/editor/character-operations.ts");
+		await import("../../src/lib/editor/character/character-operations.ts");
 	const { get } = await import("svelte/store");
 	const { parser, fixtureXml, exportDocument } = await import("./fixtures.ts");
 	const document = parser.parse(fixtureXml);

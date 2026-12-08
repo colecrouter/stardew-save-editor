@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { userEvent } from "vitest/browser";
 
-import { readAppearances } from "../../src/lib/editor/appearance-operations.ts";
+import { readAppearances } from "../../src/lib/editor/appearance/appearance-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";

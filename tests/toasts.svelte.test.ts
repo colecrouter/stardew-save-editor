@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
 	setToastManagerContext,
 	ToastManager,
-} from "../src/lib/ToastManager.svelte";
-import Toasts from "../src/lib/ui/Toasts.svelte";
+} from "../src/lib/ui/controls/ToastManager.svelte";
+import Toasts from "../src/lib/ui/controls/Toasts.svelte";
 
 describe("Toasts", () => {
 	it("renders a live region before any toast, so screen readers announce them", () => {

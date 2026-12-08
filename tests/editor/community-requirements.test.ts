@@ -8,14 +8,14 @@ import {
 	progressId,
 	readCommunity,
 	submissionFlags,
-} from "../../src/lib/editor/community-data";
-import { setCommunityProgress } from "../../src/lib/editor/community-operations";
+} from "../../src/lib/editor/community/community-data";
+import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
 import {
 	type CommunityRequirementsEdit,
 	setCommunityRequirements,
-} from "../../src/lib/editor/community-requirements";
-import { makeHistorySession } from "../../src/lib/editor/history";
-import { record } from "../../src/lib/editor/plain-data";
+} from "../../src/lib/editor/community/community-requirements";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { record } from "../../src/lib/editor/session/plain-data";
 import { malformedFixture } from "../helpers/editor-document.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures";
 

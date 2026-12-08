@@ -2,7 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { applyResult } from "../../src/lib/editor/domain.ts";
 import {
 	farmGroupMoveProblem,
 	farmMoveCells,
@@ -10,6 +9,7 @@ import {
 	readFarmMoveMembers,
 } from "../../src/lib/editor/locations/group-move.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
+import { applyResult } from "../../src/lib/editor/session/domain.ts";
 import {
 	barnXml,
 	coopXml,

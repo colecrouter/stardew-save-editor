@@ -2,13 +2,13 @@ import { it } from "@effect/vitest";
 import { Effect, Result, Schema } from "effect";
 import { describe, expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history";
 import type { InventorySlotRequest } from "../../src/lib/editor/inventory/inventory-lifecycle.ts";
 import {
 	catalogEntries,
 	createCatalogItem,
 	searchCatalog,
 } from "../../src/lib/editor/inventory/item-catalog";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { requireRecord } from "../helpers/assertions.ts";
 import {
 	exportDocument,

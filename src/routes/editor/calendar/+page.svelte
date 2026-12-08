@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { getEditorPanel } from "$lib/editor/panel-context.ts";
-	import CalendarPanel from "$lib/editor/ui/CalendarPanel.svelte";
+	import CalendarPanel from "$lib/editor/calendar/CalendarPanel.svelte";
+	import { getEditorPanel } from "$lib/editor/session/panel-context.ts";
 
 	const { model } = getEditorPanel();
 </script>

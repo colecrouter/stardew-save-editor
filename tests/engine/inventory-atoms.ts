@@ -4,7 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { Readable } from "svelte/store";
 
-import type { MutationRequest } from "../../src/lib/editor/domain.ts";
+import type { MutationRequest } from "../../src/lib/editor/session/domain.ts";
 import {
 	type HistorySession,
 	inventory,

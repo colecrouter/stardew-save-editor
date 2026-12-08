@@ -2,15 +2,15 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history";
 import {
 	decodeInventoryItemChange,
 	type InventoryItemChange,
 	setInventoryItem,
 } from "../../src/lib/editor/inventory/inventory-operations";
 import { readBackpacks } from "../../src/lib/editor/inventory/inventory-views";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { requireRecord } from "../helpers/assertions.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 

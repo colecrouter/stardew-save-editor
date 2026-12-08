@@ -1,11 +1,14 @@
-import type { Location, SaveDocument } from "../domain.ts";
+import {
+	type ItemVisual,
+	readItemVisual,
+} from "../inventory/item-presentation.ts";
+import type { Location, SaveDocument } from "../session/domain.ts";
+import { isKnownLocation, savedType } from "../session/saved-types.ts";
 import {
 	chestOwnerId,
 	objectStorage,
 	placedObjectPath,
-} from "../inventory/chest-storage.ts";
-import { type ItemVisual, readItemVisual } from "../item-presentation.ts";
-import { isKnownLocation, savedType } from "../saved-types.ts";
+} from "../storage/chest-storage.ts";
 import {
 	describeGroupMoveBuilding,
 	type FarmBuildingMarker,

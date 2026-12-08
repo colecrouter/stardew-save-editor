@@ -2,18 +2,18 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { communityRooms } from "../../src/lib/communityCenterData";
 import {
 	inspectCommunity,
 	progressId,
 	readCommunity,
 	submissionFlags,
-} from "../../src/lib/editor/community-data";
-import { setCommunityProgress } from "../../src/lib/editor/community-operations";
-import { makeHistorySession } from "../../src/lib/editor/history";
-import { record } from "../../src/lib/editor/plain-data";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+} from "../../src/lib/editor/community/community-data";
+import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
+import { communityRooms } from "../../src/lib/editor/community/communityCenterData";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { record } from "../../src/lib/editor/session/plain-data";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { exportDocument, fixtureXml, parser } from "./fixtures";
 
 const required = <T>(value: T | undefined): T => {

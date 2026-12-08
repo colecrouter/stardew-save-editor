@@ -2,8 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import type { Item } from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history";
 import {
 	canEquipItem,
 	equipmentSlots,
@@ -11,8 +9,10 @@ import {
 } from "../../src/lib/editor/inventory/equipment";
 import type { InventoryMoveRequest } from "../../src/lib/editor/inventory/inventory-movement.ts";
 import { readBackpacks } from "../../src/lib/editor/inventory/inventory-views";
-import { savedTypeId } from "../../src/lib/editor/saved-types";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+import type { Item } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { savedTypeId } from "../../src/lib/editor/session/saved-types";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import {
 	exportDocument,
@@ -28,8 +28,9 @@ const raw = (type: string, extra: Record<string, unknown> = {}) =>
 		stack: 1,
 		...extra,
 	});
-const owner = (doc: import("../../src/lib/editor/domain.ts").SaveDocument) =>
-	requireRecord(doc.SaveGame.player);
+const owner = (
+	doc: import("../../src/lib/editor/session/domain.ts").SaveDocument,
+) => requireRecord(doc.SaveGame.player);
 const request = (
 	entityId: string,
 	toEntityId: string,

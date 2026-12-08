@@ -1,6 +1,8 @@
 import { Data, Effect, Result, Schema, SchemaIssue } from "effect";
 
 import type { T_StardewValley_Objects_Trinkets_Trinket as Trinket } from "../../../../generated/save-format/save.ts";
+import type { KnownFields } from "../session/domain.ts";
+import { type InventoryValue, isKnownItem } from "./inventory-values.ts";
 import {
 	clampStats,
 	createRandom,
@@ -13,9 +15,7 @@ import {
 	statSaveFields,
 	type TrinketRollContext,
 	type TrinketStats,
-} from "../../TrinketStats.ts";
-import type { KnownFields } from "../domain.ts";
-import { type InventoryValue, isKnownItem } from "./inventory-values.ts";
+} from "./TrinketStats.ts";
 
 export type TrinketPatch = Partial<
 	Pick<

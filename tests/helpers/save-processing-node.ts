@@ -4,7 +4,7 @@ import * as NodeWorker from "@effect/platform-node/NodeWorker";
 import { Layer } from "effect";
 import * as RpcClient from "effect/rpc/RpcClient";
 
-import { SaveProcessingClient } from "../../src/lib/editor/save-processing-rpc.ts";
+import { SaveProcessingClient } from "../../src/lib/editor/files/save-processing-rpc.ts";
 
 // Integration tests exercise the production RPC client and handlers with real
 // Node threads. NodeWorker owns worker shutdown when the file scope closes.

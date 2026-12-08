@@ -2,17 +2,24 @@ import { fileURLToPath } from "node:url";
 
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Deferred, Effect, Exit, Fiber, FileSystem, Layer } from "effect";
+import {
+	Deferred,
+	Effect,
+	Exit,
+	Fiber,
+	FileSystem,
+	Layer,
+	Stream,
+} from "effect";
+import { Xml } from "effect/encoding";
 import { deflate } from "pako";
 
-import { farmers } from "../../src/lib/editor/domain.ts";
 import {
 	SaveCodec,
 	SaveCodecLive,
 	SaveReadError,
-} from "../../src/lib/editor/save-service.ts";
-import { isRecord } from "../../src/lib/unknown.ts";
-import { parseXmlObject } from "../../src/lib/xmlObject.ts";
+} from "../../src/lib/editor/files/save-service.ts";
+import { farmers } from "../../src/lib/editor/session/domain.ts";
 import { makeEffectSession } from "./effect.ts";
 import { scenarios } from "./fixture.ts";
 import { editFile } from "./platform.ts";
@@ -45,18 +52,38 @@ it.effect(
 		}).pipe(Effect.provide(Layer.merge(SaveCodecLive, NodeServices.layer))),
 );
 
-// Parsed XML elements with children are records; anything else is a test failure.
-const element = (value: unknown): Record<string, unknown> => {
-	if (!isRecord(value))
-		throw new Error("Expected an XML element with children");
-	return value;
-};
-// The child element names of one parsed XML record, in first-occurrence order.
-// Attributes and text are not elements, so they do not take part in ordering.
-const childOrder = (value: unknown): string[] =>
-	Object.keys(element(value)).filter(
-		(key) => !key.startsWith("@_") && key !== "#text",
-	);
+// Inspect emitted XML order directly. The typed document follows schema order
+// and cannot reveal whether the serialized wallet fields actually swapped places.
+const childOrder = (bytes: Uint8Array) =>
+	Effect.gen(function* () {
+		const order: Record<"SaveGame" | "player", string[]> = {
+			SaveGame: [],
+			player: [],
+		};
+		const path: string[] = [];
+		yield* Stream.make(bytes).pipe(
+			Stream.pipeThroughChannel(Xml.decode()),
+			Stream.runForEach((event) =>
+				Effect.sync(() => {
+					if (event._tag === "StartElement") {
+						// Track only direct children of the root and its main player.
+						if (path.length === 1 && path[0] === "SaveGame")
+							order.SaveGame.push(event.name);
+						if (
+							path.length === 2 &&
+							path[0] === "SaveGame" &&
+							path[1] === "player"
+						)
+							order.player.push(event.name);
+						path.push(event.name);
+					} else if (event._tag === "EndElement") {
+						path.pop();
+					}
+				}),
+			),
+		);
+		return order;
+	});
 
 it.effect(
 	"export keeps the game's element order so order-dependent setters load correctly",
@@ -72,12 +99,9 @@ it.effect(
 			original.SaveGame.player.useSeparateWallets = true;
 			original.SaveGame.player.money = 123_456;
 			const encoded = yield* codec.encode(original);
-			const decoder = new TextDecoder();
-			const game = element(parseXmlObject(decoder.decode(bytes))["SaveGame"]);
-			const exported = element(
-				parseXmlObject(decoder.decode(encoded))["SaveGame"],
-			);
-			const player = childOrder(exported["player"]);
+			const game = yield* childOrder(bytes);
+			const exported = yield* childOrder(encoded);
+			const player = exported.player;
 			const walletFlag = player.indexOf("useSeparateWallets");
 			const money = player.indexOf("money");
 			// Both elements must be written. indexOf returns -1 for a missing one,
@@ -88,12 +112,9 @@ it.effect(
 			// The fixture was written by the game itself, so its order is the
 			// reference. Compare only names both files contain: the codec follows a
 			// newer game version, which may add or remove members.
-			for (const [label, gameRecord, exportedRecord] of [
-				["SaveGame", game, exported],
-				["player", game["player"], exported["player"]],
-			] as const) {
-				const expected = childOrder(gameRecord);
-				const actual = childOrder(exportedRecord);
+			for (const label of ["SaveGame", "player"] as const) {
+				const expected = game[label];
+				const actual = exported[label];
 				expect(
 					actual.filter((name) => expected.includes(name)),
 					label,

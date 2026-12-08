@@ -3,7 +3,10 @@ import { readFile } from "node:fs/promises";
 import { expect, it } from "@effect/vitest";
 import { get } from "svelte/store";
 
-import type { Location, SaveDocument } from "../../src/lib/editor/domain.ts";
+import type {
+	Location,
+	SaveDocument,
+} from "../../src/lib/editor/session/domain.ts";
 import { requireRecord } from "../helpers/assertions.ts";
 import { openDocument } from "./editor-model.ts";
 import { parser } from "./fixture.ts";

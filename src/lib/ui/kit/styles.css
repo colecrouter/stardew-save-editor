@@ -1,5 +1,5 @@
-@import "../study-theme.css";
-@import "../controls.css";
+@import "../frame/study-theme.css";
+@import "../controls/controls.css";
 @import "./tokens.css";
 
 .study-kit {

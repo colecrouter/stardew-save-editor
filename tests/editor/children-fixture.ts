@@ -1,4 +1,4 @@
-import { readChildren } from "../../src/lib/editor/children-data.ts";
+import { readChildren } from "../../src/lib/editor/family/children-data.ts";
 import {
 	exportDocument,
 	parser,

@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { asset } from "$app/paths";
-import VillagerPortrait from "$lib/editor/ui/VillagerPortrait.svelte";
-import { dynamicAsset } from "$lib/ui/dynamicAsset.ts";
+import VillagerPortrait from "$lib/editor/relationships/VillagerPortrait.svelte";
+import { dynamicAsset } from "$lib/ui/art/dynamicAsset.ts";
 
 vi.mock("$app/paths", () => ({
 	// Keep the real generated manifest, but exercise a non-root deployment URL.

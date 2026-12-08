@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, it } from "vitest";
 
-import { isRecord } from "../../src/lib/unknown.ts";
+import { isRecord } from "../../src/lib/shared/unknown.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 

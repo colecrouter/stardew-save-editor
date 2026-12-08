@@ -2,18 +2,18 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
-import { openEditor } from "../../src/lib/editor/editor-model";
 import {
 	inspectFarmerRoster,
 	readFarmerRoster,
-} from "../../src/lib/editor/farmer-roster-data";
-import { swapFarmers } from "../../src/lib/editor/farmer-roster-operations";
-import { makeHistorySession } from "../../src/lib/editor/history";
+} from "../../src/lib/editor/farmers/farmer-roster-data";
+import { swapFarmers } from "../../src/lib/editor/farmers/farmer-roster-operations";
+import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
-import { SaveProcessingSync } from "../../src/lib/editor/save-processing.ts";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
+import { openEditor } from "../../src/lib/editor/session/editor-model";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { exportDocument, fixtureXml, parser, tinyFixture } from "./fixtures";
 
 const required = <T>(value: T | undefined): T => {

@@ -2,13 +2,13 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history";
 import {
 	InventoryEdits,
 	setInventoryItem,
 } from "../../src/lib/editor/inventory/inventory-operations";
-import { setStorageQuality } from "../../src/lib/editor/inventory/storage-operations";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
+import { setStorageQuality } from "../../src/lib/editor/storage/storage-operations";
 import { requireDefined } from "../helpers/assertions.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 

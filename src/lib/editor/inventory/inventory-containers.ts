@@ -1,10 +1,10 @@
-import type { Farmer, SaveDocument } from "../domain.ts";
-import { farmers as savedFarmers } from "../saved-farmers.ts";
+import { farmers as savedFarmers } from "../farmers/saved-farmers.ts";
+import type { Farmer, SaveDocument } from "../session/domain.ts";
 import {
 	discoverPlacedChests,
 	type PlacedChest,
 	writeChestSlots,
-} from "./chest-storage.ts";
+} from "../storage/chest-storage.ts";
 import type { InventorySlot } from "./inventory-values.ts";
 
 /** A transient lens over an inventory; numbered slots are shared, equipment belongs to farmers. */

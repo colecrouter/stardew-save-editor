@@ -1,5 +1,5 @@
-import { hasSeparateWalletItems } from "../inventory/storage-policy.ts";
-import { record } from "../plain-data.ts";
+import { record } from "../session/plain-data.ts";
+import { hasSeparateWalletItems } from "../storage/storage-policy.ts";
 
 /** Copy and discard both require nested state that belongs to the edited record. */
 export function hasIndependentOwnedState(

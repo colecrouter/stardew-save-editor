@@ -2,8 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history";
-import { discoverPlacedChests } from "../../src/lib/editor/inventory/chest-storage";
 import {
 	setInventoryItem,
 	setInventoryItemProperty,
@@ -14,7 +12,9 @@ import {
 	type InventoryItemFieldChange,
 	type InventoryReviewFields,
 	projectInventoryReview,
-} from "../../src/lib/editor/review-inventory";
+} from "../../src/lib/editor/review/review-inventory";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 // These assertions are checked by the application compiler, independently of

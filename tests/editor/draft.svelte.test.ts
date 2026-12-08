@@ -3,13 +3,13 @@ import { flushSync } from "svelte";
 import { get, writable } from "svelte/store";
 import { expect, it, vi } from "vitest";
 
-import { createRuneDraft } from "../../src/lib/editor/field.svelte.ts";
+import { createRuneDraft } from "../../src/lib/editor/fields/field.svelte.ts";
 import {
 	createDraft,
 	type Field,
 	type FieldValue,
 	parseStack,
-} from "../../src/lib/editor/field.ts";
+} from "../../src/lib/editor/fields/field.ts";
 
 it("rune drafts preserve invalid text and prevent commits to a replacement field", async () => {
 	let commits = 0;

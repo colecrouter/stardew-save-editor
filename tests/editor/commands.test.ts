@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import {
 	setCalendarDate,
 	setCalendarWeather,
-} from "../../src/lib/editor/calendar-operations.ts";
+} from "../../src/lib/editor/calendar/calendar-operations.ts";
 import { openTestEditor as openEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";
 

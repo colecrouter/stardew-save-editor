@@ -2,11 +2,14 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { readPets } from "../../src/lib/editor/pet-data.ts";
-import { PetInvalid, setPet } from "../../src/lib/editor/pet-operations.ts";
-import { projectReview } from "../../src/lib/editor/review-projection.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
+import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
+import {
+	PetInvalid,
+	setPet,
+} from "../../src/lib/editor/pets/pet-operations.ts";
+import { projectReview } from "../../src/lib/editor/review/review-projection.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
 import {
 	catId,

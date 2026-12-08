@@ -1,5 +1,3 @@
-import type { TypeEnum } from "./save.js";
-
 /** The base product labels stored alongside flavored artisan goods. */
 export type PreserveLabel =
 	| "Wine"
@@ -31,7 +29,8 @@ export interface ItemBase {
 export interface RegularObject extends ItemBase {
 	_type: "Object";
 	// Basic info
-	type: TypeEnum;
+	// The catalog keeps the game's object type label, including labels added by data packs.
+	type: string;
 	category: ObjectCategory;
 	// Edibility
 	edibility?: number;

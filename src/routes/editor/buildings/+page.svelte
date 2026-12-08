@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { getEditorPanel } from "$lib/editor/panel-context.ts";
-	import BuildingsPanel from "$lib/editor/ui/BuildingsPanel.svelte";
+	import BuildingsPanel from "$lib/editor/farm/BuildingsPanel.svelte";
+	import { getEditorPanel } from "$lib/editor/session/panel-context.ts";
 
 	const { model } = getEditorPanel();
 </script>

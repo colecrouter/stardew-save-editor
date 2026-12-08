@@ -1,7 +1,7 @@
 import { Result } from "effect";
 
-import type { SaveDocument } from "../domain.ts";
-import { MutationError } from "../mutation-error.ts";
+import type { SaveDocument } from "../session/domain.ts";
+import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
 import { rulesForSavedFarm } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";

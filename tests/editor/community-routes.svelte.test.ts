@@ -2,9 +2,9 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { Result } from "effect";
 import { expect, it, vi } from "vitest";
 
-import { readCommunity } from "../../src/lib/editor/community-data";
-import { setCommunityProgress } from "../../src/lib/editor/community-operations";
-import { MutationError } from "../../src/lib/editor/mutation-error";
+import { readCommunity } from "../../src/lib/editor/community/community-data";
+import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
+import { MutationError } from "../../src/lib/editor/session/mutation-error";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures";

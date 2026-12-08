@@ -1,12 +1,12 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit, Layer } from "effect";
 
-import { MutationError } from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+import { MutationError } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	coreOperations,
 	EditorOperations,
-} from "../../src/lib/editor/operations.ts";
+} from "../../src/lib/editor/session/operations.ts";
 import { inventoryFixture } from "./inventory-model.ts";
 
 it.effect(

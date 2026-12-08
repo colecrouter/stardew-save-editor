@@ -3,8 +3,8 @@ import { Effect } from "effect";
 import {
 	bindImmediateField,
 	type ImmediateEditPort,
-} from "../field-binding.ts";
-import type { ImmediateField } from "../immediate-field.ts";
+} from "../fields/field-binding.ts";
+import type { ImmediateField } from "../fields/immediate-field.ts";
 import type { EquipmentSlotView } from "./equipment.ts";
 import {
 	decodeInventoryItemChange,

@@ -2,14 +2,14 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { describe, expect } from "vitest";
 
-import type { EditorGame } from "$lib/editor/domain.ts";
+import type { EditorGame } from "$lib/editor/session/domain.ts";
 
 import templates from "../../generated/qiquests.json";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	readQiOrders,
 	setQiOrder,
-} from "../../src/lib/editor/qi-order-operations.ts";
+} from "../../src/lib/editor/quests/qi-order-operations.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	exportDocument,
 	parser,

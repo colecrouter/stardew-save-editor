@@ -1,8 +1,8 @@
 import buildingCatalog from "$generated/buildings.json";
 
-import type { SaveDocument } from "../domain.ts";
-import { hasSeparateWalletItems } from "../inventory/storage-policy.ts";
-import { nonemptyText } from "../plain-data.ts";
+import type { SaveDocument } from "../session/domain.ts";
+import { nonemptyText } from "../session/plain-data.ts";
+import { hasSeparateWalletItems } from "../storage/storage-policy.ts";
 import type { MapTile } from "./interaction.ts";
 import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";

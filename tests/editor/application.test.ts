@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
 	setCalendarDate,
 	setCalendarWeather,
-} from "../../src/lib/editor/calendar-operations";
-import { editorResources } from "../../src/lib/editor/editor-model";
+} from "../../src/lib/editor/calendar/calendar-operations";
+import { editorResources } from "../../src/lib/editor/session/editor-model";
 import { requireRecord } from "../helpers/assertions.ts";
 import { openEditor } from "../helpers/open-editor.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures";

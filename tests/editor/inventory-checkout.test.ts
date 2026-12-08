@@ -2,11 +2,11 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect, vi } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history";
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
-import { setStorageQuality } from "../../src/lib/editor/inventory/storage-operations";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
-import type * as ItemCatalog from "../../src/lib/ItemData.ts";
+import type * as ItemCatalog from "../../src/lib/editor/inventory/ItemData.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
+import { setStorageQuality } from "../../src/lib/editor/storage/storage-operations";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 // Catalog resolution happens after checkout and can yield on module loading.
@@ -14,18 +14,21 @@ import { tinyFixture } from "../helpers/editor-document.ts";
 const catalogHook = vi.hoisted(() => ({
 	run: undefined as ((item: unknown) => void) | undefined,
 }));
-vi.mock("../../src/lib/ItemData.ts", async (importOriginal) => {
-	const actual = await importOriginal<typeof ItemCatalog>();
-	return {
-		...actual,
-		ResolveItemData: (...args: Parameters<typeof actual.ResolveItemData>) => {
-			const run = catalogHook.run;
-			catalogHook.run = undefined;
-			run?.(args[0]);
-			return actual.ResolveItemData(...args);
-		},
-	};
-});
+vi.mock(
+	"../../src/lib/editor/inventory/ItemData.ts",
+	async (importOriginal) => {
+		const actual = await importOriginal<typeof ItemCatalog>();
+		return {
+			...actual,
+			ResolveItemData: (...args: Parameters<typeof actual.ResolveItemData>) => {
+				const run = catalogHook.run;
+				catalogHook.run = undefined;
+				run?.(args[0]);
+				return actual.ResolveItemData(...args);
+			},
+		};
+	},
+);
 
 function fixture() {
 	const document = tinyFixture();

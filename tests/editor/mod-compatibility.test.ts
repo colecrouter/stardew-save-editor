@@ -2,14 +2,14 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { readChildren } from "../../src/lib/editor/children-data.ts";
-import { renameChild } from "../../src/lib/editor/children-operations.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { readItemPresentation } from "../../src/lib/editor/item-presentation.ts";
+import { readChildren } from "../../src/lib/editor/family/children-data.ts";
+import { renameChild } from "../../src/lib/editor/family/children-operations.ts";
+import { readItemPresentation } from "../../src/lib/editor/inventory/item-presentation.ts";
 import {
 	readRelationships,
 	setRelationship,
-} from "../../src/lib/editor/relationship-operations.ts";
+} from "../../src/lib/editor/relationships/relationship-operations.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	exportDocument,
 	parser,

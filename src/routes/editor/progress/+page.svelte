@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { getEditorPanel } from "$lib/editor/panel-context.ts";
-	import ProgressPanel from "$lib/editor/ui/ProgressPanel.svelte";
+	import ProgressPanel from "$lib/editor/progress/ProgressPanel.svelte";
+	import { getEditorPanel } from "$lib/editor/session/panel-context.ts";
 
 	const { model } = getEditorPanel();
 </script>

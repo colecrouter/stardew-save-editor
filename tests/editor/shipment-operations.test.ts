@@ -2,12 +2,12 @@ import { it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { readProgress } from "../../src/lib/editor/progress-data.ts";
+import { readProgress } from "../../src/lib/editor/progress/progress-data.ts";
 import {
 	readOtherShipments,
 	setShipment,
-} from "../../src/lib/editor/shipment-operations.ts";
+} from "../../src/lib/editor/progress/shipment-operations.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	exportDocument,
 	parser,

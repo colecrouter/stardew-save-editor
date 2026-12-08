@@ -2,11 +2,11 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	QuestInvalid,
 	setQuest,
-} from "../../src/lib/editor/quest-operations.ts";
+} from "../../src/lib/editor/quests/quest-operations.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 // Recursive completion can reject after updating counters, flags and a generated

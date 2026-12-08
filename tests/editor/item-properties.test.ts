@@ -2,7 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history";
 import { canEquipItem } from "../../src/lib/editor/inventory/equipment";
 import {
 	getInventoryItemCapabilities,
@@ -20,7 +19,8 @@ import {
 	type ItemPropertyChange,
 	readItemPropertyContext,
 } from "../../src/lib/editor/inventory/item-properties";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import {
 	catalogFixture,

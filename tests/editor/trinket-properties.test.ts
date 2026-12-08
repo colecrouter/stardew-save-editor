@@ -14,7 +14,7 @@ import {
 	statSaveFields,
 	type TrinketKind,
 	type TrinketRollContext,
-} from "../../src/lib/TrinketStats";
+} from "../../src/lib/editor/inventory/TrinketStats";
 import { requireNumber } from "../helpers/assertions.ts";
 import { malformedFixture } from "../helpers/editor-document.ts";
 
@@ -288,7 +288,7 @@ it.effect(
 				() => import("../helpers/editor-document.ts"),
 			);
 			const { makeHistorySession } = yield* Effect.promise(
-				() => import("../../src/lib/editor/history.ts"),
+				() => import("../../src/lib/editor/session/history.ts"),
 			);
 			const { setInventoryItemProperty } = yield* Effect.promise(
 				() => import("../../src/lib/editor/inventory/inventory-operations.ts"),

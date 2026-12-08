@@ -1,9 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
-import { readAppearances } from "../../src/lib/editor/appearance-operations.ts";
-import { appearanceLayers } from "../../src/lib/editor/appearance-preview.ts";
-import AppearanceFigure from "../../src/lib/editor/ui/AppearanceFigure.svelte";
+import { readAppearances } from "../../src/lib/editor/appearance/appearance-operations.ts";
+import { appearanceLayers } from "../../src/lib/editor/appearance/appearance-preview.ts";
+import AppearanceFigure from "../../src/lib/editor/appearance/AppearanceFigure.svelte";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures.ts";

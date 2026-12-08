@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { getEditorPanel } from "$lib/editor/panel-context.ts";
-	import RelationshipPanel from "$lib/editor/ui/RelationshipPanel.svelte";
+	import RelationshipPanel from "$lib/editor/relationships/RelationshipPanel.svelte";
+	import { getEditorPanel } from "$lib/editor/session/panel-context.ts";
 
 	const { model } = getEditorPanel();
 </script>

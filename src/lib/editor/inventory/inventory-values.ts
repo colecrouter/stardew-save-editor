@@ -1,4 +1,4 @@
-import type { Farmer, Item } from "../domain.ts";
+import type { Farmer, Item } from "../session/domain.ts";
 
 // Backpack/chest slots use the polymorphic Item contract. Concrete equipment
 // fields make their discriminator optional in generated TypeScript, although the

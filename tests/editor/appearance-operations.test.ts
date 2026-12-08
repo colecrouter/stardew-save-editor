@@ -2,19 +2,19 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { describe, expect } from "vitest";
 
-import { packRgba } from "../../src/lib/color.ts";
 import {
 	type AppearanceChange,
 	readAppearances,
 	setAppearance,
-} from "../../src/lib/editor/appearance-operations.ts";
-import { appearanceLayers } from "../../src/lib/editor/appearance-preview.ts";
-import type { Farmer } from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+} from "../../src/lib/editor/appearance/appearance-operations.ts";
+import { appearanceLayers } from "../../src/lib/editor/appearance/appearance-preview.ts";
 import {
 	farmerAppearance,
 	maxFarmerAccessory,
-} from "../../src/lib/farmer-appearance.ts";
+} from "../../src/lib/editor/appearance/farmer-appearance.ts";
+import type { Farmer } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
+import { packRgba } from "../../src/lib/shared/color.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 
 function fixture() {

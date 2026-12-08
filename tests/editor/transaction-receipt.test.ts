@@ -1,8 +1,8 @@
 import { Effect, Result } from "effect";
 import { expect, it } from "vitest";
 
-import { MutationError } from "../../src/lib/editor/domain.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
+import { MutationError } from "../../src/lib/editor/session/domain.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 

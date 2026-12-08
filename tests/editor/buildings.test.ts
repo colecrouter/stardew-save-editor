@@ -6,17 +6,17 @@ import {
 	animalDictionary,
 	inspectBuildings,
 	readBuildings,
-} from "../../src/lib/editor/building-data";
+} from "../../src/lib/editor/farm/building-data";
 import {
 	adoptAnimal,
 	setAnimal,
 	upgradeBuilding,
-} from "../../src/lib/editor/building-operations";
-import { makeHistorySession } from "../../src/lib/editor/history";
-import { discoverPlacedChests } from "../../src/lib/editor/inventory/chest-storage";
+} from "../../src/lib/editor/farm/building-operations";
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
+import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage";
 import {
 	BARN_ID,
 	barnXml,

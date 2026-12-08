@@ -4,7 +4,7 @@ import { afterEach, expect, it } from "vitest";
 import {
 	historyShortcut,
 	usesAppleShortcuts,
-} from "../../src/lib/editor/history-shortcuts";
+} from "../../src/lib/editor/session/history-shortcuts";
 
 afterEach(() => {
 	document.body.replaceChildren();

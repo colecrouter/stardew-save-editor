@@ -1,11 +1,11 @@
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
-import { openEditor as openApplicationEditor } from "../../src/lib/editor/editor-model.ts";
-import type { HistoryLimits } from "../../src/lib/editor/history.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
+import { openEditor as openApplicationEditor } from "../../src/lib/editor/session/editor-model.ts";
+import type { HistoryLimits } from "../../src/lib/editor/session/history.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import { SaveProcessingNode } from "../helpers/save-processing-node.ts";
 
 // Compatibility import for the original experiment; the application owns this implementation.
-export * from "../../src/lib/editor/editor-model.ts";
+export * from "../../src/lib/editor/session/editor-model.ts";
 
 // Contract tests enable comparison-only inventory/bundle commands explicitly.
 export const openEditor = (bytes: Uint8Array, limits: HistoryLimits = {}) =>

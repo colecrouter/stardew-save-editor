@@ -4,7 +4,7 @@ import {
 	restoreOriginal,
 	serializeOriginal,
 	type StoredOriginal,
-} from "../src/lib/saveBackups";
+} from "../src/lib/editor/files/saveBackups";
 
 // Restoring an archive must preserve bytes, rather than reinterpret compressed
 // data as text. Cross encoder chunk boundaries and include every byte value.

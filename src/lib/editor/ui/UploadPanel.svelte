@@ -7,6 +7,7 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyFrame from "../../ui/StudyFrame.svelte";
+	import { originalBackupsId } from "../backup-link.ts";
 	import { copySaveLocation, runEntryCommand } from "../entry-operations.ts";
 	import BackupPanel from "./BackupPanel.svelte";
 
@@ -14,8 +15,7 @@
 		opening: boolean;
 		status?: string;
 		error: string;
-		// Removing the optional destination hides the legacy navigation link.
-		legacyHref?: string | undefined;
+		showBackups?: boolean;
 		onfile: (file: File) => Promise<void>;
 		onoriginal: (file: File) => Promise<void>;
 		oncancel: () => void;
@@ -24,12 +24,17 @@
 		opening,
 		status = "Opening save…",
 		error,
-		legacyHref,
+		showBackups = false,
 		onfile,
 		onoriginal,
 		oncancel,
 	}: Props = $props();
 	let backupsOpen = $state(false);
+	// The old archive bookmark opens the disclosure. After opening, users
+	// can close it normally because only the navigation request is tracked.
+	$effect(() => {
+		if (showBackups) backupsOpen = true;
+	});
 	let fileInput = $state<HTMLInputElement>();
 	// Retain the chosen filename while loading, then clear the native selection
 	// after cancellation/failure so choosing the same file can trigger change again.
@@ -292,6 +297,7 @@
 			<!-- Load the browser archive only when requested. Archived originals
                  reopen through the same import path without creating another copy. -->
 			<details
+				id={originalBackupsId}
 				class="archive"
 				bind:open={backupsOpen}
 			>
@@ -307,13 +313,6 @@
 					/>
 				{/if}
 			</details>
-			{#if legacyHref}
-				<footer class="entry-footer">
-					<!-- The caller supplies a resolved route or external URL; resolving again would duplicate the deployment base. -->
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-					<a href={legacyHref}>Open the legacy editor</a>
-				</footer>
-			{/if}
 		</ParchmentPane>
 	</StudyFrame>
 </div>
@@ -550,17 +549,6 @@
 		color: #735436;
 		margin-left: 12px;
 	}
-	.entry-footer {
-		display: flex;
-		justify-content: flex-end;
-		flex-wrap: wrap;
-		gap: 12px;
-		padding: 20px 0 4px;
-		color: #735436;
-	}
-	.entry-footer a {
-		color: #285f30;
-	}
 	@media (max-width: 750px) {
 		.entry {
 			margin-top: 24px;
@@ -583,9 +571,6 @@
 		}
 		.intro {
 			font-size: 22px;
-		}
-		.entry-footer {
-			font-size: 18px;
 		}
 	}
 </style>

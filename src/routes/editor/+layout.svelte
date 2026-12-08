@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { dev } from "$app/env";
 	import { beforeNavigate } from "$app/navigation";
-	import { resolve } from "$app/paths";
+	import { page } from "$app/state";
+	import { originalBackupsAnchor } from "$lib/editor/backup-link.ts";
 	import {
 		createPanelDrafts,
 		setPanelDrafts,
@@ -34,7 +35,7 @@
 <svelte:head><title>Stardew Save Editor</title></svelte:head>
 
 <EditorApp
-	legacyHref={resolve("legacy")}
+	showBackups={page.url.hash === originalBackupsAnchor}
 	backupOriginal={saveOriginalBackup}
 	processingLayer={SaveProcessingBrowser}
 	includeProofs={dev}

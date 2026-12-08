@@ -49,6 +49,18 @@ try {
 			await page.addInitScript(() =>
 				Reflect.deleteProperty(window, "showSaveFilePicker"),
 			);
+			if (viewport.width === 1440) {
+				// Verify the deployed redirect artifacts under the configured base.
+				// The old backup entry should reveal the archive without another click.
+				const base = new URL("./", url);
+				await page.goto(new URL("appearance", base).href);
+				await page.waitForURL(new URL("editor/character", base).href);
+				await page.goto(new URL("backups", base).href);
+				await page.waitForURL(
+					new URL("editor/calendar#original-save-backups", base).href,
+				);
+				await page.locator("#original-save-backups[open]").waitFor();
+			}
 			await page.goto(url);
 			/** @param {Buffer} buffer */
 			const load = async (buffer) => {

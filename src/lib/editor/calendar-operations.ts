@@ -79,8 +79,8 @@ const stateSchema = Schema.Struct({
 });
 
 // Preparation knows both the preservation document and its serializable calendar
-// provenance. The named Effect keeps validation failures typed; the shared pure
-// planner still serves production proxies without acquiring an Effect runtime.
+// provenance. The named Effect reports validation failures while the pure
+// planner handles calendar arithmetic independently of the runtime.
 export const prepareCalendarState = Effect.fn("Calendar.prepare")(function* (
 	state: SessionState,
 	action: CalendarEdit,

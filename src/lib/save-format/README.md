@@ -85,8 +85,7 @@ may require more fields than deserializing a partial XML object.
   known type.
 
 The production editor imports the committed generated codec directly. Its domain
-models use these plain values; the retained legacy editor continues to use its
-older parser independently.
+models use these plain values.
 
 ## Structure
 

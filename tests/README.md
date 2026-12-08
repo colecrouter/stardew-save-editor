@@ -2,11 +2,8 @@
 
 - `npm run test:asset-dump`: catalog extraction regressions and filesystem publication/rollback
   for the .NET generator; no game installation or graphics device required.
-- `npm test`: application/domain/component and retained legacy regressions (Vite+ Vitest 5,
-  Node by default, Chromium for `*.svelte.test.ts`). Legacy-editor regressions are excluded.
-- `npm run test:legacy`: opt-in legacy-editor regressions, including the legacy
-  route boundary. CI does not run this command. Files named `e2e` here are
-  integration tests, not real-browser tests.
+- `npm test`: application/domain/component and shared regression tests (Vite+ Vitest 5,
+  Node by default, Chromium for `*.svelte.test.ts`).
 - `npm run test:editor`: the narrower application editor suite.
 - `npm run test:browser`: Vitest Browser Mode component tests in headless Chromium.
   Run `npx playwright install chromium` once locally; CI installs the browser and
@@ -21,11 +18,6 @@
 - `npm run effect:diagnostics:tests`: Effect diagnostics for all application and
   engine tests.
 
-Legacy test ownership is listed explicitly in `vite.config.ts`. Add new legacy-only
-files there so they stay opt-in; keep shared regression coverage outside that list.
-`test:legacy` selects the `legacy-test` Vite mode, with the same setup as default tests.
-The editor remains available in the app; this selection only changes test execution.
-
 The app and its shared tests use one npm installation with separate TypeScript
 scopes. The root `tsconfig.json` lets editors discover the app, test and tooling
 projects while leaving file ownership to those scopes. `tsconfig.app.json` checks browser
@@ -34,11 +26,11 @@ adds the test environment without introducing Node globals into the app scope.
 `tsconfig.node.json` covers build and development tooling. Engine tests belong to
 `tsconfig.tests.json` alongside the application tests.
 
-The root runner defines two projects: `node` for domain/tooling tests and
-`browser` for every `*.svelte.test.ts` suite, including colocated and opt-in legacy
-component tests. There is no migration list or alternative browser filename.
-DOM-only policy tests also use the Svelte test suffix to select the browser.
-Use `npm test -- --project node` or `npm run test:browser` to run one runtime.
+The root runner uses `node` for domain and tooling tests, `browser` for
+`*.svelte.test.ts` component tests, and `browser-routes` for the routed navigation
+suite against a real Kit server. DOM-only policy tests use the Svelte suffix to
+select the browser. Use `npm test -- --project node` or `npm run test:browser`
+to run one runtime.
 
 Browser tests use real Chromium globals, workers and IndexedDB. Existing Testing
 Library render/fireEvent tests run alongside `vitest-browser-svelte` locator tests.
@@ -141,20 +133,20 @@ errors in production. The probe observes behavior rather than asserting a timing
 budget, since execution time depends on the machine and browser. It asserts that
 activation is still present at the picker; cancellation then skips export.
 
-To compare export preparation in the current V2 and legacy editors, build and
+To measure export preparation in the current editor, build and
 start production preview, then run:
 
 ```sh
 node tools/benchmark-export-browser.mjs --output /tmp/export-benchmark.json
 ```
 
-The benchmark imports the same public fixture into each editor, accepts a fake
+The benchmark imports the public fixture, accepts a fake
 destination without writing to disk, and reports the median of five warmed exports after a separate
 first sample. OS picker interaction and disk writes are excluded. It also records
 main-thread clone timings, picker latency and heartbeat stalls. Use `--url` for another base URL, including its trailing
 slash. The 1× result compares ordinary wall time; the 6× result diagnoses where
-work runs. Chrome's renderer CPU throttle leaves the legacy XML worker unthrottled,
-so the latter is **not** an equal-speed comparison of slower devices.
+work runs. Chrome throttles the renderer while workers run at their ordinary speed.
+Pass `--baseline-url` to run the same probe on a second build served separately.
 
 To exercise V2's actual import/export Effect worker transport against production preview:
 

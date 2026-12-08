@@ -4,7 +4,7 @@
 	import { readBuildingSprite } from "./building-sprite.ts";
 
 	interface Props {
-		/** Domain views and legacy proxies share this small presentation contract. */
+		/** The sprite only needs these display properties from a building. */
 		building?: {
 			readonly name: string | undefined;
 			readonly repaired?: boolean | undefined;

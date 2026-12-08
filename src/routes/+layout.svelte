@@ -9,7 +9,7 @@
 
 	let { children } = $props();
 	// The editor's section routes share the root workspace layout and styling.
-	const isV2 = $derived(page.route.id?.startsWith("/editor/") ?? false);
+	const inWorkspace = $derived(page.route.id?.startsWith("/editor/") ?? false);
 
 	setToastManager();
 
@@ -30,14 +30,7 @@
 </script>
 
 <svelte:head>
-	<!-- V2 lays out for the actual device width. Legacy screens retain their
-	     existing zoom while their wider layouts are still in use. -->
-	<meta
-		name="viewport"
-		content={isV2
-			? "width=device-width, initial-scale=1"
-			: "width=device-width, initial-scale=0.58"}
-	/>
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta property="og:image" content={asset("img/summary.png")} />
 	<link rel="icon" type="image/png" href={asset("img/favicon.png")} />
 	<link rel="canonical" href={resolve("")} />
@@ -45,7 +38,7 @@
 
 <!-- GITHUB LOGO -->
 <a
-	class:v2-repository={isV2}
+	class:v2-repository={inWorkspace}
 	href="https://github.com/colecrouter/stardew-save-editor"
 	aria-label="GitHub repository link"
 	target="_blank"
@@ -54,14 +47,14 @@
 	<img src={asset("img/github.svg")} alt="GitHub Logo" />
 </a>
 
-<main class:calendar-workspace={isV2}>
+<main class:calendar-workspace={inWorkspace}>
 	{@render children?.()}
 </main>
 
 <Toasts />
 
 <!-- FOOTER -->
-<small class:v2-credits={isV2}>
+<small class:v2-credits={inWorkspace}>
 	Some assets utilized belong to ConcernedApe. Used under Fair Use and not
 	affiliated with ConcernedApe or Stardew Valley
 </small>

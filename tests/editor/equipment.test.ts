@@ -14,7 +14,12 @@ import { readBackpacks } from "../../src/lib/editor/inventory-views";
 import { savedTypeId } from "../../src/lib/editor/saved-types";
 import { TransactionDraft } from "../../src/lib/editor/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
-import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
+import {
+	exportDocument,
+	malformedFixture,
+	parser,
+	tinyFixture,
+} from "../helpers/editor-document.ts";
 
 const raw = (type: string, extra: Record<string, unknown> = {}) =>
 	malformedFixture<Item>({
@@ -37,6 +42,37 @@ const request = (
 });
 
 describe("equipment inventory boundaries", () => {
+	it.effect("imports and preserves the Iridium Pan hat from issue #101", () =>
+		Effect.gen(function* () {
+			// This 1.6 hat uses a string item ID and an explicit nil legacy index.
+			const xml = exportDocument(tinyFixture()).replace(
+				"</player>",
+				'<hat><name>Iridium Pan</name><itemId>IridiumPanHat</itemId><which xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" /></hat></player>',
+			);
+			const document = parser.parse(xml);
+			const session = yield* makeHistorySession(document);
+			const before = yield* session.snapshot;
+			expect(
+				readBackpacks(before)[0]?.equipment.find(({ key }) => key === "hat"),
+			).toMatchObject({
+				name: "Iridium Pan",
+				itemId: "IridiumPanHat",
+				empty: false,
+			});
+			// A separate saved change must not repair or drop the imported slot.
+			yield* session.execute([{ type: "money", farmerId: "1", value: 42 }]);
+			const after = parser.parse(
+				exportDocument((yield* session.snapshot).document),
+			);
+			expect(after.SaveGame.player.money).toBe(42);
+			expect(after.SaveGame.player.hat).toMatchObject({
+				itemId: "IridiumPanHat",
+				which: null,
+			});
+			expect(after.SaveGame.player.hat).toEqual(document.SaveGame.player.hat);
+		}),
+	);
+
 	it("accepts only positive equipment subclasses, with distinct shirts and pants", () => {
 		const examples = {
 			hat: raw("Hat"),
@@ -202,6 +238,13 @@ describe("equipment inventory boundaries", () => {
 				owner(doc)["leftRing"] = raw("CombinedRing", {
 					combinedRings: [raw("Ring"), raw("Ring")],
 				});
+				// The declared slot is a Ring. An explicit derived XML type is
+				// required for the game to load the two nested component rings.
+				const xml = exportDocument(doc);
+				expect(xml).toMatch(/<leftRing [^>]*xsi:type="CombinedRing">/);
+				expect(parser.parse(xml).SaveGame.player.leftRing).toEqual(
+					doc.SaveGame.player.leftRing,
+				);
 				doc.SaveGame.farmhands = [
 					{
 						...structuredClone(doc.SaveGame.player),

@@ -403,7 +403,9 @@ compiler SDK intentionally point to different installations.
 Run `npm run benchmark:toolchain -- /tmp/stardew-toolchain-benchmark` to record
 sequential wall times and command logs. The test probe uses the same 34 tests and
 two workers on both revisions. A separate `test-full-save` probe exercises the
-public-save import/export preservation cases with one worker. Fixed worker counts
+public-save import/export preservation cases with one worker. It uses each
+revision’s editor codec and is unsuitable for like-for-like toolchain comparisons
+across the legacy editor’s retirement. Fixed worker counts
 control these measurements only; regular test runs use Vitest's default concurrency.
 The native and Svelte probes check both app and test scopes, with Node tooling
 also included in the native probe.
@@ -449,7 +451,6 @@ generated production polyfills.
 
 - `src/lib/editor`: file-owned engine, domain views/commands and application UI.
 - `src/lib/ui`: reusable controls and frame artwork.
-- `src/lib/proxies`: legacy editor compatibility, not the default engine.
 - `tools/xnbhack`: game-data extraction and catalog generation.
 - `codegen`: application-facing catalog and save types.
 - `generated`: committed game-data output.

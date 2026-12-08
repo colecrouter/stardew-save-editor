@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism, cpus, totalmem } from "node:os";
 import { join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -23,10 +23,11 @@ if (
 )
 	throw new Error("Invalid benchmark package manifest");
 const migrated = "vite-plus" in manifest.devDependencies;
-// The full-save probe deliberately measures the retained legacy codec. Opt in
-// when this checkout separates legacy tests, while supporting older revisions.
-const legacyTestCommand =
-	"test:legacy" in manifest.scripts ? "npm run test:legacy" : "npm test";
+// Older checkouts keep their full-save probe in the legacy suite. The
+// current checkout measures the shipped editor's full-save worker instead.
+const fullSaveProbe = existsSync("tests/e2e.import-export.svelte.test.ts")
+	? `${"test:legacy" in manifest.scripts ? "npm run test:legacy" : "npm test"} -- tests/e2e.import-export.svelte.test.ts --maxWorkers=1`
+	: "npm test -- tests/engine/save.test.ts --maxWorkers=1";
 const output = resolve(process.argv[2] ?? "/tmp/stardew-toolchain-benchmark");
 mkdirSync(output, { recursive: true });
 // npm/npx and Vite+ can select different Node executables. Capture each actual
@@ -141,10 +142,7 @@ const commands = [
 	],
 	// Keep codec-heavy preservation work separate from the small inventory probe.
 	// Fixed concurrency is only a measurement control; normal tests remain uncapped.
-	[
-		"test-full-save",
-		`${legacyTestCommand} -- tests/e2e.import-export.svelte.test.ts --maxWorkers=1`,
-	],
+	["test-full-save", fullSaveProbe],
 	["build", "npm run build"],
 ];
 

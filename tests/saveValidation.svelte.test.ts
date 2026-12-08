@@ -5,13 +5,13 @@ import {
 	describeResult,
 	validateSave,
 } from "$lib/saveValidation";
-import { XMLManager } from "$lib/workers/xml";
+import { XMLCodec } from "$lib/xmlCodec";
 import type { Season } from "$types/save";
 
 import { malformedFixture } from "./helpers/editor-document.ts";
 import publicSaveXml from "./TestSave?raw";
 
-// Validation is shared by both editors; keep its rule coverage in the default suite.
+// Keep validation coverage for the original save representation used by these fixtures.
 const locationNamed = (parsed: SaveFile, name: string) => {
 	const location = parsed.SaveGame.locations.GameLocation.find(
 		(l) => l.name === name,
@@ -109,7 +109,7 @@ describe("validateSave", () => {
 
 	// Setup uses the shared hook deadline independently of the test-body deadline.
 	beforeAll(() => {
-		fixture = new XMLManager().parse<SaveFile>(publicSaveXml);
+		fixture = new XMLCodec().parse<SaveFile>(publicSaveXml);
 	});
 
 	it("passes the test save", () => {

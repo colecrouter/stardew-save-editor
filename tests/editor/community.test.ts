@@ -30,6 +30,14 @@ it("projects every saved bundle without import writes and retains string IDs/tai
 	expect(view.rooms).toHaveLength(7);
 	expect(view.bundles.length).toBeGreaterThan(20);
 	expect(view.bundles.every((row) => row.supported)).toBe(true);
+	// The shipped bundle uses a string reward ID rather than an integer.
+	expect(
+		view.bundles.find(({ name }) => name === "River Fish")?.reward,
+	).toEqual({
+		type: "O",
+		itemId: "DeluxeBait",
+		quantity: 30,
+	});
 	expect(document).toEqual(before);
 });
 it.effect(
@@ -105,8 +113,22 @@ it.effect(
 	"completes the original six rooms without completing theater, and retains door access while Missing progresses",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(fixture());
-			const initial = readCommunity((yield* session.snapshot).document);
+			const document = fixture();
+			const center = required(inspectCommunity(document).center);
+			// Reproduce a saved flag the game cannot safely claim. A neighboring
+			// modded entry makes unrelated reward loss visible.
+			center.bundleRewards = [
+				...(center.bundleRewards ?? []).filter(({ key }) => key !== 36),
+				{ key: 36, value: true },
+				{ key: 10000, value: true },
+			];
+			const session = yield* makeHistorySession(document);
+			const before = (yield* session.snapshot).document;
+			const initial = readCommunity(before);
+			expect(
+				inspectCommunity(before).rewards.entries.find(({ key }) => key === 36)
+					?.value,
+			).toBe(true);
 			yield* session.transact(
 				Effect.gen(function* () {
 					for (const bundle of initial.bundles.filter((row) => row.room !== 6))
@@ -118,6 +140,11 @@ it.effect(
 				}),
 			);
 			const complete = yield* session.snapshot;
+			// An explicit community edit clears the unsafe reward without
+			// clearing the neighboring modded reward.
+			const rewards = inspectCommunity(complete.document).rewards.entries;
+			expect(rewards.find(({ key }) => key === 36)?.value).toBe(false);
+			expect(rewards.find(({ key }) => key === 10000)?.value).toBe(true);
 			expect(complete.document.SaveGame.player).toMatchObject({
 				mailReceived: expect.arrayContaining([
 					"ccIsComplete",

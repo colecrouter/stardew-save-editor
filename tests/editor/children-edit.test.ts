@@ -5,14 +5,14 @@ import { expect, vi } from "vitest";
 import {
 	inspectResidents,
 	readChildren,
-} from "../../src/lib/editor/children-data.ts";
+} from "../../src/lib/editor/family/children-data.ts";
 import {
 	type ChildEdit,
 	editChild,
-} from "../../src/lib/editor/children-operations.ts";
-import { farmers } from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+} from "../../src/lib/editor/family/children-operations.ts";
 import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog.ts";
+import { farmers } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { exportDocument, parser } from "../helpers/editor-document.ts";
 import { childrenFixture, renameRequest } from "./children-fixture.ts";

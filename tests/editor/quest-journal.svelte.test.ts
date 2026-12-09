@@ -1,7 +1,7 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { readQuestJournals } from "../../src/lib/editor/quest-operations.ts";
+import { readQuestJournals } from "../../src/lib/editor/quests/quest-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 import { renderTestWorkspace } from "./workspace.ts";

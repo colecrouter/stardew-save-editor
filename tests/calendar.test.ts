@@ -16,13 +16,16 @@ import {
 	WEATHER_FLAGS,
 	weatherFromFlags,
 	weekday,
-} from "$lib/calendar";
-import { Season } from "$types/save";
+} from "$lib/editor/calendar/calendar";
+import {
+	CalendarSeason as Season,
+	type Season as SeasonName,
+} from "$lib/editor/calendar/calendarSeason.ts";
 
 import { jsonRoundTrip } from "./helpers/assertions.ts";
 import { malformedFixture } from "./helpers/editor-document.ts";
 
-const date = (season: Season, day: number, year = 1): GameDate => ({
+const date = (season: SeasonName, day: number, year = 1): GameDate => ({
 	year,
 	season,
 	day,
@@ -135,9 +138,9 @@ describe("calendar", () => {
 		expect(dateInRange(date(Season.Fall, 0, 2))).toEqual(
 			date(Season.Fall, 1, 2),
 		);
-		expect(dateInRange(date(malformedFixture<Season>("autumn"), 5))).toEqual(
-			date(Season.Spring, 5),
-		);
+		expect(
+			dateInRange(date(malformedFixture<SeasonName>("autumn"), 5)),
+		).toEqual(date(Season.Spring, 5));
 		expect(dateInRange(date(Season.Fall, Number.NaN, Number.NaN))).toEqual(
 			date(Season.Fall, 1),
 		);

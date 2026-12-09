@@ -1,7 +1,11 @@
 import { Deferred, Effect, Exit } from "effect";
 import { expect, test } from "vitest";
 
-import { diff, farmers, MutationError } from "../../src/lib/editor/domain.ts";
+import {
+	diff,
+	farmers,
+	MutationError,
+} from "../../src/lib/editor/session/domain.ts";
 import { makeEffectSession } from "./effect.ts";
 import {
 	exportDocument,

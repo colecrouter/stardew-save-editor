@@ -2,7 +2,7 @@
 	import "./styles.css";
 	import type { Snippet } from "svelte";
 
-	import StudyIcon from "../StudyIcon.svelte";
+	import StudyIcon from "../art/StudyIcon.svelte";
 
 	let { title, children }: { title: string; children: Snippet } = $props();
 	const id = $props.id();

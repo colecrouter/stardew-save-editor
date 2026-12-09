@@ -4,7 +4,7 @@ import {
 	createGameRandom,
 	createRandomSeed,
 	DotNetRandom,
-} from "../src/lib/game-random";
+} from "../src/lib/game/game-random";
 
 it("matches a mixed sequence of seeded .NET integer and floating draws", () => {
 	// These are consecutive outputs of new System.Random(0), not separate

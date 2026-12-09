@@ -2,12 +2,12 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	readRelationships,
 	setRelationship,
-} from "../../src/lib/editor/relationship-operations.ts";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
+} from "../../src/lib/editor/relationships/relationship-operations.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
 function fixture() {

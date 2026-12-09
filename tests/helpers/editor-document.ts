@@ -12,7 +12,7 @@ import {
 	type Item,
 	type ResolvedMutation,
 	type SaveDocument,
-} from "../../src/lib/editor/domain.ts";
+} from "../../src/lib/editor/session/domain.ts";
 import { getFixtureBaseline } from "./fixture-context.ts";
 
 // Use the production codec, including equipment types and XML normalization.

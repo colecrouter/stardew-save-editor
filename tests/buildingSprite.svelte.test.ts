@@ -1,7 +1,7 @@
 import { render } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import BuildingSprite from "../src/lib/ui/BuildingSprite.svelte";
+import BuildingSprite from "../src/lib/ui/art/BuildingSprite.svelte";
 
 vi.mock("$app/paths", () => ({
 	// Kit 3 accepts asset-relative paths and inserts the deployment separator.

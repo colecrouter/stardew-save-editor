@@ -2,11 +2,11 @@ import { Effect, Result } from "effect";
 import { get } from "svelte/store";
 import { describe, expect, it } from "vitest";
 
-import { setCalendarDate } from "../../src/lib/editor/calendar-operations";
+import { setCalendarDate } from "../../src/lib/editor/calendar/calendar-operations";
 import {
 	readFarmSettings,
 	setFarmSettings,
-} from "../../src/lib/editor/farm-operations";
+} from "../../src/lib/editor/farm/farm-operations";
 import { requireRecord } from "../helpers/assertions.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 import { openEditor, openTestDocument } from "../helpers/open-editor.ts";

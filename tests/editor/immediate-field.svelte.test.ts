@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { userEvent } from "vitest/browser";
 
-import type { CommandResult } from "../../src/lib/editor/command-result.ts";
-import type { ImmediateField } from "../../src/lib/editor/immediate-field.ts";
-import NumberField from "../../src/lib/editor/ui/fields/NumberField.svelte";
-import TextField from "../../src/lib/editor/ui/fields/TextField.svelte";
+import type { ImmediateField } from "../../src/lib/editor/fields/immediate-field.ts";
+import NumberField from "../../src/lib/editor/fields/NumberField.svelte";
+import TextField from "../../src/lib/editor/fields/TextField.svelte";
+import type { CommandResult } from "../../src/lib/editor/session/command-result.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 
 const testScope = Symbol("test-fields");

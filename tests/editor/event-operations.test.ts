@@ -2,14 +2,14 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { describe, expect } from "vitest";
 
-import type { Farmer } from "../../src/lib/editor/domain.ts";
 import {
 	type EventChange,
 	readEvents,
 	setEventSeen,
-} from "../../src/lib/editor/event-operations.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { toEventId } from "../../src/lib/eventId.ts";
+} from "../../src/lib/editor/events/event-operations.ts";
+import { toEventId } from "../../src/lib/editor/events/eventId.ts";
+import type { Farmer } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	exportDocument,
 	parser,

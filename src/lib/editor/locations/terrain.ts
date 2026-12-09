@@ -1,6 +1,6 @@
 import { asset } from "$app/paths";
 
-import { record } from "../plain-data.ts";
+import { record } from "../session/plain-data.ts";
 import { editableFlooringMaterial } from "./flooring.ts";
 import { bushWidth, type readFarmOccupancy } from "./placement.ts";
 import { farmClumps, readSoilState, type SoilState } from "./soil.ts";

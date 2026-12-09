@@ -1,12 +1,16 @@
 import { Context, Data, Effect, Result, Schema, SchemaIssue } from "effect";
 import { create as createCopyOnWrite } from "mutative";
 
-import type * as ItemCatalog from "../../ItemData.ts";
-import type { UnplacedItem } from "../animal-buildings.ts";
+import type { UnplacedItem } from "../farm/animal-buildings.ts";
 import type {
 	BuildingInvalid,
 	replayBuildingUpgrade,
-} from "../building-operations.ts";
+} from "../farm/building-operations.ts";
+import type {
+	FarmerRosterInvalid,
+	replayFarmerSwap,
+} from "../farmers/farmer-roster-operations.ts";
+import { prizeTicketDestination } from "../quests/quest-ticket.ts";
 import {
 	emptySlot,
 	type Farmer,
@@ -14,20 +18,15 @@ import {
 	type Item,
 	type MutationError,
 	type SaveDocument,
-} from "../domain.ts";
-import { freezeDraftState } from "../draft-state.ts";
-import type {
-	FarmerRosterInvalid,
-	replayFarmerSwap,
-} from "../farmer-roster-operations.ts";
-import { samePlainData } from "../plain-data.ts";
-import { prizeTicketDestination } from "../quest-ticket.ts";
+} from "../session/domain.ts";
+import { freezeDraftState } from "../session/draft-state.ts";
+import { samePlainData } from "../session/plain-data.ts";
 import {
 	recordAnnotatedOperation,
 	withReviewMetadata,
-} from "../transaction-annotations.ts";
-import type { makeTransactionDraftFromCommitted } from "../transaction-draft.ts";
-import { discoverPlacedChests } from "./chest-storage.ts";
+} from "../session/transaction-annotations.ts";
+import type { makeTransactionDraftFromCommitted } from "../session/transaction-draft.ts";
+import { discoverPlacedChests } from "../storage/chest-storage.ts";
 import {
 	type EquipmentIdentities,
 	equipmentSlots,
@@ -58,6 +57,7 @@ import {
 	ItemPropertyInvalid,
 	readItemPropertyContext,
 } from "./item-properties.ts";
+import type * as ItemCatalog from "./ItemData.ts";
 import {
 	prepareTrinketPropertyChange,
 	TrinketPropertyChangeSchema,
@@ -667,7 +667,7 @@ export function makeInventoryEdits(
 		item: KnownItem,
 	) {
 		// Catalog data remains lazy; calendar/Farm startup only projects raw records.
-		const catalog = yield* Effect.promise(() => import("../../ItemData.ts"));
+		const catalog = yield* Effect.promise(() => import("./ItemData.ts"));
 		return metadataFrom(catalog, item);
 	});
 
@@ -726,7 +726,7 @@ export function makeInventoryEdits(
 			targetId: string,
 		) {
 			const operations = yield* Effect.promise(
-				() => import("../farmer-roster-operations.ts"),
+				() => import("../farmers/farmer-roster-operations.ts"),
 			);
 			const snapshot = yield* draft.read;
 			if (
@@ -759,7 +759,7 @@ export function makeInventoryEdits(
 			targetCandidate: string,
 		) {
 			const operations = yield* Effect.promise(
-				() => import("../building-operations.ts"),
+				() => import("../farm/building-operations.ts"),
 			);
 			const snapshot = yield* draft.read;
 			if (
@@ -939,7 +939,7 @@ export function makeInventoryEdits(
 				});
 			const checkout = yield* qualityCheckout(request.items);
 			const approved: (typeof writes)[number][] = [];
-			const catalog = yield* Effect.promise(() => import("../../ItemData.ts"));
+			const catalog = yield* Effect.promise(() => import("./ItemData.ts"));
 			for (const selected of checkout.items) {
 				const item = selected.item;
 				if (!editable(item) || !numeric(item.quality))

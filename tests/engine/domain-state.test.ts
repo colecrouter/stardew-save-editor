@@ -1,19 +1,19 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
 
-import { planRainWatering } from "../../src/lib/calendarWatering.ts";
+import { planRainWatering } from "../../src/lib/editor/calendar/calendarWatering.ts";
 import {
 	type DomainState,
 	MutationError,
 	type SessionState,
-} from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+} from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	coreOperations,
 	EditorOperations,
 	type Operations,
-} from "../../src/lib/editor/operations.ts";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
+} from "../../src/lib/editor/session/operations.ts";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { jsonRoundTrip, partialFixture } from "../helpers/assertions.ts";
 import { malformedFixture } from "../helpers/editor-document.ts";
 import { exportDocument, tinyFixture } from "./fixture.ts";

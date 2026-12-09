@@ -2,8 +2,6 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { discoverPlacedChests } from "../../src/lib/editor/inventory/chest-storage.ts";
 import { readLocations } from "../../src/lib/editor/locations/inspection.ts";
 import type { SavedObject } from "../../src/lib/editor/locations/placement.ts";
 import {
@@ -12,6 +10,8 @@ import {
 	planFarmRemoval,
 	readRemovalTargets,
 } from "../../src/lib/editor/locations/removal.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
+import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
 

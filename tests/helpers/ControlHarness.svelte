@@ -1,7 +1,7 @@
 <script lang="ts">
-	import UiButton from "$lib/ui/UIButton.svelte";
-	import UiField from "$lib/ui/UIField.svelte";
-	import UiInput from "$lib/ui/UIInput.svelte";
+	import UiButton from "$lib/ui/controls/UIButton.svelte";
+	import UiField from "$lib/ui/controls/UIField.svelte";
+	import UiInput from "$lib/ui/controls/UIInput.svelte";
 
 	let {
 		disabled = false,

@@ -2,13 +2,13 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { describe, expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { recipeDefinitions } from "../../src/lib/editor/recipe-data.ts";
+import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
 import {
 	readRecipes,
 	type RecipeChange,
 	setRecipe,
-} from "../../src/lib/editor/recipe-operations.ts";
+} from "../../src/lib/editor/progress/recipe-operations.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	exportDocument,
 	malformedFixture,

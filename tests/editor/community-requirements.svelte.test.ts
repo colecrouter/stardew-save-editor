@@ -1,9 +1,9 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { readCommunity } from "../../src/lib/editor/community-data";
-import { ingredientName } from "../../src/lib/editor/community-ingredients";
-import { setCommunityProgress } from "../../src/lib/editor/community-operations";
+import { readCommunity } from "../../src/lib/editor/community/community-data";
+import { ingredientName } from "../../src/lib/editor/community/community-ingredients";
+import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";

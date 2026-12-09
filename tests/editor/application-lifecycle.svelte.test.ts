@@ -2,10 +2,10 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { expect, it, type Mock, vi } from "vitest";
 
-import * as editor from "../../src/lib/editor/editor-model";
-import { editorResources } from "../../src/lib/editor/editor-model";
-import { SaveProcessingSync } from "../../src/lib/editor/save-processing.ts";
-import EditorApp from "../../src/lib/editor/ui/EditorApp.svelte";
+import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
+import * as editor from "../../src/lib/editor/session/editor-model";
+import { editorResources } from "../../src/lib/editor/session/editor-model";
+import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import {
 	exportDocument,
 	tinyEditorFixture,
@@ -197,9 +197,11 @@ it("closes an acquired session delivered after application teardown", async () =
 // Keep acquisition and resource counters in the same real module instance.
 // A replaceable wrapper exposes its original implementation to the late-delivery
 // test without re-importing a second instance with separate resource counters.
-vi.mock("../../src/lib/editor/editor-model", async (importOriginal) => {
+vi.mock("../../src/lib/editor/session/editor-model", async (importOriginal) => {
 	const original =
-		await importOriginal<typeof import("../../src/lib/editor/editor-model")>();
+		await importOriginal<
+			typeof import("../../src/lib/editor/session/editor-model")
+		>();
 	return {
 		...original,
 		openEditorBlob: vi.fn<typeof original.openEditorBlob>(

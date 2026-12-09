@@ -1,6 +1,6 @@
 <script lang="ts">
-	import StudyIcon from "../StudyIcon.svelte";
-	import type { StudyIconName } from "../studyIcons";
+	import StudyIcon from "../art/StudyIcon.svelte";
+	import type { StudyIconName } from "../art/studyIcons";
 
 	let {
 		href,

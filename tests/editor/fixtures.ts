@@ -1,4 +1,4 @@
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { parser } from "../helpers/editor-document.ts";
 import fixtureXml from "../TestSave?raw";
 

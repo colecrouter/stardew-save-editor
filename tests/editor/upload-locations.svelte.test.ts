@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { Effect, Result } from "effect";
 import { afterEach, expect, it, vi } from "vitest";
 
+import UploadPanel from "../../src/lib/editor/files/UploadPanel.svelte";
 import {
 	copySaveLocation,
 	runEntryCommand,
-} from "../../src/lib/editor/entry-operations";
-import UploadPanel from "../../src/lib/editor/ui/UploadPanel.svelte";
+} from "../../src/lib/editor/session/entry-operations";
 
 const originalClipboard = Object.getOwnPropertyDescriptor(
 	navigator,

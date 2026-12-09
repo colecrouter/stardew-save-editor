@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 
 import { Schema } from "effect";
 
-import { isRecord } from "../../../src/lib/unknown.ts";
+import { isRecord } from "../../../src/lib/shared/unknown.ts";
 
 const cli = resolve("tools/game-data/bin/Debug/net10.0/GameData.dll");
 const fixtures = resolve("tools/game-data/tests/fixtures");

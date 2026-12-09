@@ -1,6 +1,6 @@
 import { render } from "vitest-browser-svelte";
 
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 

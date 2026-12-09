@@ -67,9 +67,9 @@ If you need assets that aren't copied from that command, you can modify it in `t
 `buildingToUpgrade`, `validOccupantTypes`, doors, and the items the game adds or moves inside), taken
 from `Data/Buildings` by `tools/xnbhack/WorldCatalog.cs`.
 
-Villager descriptions aren't in the game files: `src/lib/wiki/villagers.json` is copied by hand from the [Stardew Valley Wiki](https://stardewvalleywiki.com) (CC BY-NC-SA 3.0), so edit it directly.
+Villager descriptions aren't in the game files: `src/lib/editor/relationships/villagers.json` is copied by hand from the [Stardew Valley Wiki](https://stardewvalleywiki.com) (CC BY-NC-SA 3.0), so edit it directly.
 
-Event names aren't in the game files: they're kept by hand in `src/lib/wiki/events.json`, copied from the Stardew Modding Wiki's [List of Vanilla Event IDs](https://stardewmodding.wiki.gg/wiki/List_of_Vanilla_Event_IDs) (CC BY-SA 4.0).
+Event names aren't in the game files: they're kept by hand in `src/lib/editor/events/events.json`, copied from the Stardew Modding Wiki's [List of Vanilla Event IDs](https://stardewmodding.wiki.gg/wiki/List_of_Vanilla_Event_IDs) (CC BY-SA 4.0).
 
 `generated/quests.json` is `Data/Quests`, parsed by `tools/xnbhack/QuestCatalog.cs` the way the game reads it
 (`Quest.getQuestFromId`), so completing a story quest in the editor can start the next one.
@@ -81,7 +81,7 @@ Perfection friendship thresholds, monster goals and saved achievement metadata.
 The normal asset dump regenerates it through `tools/xnbhack/ProgressCatalog.cs`.
 Its synthetic generator cases run with `npm run test:asset-dump`.
 
-`src/lib/editor/progress-data.ts` reads committed saves without granting awards,
+`src/lib/editor/progress/progress-data.ts` reads committed saves without granting awards,
 delivering mail or triggering endgame events. Perfection takes each customized
 farmer's best whole category result, counts constructed buildings worldwide and
 uses walnuts found rather than the spendable balance. Stardrops and monster goals
@@ -323,7 +323,7 @@ scopes; other components retain their rendered whitespace semantics.
 Vitest requires assertions to execute, including assertions inside Effect
 generators. Prefer a failing assertion which narrows a result before inspecting
 its payload, typed mocks of the replaced function, and an expected error class or
-message in throw checks. Tests intentionally constructing incomplete legacy saves
+message in throw checks. Tests intentionally constructing incomplete saves
 use the typed fixture helpers; malformed fixtures must remain visibly intentional.
 
 The generated item and texture catalogs have explicit ambient entry contracts in
@@ -449,10 +449,16 @@ generated production polyfills.
 
 ## Source layout
 
-- `src/lib/editor`: file-owned engine, domain views/commands and application UI.
-- `src/lib/ui`: reusable controls and frame artwork.
+- `src/routes/editor`: SvelteKit pages that mount editor panels. Older public URLs
+  are served by bookmark redirects.
+- `src/lib/editor`: features own their panels, projections, commands, and data.
+  Shared editor code lives in `session` (state and transactions), `files` (import,
+  export, validation, and backups), `fields` (field bindings and controls), and
+  `workspace` (the editor shell).
+- `src/lib/save-format`: XML runtime for the generated save codec.
+- `src/lib/ui`: reusable controls, artwork, frames, and viewport primitives.
 - `tools/xnbhack`: game-data extraction and catalog generation.
-- `codegen`: application-facing catalog and save types.
+- `codegen`: application-facing catalog types.
 - `generated`: committed game-data output.
 
 Use UI-friendly immutable domain views rather than exposing raw save records to

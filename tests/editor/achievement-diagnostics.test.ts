@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import cropRequirements from "../../generated/achievement-requirements.json";
-import { extraAchievementDiagnostics } from "../../src/lib/editor/achievement-diagnostics.ts";
+import { extraAchievementDiagnostics } from "../../src/lib/editor/progress/achievement-diagnostics.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 

@@ -2,13 +2,16 @@ import { it } from "@effect/vitest";
 import { Cause, Deferred, Effect, Exit, Fiber, Result } from "effect";
 import { expect } from "vitest";
 
-import { MutationError, type SessionState } from "../../src/lib/editor/domain";
-import { setFarmSettings } from "../../src/lib/editor/farm-operations";
-import { makeHistorySession } from "../../src/lib/editor/history";
+import { setFarmSettings } from "../../src/lib/editor/farm/farm-operations";
+import {
+	MutationError,
+	type SessionState,
+} from "../../src/lib/editor/session/domain";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
 import {
 	makeTransactionDraft,
 	makeTransactionDraftFromCommitted,
-} from "../../src/lib/editor/transaction-draft";
+} from "../../src/lib/editor/session/transaction-draft";
 import { requireArray, requireRecord } from "../helpers/assertions.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 

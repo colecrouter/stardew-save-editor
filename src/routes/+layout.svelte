@@ -4,8 +4,8 @@
 	import { beforeNavigate } from "$app/navigation";
 	import { asset, resolve } from "$app/paths";
 	import { page, updated } from "$app/state";
-	import { setToastManager } from "$lib/ToastManager.svelte";
-	import Toasts from "$lib/ui/Toasts.svelte";
+	import { setToastManager } from "$lib/ui/controls/ToastManager.svelte";
+	import Toasts from "$lib/ui/controls/Toasts.svelte";
 
 	let { children } = $props();
 	// The editor's section routes share the root workspace layout and styling.

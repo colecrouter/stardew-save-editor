@@ -2,12 +2,12 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { expect } from "vitest";
 
-import { inspectBuildings } from "../../src/lib/editor/building-data";
+import { inspectBuildings } from "../../src/lib/editor/farm/building-data";
 import {
 	adoptAnimal,
 	upgradeBuilding,
-} from "../../src/lib/editor/building-operations";
-import { makeHistorySession } from "../../src/lib/editor/history";
+} from "../../src/lib/editor/farm/building-operations";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
 import {
 	COOP_ID,
 	PLAYER_ID,

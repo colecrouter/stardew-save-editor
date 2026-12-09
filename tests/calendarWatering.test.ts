@@ -4,7 +4,7 @@ import {
 	planRainWatering,
 	type WateringMark,
 	type WateringTarget,
-} from "$lib/calendarWatering";
+} from "$lib/editor/calendar/calendarWatering";
 
 import { jsonRoundTrip } from "./helpers/assertions.ts";
 

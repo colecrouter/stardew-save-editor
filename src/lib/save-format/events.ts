@@ -1,7 +1,7 @@
 import { Effect, Schema, SchemaIssue } from "effect";
 import type { Xml } from "effect/encoding";
 
-import { isRecord, isUnknownArray } from "../unknown.ts";
+import { isRecord, isUnknownArray } from "../shared/unknown.ts";
 
 export const xsi = "http://www.w3.org/2001/XMLSchema-instance";
 export interface Header {

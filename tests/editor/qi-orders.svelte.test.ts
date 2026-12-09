@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { readQiOrders } from "../../src/lib/editor/qi-order-operations.ts";
+import { readQiOrders } from "../../src/lib/editor/quests/qi-order-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures.ts";

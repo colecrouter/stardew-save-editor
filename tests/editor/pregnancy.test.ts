@@ -2,12 +2,12 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	inspectPregnancy,
 	readPregnancy,
-} from "../../src/lib/editor/pregnancy-data.ts";
-import { setPregnancy } from "../../src/lib/editor/pregnancy-operations.ts";
+} from "../../src/lib/editor/family/pregnancy-data.ts";
+import { setPregnancy } from "../../src/lib/editor/family/pregnancy-operations.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	exportDocument,
 	parser,

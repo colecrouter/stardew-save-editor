@@ -1,8 +1,8 @@
 import { render } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { readItemVisual } from "../../src/lib/editor/item-presentation.ts";
-import BackpackItemVisual from "../../src/lib/editor/ui/BackpackItemVisual.svelte";
+import BackpackItemVisual from "../../src/lib/editor/inventory/BackpackItemVisual.svelte";
+import { readItemVisual } from "../../src/lib/editor/inventory/item-presentation.ts";
 
 it.each([
 	undefined,

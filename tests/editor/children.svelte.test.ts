@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { readChildren } from "../../src/lib/editor/children-data.ts";
+import { readChildren } from "../../src/lib/editor/family/children-data.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { childrenFixture } from "./children-fixture.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";

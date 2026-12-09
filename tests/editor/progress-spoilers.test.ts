@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 
-import { readProgress } from "../../src/lib/editor/progress-data.ts";
+import { readProgress } from "../../src/lib/editor/progress/progress-data.ts";
 import {
 	concealedAchievement,
 	presentProgressCategory,
-} from "../../src/lib/editor/progress-spoilers.ts";
+} from "../../src/lib/editor/progress/progress-spoilers.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 

@@ -2,11 +2,11 @@ import { Result } from "effect";
 
 import cropCatalog from "$generated/farm-seeds.json";
 
-import { SEASONS } from "../../calendar.ts";
-import { CalendarSeason } from "../../calendarSeason.ts";
-import { createGameRandom } from "../../game-random.ts";
-import type { SaveDocument } from "../domain.ts";
-import { MutationError } from "../mutation-error.ts";
+import { createGameRandom } from "../../game/game-random.ts";
+import { SEASONS } from "../calendar/calendar.ts";
+import { CalendarSeason } from "../calendar/calendarSeason.ts";
+import type { SaveDocument } from "../session/domain.ts";
+import { MutationError } from "../session/mutation-error.ts";
 import { placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";

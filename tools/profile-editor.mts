@@ -6,25 +6,25 @@ import { performance } from "node:perf_hooks";
 
 import { JsonPatch, Result, type Schema } from "effect";
 
-import { readAppearances } from "../src/lib/editor/appearance-operations.ts";
-import { readCharacters } from "../src/lib/editor/character-operations.ts";
-import type { CommandResult } from "../src/lib/editor/command-result.ts";
-import type { EditGesture } from "../src/lib/editor/edit-gesture.ts";
-import { openEditor } from "../src/lib/editor/editor-model.ts";
-import { readEvents } from "../src/lib/editor/event-operations.ts";
+import { readAppearances } from "../src/lib/editor/appearance/appearance-operations.ts";
+import { readCharacters } from "../src/lib/editor/character/character-operations.ts";
+import { readEvents } from "../src/lib/editor/events/event-operations.ts";
 import {
 	readFarmSettings,
 	setFarmSettings,
-} from "../src/lib/editor/farm-operations.ts";
+} from "../src/lib/editor/farm/farm-operations.ts";
+import type { EditGesture } from "../src/lib/editor/fields/edit-gesture.ts";
+import { SaveProcessingSync } from "../src/lib/editor/files/save-processing.ts";
 import {
 	readBackpacks,
 	readChests,
 } from "../src/lib/editor/inventory/inventory-views.ts";
-import { readQiOrders } from "../src/lib/editor/qi-order-operations.ts";
-import { readQuestJournals } from "../src/lib/editor/quest-operations.ts";
-import { readRecipes } from "../src/lib/editor/recipe-operations.ts";
-import { readRelationships } from "../src/lib/editor/relationship-operations.ts";
-import { SaveProcessingSync } from "../src/lib/editor/save-processing.ts";
+import { readRecipes } from "../src/lib/editor/progress/recipe-operations.ts";
+import { readQiOrders } from "../src/lib/editor/quests/qi-order-operations.ts";
+import { readQuestJournals } from "../src/lib/editor/quests/quest-operations.ts";
+import { readRelationships } from "../src/lib/editor/relationships/relationship-operations.ts";
+import type { CommandResult } from "../src/lib/editor/session/command-result.ts";
+import { openEditor } from "../src/lib/editor/session/editor-model.ts";
 import { makeLargeProfileFixture } from "./profile-fixtures.mts";
 
 // This harness uses only the committed public fixture. Larger scenarios append
@@ -229,20 +229,20 @@ async function scenario(name: string, bytes: Uint8Array) {
 const sourcePaths = [
 	"tools/profile-fixtures.mts",
 	"src/app.html",
-	"src/lib/editor/plain-data.ts",
-	"src/lib/editor/draft-state.ts",
-	"src/lib/editor/farm-operations.ts",
-	"src/lib/editor/transaction-draft.ts",
-	"src/lib/editor/history.ts",
-	"src/lib/editor/editor-model.ts",
+	"src/lib/editor/session/plain-data.ts",
+	"src/lib/editor/session/draft-state.ts",
+	"src/lib/editor/farm/farm-operations.ts",
+	"src/lib/editor/session/transaction-draft.ts",
+	"src/lib/editor/session/history.ts",
+	"src/lib/editor/session/editor-model.ts",
 	"src/lib/editor/inventory/inventory-operations.ts",
 	"src/lib/editor/inventory/inventory-containers.ts",
-	"src/lib/editor/inventory/chest-storage.ts",
+	"src/lib/editor/storage/chest-storage.ts",
 	"src/lib/editor/inventory/inventory-views.ts",
-	"src/lib/editor/item-presentation.ts",
-	"src/lib/editor/immutable-view.ts",
-	"src/lib/editor/appearance-operations.ts",
-	"src/lib/editor/appearance-preview.ts",
+	"src/lib/editor/inventory/item-presentation.ts",
+	"src/lib/editor/session/immutable-view.ts",
+	"src/lib/editor/appearance/appearance-operations.ts",
+	"src/lib/editor/appearance/appearance-preview.ts",
 	"src/lib/editor/inventory/item-catalog.ts",
 ];
 const sourceFingerprint = () =>
@@ -279,7 +279,7 @@ const result = {
 	},
 	scenarios: [
 		await scenario("fixture", fixtureBytes),
-		await scenario("large", enlarged()),
+		await scenario("large", await enlarged()),
 	],
 };
 const sourcesAfter = sourceFingerprint();

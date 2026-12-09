@@ -3,17 +3,17 @@ import { Data, Result, Schema, SchemaIssue } from "effect";
 import type { ItemInformation } from "$types/items";
 
 import type { T_Microsoft_Xna_Framework_Color } from "../../../../generated/save-format/save.ts";
-import { colorHex } from "../../color.ts";
-import type { TrinketRollContext } from "../../TrinketStats.ts";
-import type { Farmer, SaveDocument } from "../domain.ts";
+import { colorHex } from "../../shared/color.ts";
+import type { Farmer, SaveDocument } from "../session/domain.ts";
 import { type InventoryValue, isKnownItem } from "./inventory-values.ts";
 import {
 	readTrinketProperties,
 	type TrinketPatch,
 	TrinketPropertyChangeSchema,
 } from "./trinket-properties.ts";
+import type { TrinketRollContext } from "./TrinketStats.ts";
 
-export { colorHex, itemColorPatch } from "../../color.ts";
+export { colorHex, itemColorPatch } from "../../shared/color.ts";
 
 /** Expected invalid input, unsupported saved property, or stale item ownership. */
 export class ItemPropertyInvalid extends Data.TaggedError(

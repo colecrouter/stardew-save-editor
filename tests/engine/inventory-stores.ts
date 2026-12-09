@@ -1,7 +1,7 @@
 import { Cause, Effect, Fiber, Stream } from "effect";
 import { derived, get, type Readable, readable, writable } from "svelte/store";
 
-import { farmers } from "../../src/lib/editor/domain.ts";
+import { farmers } from "../../src/lib/editor/session/domain.ts";
 import {
 	type HistorySession,
 	inventory,

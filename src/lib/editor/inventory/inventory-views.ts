@@ -1,14 +1,14 @@
-import { CategoriesWithQuality } from "../../ItemData.ts";
-import type { TrinketRollContext } from "../../TrinketStats.ts";
-import type { HistoryState } from "../history.ts";
-import { immutableView, type ImmutableView } from "../immutable-view.ts";
+import { emptySlot } from "../farmers/saved-farmers.ts";
+import type { HistoryState } from "../session/history.ts";
 import {
-	type ItemPresentation,
-	readItemPresentation,
-	resolveItemMetadata,
-} from "../item-presentation.ts";
-import { emptySlot } from "../saved-farmers.ts";
-import { discoverPlacedChests } from "./chest-storage.ts";
+	immutableView,
+	type ImmutableView,
+} from "../session/immutable-view.ts";
+import { discoverPlacedChests } from "../storage/chest-storage.ts";
+import {
+	storageCapabilities,
+	type StorageCapabilities,
+} from "../storage/storage-policy.ts";
 import {
 	type EquipmentIdentities,
 	equipmentLabels,
@@ -25,11 +25,14 @@ import {
 	objectMetadataAllowsEdits,
 } from "./inventory-operations.ts";
 import { isSavedItem, type SavedItem } from "./inventory-values.ts";
-import { readItemPropertyContext } from "./item-properties.ts";
 import {
-	storageCapabilities,
-	type StorageCapabilities,
-} from "./storage-policy.ts";
+	type ItemPresentation,
+	readItemPresentation,
+	resolveItemMetadata,
+} from "./item-presentation.ts";
+import { readItemPropertyContext } from "./item-properties.ts";
+import { CategoriesWithQuality } from "./ItemData.ts";
+import type { TrinketRollContext } from "./TrinketStats.ts";
 
 // Keep presentation/catalog imports out of the mutation/history runtime graph.
 // Projectors interpret save data for the application, while the engine remains

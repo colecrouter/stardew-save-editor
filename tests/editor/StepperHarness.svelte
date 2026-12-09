@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { untrack } from "svelte";
 
-	import { createAppearanceDomain } from "../../src/lib/editor/appearance-domain.ts";
-	import type { EditorModel } from "../../src/lib/editor/editor-model.ts";
-	import StepperField from "../../src/lib/editor/ui/fields/StepperField.svelte";
+	import { createAppearanceDomain } from "../../src/lib/editor/appearance/appearance-domain.ts";
+	import StepperField from "../../src/lib/editor/fields/StepperField.svelte";
+	import type { EditorModel } from "../../src/lib/editor/session/editor-model.ts";
 
 	let {
 		model,

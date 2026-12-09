@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { editorResources } from "../../src/lib/editor/editor-model.ts";
+import { editorResources } from "../../src/lib/editor/session/editor-model.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 

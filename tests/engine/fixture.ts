@@ -2,7 +2,10 @@ import { readFile } from "node:fs/promises";
 
 import { expect } from "vitest";
 
-import type { Location, SaveDocument } from "../../src/lib/editor/domain.ts";
+import type {
+	Location,
+	SaveDocument,
+} from "../../src/lib/editor/session/domain.ts";
 import { parser } from "../../tests/helpers/editor-document.ts";
 
 export {

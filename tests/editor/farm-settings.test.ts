@@ -1,7 +1,7 @@
 import { Result } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { decodeFarmSettingsChange } from "../../src/lib/editor/farm-settings";
+import { decodeFarmSettingsChange } from "../../src/lib/editor/farm/farm-settings";
 
 // These request-only tests avoid loading a save: imported values are preserved
 // separately, while every deliberate partial command shares these same rules.

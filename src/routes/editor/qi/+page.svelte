@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { getEditorPanel } from "$lib/editor/panel-context.ts";
-	import QiOrdersPanel from "$lib/editor/ui/QiOrdersPanel.svelte";
+	import QiOrdersPanel from "$lib/editor/quests/QiOrdersPanel.svelte";
+	import { getEditorPanel } from "$lib/editor/session/panel-context.ts";
 
 	const { model } = getEditorPanel();
 </script>

@@ -3,7 +3,7 @@ import { Result } from "effect";
 import { tick } from "svelte";
 import { expect, it, vi } from "vitest";
 
-import { MutationError } from "../../src/lib/editor/domain";
+import { MutationError } from "../../src/lib/editor/session/domain";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { installSyntheticPointerCapture } from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";

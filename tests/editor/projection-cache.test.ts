@@ -3,15 +3,15 @@ import { Effect, Result } from "effect";
 import { get } from "svelte/store";
 import { expect } from "vitest";
 
-import { setFarmSettings } from "../../src/lib/editor/farm-operations";
-import { makeHistorySession } from "../../src/lib/editor/history";
+import { setFarmSettings } from "../../src/lib/editor/farm/farm-operations";
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
 import {
 	coreOperations,
 	EditorOperations,
-} from "../../src/lib/editor/operations";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
+} from "../../src/lib/editor/session/operations";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import {
 	malformedFixture,
 	tinyEditorFixture,

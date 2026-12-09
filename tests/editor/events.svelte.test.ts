@@ -1,8 +1,8 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { readEvents } from "../../src/lib/editor/event-operations.ts";
-import { VanillaEvents } from "../../src/lib/Events.ts";
+import { readEvents } from "../../src/lib/editor/events/event-operations.ts";
+import { VanillaEvents } from "../../src/lib/editor/events/Events.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures.ts";

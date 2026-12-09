@@ -65,7 +65,7 @@ it("builds review only while visible, shows final values and removes restored ed
 it("keeps unclassified saved data visible instead of reporting an empty export", async () => {
 	const { Effect } = await import("effect");
 	const { TransactionDraft } =
-		await import("../../src/lib/editor/transaction-draft");
+		await import("../../src/lib/editor/session/transaction-draft");
 	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {

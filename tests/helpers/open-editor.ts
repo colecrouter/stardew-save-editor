@@ -1,19 +1,19 @@
 import { Effect, Exit, Scope } from "effect";
 
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
+import {
+	SaveProcessingSync,
+	SaveProcessor,
+} from "../../src/lib/editor/files/save-processing.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import {
 	makeEditorModel,
 	openEditor as openApplicationEditor,
 	type OpenEditorOptions,
-} from "../../src/lib/editor/editor-model.ts";
+} from "../../src/lib/editor/session/editor-model.ts";
 import {
 	type HistoryLimits,
 	makeHistorySession,
-} from "../../src/lib/editor/history.ts";
-import {
-	SaveProcessingSync,
-	SaveProcessor,
-} from "../../src/lib/editor/save-processing.ts";
+} from "../../src/lib/editor/session/history.ts";
 import { parser } from "./editor-document.ts";
 
 /** UI tests own the production model and scope, without repeating an expensive

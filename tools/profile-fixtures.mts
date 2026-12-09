@@ -1,59 +1,52 @@
-import { XMLCodec } from "../src/lib/xmlCodec.ts";
-// Only the legacy XML fields this deterministic fixture builder edits are needed.
-interface ProfileFixture {
-	SaveGame: {
-		locations: {
-			GameLocation: Array<{ name: string; objects?: { item: unknown[] } }>;
-		};
-	};
-}
+import { Effect } from "effect";
 
-// Keep Node and browser qualification on one deterministic public-derived
-// fixture. Existing hashes are a guard against accidentally changing the workload.
+import {
+	SaveCodec,
+	SaveCodecLive,
+} from "../src/lib/editor/files/save-service.ts";
+
+// Generate the same deterministic workload for the Node and browser harnesses.
 export function makeLargeProfileFixture(
 	fixtureBytes: Uint8Array,
 	extraChests = 250,
 ) {
-	const codec = new XMLCodec();
-	const document = codec.parse<ProfileFixture>(
-		new TextDecoder().decode(fixtureBytes),
-	);
-	const farm = document.SaveGame.locations.GameLocation.find(
-		(location) => location.name === "Farm",
-	);
-	if (!farm) throw new Error("Fixture has no Farm");
-	// Objects are a dictionary list in the production fixture. The generated
-	// coordinates are unique and fixed; every chest has 36 ordinary item records.
-	const items =
-		typeof farm.objects === "object" && farm.objects !== null
-			? farm.objects.item
-			: undefined;
-	if (!Array.isArray(items))
-		throw new Error("Fixture farm objects are unsupported");
-	for (let chest = 0; chest < extraChests; chest++)
-		items.push({
-			key: { Vector2: { X: 2000 + chest, Y: 2000 } },
-			value: {
-				Object: {
-					"@_xsi:type": "Chest",
-					name: "Chest",
-					items: {
-						Item: Array.from({ length: 36 }, (_, slot) => ({
-							"@_xsi:type": "Object",
+	return Effect.runPromise(
+		Effect.gen(function* () {
+			// Use the editor's document model so the fixture exercises valid
+			// dictionary entries, item records, and UTF-8 save serialization.
+			const codec = yield* SaveCodec;
+			const document = yield* codec.decode(fixtureBytes);
+			const farm = document.SaveGame.locations?.find(
+				(location) => location?.name === "Farm",
+			);
+			if (farm?.$type !== "StardewValley.Farm" || farm.objects === undefined)
+				throw new Error("Fixture has no Farm object dictionary");
+
+			// Fixed coordinates give the added chests unique keys. Give each
+			// chest 36 Stone stacks with payloads to exercise mod-data handling.
+			for (let chest = 0; chest < extraChests; chest++) {
+				farm.objects.push({
+					key: { X: 2000 + chest, Y: 2000 },
+					value: {
+						$type: "StardewValley.Objects.Chest",
+						name: "Chest",
+						items: Array.from({ length: 36 }, (_, slot) => ({
+							$type: "StardewValley.Object" as const,
 							itemId: "390",
 							name: "Stone",
 							stack: 20,
 							quality: 0,
 							bigCraftable: false,
-							modData: {
-								fixture: "synthetic",
-								slot: String(slot),
-								payload: "x".repeat(256),
-							},
+							modData: [
+								{ key: "fixture", value: "synthetic" },
+								{ key: "slot", value: String(slot) },
+								{ key: "payload", value: "x".repeat(256) },
+							],
 						})),
 					},
-				},
-			},
-		});
-	return codec.stringify(document);
+				});
+			}
+			return yield* codec.encode(document);
+		}).pipe(Effect.provide(SaveCodecLive)),
+	);
 }

@@ -5,11 +5,11 @@ import { describe, expect } from "vitest";
 import {
 	inspectResidents,
 	readChildren,
-} from "../../src/lib/editor/children-data.ts";
-import { renameChild } from "../../src/lib/editor/children-operations.ts";
-import { farmers } from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { projectReview } from "../../src/lib/editor/review-projection.ts";
+} from "../../src/lib/editor/family/children-data.ts";
+import { renameChild } from "../../src/lib/editor/family/children-operations.ts";
+import { projectReview } from "../../src/lib/editor/review/review-projection.ts";
+import { farmers } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { exportDocument, parser } from "../helpers/editor-document.ts";
 import { childrenFixture, renameRequest } from "./children-fixture.ts";

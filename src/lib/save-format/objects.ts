@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 
-import { hasOwnKey } from "../unknown.ts";
+import { hasOwnKey } from "../shared/unknown.ts";
 import {
 	accepted,
 	add,

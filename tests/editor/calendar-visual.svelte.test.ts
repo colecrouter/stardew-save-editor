@@ -2,8 +2,8 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { Result } from "effect";
 import { expect, it, vi } from "vitest";
 
-import { CalendarSeason } from "../../src/lib/calendarSeason";
-import { calendarEventsForMonth } from "../../src/lib/editor/calendar-events";
+import { calendarEventsForMonth } from "../../src/lib/editor/calendar/calendar-events";
+import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";

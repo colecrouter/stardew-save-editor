@@ -1,13 +1,13 @@
 import { get } from "svelte/store";
 import { describe, expect, it } from "vitest";
 
+import { createDraft } from "../../src/lib/editor/fields/field.ts";
 import {
 	editorResources,
 	formatDateDraft,
-} from "../../src/lib/editor/editor-model.ts";
-import { createDraft } from "../../src/lib/editor/field.ts";
-import type { HistoryLimits } from "../../src/lib/editor/history.ts";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
+} from "../../src/lib/editor/session/editor-model.ts";
+import type { HistoryLimits } from "../../src/lib/editor/session/history.ts";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import {
 	exportDocument,
 	malformedFixture,

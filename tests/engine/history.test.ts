@@ -1,8 +1,8 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
 
-import type { MutationRequest } from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+import type { MutationRequest } from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireArray } from "../helpers/assertions.ts";
 import { loadFixture, tinyFixture } from "./fixture.ts";
 

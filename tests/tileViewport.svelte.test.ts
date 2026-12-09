@@ -6,8 +6,8 @@ import type {
 	MapSelection,
 	MapTile,
 } from "../src/lib/editor/locations/interaction.ts";
-import LocationMapViewport from "../src/lib/editor/ui/LocationMapViewport.svelte";
-import TileViewport from "../src/lib/ui/TileViewport.svelte";
+import LocationMapViewport from "../src/lib/editor/locations/LocationMapViewport.svelte";
+import TileViewport from "../src/lib/ui/viewport/TileViewport.svelte";
 import { installSyntheticPointerCapture } from "./helpers/synthetic-pointer-capture.ts";
 
 installSyntheticPointerCapture();

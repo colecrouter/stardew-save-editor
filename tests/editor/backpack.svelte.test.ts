@@ -2,11 +2,11 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import * as editorModel from "../../src/lib/editor/editor-model";
-import { readItemVisual } from "../../src/lib/editor/item-presentation.ts";
-import { SaveProcessingSync } from "../../src/lib/editor/save-processing.ts";
-import BackpackItemVisual from "../../src/lib/editor/ui/BackpackItemVisual.svelte";
-import EditorApp from "../../src/lib/editor/ui/EditorApp.svelte";
+import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
+import BackpackItemVisual from "../../src/lib/editor/inventory/BackpackItemVisual.svelte";
+import { readItemVisual } from "../../src/lib/editor/inventory/item-presentation.ts";
+import * as editorModel from "../../src/lib/editor/session/editor-model";
+import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
@@ -477,4 +477,4 @@ it.each(["shirtItem", "pantsItem"] as const)(
 
 // Browser module boundaries use hoisted spies; their default implementations
 // remain real until an individual test replaces them.
-vi.mock("../../src/lib/editor/editor-model", { spy: true });
+vi.mock("../../src/lib/editor/session/editor-model", { spy: true });

@@ -2,12 +2,12 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
 import {
 	InventoryEdits,
 	setInventoryItem,
 } from "../../src/lib/editor/inventory/inventory-operations.ts";
-import { TransactionDraft } from "../../src/lib/editor/transaction-draft.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
+import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 
 const grant = Effect.gen(function* () {

@@ -2,15 +2,18 @@ import { type Context, Effect, Exit, Scope } from "effect";
 import { derived, type Readable } from "svelte/store";
 
 import {
+	type NumericField,
+	parseStack,
+} from "../../src/lib/editor/fields/field.ts";
+import {
 	farmers,
 	type HostFarmer,
 	type MutationRequest,
 	type SaveDocument,
-} from "../../src/lib/editor/domain.ts";
-import { type NumericField, parseStack } from "../../src/lib/editor/field.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { record } from "../../src/lib/editor/plain-data.ts";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
+} from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
+import { record } from "../../src/lib/editor/session/plain-data.ts";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 
 export type HistorySession = Effect.Success<
 	ReturnType<typeof makeHistorySession>

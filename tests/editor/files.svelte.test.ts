@@ -4,12 +4,12 @@ import { expect, it, vi } from "vitest";
 import {
 	chooseSaveDestination,
 	downloadSave,
-} from "../../src/lib/downloadSave";
+} from "../../src/lib/editor/files/downloadSave";
 import {
 	restoreOriginal,
 	saveOriginalBackup,
 	type StoredOriginal,
-} from "../../src/lib/saveBackups";
+} from "../../src/lib/editor/files/saveBackups";
 import { requireDefined } from "../helpers/assertions.ts";
 
 // The test reads records written by the real backup writer, under its known storage contract.

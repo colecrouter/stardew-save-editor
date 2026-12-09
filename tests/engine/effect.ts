@@ -6,7 +6,7 @@ import {
 	type ResolvedMutation,
 	type SaveDocument,
 	type SessionState,
-} from "../../src/lib/editor/domain.ts";
+} from "../../src/lib/editor/session/domain.ts";
 
 export const makeEffectSession = (document: SaveDocument) =>
 	Effect.gen(function* () {

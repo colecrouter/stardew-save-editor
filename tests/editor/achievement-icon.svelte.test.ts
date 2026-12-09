@@ -1,7 +1,7 @@
 import { render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import AchievementIcon from "../../src/lib/editor/ui/AchievementIcon.svelte";
+import AchievementIcon from "../../src/lib/editor/progress/AchievementIcon.svelte";
 import { requireInstance } from "../helpers/assertions.ts";
 
 it.each([false, true])(

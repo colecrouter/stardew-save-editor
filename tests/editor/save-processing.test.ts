@@ -2,13 +2,16 @@ import { Effect, Layer, Result, Schema } from "effect";
 import * as Transferable from "effect/workers/Transferable";
 import { expect, it, vi } from "vitest";
 
-import { openEditor } from "../../src/lib/editor/editor-model.ts";
 import {
 	importSave,
 	SaveExportFailed,
 	SaveProcessor,
-} from "../../src/lib/editor/save-processing.ts";
-import { SaveCodec, SaveCodecLive } from "../../src/lib/editor/save-service.ts";
+} from "../../src/lib/editor/files/save-processing.ts";
+import {
+	SaveCodec,
+	SaveCodecLive,
+} from "../../src/lib/editor/files/save-service.ts";
+import { openEditor } from "../../src/lib/editor/session/editor-model.ts";
 import {
 	exportDocument,
 	tinyEditorFixture,

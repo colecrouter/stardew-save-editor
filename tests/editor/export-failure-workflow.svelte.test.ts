@@ -2,9 +2,9 @@ import * as Sentry from "@sentry/sveltekit";
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
-import { editorResources } from "../../src/lib/editor/editor-model";
-import { SaveProcessingSync } from "../../src/lib/editor/save-processing.ts";
-import EditorApp from "../../src/lib/editor/ui/EditorApp.svelte";
+import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
+import { editorResources } from "../../src/lib/editor/session/editor-model";
+import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import {
 	exportDocument,
 	parser,

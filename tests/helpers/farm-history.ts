@@ -1,15 +1,15 @@
 import { Effect } from "effect";
 
+import type { FarmMapRules } from "../../src/lib/editor/locations/map-rules.ts";
 import {
 	prepareEffect,
 	type SaveDocument,
-} from "../../src/lib/editor/domain.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import type { FarmMapRules } from "../../src/lib/editor/locations/map-rules.ts";
+} from "../../src/lib/editor/session/domain.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	coreOperations,
 	EditorOperations,
-} from "../../src/lib/editor/operations.ts";
+} from "../../src/lib/editor/session/operations.ts";
 
 // These cases use synthetic coordinates to isolate save-state rules. Only
 // this fixture adapter supplies flat terrain. Production resolves the saved

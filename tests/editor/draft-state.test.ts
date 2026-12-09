@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
-import type { SessionState } from "../../src/lib/editor/domain";
-import { freezeDraftState } from "../../src/lib/editor/draft-state";
+import type { SessionState } from "../../src/lib/editor/session/domain";
+import { freezeDraftState } from "../../src/lib/editor/session/draft-state";
 import { requireRecord } from "../helpers/assertions.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 

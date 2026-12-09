@@ -5,7 +5,7 @@ import {
 	collectTransactionMetadata,
 	recordAnnotatedOperation,
 	withReviewMetadata,
-} from "../../src/lib/editor/transaction-annotations.ts";
+} from "../../src/lib/editor/session/transaction-annotations.ts";
 
 class DonationRejected extends Data.TaggedError("DonationRejected")<{
 	readonly reason: string;

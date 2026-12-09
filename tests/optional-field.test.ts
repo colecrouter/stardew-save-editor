@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { writeOptionalField } from "../src/lib/optional-field.ts";
+import { writeOptionalField } from "../src/lib/shared/optional-field.ts";
 
 interface IndexedSave {
 	[key: string]: unknown;

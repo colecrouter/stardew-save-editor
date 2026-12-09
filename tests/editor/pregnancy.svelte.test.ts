@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { readPregnancy } from "../../src/lib/editor/pregnancy-data.ts";
+import { readPregnancy } from "../../src/lib/editor/family/pregnancy-data.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";

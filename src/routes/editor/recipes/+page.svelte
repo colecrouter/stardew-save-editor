@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { getEditorPanel } from "$lib/editor/panel-context.ts";
-	import RecipesPanel from "$lib/editor/ui/RecipesPanel.svelte";
+	import RecipesPanel from "$lib/editor/progress/RecipesPanel.svelte";
+	import { getEditorPanel } from "$lib/editor/session/panel-context.ts";
 
 	const { model } = getEditorPanel();
 </script>

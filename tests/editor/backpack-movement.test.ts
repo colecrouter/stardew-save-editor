@@ -2,8 +2,8 @@ import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
 import { describe, expect } from "vitest";
 
-import { makeHistorySession } from "../../src/lib/editor/history";
 import type { InventoryMoveRequest } from "../../src/lib/editor/inventory/inventory-movement.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history";
 import {
 	requireDefined,
 	requireRecord,

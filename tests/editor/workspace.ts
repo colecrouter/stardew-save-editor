@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@testing-library/svelte";
 
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 

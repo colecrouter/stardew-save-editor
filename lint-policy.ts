@@ -207,7 +207,7 @@ export const lintPolicy: OxlintConfig = {
 		},
 		{
 			files: [
-				"src/lib/xmlObject.ts",
+				"tests/engine/save.test.ts",
 				"src/lib/save-format/events.ts",
 				"src/lib/save-format/xml.ts",
 			],

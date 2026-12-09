@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { userEvent } from "vitest/browser";
 
-import { MutationError } from "../../src/lib/editor/domain";
-import type { ImmediateField } from "../../src/lib/editor/immediate-field";
-import CheckboxField from "../../src/lib/editor/ui/fields/CheckboxField.svelte";
-import NumberField from "../../src/lib/editor/ui/fields/NumberField.svelte";
-import SelectField from "../../src/lib/editor/ui/fields/SelectField.svelte";
-import TextField from "../../src/lib/editor/ui/fields/TextField.svelte";
+import CheckboxField from "../../src/lib/editor/fields/CheckboxField.svelte";
+import type { ImmediateField } from "../../src/lib/editor/fields/immediate-field";
+import NumberField from "../../src/lib/editor/fields/NumberField.svelte";
+import SelectField from "../../src/lib/editor/fields/SelectField.svelte";
+import TextField from "../../src/lib/editor/fields/TextField.svelte";
+import { MutationError } from "../../src/lib/editor/session/domain";
 import { requireInstance } from "../helpers/assertions.ts";
 
 function field<T extends string | number | boolean>(

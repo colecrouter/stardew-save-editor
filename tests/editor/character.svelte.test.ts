@@ -1,7 +1,7 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import type { SaveDocument } from "../../src/lib/editor/domain";
+import type { SaveDocument } from "../../src/lib/editor/session/domain";
 import {
 	requireArray,
 	requireInstance,

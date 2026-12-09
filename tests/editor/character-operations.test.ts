@@ -11,8 +11,8 @@ import {
 	setCharacter,
 	skillLevel,
 	skillXpForLevel,
-} from "../../src/lib/editor/character-operations.ts";
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
+} from "../../src/lib/editor/character/character-operations.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireArray, requireRecord } from "../helpers/assertions.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
@@ -50,8 +50,9 @@ function fixture() {
 	return document;
 }
 
-const raw = (document: import("../../src/lib/editor/domain.ts").SaveDocument) =>
-	requireRecord(document.SaveGame.player);
+const raw = (
+	document: import("../../src/lib/editor/session/domain.ts").SaveDocument,
+) => requireRecord(document.SaveGame.player);
 const change = (
 	value: Omit<Extract<CharacterChange, { kind: "skill-xp" }>, "farmerId">,
 ): CharacterChange => ({ farmerId: "1", ...value });

@@ -5,10 +5,14 @@ import type {
 	OperationChange,
 	ResolvedMutation,
 	SaveDocument,
-} from "../domain.ts";
-import { MutationError } from "../mutation-error.ts";
-import { nonemptyText } from "../plain-data.ts";
-import { emptyChestSlot } from "./chest-storage.ts";
+} from "../session/domain.ts";
+import { MutationError } from "../session/mutation-error.ts";
+import { nonemptyText } from "../session/plain-data.ts";
+import { emptyChestSlot } from "../storage/chest-storage.ts";
+import {
+	storageCapabilities,
+	storageTypes,
+} from "../storage/storage-policy.ts";
 import {
 	canEquipItem,
 	type EquipmentIdentities,
@@ -31,7 +35,6 @@ import {
 	isKnownItem,
 	isSavedItem,
 } from "./inventory-values.ts";
-import { storageCapabilities, storageTypes } from "./storage-policy.ts";
 
 /** Session-only item lifetimes travel with records; this state is never exported to XML. */
 export interface InventoryIdentityState {

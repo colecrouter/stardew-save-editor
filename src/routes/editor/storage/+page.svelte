@@ -1,6 +1,6 @@
 <script lang="ts">
-	import StoragePanel from "$lib/editor/inventory/ui/StoragePanel.svelte";
-	import { getEditorPanel } from "$lib/editor/panel-context.ts";
+	import { getEditorPanel } from "$lib/editor/session/panel-context.ts";
+	import StoragePanel from "$lib/editor/storage/StoragePanel.svelte";
 
 	const { model } = getEditorPanel();
 </script>

@@ -1,4 +1,4 @@
-/** The game's tool partition and comparison order, shared by proxy and domain organizers. */
+/** The game's tool partition and comparison order, used by inventory organizers. */
 const toolTypes = new Set([
 	"Tool",
 	"MeleeWeapon",
@@ -15,7 +15,6 @@ const toolTypes = new Set([
 	"GenericTool",
 ]);
 export interface InventorySortFields {
-	readonly "@_xsi:type"?: unknown;
 	readonly $type?: unknown;
 	readonly category?: unknown;
 	readonly name?: unknown;
@@ -36,7 +35,7 @@ export const isInventoryTool = (item: InventorySortFields) =>
 	toolTypes.has(
 		typeof item.$type === "string"
 			? (item.$type.split(/[.+]/).at(-1) ?? "")
-			: text(item["@_xsi:type"]),
+			: "",
 	);
 const category = (item: InventorySortFields) =>
 	number(item.category) === -100 ? -94 : number(item.category);

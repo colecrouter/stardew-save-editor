@@ -1,8 +1,8 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
 
-import { makeHistorySession } from "../../src/lib/editor/history.ts";
-import { stringifySavedData } from "../../src/lib/editor/saved-data.ts";
+import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
+import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { malformedFixture } from "../helpers/editor-document.ts";
 import { inventoryFixture } from "./inventory-model.ts";
 

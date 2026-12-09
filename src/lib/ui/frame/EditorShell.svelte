@@ -2,8 +2,8 @@
 	import type { Snippet } from "svelte";
 
 	import StudyButton from "../kit/StudyButton.svelte";
-	import StudyFrame from "../StudyFrame.svelte";
 	import ParchmentPane from "./ParchmentPane.svelte";
+	import StudyFrame from "./StudyFrame.svelte";
 	import WoodDivider from "./WoodDivider.svelte";
 
 	let {

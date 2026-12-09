@@ -1,7 +1,7 @@
-import type { Farmer } from "../domain.ts";
-import type { ItemPresentation } from "../item-presentation.ts";
-import { emptySlot } from "../saved-farmers.ts";
+import { emptySlot } from "../farmers/saved-farmers.ts";
+import type { Farmer } from "../session/domain.ts";
 import { type InventoryValue, isSavedItem } from "./inventory-values.ts";
+import type { ItemPresentation } from "./item-presentation.ts";
 
 /** Serialized farmer fields, kept separate from positional backpack capacity. */
 export const equipmentSlots = [

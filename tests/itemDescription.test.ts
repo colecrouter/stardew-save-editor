@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ItemData, ItemDescription } from "$lib/ItemData";
+import { ItemData, ItemDescription } from "$lib/editor/inventory/ItemData";
 
 describe("item descriptions", () => {
 	it("shows the description from the game's data", () => {

@@ -1,9 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import * as editorModel from "../../src/lib/editor/editor-model";
-import { SaveProcessingSync } from "../../src/lib/editor/save-processing.ts";
-import EditorApp from "../../src/lib/editor/ui/EditorApp.svelte";
+import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
+import * as editorModel from "../../src/lib/editor/session/editor-model";
+import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures";
@@ -341,4 +341,4 @@ describe("full-save farm workflow", () => {
 
 // Browser module boundaries use hoisted spies; their default implementations
 // remain real until an individual test replaces them.
-vi.mock("../../src/lib/editor/editor-model", { spy: true });
+vi.mock("../../src/lib/editor/session/editor-model", { spy: true });

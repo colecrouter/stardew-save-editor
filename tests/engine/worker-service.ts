@@ -2,12 +2,12 @@ import { Worker } from "node:worker_threads";
 
 import { Effect, Layer } from "effect";
 
-import type { SaveDocument } from "../../src/lib/editor/domain.ts";
 import {
 	SaveCodec,
 	SaveReadError,
 	SaveWriteError,
-} from "../../src/lib/editor/save-service.ts";
+} from "../../src/lib/editor/files/save-service.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 
 // Fresh worker per request is deliberately simple and expensive. This proves
 // ownership/cancellation, not the production V2 Effect RPC worker pool.

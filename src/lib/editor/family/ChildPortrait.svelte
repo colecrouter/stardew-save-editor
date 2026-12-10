@@ -70,7 +70,7 @@
 			{/if}
 		</div>
 	{:else}
-		<span>{child.name.slice(0, 1) || "?"}</span>
+		<span data-sentry-mask="">{child.name.slice(0, 1) || "?"}</span>
 	{/if}
 </div>
 

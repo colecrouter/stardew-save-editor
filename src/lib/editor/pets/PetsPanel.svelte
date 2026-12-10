@@ -39,7 +39,10 @@
 {:else}
 	<div class="pets">
 		{#each pets as pet (pet.key)}
-			<StudyPanel title={pet.name}>
+			<StudyPanel
+				title={pet.name}
+				maskTitle
+			>
 				<div class="pet-summary">
 					{#if pet.appearance.icon}
 						<PetAppearanceIcon

@@ -63,7 +63,13 @@
 		<div class="large-icon"><BackpackItemVisual visual={item.visual} /></div>
 		<div>
 			<h2>{item.name}</h2>
-			<p class="slot-label">
+			<!-- Chest location labels can include a name from the save. -->
+			<p
+				class="slot-label"
+				data-sentry-mask={inventoryKind === "chest" && locationLabel
+					? ""
+					: undefined}
+			>
 				{locationLabel ?? `Slot ${"slot" in item ? item.slot + 1 : ""}`}
 			</p>
 		</div>

@@ -372,7 +372,7 @@
 								size={32}
 							/>
 							<div>
-								<h2>{owner.name}</h2>
+								<h2 data-sentry-mask="">{owner.name}</h2>
 								<small>
 									{owner.location} · {owner.slots.filter((item) => !item.empty)
 										.length}/{owner.capacity ?? owner.slots.length} occupied

@@ -26,10 +26,13 @@ if (!dev) {
 		// If you don't want to use Session Replay, just remove the line below:
 		integrations: [
 			replayIntegration({
-				// NOTE: This will disable built-in masking. Only use this if your site has no sensitive data, or if you've already set up other options for masking or blocking relevant data, such as 'ignore', 'block', 'mask' and 'maskFn'.
+				// Keep editor labels and game content readable. Save identity text is
+				// marked where it renders, and input and attribute masking use SDK defaults.
 				maskAllText: false,
 				blockAllMedia: false,
 			}),
+			// Error calls can report handled exceptions with their original stacks.
+			// Warnings remain available as breadcrumbs and in Replay.
 			captureConsoleIntegration({ levels: ["error"] }),
 			browserSessionIntegration({
 				lifecycle: "page",

@@ -10,6 +10,7 @@
 		<SelectField
 			{field}
 			inline
+			data-sentry-mask=""
 		/>
 	</div>
 {/if}

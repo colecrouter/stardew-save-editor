@@ -2052,7 +2052,7 @@
 										data-storage-owner={owner.ownerId}
 										onclick={() => void showContents(owner.ownerId)}
 									>
-										Open {owner.name}
+										Open <span data-sentry-mask="">{owner.name}</span>
 									</button>
 								{/each}
 

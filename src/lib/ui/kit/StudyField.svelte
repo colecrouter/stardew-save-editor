@@ -9,11 +9,13 @@
 	}
 	let {
 		label,
+		maskLabel = false,
 		description,
 		error,
 		children,
 	}: {
 		label: string;
+		maskLabel?: boolean;
 		// Callers can clear supplemental feedback without remounting the field.
 		description?: string | undefined;
 		error?: string;
@@ -33,7 +35,13 @@
 </script>
 
 <div class="study-kit study-field">
-	<label for={id}>{label}</label>
+	<!-- Save-derived labels can be masked without hiding field feedback. -->
+	<label
+		for={id}
+		data-sentry-mask={maskLabel ? "" : undefined}
+	>
+		{label}
+	</label>
 
 	{@render children({
 		id,

@@ -377,7 +377,12 @@
 										}
 									>
 										{#each matchingChests as owner (owner.ownerId)}
-											<option value={owner.ownerId}>{owner.name}</option>
+											<option
+												value={owner.ownerId}
+												data-sentry-mask=""
+											>
+												{owner.name}
+											</option>
 										{/each}
 									</select>
 								</label>

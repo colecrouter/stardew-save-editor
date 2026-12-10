@@ -86,7 +86,7 @@
 
 		<div class="profile">
 			<div class="name-line">
-				<h3>{child.name || "Unnamed child"}</h3>
+				<h3 data-sentry-mask="">{child.name || "Unnamed child"}</h3>
 
 				{#if (editing ? preview.stage : child.stage) !== undefined}
 					<span class="stage">
@@ -133,6 +133,7 @@
 				<div class="name-field">
 					<StudyField
 						label={`New name for ${child.name || "unnamed child"}`}
+						maskLabel
 						description={child.reason}
 					>
 						{#snippet children(attributes)}

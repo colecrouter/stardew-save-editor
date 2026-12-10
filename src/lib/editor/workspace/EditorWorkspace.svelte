@@ -278,9 +278,12 @@
 							role="group"
 							aria-label="Imported save"
 						>
-							<span>{importedIdentity.farm} Farm</span>
+							<span>
+								<span data-sentry-mask="">{importedIdentity.farm}</span>
+								Farm
+							</span>
 
-							<span>{importedIdentity.farmer}</span>
+							<span data-sentry-mask="">{importedIdentity.farmer}</span>
 
 							<span>{importedIdentity.date}</span>
 						</div>
@@ -288,6 +291,7 @@
 
 					<div
 						class="source-file"
+						data-sentry-mask=""
 						title={filename}
 					>
 						{filename}

@@ -12,7 +12,7 @@
 <article aria-label={`${animal.name} animal`}>
 	<header>
 		<div>
-			<h3>{animal.name}</h3>
+			<h3 data-sentry-mask="">{animal.name}</h3>
 			<span>{animal.type}</span>
 		</div>
 		{#if animal.outside}

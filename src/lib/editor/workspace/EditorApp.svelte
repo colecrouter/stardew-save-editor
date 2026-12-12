@@ -7,7 +7,13 @@
 		runBackupCommand,
 		writeOriginalBackup,
 	} from "../files/backup-operations.ts";
+	import { chooseSaveDestination } from "../files/downloadSave.ts";
 	import { startEditorExport } from "../files/export-workflow.ts";
+	import {
+		buildPlayStationZip,
+		type PlayStationAnalysis,
+		playStationZipName,
+	} from "../files/playstation/playstation-save.ts";
 	import type { SaveProcessor } from "../files/save-processing.ts";
 	import { describeImportError, SaveReadError } from "../files/save-service.ts";
 	import UploadPanel from "../files/UploadPanel.svelte";
@@ -43,6 +49,14 @@
 	let offerDownloadCopy = $state(false);
 	let downloading = $state(false);
 	let downloadStatus = $state("");
+	// Set when the open save is a farm from a decrypted PlayStation container. The
+	// container is kept so the edited farm can be put back alongside the others.
+	let playstation = $state.raw<{
+		analysis: Extract<PlayStationAnalysis, { kind: "decrypted" }>;
+		folder: string;
+	}>();
+	// Name of the last PS4 ZIP handed to the browser, to show the encryption step.
+	let playstationDownloaded = $state("");
 	// File reads cannot be canceled reliably. A generation token prevents an older
 	// import from installing its session after replacement, cancellation or unmount.
 	let generation = 0;
@@ -59,6 +73,9 @@
 		const previous = active;
 		previous?.model.stopAcceptingCommands();
 		active = undefined;
+		// The PlayStation source belongs to the session being released.
+		playstation = undefined;
+		playstationDownloaded = "";
 		downloadController.abort();
 		downloadController = new AbortController();
 		await tick();
@@ -75,7 +92,11 @@
 	}
 	// Replacement releases the previous file before acquiring the next one.
 	// If the result is stale, close the newly acquired session immediately.
-	async function load(file: File, saveBackup = true) {
+	async function load(
+		file: File,
+		saveBackup = true,
+		source?: typeof playstation,
+	) {
 		const token = ++generation;
 		opening = true;
 		openingStatus = "Reading save…";
@@ -102,6 +123,7 @@
 			}
 			active = opened;
 			filename = file.name;
+			playstation = source;
 			// Back up only a successfully decoded import. Failure must not block
 			// editing; retain the original selected file and surface the warning.
 			if (saveBackup && backupOriginal) {
@@ -190,6 +212,55 @@
 		}
 	}
 
+	// Export the edited farm and put it back into its PlayStation container as a
+	// ZIP, ready for the same tool to encrypt. It shares the export button's busy
+	// state and recovery messages so the two can't run at once.
+	async function downloadPlayStation() {
+		const current = active;
+		const source = playstation;
+		if (!current || !source || downloading) return;
+		downloading = true;
+		downloadStatus = "Preparing PS4 save…";
+		try {
+			const result = await current.model.commands.export();
+			// null means the session handled cancellation or a defect itself.
+			if (!result || active !== current) return;
+			if (Result.isFailure(result)) {
+				downloadError = result.failure.message;
+				return;
+			}
+			const name = playStationZipName(source.analysis, source.folder);
+			const zip = buildPlayStationZip(
+				source.analysis,
+				source.folder,
+				result.success,
+			);
+			// A plain download: the save picker only offers save-file types, and the
+			// ZIP is a new file next to the user's original export, not a replacement.
+			const destination = await chooseSaveDestination(
+				name,
+				downloadController.signal,
+				"download",
+			);
+			const started = await destination?.write(
+				new Blob([new Uint8Array(zip)], {
+					type: "application/zip",
+				}),
+			);
+			if (started && active === current) {
+				downloadError = "";
+				offerDownloadCopy = false;
+				playstationDownloaded = name;
+			}
+		} catch (cause) {
+			console.error("PlayStation download failed", cause);
+			if (active === current)
+				downloadError = "The PS4 save couldn't be prepared.";
+		} finally {
+			if (active === current) downloading = false;
+		}
+	}
+
 	onDestroy(() => {
 		generation++;
 		void detach();
@@ -223,6 +294,44 @@
 					errors remain.
 				</p>
 			</details>
+		{/if}
+		{#if playstation}
+			<!-- The PlayStation route ends outside the editor: the ZIP goes back to
+			     the decryption tool for encryption, so the next step is spelled out. -->
+			<section
+				class="playstation-export study-theme"
+				aria-label="PlayStation 4 save"
+			>
+				<p>
+					<strong>PlayStation 4 save.</strong>
+					When you're done, download the edited container and encrypt it with the
+					tool that decrypted it.
+				</p>
+
+				<button
+					type="button"
+					class="study-button study-button--constructive study-button--filled"
+					disabled={downloading}
+					aria-busy={downloading}
+					onclick={() => void downloadPlayStation()}
+				>
+					Download for PS4
+				</button>
+
+				{#if playstationDownloaded}
+					<p
+						class="playstation-next"
+						role="status"
+					>
+						Downloaded <code>{playstationDownloaded}</code>
+						. Next, encrypt it
+						{#if playstation.analysis.accountId}
+							with account ID <code>{playstation.analysis.accountId}</code>
+						{/if}
+						and copy the result back to your console from USB.
+					</p>
+				{/if}
+			</section>
 		{/if}
 		<!-- Each keyed mount retains its own session until Svelte removes it.
 		     Clearing active must not invalidate the old workspace's props. -->
@@ -261,6 +370,7 @@
 			{showBackups}
 			onfile={(file) => load(file)}
 			onoriginal={(file) => load(file, false)}
+			onplaystation={(file, source) => void load(file, true, source)}
 			oncancel={() => void close()}
 		/>
 	{/if}
@@ -285,5 +395,33 @@
 	}
 	[role="alert"] {
 		color: #8a1c19;
+	}
+	.playstation-export {
+		/* Clear the repository ribbon fixed in the page's top-left corner. */
+		padding-inline-start: calc(14px + 3rem);
+		font-family: "VT323", "Trebuchet MS", sans-serif;
+		font-size: 20px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+		margin-bottom: 8px;
+		padding-block: 6px;
+		padding-inline-end: 14px;
+		background: #fff1cf;
+		border: 2px solid #ba8e53;
+		color: #5b3b1c;
+	}
+	.playstation-export p {
+		margin: 0;
+		flex: 1 1 320px;
+	}
+	/* The next step names a long file; give it the full row under the button. */
+	.playstation-export .playstation-next {
+		flex-basis: 100%;
+	}
+	.playstation-export code {
+		overflow-wrap: anywhere;
+		user-select: text;
 	}
 </style>

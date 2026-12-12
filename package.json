@@ -84,6 +84,7 @@
 		"bits-ui": "2.21.0",
 		"effect": "4.0.6",
 		"effect-atom-svelte": "0.4.1",
+		"fflate": "0.8.4",
 		"mutative": "2.0.2"
 	},
 	"allowScripts": {

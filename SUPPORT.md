@@ -187,6 +187,33 @@ and visible error. Share a save only if you are comfortable making its contents
 public. For game save recovery or platform transfer questions, start with the
 [game's save troubleshooting](https://stardewvalleywiki.com/Saves#Troubleshooting).
 
+## PlayStation 4
+
+The front page has a **PlayStation 4 save** panel. Browsers cannot decrypt
+PlayStation saves: the key is unwrapped by the console's own security hardware,
+so decryption and encryption always happen on a (jailbroken) console, either your
+own or one run by a service. The editor handles everything in between.
+
+1. On the console, copy the Stardew Valley save to USB. The export is
+   `PS4/SAVEDATA/<account ID>/<title ID>/SAVEDATA00` plus `SAVEDATA00.bin`.
+   Saves made on a PS5 for the PS4 version use this same format.
+2. Decrypt it with [GarlicSaves](https://garlicsaves.com),
+   [Apollo Save Tool](https://github.com/bucanero/apollo-ps4) (jailbroken PS4) or
+   Garlic SaveMgr (jailbroken PS5). Dropping the encrypted export on the panel
+   shows the title, key set and account ID those tools ask for.
+3. Drop the decrypted folder or ZIP on the panel. Every farm on the console is in
+   the one `SAVEDATA00` container; pick a farm by its name, creation date, gold and
+   in-game date, then edit it as usual.
+4. Choose **Download for PS4**. The ZIP contains the whole container with your farm
+   replaced (recompressed, with its `SaveGameInfo` refreshed for the load menu) and
+   every other file unchanged.
+5. Encrypt that ZIP with the same tool, using your account ID, and copy the result
+   back to the console from USB.
+
+Keep your original USB export until the edited save loads on the console. The
+creation date is read from the farm's ID, which the game sets to the seconds since
+22 June 2012 when the farm is created.
+
 ## Sharing a save with a bug report
 
 Attach a ZIP containing a copy of the relevant save to the

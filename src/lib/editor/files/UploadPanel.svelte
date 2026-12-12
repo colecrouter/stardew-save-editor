@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Result } from "effect";
-	import { onDestroy } from "svelte";
+	import { type ComponentProps, onDestroy } from "svelte";
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
 	import ParchmentPane from "../../ui/frame/ParchmentPane.svelte";
@@ -13,6 +13,7 @@
 	} from "../session/entry-operations.ts";
 	import { originalBackupsId } from "./backup-link.ts";
 	import BackupPanel from "./BackupPanel.svelte";
+	import PlayStationPanel from "./playstation/PlayStationPanel.svelte";
 
 	interface Props {
 		opening: boolean;
@@ -21,6 +22,8 @@
 		showBackups?: boolean;
 		onfile: (file: File) => Promise<void>;
 		onoriginal: (file: File) => Promise<void>;
+		/** Open a farm picked from a decrypted PlayStation container. */
+		onplaystation?: ComponentProps<typeof PlayStationPanel>["onopen"];
 		oncancel: () => void;
 	}
 	let {
@@ -30,6 +33,7 @@
 		showBackups = false,
 		onfile,
 		onoriginal,
+		onplaystation,
 		oncancel,
 	}: Props = $props();
 	let backupsOpen = $state(false);
@@ -259,6 +263,15 @@
 					</a>
 				</aside>
 			</div>
+
+			<!-- PlayStation saves arrive as a container of farms rather than one file,
+			     so they get their own picker. Only offered when the owner can open them. -->
+			{#if onplaystation}
+				<PlayStationPanel
+					disabled={opening}
+					onopen={onplaystation}
+				/>
+			{/if}
 
 			<!-- Paths need the full frame width: keep system, selectable path and Copy
                  together without stretching the instruction column vertically. -->

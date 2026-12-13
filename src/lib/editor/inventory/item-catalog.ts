@@ -13,12 +13,9 @@ import { immutableView } from "../session/immutable-view.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import { savedType, savedTypeId } from "../session/saved-types.ts";
 import { searchCatalogChoices } from "./catalog-search.ts";
+import { itemDescriptionKey } from "./item-description-key.ts";
 import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
-import {
-	FurnitureTypeToNumber,
-	ItemData,
-	ItemDescription,
-} from "./ItemData.ts";
+import { FurnitureTypeToNumber, ItemData } from "./ItemData.ts";
 
 // Construction selects the class after accumulating shared and family defaults.
 // Retain every known field's generated value type, but exclude extension keys so
@@ -52,7 +49,7 @@ export interface CatalogEntry {
 	readonly name: string;
 	readonly qualifiedId: string;
 	readonly kind: string;
-	readonly description: string;
+	readonly descriptionKey: string;
 	readonly raw: Item;
 }
 
@@ -401,7 +398,7 @@ export const catalogEntries: readonly CatalogEntry[] = [...ItemData].flatMap(
 						name: id,
 						qualifiedId: `(${prefixes[data._type]})${data._key}`,
 						kind: data._type,
-						description: ItemDescription(data) ?? "",
+						descriptionKey: itemDescriptionKey(data),
 						raw,
 					},
 				]
@@ -418,7 +415,7 @@ export const catalogChoices: readonly CatalogChoice[] = Object.freeze(
 			name: entry.name,
 			qualifiedId: entry.qualifiedId,
 			kind: entry.kind,
-			description: entry.description,
+			descriptionKey: entry.descriptionKey,
 			get visual() {
 				return immutableView(readItemVisual(entry.raw));
 			},

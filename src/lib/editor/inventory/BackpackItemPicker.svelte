@@ -4,6 +4,7 @@
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import { searchCatalogChoices } from "./catalog-search.ts";
 	import type { CatalogChoice } from "./item-catalog.ts";
+	import { itemDescriptionsResource } from "./item-descriptions.svelte.ts";
 
 	interface Props {
 		slot: number;
@@ -62,6 +63,12 @@
 	const selected = $derived(
 		visible.find((entry) => entry.id === selectedId) ?? visible[0],
 	);
+	$effect(() => {
+		// Search and Add only need catalog choices. Resolve optional preview
+		// copy from the same request used by the item and recipe inspectors.
+		if (selected?.descriptionKey) void itemDescriptionsResource.load();
+	});
+
 	$effect(() => {
 		// Opening an empty slot leads straight to search; later result updates do
 		// not move focus away from the control or item the user is exploring.
@@ -260,17 +267,28 @@
 
 					<p class="kind">{kindLabels[selected.kind] ?? selected.kind}</p>
 
-					<!-- An empty description keeps the same reading area, so browsing
-                     a terse item cannot pull Add out from under the pointer. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex (The fixed reading area needs keyboard scrolling.) -->
-					<div
-						class="description"
-						role="region"
-						aria-label={`${selected.name} description`}
-						tabindex={selected.description ? 0 : undefined}
-					>
-						{selected.description ?? ""}
-					</div>
+					<!-- Reserve the reading area so text arriving cannot move Add. -->
+					{#snippet description(text: string | undefined)}
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex (The fixed reading area needs keyboard scrolling.) -->
+						<div
+							class="description"
+							role="region"
+							aria-label={`${selected?.name ?? ""} description`}
+							tabindex={text ? 0 : undefined}
+						>
+							{text ?? ""}
+						</div>
+					{/snippet}
+
+					{#await itemDescriptionsResource.promise}
+						{@render description(undefined)}
+					{:then catalog}
+						{@render description(
+							selected && catalog?.get(selected.descriptionKey),
+						)}
+					{:catch}
+						{@render description(undefined)}
+					{/await}
 
 					<p class="addition-note">New items start with quantity 1.</p>
 

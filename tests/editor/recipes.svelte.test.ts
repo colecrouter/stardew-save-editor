@@ -1,10 +1,17 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { readRecipes } from "../../src/lib/editor/progress/recipe-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
+
+const descriptions = vi.hoisted(() => Promise.withResolvers<void>());
+vi.mock("$resources/item-descriptions", async (original) => {
+	// Hold the shared resource itself so real consumers observe its state.
+	await descriptions.promise;
+	return original();
+});
 
 async function openRecipes() {
 	// Recipe controls need two farmers and their dictionaries, not a full world.
@@ -35,7 +42,18 @@ it("groups cooked counts and preserves the edited farmer through selection", asy
 		const count = page.getByRole("spinbutton", { name: "Fried Egg cooked" });
 		expect(requireInstance(count, HTMLInputElement).value).toBe("5");
 		await fireEvent.focus(count);
+		const description = page.getByRole("region", {
+			name: "Fried Egg description",
+		});
+		expect(description.textContent?.trim()).toBe("Loading description…");
 		await fireEvent.input(count, { target: { value: "6" } });
+		descriptions.resolve();
+		expect(
+			await page.findByText("Fixture fried egg description."),
+		).toBeTruthy();
+		expect(page.getByRole("spinbutton", { name: "Fried Egg cooked" })).toBe(
+			count,
+		);
 		await fireEvent.input(count, { target: { value: "66" } });
 		await fireEvent.change(page.getByRole("combobox", { name: "Farmer" }), {
 			target: { value: "2" },
@@ -70,6 +88,7 @@ it("groups cooked counts and preserves the edited farmer through selection", asy
 				?.cooking.find((row) => row.name === "Fried Egg")?.count,
 		).toBe(17);
 	} finally {
+		descriptions.resolve();
 		await opened.dispose();
 	}
 });

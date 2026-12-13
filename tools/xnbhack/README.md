@@ -67,6 +67,19 @@ pairs and their icon rectangles. `npm run test:asset-dump` tests the
 production code using language-neutral regression fixtures and filesystem
 publication scenarios without a game installation.
 
+The item export keeps identity, sprite geometry and editing metadata in
+`generated/iteminfo.json`. Resolved English descriptions are emitted separately
+in `generated/item-descriptions.json`. This lets the editor show existing items
+and edit controls before loading optional text. Description keys join the game
+type and ID with the stable lookup name so shared names and flavored variants
+retain the right text.
+
+The item-description resource class imports `$resources/item-descriptions`. Vite
+resolves that name to the extracted JSON for the app and to synthetic text in
+Vitest. Callers use `itemDescriptionsResource`, which owns the shared lazy
+promise. The resource lint rule checks both static and literal dynamic imports
+for attempts to bypass the class or import a backing file directly.
+
 ## Pet appearance assets
 
 The normal dump reads `Data/Pets` and emits `generated/pets.json`, while

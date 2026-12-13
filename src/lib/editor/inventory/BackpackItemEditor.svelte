@@ -7,6 +7,7 @@
 	import { createInventoryQuantityFields } from "./inventory-domain.ts";
 	import { inventoryQualities } from "./inventory-policy.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
+	import { itemDescriptionsResource } from "./item-descriptions.svelte.ts";
 	import ItemPropertyControls from "./ItemPropertyControls.svelte";
 	import QualityBadge from "./QualityBadge.svelte";
 
@@ -49,6 +50,11 @@
 	// inspector never decodes save records or guesses at missing property defaults.
 	const itemFields = $derived(item.properties);
 	const qualities = inventoryQualities;
+	// An unknown item has no catalog text. For known items, allow the
+	// inspector and its edit controls to render while the optional text loads.
+	$effect(() => {
+		if (item.descriptionKey) void itemDescriptionsResource.load();
+	});
 </script>
 
 <section
@@ -74,9 +80,16 @@
 			</p>
 		</div>
 	</header>
-	{#if item.description}
-		<p class="description">{item.description}</p>
-	{/if}
+	{#await itemDescriptionsResource.promise then catalog}
+		{@const description =
+			item.descriptionKey && catalog?.get(item.descriptionKey)}
+
+		{#if description}
+			<p class="description">{description}</p>
+		{/if}
+	{:catch}
+		<!-- Description text is optional. Existing item controls stay available. -->
+	{/await}
 	<!-- Equipment is inspected in its named slot. Its saved stack/quality defaults
 	     are not editing controls; quantity and quality belong to supported inventory items. -->
 	{#if !equipmentItem && (item.canStack || item.canQuality || itemFields.length === 0)}

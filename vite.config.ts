@@ -59,6 +59,7 @@ export default defineConfig(({ mode }) => ({
 				"$lib/",
 				"$types/",
 				"$generated/",
+				"$resources/",
 				"$app/",
 				"$floor-swatches",
 			],
@@ -140,6 +141,10 @@ export default defineConfig(({ mode }) => ({
 					(process.env["VITEST"] ?? "").length > 0
 						? "./tests/fixtures/floor-swatches.json"
 						: "./generated/floor-swatches.json",
+				"$resources/item-descriptions":
+					(process.env["VITEST"] ?? "").length > 0
+						? "./tests/fixtures/item-descriptions.json"
+						: "./generated/item-descriptions.json",
 			},
 			paths: {
 				base:

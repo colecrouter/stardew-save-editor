@@ -8,6 +8,7 @@
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import NumberField from "../fields/NumberField.svelte";
+	import { itemDescriptionsResource } from "../inventory/item-descriptions.svelte.ts";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
@@ -50,6 +51,11 @@
 	// Limit mounted field controllers and sprite nodes; search still covers the
 	// complete catalog and users can reveal additional matches without changing data.
 	const shown = $derived(rows.slice(0, limit));
+	// All recipe cards share one text request. Keep their controls mounted and
+	// use the reserved description space until the optional copy is available.
+	$effect(() => {
+		if (domain?.supported) void itemDescriptionsResource.load();
+	});
 	const targetKey = $derived(`${selection.current}:${kind}`);
 	let pending = $state<string>();
 	let feedback = $state<{ target: string; message: string }>();
@@ -178,15 +184,37 @@
 					</div>
 					<!-- Reserve two lines for flavour text. Longer descriptions scroll inside
                          their own area so inspecting one recipe never moves its neighbours. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex (The scrollable description needs keyboard access without expanding the card.) -->
-					<div
-						role="region"
-						class="description"
-						tabindex={presentation.description ? 0 : undefined}
-						aria-label={`${row.name} description`}
-					>
-						{presentation.description ?? "No description available."}
-					</div>
+					{#await itemDescriptionsResource.promise}
+						<div
+							class="description"
+							role="region"
+							aria-label={`${row.name} description`}
+						>
+							Loading description…
+						</div>
+					{:then catalog}
+						{@const description =
+							presentation.descriptionKey &&
+							catalog?.get(presentation.descriptionKey)}
+
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex (The scrollable description needs keyboard access without expanding the card.) -->
+						<div
+							role="region"
+							class="description"
+							tabindex={description ? 0 : undefined}
+							aria-label={`${row.name} description`}
+						>
+							{description ?? "No description available."}
+						</div>
+					{:catch}
+						<div
+							class="description"
+							role="region"
+							aria-label={`${row.name} description`}
+						>
+							No description available.
+						</div>
+					{/await}
 					<div class="recipe-controls">
 						<!-- Presentation stays compact; the binding keeps its captured farmer,
                              category and Undo gesture, including the full accessible recipe name. -->

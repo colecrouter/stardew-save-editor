@@ -16,7 +16,6 @@ export interface ItemBase {
 	_key: string;
 	// Basic info
 	name: string;
-	description?: string;
 	price?: number;
 	edibility?: number;
 	// Appearance

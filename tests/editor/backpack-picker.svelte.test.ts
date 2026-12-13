@@ -17,7 +17,7 @@ const entry = (
 	name,
 	qualifiedId,
 	kind,
-	description: `${name} description`,
+	descriptionKey: `${kind}\t${qualifiedId.replace(/^\([^)]*\)/, "")}\t${name}`,
 });
 const entries = [
 	entry("Hardwood", "Hardwood", "(O)709"),
@@ -156,8 +156,13 @@ it("starts a new preview's reading areas at the top while retaining the result l
 	});
 	try {
 		const preview = page.getByRole("region", { name: "Item preview" });
-		const firstDescription = within(preview).getByRole("region", {
-			name: /description$/,
+		// The optional text can arrive after the preview shell mounts.
+		const firstDescription = await waitFor(() => {
+			const region = within(preview).getByRole("region", {
+				name: /description$/,
+			});
+			expect(region.textContent?.trim()).toBeTruthy();
+			return region;
 		});
 		const firstTitle = within(preview).getByRole("heading");
 		const list = page.container.querySelector(".item-list");

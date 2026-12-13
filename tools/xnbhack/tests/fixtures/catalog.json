@@ -1,6 +1,54 @@
 [
 	{
-		"name": "English editor item entries omit unused game display-name tokens",
+		"name": "editor item descriptions use type, game ID and variant name and omit unusable text",
+		"op": "editorItemDescriptions",
+		"args": [
+			[
+				{
+					"_type": "Object",
+					"_key": "10",
+					"name": "Same name",
+					"description": "First"
+				},
+				{
+					"_type": "Object",
+					"_key": "11",
+					"name": "Same name",
+					"description": "Second"
+				},
+				{
+					"_type": "Object",
+					"_key": "10",
+					"name": "Variant",
+					"description": "Variant text"
+				},
+				{
+					"_type": "Object",
+					"_key": "12",
+					"name": "Unresolved",
+					"description": "[LocalizedText Token]"
+				},
+				{
+					"_type": "Object",
+					"_key": "13",
+					"name": "Needs arguments",
+					"description": "A whole {0}."
+				},
+				{
+					"_type": "Object",
+					"_key": "14",
+					"name": "No text"
+				}
+			]
+		],
+		"expected": {
+			"Object\t10\tSame name": "First",
+			"Object\t11\tSame name": "Second",
+			"Object\t10\tVariant": "Variant text"
+		}
+	},
+	{
+		"name": "English editor item entries omit display text",
 		"op": "editorItemEntry",
 		"args": [
 			{
@@ -18,7 +66,6 @@
 				"_type": "Object",
 				"_key": "42",
 				"name": "Example Jelly",
-				"description": "An example preserve.",
 				"preservedItemName": "Jelly"
 			}
 		]

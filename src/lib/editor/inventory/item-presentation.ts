@@ -5,9 +5,9 @@ import { Sprite } from "../../ui/art/Sprite.svelte.ts";
 import type { ImmutableView } from "../session/immutable-view.ts";
 import { canEquipItem, equipmentSlots } from "./equipment.ts";
 import { type InventoryValue, isSavedItem } from "./inventory-values.ts";
+import { itemDescriptionKey } from "./item-description-key.ts";
 import { getItemPropertyFields } from "./item-properties.ts";
 import {
-	ItemDescription,
 	ItemNameHelper,
 	ObjectData,
 	readCatalogItem,
@@ -131,7 +131,9 @@ export function readItemPresentation(
 	const readableName = catalogItem ? ItemNameHelper(catalogItem) : undefined;
 	return {
 		name: readableName ?? "Unknown item",
-		description: ItemDescription(info),
+		// Use the resolved catalog identity, including flavored variants. The
+		// inspector can request text independently of visual and edit data.
+		descriptionKey: info ? itemDescriptionKey(info) : undefined,
 		visual: projectItemVisual(raw, info),
 		properties: getItemPropertyFields(raw, info, context),
 		allowedEquipmentSlots: equipmentSlots.filter((key) =>

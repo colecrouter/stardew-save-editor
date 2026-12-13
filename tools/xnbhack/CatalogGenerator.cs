@@ -57,16 +57,8 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         items.AddRange(ArtisanGoods(allObjects, objects));
         items.AddRange(Transform(Read("Data/Trinkets"), "Trinket"));
         items.AddRange(Transform(Read("Data/Mannequins"), "Mannequin"));
-        // Resolve only description tokens, matching the editor's existing display contract.
-        foreach (var item in items)
-        {
-            // Keep absent descriptions absent. Resolved English descriptions
-            // are used by the editor's item and recipe previews.
-            var description = ResolveDescription(item["description"]);
-            if (description == null) item.Remove("description");
-            else item["description"] = description;
-        }
         Write("iteminfo", items.Select(EditorItemEntry));
+        Write("item-descriptions", EditorItemDescriptions(items, ResolveDescription));
         // Gift grouping depends on the completed item catalog, including base IDs.
         Write("gifttastes", GiftCatalog.Build(Read("Data/NPCGiftTastes"), items, Villagers));
         // Keep recipe knowledge, progress IDs, story quests and Qi orders in
@@ -122,7 +114,26 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         // until a localized UI consumes them.
         var metadata = (JObject)item.DeepClone();
         metadata.Remove("displayName");
+        metadata.Remove("description");
         return new JArray(item["name"]!.DeepClone(), metadata);
+    }
+
+    internal static JObject EditorItemDescriptions(IEnumerable<JObject> items, Func<JToken?, JToken?> resolve)
+    {
+        var descriptions = new JObject();
+        foreach (var item in items)
+        {
+            // Names can be shared by unrelated items, while flavored variants
+            // can share a game ID. Join on the same three fields as the editor.
+            var key = string.Join("\t", Text(item["_type"]), Text(item["_key"]), Text(item["name"]));
+            var description = Text(resolve(item["description"]));
+            if (description.Length == 0 || description.StartsWith("[LocalizedText ", StringComparison.Ordinal) ||
+                Regex.IsMatch(description, @"\{[0-9]+\}"))
+                descriptions.Remove(key);
+            else
+                descriptions[key] = description;
+        }
+        return descriptions;
     }
 
     private static readonly (string Source, string Target)[] ItemFields = [

@@ -1,11 +1,12 @@
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
-import { ItemData, ItemDescription } from "../inventory/ItemData.ts";
+import { itemDescriptionKey } from "../inventory/item-description-key.ts";
+import { ItemData } from "../inventory/ItemData.ts";
 
 /** Display-only output metadata, independent of raw save records and legacy proxies. */
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
 export interface RecipePresentation {
-	description?: string | undefined;
+	descriptionKey?: string;
 	sprite?:
 		| {
 				sheet: string;
@@ -29,7 +30,9 @@ export function recipePresentation(
 	const info = ItemData.get(outputName);
 	if (!info) return {};
 	const sprite = new Sprite(info);
-	const result: RecipePresentation = { description: ItemDescription(info) };
+	const result: RecipePresentation = {
+		descriptionKey: itemDescriptionKey(info),
+	};
 	// A catalog entry can exist without a supported sheet rectangle. Never draw
 	// another cell as a substitute for a missing recipe picture.
 	if (sprite.sourceRect.width > 0 && sprite.sourceRect.height > 0) {

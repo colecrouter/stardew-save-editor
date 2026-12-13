@@ -14,9 +14,9 @@ export async function loadFarmMap(
 ): Promise<LocationMap> {
 	// The staged asset dump keeps each layout beside its sheets. Resolve both
 	// through Kit so the same files load under the production base path.
-	async function readAsset(filename: string) {
+	async function readAsset(filename: string, requestSignal = signal) {
 		const response = await fetch(farmAsset(encodeURIComponent(filename)), {
-			signal,
+			signal: requestSignal,
 		});
 		if (!response.ok) throw new Error(`Map asset unavailable: ${filename}.`);
 		return response;
@@ -55,11 +55,12 @@ export async function loadFarmMap(
 	const layers = [...map.querySelectorAll(":scope > layer")].filter(
 		(layer) => layer.getAttribute("name") !== "Paths",
 	);
-	const sheets = [...map.querySelectorAll(":scope > tileset")];
-	const images = new Map<string, ImageBitmap>();
-	try {
-		const tilesets = [];
-		for (const sheet of sheets) {
+	if (layers.length === 0) throw new Error("The map has no scenery layers.");
+
+	// Validate every reference before making requests. A composed farm may
+	// assign several GID ranges to the same sheet, so keep the ranges separate.
+	const tilesets = [...map.querySelectorAll(":scope > tileset")].map(
+		(sheet) => {
 			const source = sheet.querySelector("image")?.getAttribute("source");
 			const first = Number(sheet.getAttribute("firstgid"));
 			const count = Number(sheet.getAttribute("tilecount"));
@@ -74,19 +75,37 @@ export async function loadFarmMap(
 				throw new Error(
 					`Missing or unsupported tilesheet: ${source ?? "unknown"}.`,
 				);
-			// Tilesheet names are confined to the exported Maps directory.
+			// The validated filename stays within the exported map directory.
 			const filename = source.endsWith(".png") ? source : `${source}.png`;
-			// A composed map can assign multiple GID ranges to one image.
-			// Reuse its decoded pixels even when those ranges carry different rules.
-			let image = images.get(filename);
-			if (!image) {
-				const sheetFile = await readAsset(filename);
-				image = await createImageBitmap(await sheetFile.blob());
-				images.set(filename, image);
-			}
-			tilesets.push({ first, count, columns, image });
-		}
-		if (layers.length === 0) throw new Error("The map has no scenery layers.");
+			return { first, count, columns, filename };
+		},
+	);
+
+	// Give the batch its own cancellation so a failed sheet cancels sibling
+	// requests without cancelling the caller's selection or masking the error.
+	const batch = new AbortController();
+	const cancelBatch = () => batch.abort();
+	signal.addEventListener("abort", cancelBatch, { once: true });
+	if (signal.aborted) cancelBatch();
+
+	const images = new Map<string, ImageBitmap>();
+	try {
+		// Start all distinct sheets together. Rendering waits for the full
+		// batch so the viewport appears with a complete background.
+		const filenames = new Set(tilesets.map(({ filename }) => filename));
+		await Promise.all(
+			[...filenames].map(async (filename) => {
+				const sheetFile = await readAsset(filename, batch.signal);
+				const image = await createImageBitmap(await sheetFile.blob());
+
+				// Bitmap decoding cannot be cancelled. Close late results
+				// here if the batch already failed or the selection changed.
+				if (batch.signal.aborted) image.close();
+				else images.set(filename, image);
+			}),
+		);
+		if (batch.signal.aborted)
+			throw new DOMException("Map load aborted.", "AbortError");
 		for (const layer of layers) {
 			const data = layer.querySelector("data");
 			const gids = data?.textContent?.trim().split(",").map(Number);
@@ -101,11 +120,12 @@ export async function loadFarmMap(
 					({ first, count }) => gid >= first && gid < first + count,
 				);
 				// Flagged or unknown tiles cannot be drawn faithfully by this preview.
-				if (!set || !Number.isInteger(gid))
+				const image = set && images.get(set.filename);
+				if (!set || !image || !Number.isInteger(gid))
 					throw new Error("The map contains an unsupported tile.");
 				const tile = gid - set.first;
 				context.drawImage(
-					set.image,
+					image,
 					(tile % set.columns) * tileSize,
 					Math.floor(tile / set.columns) * tileSize,
 					tileSize,
@@ -118,6 +138,8 @@ export async function loadFarmMap(
 			}
 		}
 	} finally {
+		signal.removeEventListener("abort", cancelBatch);
+		cancelBatch();
 		// The raster retains the pixels after the temporary decoded sheets close.
 		for (const image of images.values()) image.close();
 	}

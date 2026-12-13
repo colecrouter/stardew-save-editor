@@ -60,3 +60,35 @@ it.each([
 		expect(map.canvas.width).toBe(map.width * map.tileSize);
 	},
 );
+
+it("starts distinct tilesheet requests together for a composed map", async () => {
+	// Hold every PNG response until the loader has requested the whole batch.
+	// The composed map references paths and the outdoor sheet twice.
+	const release = Promise.withResolvers<void>();
+	const requested: string[] = [];
+	const realFetch = window.fetch.bind(window);
+	const fetchSpy = vi
+		.spyOn(window, "fetch")
+		.mockImplementation(async (input, init) => {
+			if (typeof input === "string" && input.endsWith(".png")) {
+				requested.push(input);
+				await release.promise;
+			}
+			return realFetch(input, init);
+		});
+	const controller = new AbortController();
+	const result = loadFarmMap("Farm_GreenhouseMoved", controller.signal);
+
+	try {
+		await vi.waitFor(() => expect(new Set(requested).size).toBe(4));
+		release.resolve();
+		await result;
+		expect(requested).toHaveLength(4);
+	} finally {
+		// Release the intercepted requests even if the concurrency assertion fails.
+		controller.abort();
+		release.resolve();
+		await result.catch(() => {});
+		fetchSpy.mockRestore();
+	}
+});

@@ -6,7 +6,6 @@ import {
 	setInventoryItem,
 	setInventoryItemProperty,
 } from "../../src/lib/editor/inventory/inventory-operations";
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import type { ItemPropertyChange } from "../../src/lib/editor/inventory/item-properties";
 import {
 	type InventoryItemFieldChange,
@@ -16,6 +15,7 @@ import {
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage";
 import { tinyFixture } from "../helpers/editor-document.ts";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
 
 // These assertions are checked by the application compiler, independently of
 // runtime examples. Weakening field/value correlation makes this tuple invalid.

@@ -19,6 +19,7 @@
 		type InventorySlot,
 		isEquipmentSlot as isEquipment,
 	} from "./inventory-slot.ts";
+	import { itemConstructionResource } from "./item-construction.svelte.ts";
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -100,13 +101,6 @@
 	const selectedOwner = $derived(selection.selectedOwner);
 	const selected = $derived(selection.selected);
 	const browsing = $derived(selected?.empty && !isEquipment(selected));
-	let catalogAttempt = $state(0);
-	const catalogRequest = $derived.by(() => {
-		// Only an empty storage slot needs catalog choices and construction data.
-		// Keep one request across empty-slot changes, and allow an explicit retry.
-		void catalogAttempt;
-		return browsing ? import("./item-catalog.ts") : undefined;
-	});
 
 	function canFocusPicker() {
 		// A late load can complete after focus has moved to another control.
@@ -469,23 +463,21 @@
 						</p>
 					</section>
 				{:else if selected?.empty}
-					{#await catalogRequest}
+					{#await itemConstructionResource.catalogPromise}
 						<div class="empty-detail">
 							<p role="status">Loading items…</p>
 						</div>
 					{:then catalog}
-						{#if catalog}
-							<BackpackItemPicker
-								entries={catalog.catalogChoices}
-								slot={selected.slot}
-								inventoryKind={selectedOwner?.kind === "chest"
-									? "chest"
-									: "backpack"}
-								error={operationError}
-								canFocusSearch={canFocusPicker}
-								onadd={(id) => changeSlot({ kind: "add", catalogId: id })}
-							/>
-						{/if}
+						<BackpackItemPicker
+							entries={catalog.catalogChoices}
+							slot={selected.slot}
+							inventoryKind={selectedOwner?.kind === "chest"
+								? "chest"
+								: "backpack"}
+							error={operationError}
+							canFocusSearch={canFocusPicker}
+							onadd={(id) => changeSlot({ kind: "add", catalogId: id })}
+						/>
 					{:catch}
 						<div class="empty-detail">
 							<p role="status">Could not load the item picker.</p>
@@ -493,7 +485,7 @@
 							<button
 								type="button"
 								class="study-button"
-								onclick={() => catalogAttempt++}
+								onclick={() => itemConstructionResource.retryCatalog()}
 							>
 								Try again
 							</button>

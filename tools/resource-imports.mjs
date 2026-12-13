@@ -9,7 +9,7 @@ const generatedInputs = {
 		// list explicit while the remaining generated resources are migrated.
 		const owners = new Map([
 			["item-descriptions", "item-descriptions.svelte.ts"],
-			["item-construction", "item-catalog.ts"],
+			["item-construction", "item-construction.svelte.ts"],
 		]);
 
 		/** @param {import("estree").Node | null | undefined} source */
@@ -32,6 +32,9 @@ const generatedInputs = {
 				)?.[1];
 			const resource = /^\$resources\/([^/]+)$/.exec(path)?.[1];
 			const owner = resource === undefined ? undefined : owners.get(resource);
+			// CLI linting and editor integrations can report absolute paths or
+			// paths relative to the workspace. Both identify the same owner.
+			const ownerPath = `src/lib/editor/inventory/${owner ?? ""}`;
 			if (backingFile !== undefined && owners.has(backingFile)) {
 				context.report({
 					node: source,
@@ -40,7 +43,8 @@ const generatedInputs = {
 				});
 			} else if (
 				owner !== undefined &&
-				!filename.endsWith(`/src/lib/editor/inventory/${owner}`)
+				filename !== ownerPath &&
+				!filename.endsWith(`/${ownerPath}`)
 			) {
 				context.report({
 					node: source,

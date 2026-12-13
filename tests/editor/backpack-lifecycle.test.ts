@@ -3,11 +3,6 @@ import { Effect, Result, Schema } from "effect";
 import { describe, expect } from "vitest";
 
 import type { InventorySlotRequest } from "../../src/lib/editor/inventory/inventory-lifecycle.ts";
-import {
-	catalogEntries,
-	createCatalogItem,
-	searchCatalog,
-} from "../../src/lib/editor/inventory/item-catalog";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { requireRecord } from "../helpers/assertions.ts";
 import {
@@ -17,6 +12,11 @@ import {
 	tinyEditorFixture,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import {
+	catalogEntries,
+	createCatalogItem,
+	searchCatalog,
+} from "../helpers/item-catalog.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 
 function required<A>(value: A | undefined): A {

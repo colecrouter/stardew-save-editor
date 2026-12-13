@@ -10,11 +10,12 @@
 				},
 				{
 					"name": "Duplicated",
-					"price": 8
+					"spriteIndex": 8
 				},
 				{
 					"name": "Fixture Pan",
 					"attachmentSlots": 1,
+					"price": 300,
 					"spriteIndex": 4
 				},
 				{
@@ -33,7 +34,8 @@
 		],
 		"expected": {
 			"Fixture Pan": {
-				"attachmentSlots": 1
+				"attachmentSlots": 1,
+				"price": 300
 			},
 			"Fixture Table": {
 				"boundingBoxSize": {

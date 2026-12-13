@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { inspectBuildings } from "../../src/lib/editor/farm/building-data";
 import {
@@ -11,6 +11,13 @@ import { requireInstance } from "../helpers/assertions.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
+
+const construction = vi.hoisted(() => Promise.withResolvers<void>());
+vi.mock("$resources/item-construction", async (original) => {
+	// Hold defaults independently of the building and its other controls.
+	await construction.promise;
+	return original();
+});
 
 // Exercise real field lifetimes and discrete transactions through the workspace,
 // rather than reproducing the domain implementation in a component mock.
@@ -78,7 +85,18 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 				(row) => row.id === COOP_ID,
 			)?.raw.buildingType,
 		).toBe("Coop");
-		await fireEvent.click(page.getByRole("button", { name: "Apply tier" }));
+		const applyTier = () =>
+			requireInstance(
+				page.getByRole("button", { name: "Apply tier" }),
+				HTMLButtonElement,
+			);
+		expect(page.getByText("Loading building item defaults…")).toBeTruthy();
+		expect(applyTier().disabled).toBe(true);
+		expect(happiness.disabled).toBe(false);
+		construction.resolve();
+		// Read the Apply control again when the await block renders its ready branch.
+		await waitFor(() => expect(applyTier().disabled).toBe(false));
+		await fireEvent.click(applyTier());
 		await waitFor(() =>
 			expect(page.getByRole("heading", { name: "Big Coop" })).toBeTruthy(),
 		);
@@ -123,6 +141,7 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 		);
 		expect(page.getByRole("heading", { name: "Big Coop" })).toBeTruthy();
 	} finally {
+		construction.resolve();
 		page.unmount();
 		await opened.close();
 	}

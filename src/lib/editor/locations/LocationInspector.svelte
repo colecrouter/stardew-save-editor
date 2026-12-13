@@ -9,10 +9,15 @@
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
+	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import StoragePanel from "../storage/StoragePanel.svelte";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
-	import { farmBuildingChoices, previewFarmBuilding } from "./building-move.ts";
+	import {
+		buildingPlacementNeedsDefaults,
+		farmBuildingChoices,
+		previewFarmBuilding,
+	} from "./building-move.ts";
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
@@ -1355,6 +1360,14 @@
 		if (edit) await submitAreaEdit(edit);
 	}
 
+	// A building preview uses only map rules. Delay Apply for building choices
+	// that need new interior items while leaving every other tool available.
+	const needsPlacementDefaults = $derived(
+		areaTool === "place" &&
+			placementChoice.kind === "building" &&
+			buildingPlacementNeedsDefaults(placementChoice.name),
+	);
+
 	// Build the command from the active choice and its exact preview. The
 	// footer and confirmation dialog use this same eligibility decision.
 	function planPlacement(discardConfirmed = false): AreaEdit | undefined {
@@ -2624,79 +2637,101 @@
 									)}
 								{/if}
 
-								<!-- Keep the preview in the footer so it never wraps alongside the palette. -->
-								<div class="area-action-footer">
-									<p
-										class="area-action-status"
-										role="status"
-									>
-										{#if pickingArea || areaScope === undefined}
-											Select a tile or area to preview placement.
-										{:else if buildingChoice}
-											{buildingPreview?.problem ?? "Ready to place."}
-										{:else if selectedFurniture}
-											{furniturePreview?.problem ?? "Ready to place."}
-										{:else if catalogGround}
-											{soilPreview?.tiles.length ?? 0} to place.
-										{:else if location.farmOccupancy?.incomplete}
-											Some saved objects have unknown footprints.
-										{:else if placementChoice.kind === "object" && !selectedPlacementObject}
-											Choose an object to place.
-										{:else if replacingObjects && objectSourceIds.length === 0}
-											No compatible objects in this selection.
-										{:else if replacingObjects && !validObjectReplacement}
-											Choose an object to replace.
-										{:else if placementChoice.kind === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
-											No supported flooring matches the selection pattern.
-										{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.length === 0}
-											Choose materials to replace.
-										{:else if placementChoice.kind === "flooring" && toFloor === ""}
-											Choose a material to place.
-										{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
-											Choose a different replacement material.
-										{:else}
-											{#if additions > 0}
-												<span class="preview-add">{additions} to add</span>
-											{/if}
-											{#if replacements > 0}
-												<span class="preview-replace">
-													{replacements} to replace
-												</span>
-											{/if}
-											{#if placementPreview.blocked > 0}
-												<span>{placementPreview.blocked} blocked</span>
-											{/if}
-											{#if placementPreview.tiles.length === 0 && placementPreview.blocked === 0}
-												No changes in this selection.
-											{/if}
-										{/if}
-									</p>
-
-									{#if replacementConfirmation.description !== ""}
-										{#key replacementConfirmation}
-											<ConfirmAction
-												title="Replace objects?"
-												description={replacementConfirmation.description}
-												label="Replace objects"
-												triggerLabel="Apply"
-												triggerClass="study-kit study-button area-action-apply"
-												disabled={applyingAreaEdit}
-												prepare={() =>
-													(confirmedAreaEdit = planPlacement(true))}
-												commit={commitConfirmedAreaEdit}
-											/>
-										{/key}
-									{:else}
-										<button
-											class="study-kit study-button area-action-apply"
-											type="button"
-											disabled={applyingAreaEdit || !canApplyPlacement}
-											onclick={() => void applyPlacement()}
+								{#snippet placementFooter(defaultsMessage: string | undefined)}
+									<!-- Keep the preview in the footer so it never wraps alongside the palette. -->
+									<div class="area-action-footer">
+										<p
+											class="area-action-status"
+											role="status"
 										>
-											{applyingAreaEdit ? "Applying…" : "Apply"}
-										</button>
-									{/if}
-								</div>
+											{#if pickingArea || areaScope === undefined}
+												Select a tile or area to preview placement.
+											{:else if buildingChoice}
+												{buildingPreview?.problem ??
+													defaultsMessage ??
+													"Ready to place."}
+											{:else if selectedFurniture}
+												{furniturePreview?.problem ?? "Ready to place."}
+											{:else if catalogGround}
+												{soilPreview?.tiles.length ?? 0} to place.
+											{:else if location.farmOccupancy?.incomplete}
+												Some saved objects have unknown footprints.
+											{:else if placementChoice.kind === "object" && !selectedPlacementObject}
+												Choose an object to place.
+											{:else if replacingObjects && objectSourceIds.length === 0}
+												No compatible objects in this selection.
+											{:else if replacingObjects && !validObjectReplacement}
+												Choose an object to replace.
+											{:else if placementChoice.kind === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
+												No supported flooring matches the selection pattern.
+											{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.length === 0}
+												Choose materials to replace.
+											{:else if placementChoice.kind === "flooring" && toFloor === ""}
+												Choose a material to place.
+											{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
+												Choose a different replacement material.
+											{:else}
+												{#if additions > 0}
+													<span class="preview-add">{additions} to add</span>
+												{/if}
+												{#if replacements > 0}
+													<span class="preview-replace">
+														{replacements} to replace
+													</span>
+												{/if}
+												{#if placementPreview.blocked > 0}
+													<span>{placementPreview.blocked} blocked</span>
+												{/if}
+												{#if placementPreview.tiles.length === 0 && placementPreview.blocked === 0}
+													No changes in this selection.
+												{/if}
+											{/if}
+										</p>
+
+										{#if replacementConfirmation.description !== ""}
+											{#key replacementConfirmation}
+												<ConfirmAction
+													title="Replace objects?"
+													description={replacementConfirmation.description}
+													label="Replace objects"
+													triggerLabel="Apply"
+													triggerClass="study-kit study-button area-action-apply"
+													disabled={applyingAreaEdit}
+													prepare={() =>
+														(confirmedAreaEdit = planPlacement(true))}
+													commit={commitConfirmedAreaEdit}
+												/>
+											{/key}
+										{:else}
+											<button
+												class="study-kit study-button area-action-apply"
+												type="button"
+												disabled={applyingAreaEdit ||
+													!canApplyPlacement ||
+													!!defaultsMessage}
+												onclick={() => void applyPlacement()}
+											>
+												{applyingAreaEdit ? "Applying…" : "Apply"}
+											</button>
+										{/if}
+									</div>
+								{/snippet}
+
+								<!-- Keep the map and placement choices interactive while the
+									Apply footer waits for a building's interior item defaults. -->
+								{#if needsPlacementDefaults}
+									{#await itemConstructionResource.defaultsPromise}
+										{@render placementFooter("Loading building item defaults…")}
+									{:then}
+										{@render placementFooter(undefined)}
+									{:catch}
+										{@render placementFooter(
+											"Could not load building item defaults.",
+										)}
+									{/await}
+								{:else}
+									{@render placementFooter(undefined)}
+								{/if}
 							</section>
 						{/if}
 					{/if}

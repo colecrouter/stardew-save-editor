@@ -15,7 +15,10 @@ import {
 	type KnownLocation,
 	savedType,
 } from "../session/saved-types.ts";
-import type { Building } from "./animal-buildings.ts";
+import {
+	type Building,
+	tierNeedsItemConstruction,
+} from "./animal-buildings.ts";
 import {
 	animalOptions,
 	buildingTierBlocker,
@@ -188,7 +191,11 @@ export interface BuildingView {
 	construction: boolean;
 	upgrading: boolean;
 	repaired?: boolean | undefined;
-	tiers: { name: string; reason?: string | undefined }[];
+	tiers: {
+		name: string;
+		needsItemConstruction: boolean;
+		reason?: string | undefined;
+	}[];
 	animalOptions: {
 		type: string;
 		allowed: boolean;
@@ -400,6 +407,9 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 						: undefined,
 				tiers: tiers.map((tier) => ({
 					name: tier.name,
+					needsItemConstruction:
+						interior != null &&
+						tierNeedsItemConstruction(building.buildingType, tier.name),
 					reason:
 						!checked || !supported
 							? "This saved building is unsupported."

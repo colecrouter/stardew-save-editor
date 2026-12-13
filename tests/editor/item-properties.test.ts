@@ -10,10 +10,6 @@ import {
 	setInventoryItemProperty,
 } from "../../src/lib/editor/inventory/inventory-operations";
 import {
-	catalogEntries,
-	createCatalogItem,
-} from "../../src/lib/editor/inventory/item-catalog";
-import {
 	decodeItemPropertyChange,
 	getItemPropertyFields,
 	type ItemPropertyChange,
@@ -26,6 +22,7 @@ import {
 	catalogFixture,
 	malformedFixture,
 } from "../helpers/editor-document.ts";
+import { catalogEntries, createCatalogItem } from "../helpers/item-catalog.ts";
 import { fixtureXml, parser, tinyFixture } from "./fixtures";
 
 function required<A>(value: A | undefined): A {

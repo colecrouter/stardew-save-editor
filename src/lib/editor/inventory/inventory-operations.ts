@@ -48,6 +48,7 @@ import {
 	isKnownItem,
 	type KnownItem,
 } from "./inventory-values.ts";
+import { itemConstructionResource } from "./item-construction.svelte.ts";
 import {
 	decodeItemPropertyChange,
 	getItemPropertyFields,
@@ -400,6 +401,7 @@ export function makeInventoryEdits(
 				buildingId: string;
 				target: string;
 				apply: typeof replayBuildingUpgrade;
+				defaults: Parameters<typeof replayBuildingUpgrade>[3];
 		  }
 	)[] = [];
 	const recordWrite = (write: (typeof writes)[number]) => {
@@ -424,7 +426,7 @@ export function makeInventoryEdits(
 				if (step.kind === "farmer-swap") {
 					step.apply(expected, step.sourceId, step.targetId);
 				} else if (step.kind === "upgrade") {
-					step.apply(expected, step.buildingId, step.target);
+					step.apply(expected, step.buildingId, step.target, step.defaults);
 				} else if (step.kind === "quality-batch") {
 					const owners = new Map(
 						inventoryContainers(expected).map((owner) => [owner.id, owner]),
@@ -790,7 +792,7 @@ export function makeInventoryEdits(
 						"Shared storage references cannot be moved by a building upgrade.",
 				});
 
-			const warnings = yield* operations.prepareBuildingUpgrade(
+			const { warnings, defaults } = yield* operations.prepareBuildingUpgrade(
 				snapshot.state.document,
 				buildingId,
 				targetCandidate,
@@ -826,6 +828,7 @@ export function makeInventoryEdits(
 				buildingId,
 				target: targetCandidate,
 				apply: operations.replayBuildingUpgrade,
+				defaults,
 			});
 			return warnings;
 		}),
@@ -867,7 +870,9 @@ export function makeInventoryEdits(
 			// Even an empty marker can carry opaque mod data. Never discard it to
 			// make room for a reward; the journal reports no room explicitly instead.
 			const slot = destination.slot;
-			const catalog = yield* Effect.promise(() => import("./item-catalog.ts"));
+			const catalog = yield* Effect.promise(
+				() => itemConstructionResource.catalogPromise,
+			);
 			const item = catalog.createCatalogItem("Prize Ticket");
 			if (!item)
 				throw new Error("Prize Ticket is missing from the item catalog");

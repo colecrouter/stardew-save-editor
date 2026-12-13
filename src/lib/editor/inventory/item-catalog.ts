@@ -1,6 +1,5 @@
 import { Schema } from "effect";
 
-import constructionData from "$resources/item-construction";
 import { FurnitureType, type ItemInformation } from "$types/items";
 
 import {
@@ -14,6 +13,7 @@ import { immutableView } from "../session/immutable-view.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import { savedType, savedTypeId } from "../session/saved-types.ts";
 import { searchCatalogChoices } from "./catalog-search.ts";
+import type { ItemConstructionData } from "./item-construction.svelte.ts";
 import { itemDescriptionKey } from "./item-description-key.ts";
 import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
 import { FurnitureTypeToNumber, ItemData } from "./ItemData.ts";
@@ -184,14 +184,12 @@ const specializedCraftables = new Set([
 	"209",
 	"221",
 ]);
-// This module is first loaded by the picker or a creation command. Keep
-// defaults in its lazy import graph and merge by the same key as ItemData.
-const constructionDefaults = new Map(Object.entries(constructionData));
-type ConstructionDefaults = (typeof constructionData)[string];
+// The picker module uses the same defaults that building commands load.
+type ConstructionDefaults = ReturnType<ItemConstructionData["get"]>;
 
 function supportsConstruction(
 	data: ItemInformation,
-	defaults: ConstructionDefaults | undefined,
+	defaults: ConstructionDefaults,
 ) {
 	if (data._type === "Object") return !specializedObjects.has(data._key);
 	if (data._type === "BigCraftable")
@@ -219,11 +217,10 @@ function supportsConstruction(
 // `fresh` marks an item that will actually be placed, as opposed to a catalog
 // preview, so per-instance values are only generated when they will be saved.
 function construct(
-	name: string,
 	data: ItemInformation,
+	defaults: ConstructionDefaults,
 	fresh = false,
 ): Item | undefined {
-	const defaults = constructionDefaults.get(name);
 	if (!supportsConstruction(data, defaults)) return;
 	const type = saveTypes[data._type];
 	const item: ItemDraft = {
@@ -232,7 +229,7 @@ function construct(
 		stack: 1,
 		quality: 0,
 		isRecipe: false,
-		price: data.price ?? 0,
+		price: defaults?.price ?? 0,
 
 		hasBeenInInventory: true,
 		SpecialVariable: 0,
@@ -396,63 +393,67 @@ function construct(
 	return result;
 }
 
-/** New item records constructed on first catalog use. */
-export const catalogEntries: readonly CatalogEntry[] = [...ItemData].flatMap(
-	([id, data]) => {
-		const raw = construct(id, data);
-		return raw
-			? [
-					{
-						id,
-						// Lookup keys include readable flavored variants.
-						name: id,
-						qualifiedId: `(${prefixes[data._type]})${data._key}`,
-						kind: data._type,
-						descriptionKey: itemDescriptionKey(data),
-						raw,
-					},
-				]
-			: [];
-	},
-);
-// Browsing a catalog needs no serialized item template. Keep the existing
-// factory entries behind this projection and resolve sprites lazily so opening
-// the editor does not eagerly construct drawings for every catalog variant.
-export const catalogChoices: readonly CatalogChoice[] = Object.freeze(
-	catalogEntries.map((entry) =>
-		Object.freeze({
-			id: entry.id,
-			name: entry.name,
-			qualifiedId: entry.qualifiedId,
-			kind: entry.kind,
-			descriptionKey: entry.descriptionKey,
-			get visual() {
-				return immutableView(readItemVisual(entry.raw));
-			},
-		}),
-	),
-);
-const entriesById = new Map(catalogEntries.map((entry) => [entry.id, entry]));
+/** Build the synchronous factory from defaults resolved by the resource owner. */
+export function buildItemCatalog(defaults: ItemConstructionData) {
+	/** New item records constructed on first catalog use. */
+	const catalogEntries: readonly CatalogEntry[] = [...ItemData].flatMap(
+		([id, data]) => {
+			const raw = construct(data, defaults.get(id));
+			return raw
+				? [
+						{
+							id,
+							// Lookup keys include readable flavored variants.
+							name: id,
+							qualifiedId: `(${prefixes[data._type]})${data._key}`,
+							kind: data._type,
+							descriptionKey: itemDescriptionKey(data),
+							raw,
+						},
+					]
+				: [];
+		},
+	);
+	// Browsing a catalog needs no serialized item template. Keep the existing
+	// factory entries behind this projection and resolve sprites lazily so opening
+	// the editor does not eagerly construct drawings for every catalog variant.
+	const catalogChoices: readonly CatalogChoice[] = Object.freeze(
+		catalogEntries.map((entry) =>
+			Object.freeze({
+				id: entry.id,
+				name: entry.name,
+				qualifiedId: entry.qualifiedId,
+				kind: entry.kind,
+				descriptionKey: entry.descriptionKey,
+				get visual() {
+					return immutableView(readItemVisual(entry.raw));
+				},
+			}),
+		),
+	);
+	const entriesById = new Map(catalogEntries.map((entry) => [entry.id, entry]));
 
-/** Create a detached item from an exact catalog choice; callers cannot supply raw XML. */
-export function createCatalogItem(id: string): Item | undefined {
-	const entry = entriesById.get(id);
-	if (!entry) return;
-	// Reconstruct from trusted metadata instead of UI-exposed previews: even a caller
-	// mutating a preview cannot introduce arbitrary fields into a newly placed item.
-	const data = ItemData.get(id);
-	if (!data) return;
-	const raw = construct(id, data, true);
-	if (raw?.$type === "StardewValley.Objects.Trinkets.Trinket")
-		raw.generationSeed = Math.floor(Math.random() * 9999999);
-	return raw;
-}
+	/** Create a detached item from an exact catalog choice; callers cannot supply raw XML. */
+	function createCatalogItem(id: string): Item | undefined {
+		const entry = entriesById.get(id);
+		if (!entry) return;
+		// Reconstruct from trusted metadata instead of UI-exposed previews: even a caller
+		// mutating a preview cannot introduce arbitrary fields into a newly placed item.
+		const data = ItemData.get(id);
+		if (!data) return;
+		const raw = construct(data, defaults.get(id), true);
+		if (raw?.$type === "StardewValley.Objects.Trinkets.Trinket")
+			raw.generationSeed = Math.floor(Math.random() * 9999999);
+		return raw;
+	}
 
-/** Search the complete catalog by default, or a caller's filtered choices. */
-export function searchCatalog(
-	query: string,
-	kind = "all",
-	entries: readonly CatalogChoice[] = catalogChoices,
-): readonly CatalogChoice[] {
-	return searchCatalogChoices(query, kind, entries);
+	/** Search the complete catalog by default, or a caller's filtered choices. */
+	function searchCatalog(
+		query: string,
+		kind = "all",
+		entries: readonly CatalogChoice[] = catalogChoices,
+	): readonly CatalogChoice[] {
+		return searchCatalogChoices(query, kind, entries);
+	}
+	return { catalogEntries, catalogChoices, createCatalogItem, searchCatalog };
 }

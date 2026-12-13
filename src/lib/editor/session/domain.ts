@@ -16,7 +16,12 @@ import {
 } from "../inventory/inventory-transition.ts";
 import type { SavedItem } from "../inventory/inventory-values.ts";
 import {
+	type ItemConstructionData,
+	itemConstructionResource,
+} from "../inventory/item-construction.svelte.ts";
+import {
 	applyFarmBuildingPlacement,
+	buildingPlacementNeedsDefaults,
 	type PlaceFarmBuilding,
 } from "../locations/building-move.ts";
 import {
@@ -191,6 +196,7 @@ export function applyResult(
 	mutation: ResolvedMutation,
 	inventory?: InventoryIdentityState,
 	map?: FarmMapRules,
+	construction?: ItemConstructionData,
 ): Result.Result<
 	{
 		label: string;
@@ -212,7 +218,7 @@ export function applyResult(
 	)
 		return applyFarmObjectPlacement(document, mutation, inventory, map);
 	if (mutation.type === "farm-building-place")
-		return applyFarmBuildingPlacement(document, mutation, map);
+		return applyFarmBuildingPlacement(document, mutation, map, construction);
 	if (mutation.type === "farm-furniture-place")
 		return applyFarmFurniture(document, mutation, map);
 	if (mutation.type === "farm-soil-edit")
@@ -303,13 +309,14 @@ export function prepareResult(
 	input: ResolvedMutation,
 	inspect: (draft: SaveDocument) => void = () => {},
 	map?: FarmMapRules,
+	construction?: ItemConstructionData,
 ): Result.Result<SessionState, MutationError> {
 	const mutation = structuredClone(input);
 	const draft = structuredClone(state.document);
 	const inventory = state.inventory
 		? structuredClone(state.inventory)
 		: undefined;
-	const result = applyResult(draft, mutation, inventory, map);
+	const result = applyResult(draft, mutation, inventory, map, construction);
 	if (Result.isFailure(result)) return Result.fail(result.failure);
 	inspect(draft); // Trusted comparison fault injection runs before publication.
 	const { inventory: preparedInventory, ...presentation } = result.success;
@@ -336,7 +343,20 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 	input: ResolvedMutation,
 	map?: FarmMapRules,
 ) {
-	return yield* Effect.fromResult(prepareResult(state, input, undefined, map));
+	// Only placements with built-in items need the constructor. Resolve it
+	// before drafting any world changes, then revalidate footprint and save.
+	const construction =
+		input.type === "farm-building-place" &&
+		buildingPlacementNeedsDefaults(input.buildingType)
+			? yield* Effect.tryPromise({
+					try: () => itemConstructionResource.defaultsPromise,
+					catch: () =>
+						new MutationError("Could not load building item defaults."),
+				})
+			: undefined;
+	return yield* Effect.fromResult(
+		prepareResult(state, input, undefined, map, construction),
+	);
 });
 
 /** Historical plain-executor adapter; it intentionally retains synchronous throws. */

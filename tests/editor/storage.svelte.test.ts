@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures";
 import StorageHarness from "./StorageHarness.svelte";

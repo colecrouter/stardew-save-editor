@@ -112,7 +112,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
     // their saved values; artwork and shared gameplay rules stay in iteminfo.
     private static readonly HashSet<string> ConstructionFields = new(StringComparer.Ordinal)
     {
-        "edibility", "attachmentSlots", "minDamage", "maxDamage", "speed", "precision",
+        "price", "edibility", "attachmentSlots", "minDamage", "maxDamage", "speed", "precision",
         "defense", "immunity", "areaOfEffect", "knockback", "critChance", "critMultiplier",
         "boundingBoxSize", "rotations"
     };

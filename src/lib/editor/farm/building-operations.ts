@@ -1,6 +1,10 @@
 import { Data, Effect, Result, Schema } from "effect";
 
 import { InventoryEdits } from "../inventory/inventory-operations.ts";
+import {
+	type ItemConstructionData,
+	itemConstructionResource,
+} from "../inventory/item-construction.svelte.ts";
 import { progressionFarmers } from "../progress/progression-farmers.ts";
 import type { Farmer, SaveDocument } from "../session/domain.ts";
 import {
@@ -186,6 +190,7 @@ export function replayBuildingUpgrade(
 	document: SaveDocument,
 	buildingId: string,
 	targetName: string,
+	defaults: ItemConstructionData | undefined,
 ) {
 	const building = inspectBuildings(document).buildings.find(
 		(row) => row.id === buildingId,
@@ -196,11 +201,16 @@ export function replayBuildingUpgrade(
 		);
 	if (!raw || !target)
 		throw new Error("Approved building upgrade disappeared during replay");
-	changeBuildingTier(raw, target, {
-		constructed: () => {},
-		mail: () => {},
-		topic: () => {},
-	});
+	changeBuildingTier(
+		raw,
+		target,
+		{
+			constructed: () => {},
+			mail: () => {},
+			topic: () => {},
+		},
+		defaults,
+	);
 }
 /** Prepare a complete tier transition on a private snapshot; caller owns publication and inventory authority. */
 export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
@@ -232,29 +242,45 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 		);
 		if (!target)
 			return yield* invalid("This building tier is no longer available.");
+		// Resolve required defaults before touching the private draft. The
+		// inventory verifier will replay with this same resolved lookup.
+		const defaults = option.needsItemConstruction
+			? yield* Effect.tryPromise({
+					try: () => itemConstructionResource.defaultsPromise,
+					catch: () =>
+						new BuildingInvalid({
+							message: "Could not load building item defaults.",
+						}),
+				})
+			: undefined;
 		// Collect the shared engine's progression consequences, then validate and
 		// stage them on this same private snapshot. A later failure discards all writes.
 		const built: string[] = [],
 			mail: string[] = [],
 			topics: string[] = [];
-		const warnings = changeBuildingTier(raw, target, {
-			constructed: (value) => {
-				built.push(value);
+		const warnings = changeBuildingTier(
+			raw,
+			target,
+			{
+				constructed: (value) => {
+					built.push(value);
+				},
+				mail: (value) => {
+					mail.push(value);
+				},
+				topic: (value) => {
+					topics.push(value);
+				},
 			},
-			mail: (value) => {
-				mail.push(value);
-			},
-			topic: (value) => {
-				topics.push(value);
-			},
-		});
+			defaults,
+		);
 		for (const name of built)
 			yield* addString(document.SaveGame, "constructedBuildings", name);
 		for (const key of mail) yield* sendMail(document, key);
 		for (const farmer of yield* progressionFarmers(document)) {
 			for (const id of topics) yield* topic(farmer, id);
 		}
-		return warnings;
+		return { warnings, defaults };
 	},
 );
 /** A building upgrade also owns any placed-chest relocation and its session handles. */

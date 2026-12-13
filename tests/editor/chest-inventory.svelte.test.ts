@@ -1,8 +1,8 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import {
 	dispatchDragPointer,

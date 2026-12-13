@@ -3,6 +3,7 @@ declare module "$resources/item-construction" {
 	import type { Size } from "$types/items";
 
 	interface ConstructionDefaults {
+		readonly price?: number;
 		readonly edibility?: number;
 		readonly attachmentSlots?: number;
 		readonly minDamage?: number;

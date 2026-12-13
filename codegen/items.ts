@@ -16,7 +16,6 @@ export interface ItemBase {
 	_key: string;
 	// Basic info
 	name: string;
-	price?: number;
 	// Appearance
 	texture?: string;
 	spriteIndex?: number | null;

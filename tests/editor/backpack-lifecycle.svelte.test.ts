@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
+import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import { malformedFixture } from "../helpers/editor-document.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
@@ -52,8 +53,7 @@ describe("backpack catalog workflow", () => {
 				).toBeTruthy(),
 			);
 			const expected = structuredClone(original);
-			const { catalogEntries } =
-				await import("../../src/lib/editor/inventory/item-catalog.ts");
+			const { catalogEntries } = await itemConstructionResource.catalogPromise;
 			const wood = catalogEntries.find((entry) => entry.id === "Wood");
 			if (!wood) throw Error("Expected the Wood catalog entry");
 			expected.SaveGame.player.items[3] = malformedFixture<never>(

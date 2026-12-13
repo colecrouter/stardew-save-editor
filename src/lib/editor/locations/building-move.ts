@@ -1,6 +1,7 @@
 import { Result } from "effect";
 
 import { placeIndoorItems } from "../farm/animal-buildings.ts";
+import type { ItemConstructionData } from "../inventory/item-construction.svelte.ts";
 import type { SaveDocument } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
@@ -281,10 +282,21 @@ export interface PlaceFarmBuilding {
 	readonly anchor: MapTile;
 }
 
+/** Only supported buildings with a generated interior can grant its items. */
+export function buildingPlacementNeedsDefaults(name: string) {
+	const choice = buildingPlacementChoice(name);
+	return (
+		choice !== undefined &&
+		(choice.animalHouse || choice.data.name === "Shed") &&
+		(choice.data.indoorItems?.length ?? 0) > 0
+	);
+}
+
 export function applyFarmBuildingPlacement(
 	document: SaveDocument,
 	action: PlaceFarmBuilding,
 	map = rulesForSavedFarm(document, action.locationIndex),
+	defaults?: ItemConstructionData,
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	const choice = buildingPlacementChoice(action.buildingType);
@@ -328,7 +340,10 @@ export function applyFarmBuildingPlacement(
 			? { $type: "StardewValley.Shed" as const, ...interiorBase }
 			: undefined;
 	// Empty animal buildings still need the game's built-in feed hopper.
-	if (indoors && placeIndoorItems(indoors, data.indoorItems).length > 0)
+	if (
+		indoors &&
+		placeIndoorItems(indoors, data.indoorItems, defaults).length > 0
+	)
 		return Result.fail(
 			new MutationError(
 				"The building’s default interior could not be initialized.",

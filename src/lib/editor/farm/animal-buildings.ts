@@ -6,6 +6,7 @@ import type {
 	T_StardewValley_Buildings_Building as SavedBuilding,
 	T_StardewValley_Object as SavedObject,
 } from "../../../../generated/save-format/save.ts";
+import type { ItemConstructionData } from "../inventory/item-construction.svelte.ts";
 import type { KnownFields } from "../session/domain.ts";
 import { savedType } from "../session/saved-types.ts";
 import { type BuildingInfo, upgradeTiers } from "./animalBuildingData.ts";
@@ -240,6 +241,7 @@ function placedBigCraftable(
 	data: BigCraftable,
 	tile: Tile,
 	indestructible: boolean,
+	price: number,
 ): SaveItem {
 	const { X, Y } = tileRect(tile);
 	const object = {
@@ -267,7 +269,7 @@ function placedBigCraftable(
 		fragility: indestructible
 			? Fragility.Indestructible
 			: (data.fragility ?? 0),
-		price: data.price ?? 0,
+		price,
 		edibility: -300,
 		bigCraftable: true,
 		setOutdoors: data.canBePlacedOutdoors ?? false,
@@ -322,6 +324,7 @@ const unplaced = (item: IndoorItem, reason: string): UnplacedItem => ({
 export function placeIndoorItems(
 	location: Location,
 	items: readonly IndoorItem[] = [],
+	defaults?: ItemConstructionData,
 ): UnplacedItem[] {
 	const problems: UnplacedItem[] = [];
 	for (const item of items) {
@@ -329,7 +332,7 @@ export function placeIndoorItems(
 		// Already there (e.g. the feed hopper, which every tier has)
 		if (existing && qualifiedItemId(existing.value) === item.itemId) continue;
 		const data = bigCraftableData(item);
-		if (!data) {
+		if (!data || !defaults) {
 			problems.push(unplaced(item, "the editor can't create it"));
 			continue;
 		}
@@ -340,7 +343,13 @@ export function placeIndoorItems(
 		location.objects ??= [];
 		location.objects.push({
 			key: { X: item.tile.X, Y: item.tile.Y },
-			value: placedBigCraftable(data, item.tile, Boolean(item.indestructible)),
+			// A loaded catalog can omit a price; the game then uses zero.
+			value: placedBigCraftable(
+				data,
+				item.tile,
+				Boolean(item.indestructible),
+				defaults.get(data.name)?.price ?? 0,
+			),
 		});
 	}
 	return problems;
@@ -375,6 +384,20 @@ export function removeIndoorItems(
 export const describeUnplaced = ({ name, tile, reason }: UnplacedItem) =>
 	`${name} at ${tile.X}, ${tile.Y}: ${reason}`;
 
+/** A tier jump can install items from an intermediate upgrade as well. */
+export function tierNeedsItemConstruction(
+	current: string | undefined,
+	target: string,
+) {
+	const tiers = upgradeTiers(current);
+	const from = tiers.findIndex((tier) => tier.name === current);
+	const to = tiers.findIndex((tier) => tier.name === target);
+	return tiers.some(
+		(tier, index) =>
+			index > from && index <= to && (tier.indoorItems?.length ?? 0) > 0,
+	);
+}
+
 /** Stage the game's completed-building changes on a private raw record.
  * Callers validate first and supply progression effects belonging to the same transaction.
  * Warnings preserve obstructed/in-use contents rather than discarding them. */
@@ -386,6 +409,7 @@ export function changeBuildingTier(
 		mail: (key: string) => void;
 		topic: (key: string) => void;
 	},
+	defaults?: ItemConstructionData,
 ): UnplacedItem[] {
 	const tiers = upgradeTiers(raw.buildingType);
 	const from = tiers.findIndex((t) => t.name === raw.buildingType);
@@ -398,7 +422,7 @@ export function changeBuildingTier(
 		if (!tier) continue;
 		if (interior) {
 			applyIndoorItemMoves(interior, tier.indoorItemMoves);
-			problems.push(...placeIndoorItems(interior, tier.indoorItems));
+			problems.push(...placeIndoorItems(interior, tier.indoorItems, defaults));
 		}
 		effects.constructed(tier.name);
 		for (const mail of tier.addMailOnBuild ?? []) effects.mail(mail);

@@ -1,6 +1,7 @@
 import { Data, Effect, Result, Schema } from "effect";
 
 import characterNames from "../../../../generated/character-names.json";
+import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
 import { farmers } from "../session/domain.ts";
 import { nonemptyText, record } from "../session/plain-data.ts";
 import {
@@ -135,7 +136,7 @@ export const editChild = Effect.fn("Children.edit")(function* (
 		// A missing deployed chunk/network failure is recoverable form feedback;
 		// catalog construction errors below still remain programming defects.
 		const catalog = yield* Effect.tryPromise({
-			try: () => import("../inventory/item-catalog.ts"),
+			try: () => itemConstructionResource.catalogPromise,
 			catch: () =>
 				new ChildRenameInvalid({
 					message: "The hat catalog could not be loaded. Please try again.",

@@ -1,13 +1,10 @@
 <script lang="ts">
 	import { Combobox } from "bits-ui";
-	import { Effect, Result } from "effect";
-	import { onMount } from "svelte";
 
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import type { CatalogChoice } from "../inventory/item-catalog.ts";
+	import type { ItemCatalog } from "../inventory/item-construction.svelte.ts";
 	import { resolveItemMetadata } from "../inventory/item-presentation.ts";
-	import { runEntryCommand } from "../session/entry-operations.ts";
 	import type { ChildView } from "./children-data.ts";
 
 	let {
@@ -17,7 +14,9 @@
 		disabled,
 		onchange,
 		onpreview,
+		catalog,
 	}: {
+		catalog?: ItemCatalog | undefined;
 		hat: ChildView["hat"];
 		value: string;
 		// Unknown saved development stages intentionally disable stage-dependent choices.
@@ -26,47 +25,20 @@
 		onchange: (value: string) => void;
 		onpreview: (value: string, hat: ChildView["hat"]) => void;
 	} = $props();
-	let choices = $state<readonly CatalogChoice[]>([]);
 	let query = $state("");
 	let open = $state(false);
-	let search = $state<(query: string) => readonly CatalogChoice[]>(() => []);
-	let loading = $state(true);
-	let error = $state("");
-	// Reuse Inventory's trusted catalog and drawing instructions. Loading belongs
-	// to this mounted editor; late module completion cannot update a closed picker.
-	onMount(() => {
-		let active = true;
-		void runEntryCommand(
-			Effect.promise(() => import("../inventory/item-catalog.ts")),
-			(message) => {
-				if (active) error = message;
-			},
-			{
-				context: "child-hats",
-				message: "The hat catalog could not be loaded.",
-			},
-		).then((result) => {
-			if (!active) return undefined;
-			if (result && Result.isSuccess(result)) {
-				choices = result.success.catalogChoices.filter(
-					(choice) => choice.kind === "Hat",
-				);
-				search = (term) => result.success.searchCatalog(term, "Hat", choices);
-			}
-			loading = false;
-			// Completion reports no value; the mounted picker owns the updated state.
-			return undefined;
-		});
-		return () => {
-			active = false;
-		};
-	});
+
+	// Saved-hat choices remain available while the boundary waits for replacements.
+	const choices = $derived(
+		catalog?.catalogChoices.filter((choice) => choice.kind === "Hat") ?? [],
+	);
+
 	const selected = $derived(
 		choices.find((choice) => `catalog:${choice.id}` === value),
 	);
 	// Match the inventory catalog's names and IDs, and show results immediately
 	// below the input rather than hiding a filtered list inside a native select.
-	const shown = $derived(search(query));
+	const shown = $derived(catalog?.searchCatalog(query, "Hat", choices) ?? []);
 	// Saved/empty choices participate in text filtering too, so keyboard search
 	// lands on the first matching hat rather than an unrelated preservation action.
 	const showKeep = $derived(
@@ -121,7 +93,6 @@
 		description={stage === 3
 			? "Search by hat name or ID. Replacement or removal discards the saved hat item; Undo restores it."
 			: "Only toddlers can equip hats. An existing hat can be kept or explicitly removed."}
-		{error}
 	>
 		{#snippet children(attributes)}
 			<Combobox.Root
@@ -199,7 +170,7 @@
 									</Combobox.Item>
 								{/each}
 
-								{#if !loading && shown.length === 0 && !showKeep && !showRemove}
+								{#if catalog && shown.length === 0 && !showKeep && !showRemove}
 									<p role="status">No hats found.</p>
 								{/if}
 							{/if}
@@ -209,10 +180,6 @@
 			</Combobox.Root>
 		{/snippet}
 	</StudyField>
-
-	{#if loading}
-		<p>Loading hats…</p>
-	{/if}
 </div>
 
 <style>

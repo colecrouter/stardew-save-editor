@@ -4,6 +4,10 @@
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import { createRuneDraft } from "../fields/field.svelte.ts";
+	import {
+		type ItemCatalog,
+		itemConstructionResource,
+	} from "../inventory/item-construction.svelte.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import ChildHatPicker from "./ChildHatPicker.svelte";
@@ -27,6 +31,9 @@
 	const draft = createRuneDraft(() => field);
 	trackPanelDraft(() => draft.current.dirty);
 	let editing = $state(false);
+	// A retry after an error starts a fresh hat boundary. The child draft and
+	// the rest of the form remain mounted.
+	let hatBoundaryAttempt = $state(0);
 	// Couple catalog preview metadata to its draft value so Cancel, Undo and
 	// later publications cannot accidentally reuse a previous replacement hat.
 	let hatPreview = $state<{ value: string; hat: ChildView["hat"] }>();
@@ -252,16 +259,51 @@
 				</StudyField>
 
 				<div class="hat-field">
-					<ChildHatPicker
-						hat={child.hat}
-						value={values.hat}
-						stage={preview.stage}
-						disabled={draft.current.pending}
-						onchange={(hat) => change({ hat })}
-						onpreview={(value, hat) => {
-							hatPreview = { value, hat };
-						}}
-					/>
+					{#snippet picker(catalog: ItemCatalog | undefined)}
+						<ChildHatPicker
+							{catalog}
+							hat={child.hat}
+							value={values.hat}
+							stage={preview.stage}
+							disabled={draft.current.pending}
+							onchange={(hat) => change({ hat })}
+							onpreview={(value, hat) => {
+								hatPreview = { value, hat };
+							}}
+						/>
+					{/snippet}
+
+					<!-- Only toddler replacements need the catalog. Keep the rest of
+						the editor and the saved-hat choices available during loading. -->
+					{#if preview.stage === 3}
+						{#key hatBoundaryAttempt}
+							<svelte:boundary>
+								{@const catalog = await itemConstructionResource.catalogPromise}
+								{@render picker(catalog)}
+
+								{#snippet pending()}
+									{@render picker(undefined)}
+									<p role="status">Loading hats…</p>
+								{/snippet}
+
+								{#snippet failed()}
+									{@render picker(undefined)}
+									<p role="status">The hat catalog could not be loaded.</p>
+
+									<StudyButton
+										onclick={() => {
+											itemConstructionResource.retryCatalog();
+											hatBoundaryAttempt += 1;
+										}}
+									>
+										Try again
+									</StudyButton>
+								{/snippet}
+							</svelte:boundary>
+						{/key}
+					{:else}
+						{@render picker(undefined)}
+					{/if}
 				</div>
 			</div>
 

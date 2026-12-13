@@ -1,11 +1,20 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { readChildren } from "../../src/lib/editor/family/children-data.ts";
+import { buildItemCatalog } from "../../src/lib/editor/inventory/item-catalog.ts";
+import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { childrenFixture } from "./children-fixture.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";
 
-it("searches catalog hats, previews a replacement privately and restores focus on Cancel", async () => {
+vi.mock(import("../../src/lib/editor/inventory/item-catalog.ts"), {
+	spy: true,
+});
+
+it("observes a catalog retry, previews a hat privately and restores focus on Cancel", async () => {
+	vi.mocked(buildItemCatalog).mockImplementationOnce(() => {
+		throw new Error("Catalog unavailable");
+	});
 	const opened = await renderBrowserWorkspace(
 		childrenFixture(),
 		"Relationships",
@@ -19,6 +28,14 @@ it("searches catalog hats, previews a replacement privately and restores focus o
 		await expect
 			.element(card.getByRole("textbox", { name: "New name for Juniper" }))
 			.toHaveFocus();
+		await expect
+			.element(card.getByText("The hat catalog could not be loaded."))
+			.toBeVisible();
+		// Retry the failed boundary while the same child editor stays mounted.
+		await card.getByRole("button", { name: "Try again" }).click();
+		await expect
+			.element(card.getByText("The hat catalog could not be loaded."))
+			.not.toBeInTheDocument();
 		const hats = card.getByRole("combobox", { name: "Hat", exact: true });
 		await hats.click();
 		// Establish catalog readiness before filtering. Each locator assertion retries
@@ -32,7 +49,24 @@ it("searches catalog hats, previews a replacement privately and restores focus o
 			.element(page.getByRole("option", { name: /Straw Hat/ }))
 			.not.toBeInTheDocument();
 		await hats.fill("Straw");
-		await page.getByRole("option", { name: /Straw Hat/ }).click();
+		const strawHat = page.getByRole("option", { name: /Straw Hat/ });
+		await expect.element(strawHat).toBeVisible();
+
+		// Replacing a fulfilled promise updates the open menu without losing
+		// the search text or requiring the user to reopen the picker.
+		const catalog = await itemConstructionResource.catalogPromise;
+		vi.mocked(buildItemCatalog).mockReturnValueOnce({
+			...catalog,
+			catalogChoices: catalog.catalogChoices.filter(
+				({ name }) => name !== "Straw Hat",
+			),
+		});
+		itemConstructionResource.retryCatalog();
+		await expect.element(strawHat).not.toBeInTheDocument();
+		await expect.element(hats).toHaveValue("Straw");
+		itemConstructionResource.retryCatalog();
+		await expect.element(strawHat).toBeVisible();
+		await strawHat.click();
 		await expect.element(hats).toHaveValue("Straw Hat");
 		// The portrait is decorative and hidden from accessibility queries. Inspect
 		// its metadata to verify that the replacement is previewed before Apply.

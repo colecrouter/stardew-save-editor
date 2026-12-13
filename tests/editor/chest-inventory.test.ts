@@ -7,7 +7,6 @@ import {
 	setInventoryItemProperty,
 } from "../../src/lib/editor/inventory/inventory-operations";
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
@@ -19,6 +18,7 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
 
 const required = <A>(value: A | undefined): A => {
 	if (value === undefined) throw Error("Missing fixture value");

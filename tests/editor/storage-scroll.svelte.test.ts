@@ -1,7 +1,7 @@
 import { render } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import {
 	dispatchDragPointer,

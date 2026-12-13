@@ -12,6 +12,7 @@
 	import "../../ui/kit/styles.css";
 	import type { ImmediateField } from "../fields/immediate-field.ts";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { describeUnplaced } from "./animal-buildings.ts";
 	import { defaultAnimalName } from "./animalBuildingData.ts";
@@ -57,9 +58,15 @@
 	const selectedTier = $derived(
 		building.tiers.find((row) => row.name === tier),
 	);
+	// Downgrades and tiers with no interior additions can apply immediately.
+	const needsDefaults = $derived(
+		selectedTier?.needsItemConstruction === true && !selectedTier.reason,
+	);
+
 	async function upgrade(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy) return;
+		if (busy || !selectedTier || selectedTier.reason || tier === building.name)
+			return;
 		busy = true;
 		error = "";
 		notices = [];
@@ -225,16 +232,37 @@
 					{/each}
 				</select>
 			</label>
-			<StudyButton
-				type="submit"
-				intent="constructive"
-				disabled={busy ||
-					!selectedTier ||
-					!!selectedTier.reason ||
-					tier === building.name}
-			>
-				Apply tier
-			</StudyButton>
+			{#snippet applyTier(defaultsMessage: string | undefined)}
+				<StudyButton
+					type="submit"
+					intent="constructive"
+					disabled={busy ||
+						!!defaultsMessage ||
+						!selectedTier ||
+						!!selectedTier.reason ||
+						tier === building.name}
+				>
+					Apply tier
+				</StudyButton>
+
+				{#if defaultsMessage}
+					<p role="status">{defaultsMessage}</p>
+				{/if}
+			{/snippet}
+
+			<!-- The selector and other building fields stay available while
+				only the selected tier's Apply action waits for defaults. -->
+			{#if needsDefaults}
+				{#await itemConstructionResource.defaultsPromise}
+					{@render applyTier("Loading building item defaults…")}
+				{:then}
+					{@render applyTier(undefined)}
+				{:catch}
+					{@render applyTier("Could not load building item defaults.")}
+				{/await}
+			{:else}
+				{@render applyTier(undefined)}
+			{/if}
 			<details class="tier-note">
 				<summary>What changes with a tier?</summary>
 

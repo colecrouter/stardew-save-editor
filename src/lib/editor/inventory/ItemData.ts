@@ -5,7 +5,10 @@ import {
 } from "$types/items";
 
 import { isRecord } from "../../shared/unknown.ts";
-import { itemMetadataResource } from "./item-metadata.svelte.ts";
+import {
+	type ItemMetadata,
+	itemMetadataResource,
+} from "./item-metadata.svelte.ts";
 
 // Catalog lookups need only semantic item identity, not an entire saved record.
 // Catalog inputs are transient checked projections; unavailable identity fields
@@ -362,13 +365,13 @@ function getExpectedMetadataTypes(
 	}
 }
 
-function getDirectMetadataMatch(item: CatalogItem) {
+function getDirectMetadataMatch(item: CatalogItem, catalog: ItemMetadata) {
 	const lookupKey = normalizeItemKey(item.itemId);
 	if (!(lookupKey != null && lookupKey !== "")) return undefined;
 
 	for (const expectedType of getExpectedMetadataTypes(item)) {
 		let preservedMatch: ItemInformation | undefined;
-		for (const [, metadata] of itemMetadataResource.current.entries) {
+		for (const [, metadata] of catalog.entries) {
 			if (metadata._key === lookupKey && metadata._type === expectedType) {
 				// Generated flavored items share a product ID. Prefer the stable base;
 				// if it was omitted from codegen (e.g. smoked fish), match the ingredient.
@@ -393,7 +396,7 @@ function getDirectMetadataMatch(item: CatalogItem) {
 	return undefined;
 }
 
-function getPreservedMetadata(item: CatalogItem) {
+function getPreservedMetadata(item: CatalogItem, catalog: ItemMetadata) {
 	const lookupKey = normalizeItemKey(item.itemId);
 	if (
 		!(lookupKey != null && lookupKey !== "") ||
@@ -408,28 +411,30 @@ function getPreservedMetadata(item: CatalogItem) {
 	// base object ID plus preserve flags. Resolve those items from the object ID
 	// first so imported save data doesn't depend on matching every dynamic name
 	// we might see in the wild.
-	return getDirectMetadataMatch({
-		...item,
-		$type: "StardewValley.Object",
-	});
+	return getDirectMetadataMatch(
+		{ ...item, $type: "StardewValley.Object" },
+		catalog,
+	);
 }
 
-export const ResolveItemData = (item: CatalogItem) => {
+// Callers with a resource snapshot use it for the full identity lookup.
+export const ResolveItemData = (
+	item: CatalogItem,
+	catalog = itemMetadataResource.current,
+) => {
 	if (item.name === "Shirt") {
-		return itemMetadataResource.current.shirts.get(
-			(item.itemId ?? "").toString(),
-		);
+		return catalog.shirts.get((item.itemId ?? "").toString());
 	}
 
-	const directMetadataMatch = getDirectMetadataMatch(item);
+	const directMetadataMatch = getDirectMetadataMatch(item, catalog);
 	if (directMetadataMatch) return directMetadataMatch;
 
 	const helperName = ItemNameHelper(item);
 	const directMatch =
 		helperName != null && helperName !== ""
-			? itemMetadataResource.current.byName.get(helperName)
+			? catalog.byName.get(helperName)
 			: undefined;
 	if (directMatch) return directMatch;
 
-	return getPreservedMetadata(item);
+	return getPreservedMetadata(item, catalog);
 };

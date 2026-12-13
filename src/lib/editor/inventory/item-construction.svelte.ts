@@ -3,6 +3,7 @@ import { Data, Effect } from "effect";
 import type constructionData from "$resources/item-construction";
 
 import type { buildItemCatalog } from "./item-catalog.ts";
+import { itemMetadataResource } from "./item-metadata.svelte.ts";
 
 export type ItemConstructionData = ReadonlyMap<
 	string,
@@ -27,12 +28,15 @@ class ItemConstructionResource {
 	#catalogAttempt = $state(0);
 	#catalogPromise = $derived.by(() => {
 		void this.#catalogAttempt;
-		// Only picker workflows need the factory. Its inputs share the defaults
-		// already used by construction commands.
+		// Request the picker factory and its two inputs together. Preview and
+		// creation share the resolved metadata for this catalog generation.
 		return Promise.all([
+			itemMetadataResource.promise,
 			this.#defaultsPromise,
 			import("./item-catalog.ts"),
-		]).then(([defaults, { buildItemCatalog }]) => buildItemCatalog(defaults));
+		]).then(([metadata, defaults, { buildItemCatalog }]) =>
+			buildItemCatalog(metadata, defaults),
+		);
 	});
 	get defaultsPromise() {
 		return this.#defaultsPromise;

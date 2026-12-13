@@ -28,6 +28,8 @@ function indexItemMetadata(entries: typeof itemEntries) {
 	return { entries, byName, objects, bigCraftables, shirts, pants };
 }
 
+export type ItemMetadata = ReturnType<typeof indexItemMetadata>;
+
 export class ItemMetadataLoadError extends Data.TaggedError(
 	"ItemMetadataLoadError",
 )<{ cause: unknown }> {
@@ -37,8 +39,8 @@ export class ItemMetadataLoadError extends Data.TaggedError(
 }
 
 class ItemMetadataResource {
-	#current: ReturnType<typeof indexItemMetadata> | undefined;
-	#promise: Promise<ReturnType<typeof indexItemMetadata>> | undefined;
+	#current: ItemMetadata | undefined;
+	#promise: Promise<ItemMetadata> | undefined;
 
 	get promise() {
 		// Opening a save starts the same request for every session. Once it

@@ -6,7 +6,10 @@ import type { ImmutableView } from "../session/immutable-view.ts";
 import { canEquipItem, equipmentSlots } from "./equipment.ts";
 import { type InventoryValue, isSavedItem } from "./inventory-values.ts";
 import { itemDescriptionKey } from "./item-description-key.ts";
-import { itemMetadataResource } from "./item-metadata.svelte.ts";
+import {
+	type ItemMetadata,
+	itemMetadataResource,
+} from "./item-metadata.svelte.ts";
 import { getItemPropertyFields } from "./item-properties.ts";
 import {
 	ItemNameHelper,
@@ -36,10 +39,11 @@ export interface ItemVisual {
  * Editing/equipment policies independently require a known generated class. */
 export function resolveItemMetadata(
 	raw: InventoryValue,
+	catalog?: ItemMetadata,
 ): ItemInformation | undefined {
 	if (!isSavedItem(raw)) return undefined;
 	const identity = raw.$type === "$unknown" ? readCatalogItem(raw) : raw;
-	return identity ? ResolveItemData(identity) : undefined;
+	return identity ? ResolveItemData(identity, catalog) : undefined;
 }
 
 /** Resolve instance-specific sprite layers without retaining or normalizing saved fields. */
@@ -50,11 +54,20 @@ export function readItemVisual(
 	return projectItemVisual(raw, info);
 }
 
+/** Resolve a picker visual entirely from the factory's catalog snapshot. */
+export function readItemVisualFromCatalog(
+	raw: InventoryValue,
+	catalog: ItemMetadata,
+): ItemVisual | undefined {
+	return projectItemVisual(raw, resolveItemMetadata(raw, catalog), catalog);
+}
+
 // Presentation already resolved metadata. Keep that result, including absence,
 // rather than repeating failed catalog lookup when assembling its visual.
 function projectItemVisual(
 	raw: InventoryValue,
 	info: ItemInformation | undefined,
+	catalog?: ItemMetadata,
 ): ItemVisual | undefined {
 	if (!isSavedItem(raw) || !info) return undefined;
 	const smoked = info._key === "SmokedFish";
@@ -67,7 +80,7 @@ function projectItemVisual(
 				: undefined;
 	const parent =
 		smoked && (typeof ingredient === "string" || typeof ingredient === "number")
-			? itemMetadataResource.current.objects.get(
+			? (catalog ?? itemMetadataResource.current).objects.get(
 					String(ingredient).replace(/^\([^)]*\)/, ""),
 				)
 			: undefined;

@@ -15,8 +15,11 @@ import { savedType, savedTypeId } from "../session/saved-types.ts";
 import { searchCatalogChoices } from "./catalog-search.ts";
 import type { ItemConstructionData } from "./item-construction.svelte.ts";
 import { itemDescriptionKey } from "./item-description-key.ts";
-import { itemMetadataResource } from "./item-metadata.svelte.ts";
-import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
+import type { ItemMetadata } from "./item-metadata.svelte.ts";
+import {
+	type ItemVisual,
+	readItemVisualFromCatalog,
+} from "./item-presentation.ts";
 import { FurnitureTypeToNumber } from "./ItemData.ts";
 
 // Construction selects the class after accumulating shared and family defaults.
@@ -394,27 +397,30 @@ function construct(
 	return result;
 }
 
-/** Build the synchronous factory from defaults resolved by the resource owner. */
-export function buildItemCatalog(defaults: ItemConstructionData) {
+/** Keep preview and creation on the same resolved metadata and defaults. */
+export function buildItemCatalog(
+	metadata: ItemMetadata,
+	defaults: ItemConstructionData,
+) {
 	/** New item records constructed on first catalog use. */
-	const catalogEntries: readonly CatalogEntry[] = [
-		...itemMetadataResource.current.byName,
-	].flatMap(([id, data]) => {
-		const raw = construct(data, defaults.get(id));
-		return raw
-			? [
-					{
-						id,
-						// Lookup keys include readable flavored variants.
-						name: id,
-						qualifiedId: `(${prefixes[data._type]})${data._key}`,
-						kind: data._type,
-						descriptionKey: itemDescriptionKey(data),
-						raw,
-					},
-				]
-			: [];
-	});
+	const catalogEntries: readonly CatalogEntry[] = [...metadata.byName].flatMap(
+		([id, data]) => {
+			const raw = construct(data, defaults.get(id));
+			return raw
+				? [
+						{
+							id,
+							// Lookup keys include readable flavored variants.
+							name: id,
+							qualifiedId: `(${prefixes[data._type]})${data._key}`,
+							kind: data._type,
+							descriptionKey: itemDescriptionKey(data),
+							raw,
+						},
+					]
+				: [];
+		},
+	);
 	// Browsing a catalog needs no serialized item template. Keep the existing
 	// factory entries behind this projection and resolve sprites lazily so opening
 	// the editor does not eagerly construct drawings for every catalog variant.
@@ -427,7 +433,7 @@ export function buildItemCatalog(defaults: ItemConstructionData) {
 				kind: entry.kind,
 				descriptionKey: entry.descriptionKey,
 				get visual() {
-					return immutableView(readItemVisual(entry.raw));
+					return immutableView(readItemVisualFromCatalog(entry.raw, metadata));
 				},
 			}),
 		),
@@ -440,7 +446,7 @@ export function buildItemCatalog(defaults: ItemConstructionData) {
 		if (!entry) return;
 		// Reconstruct from trusted metadata instead of UI-exposed previews: even a caller
 		// mutating a preview cannot introduce arbitrary fields into a newly placed item.
-		const data = itemMetadataResource.current.byName.get(id);
+		const data = metadata.byName.get(id);
 		if (!data) return;
 		const raw = construct(data, defaults.get(id), true);
 		if (raw?.$type === "StardewValley.Objects.Trinkets.Trinket")

@@ -3,6 +3,9 @@ import { Effect, Result, Schema } from "effect";
 import { describe, expect } from "vitest";
 
 import type { InventorySlotRequest } from "../../src/lib/editor/inventory/inventory-lifecycle.ts";
+import { buildItemCatalog } from "../../src/lib/editor/inventory/item-catalog.ts";
+import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { requireRecord } from "../helpers/assertions.ts";
 import {
@@ -59,6 +62,31 @@ describe("proxy-free item catalog", () => {
 		expect(createCatalogItem("Wood")).not.toHaveProperty("modData");
 		Reflect.deleteProperty(wood.raw, "customModData");
 	});
+	it("uses its supplied metadata for browsing, visuals and creation", async () => {
+		const [metadata, defaults] = await Promise.all([
+			itemMetadataResource.promise,
+			itemConstructionResource.defaultsPromise,
+		]);
+		const smokedSalmon = required(metadata.byName.get("Smoked Salmon"));
+		// Give the factory a distinct lookup name and omit the fish's ingredient
+		// icon. Consulting the ambient editor catalog would undo either change.
+		const id = "Fixture smoked salmon";
+		const catalog = buildItemCatalog(
+			{
+				...metadata,
+				byName: new Map([[id, smokedSalmon]]),
+				objects: new Map(),
+			},
+			defaults,
+		);
+		expect(catalog.catalogChoices.map((choice) => choice.id)).toEqual([id]);
+		expect(catalog.catalogChoices[0]?.visual).toBeUndefined();
+		expect(catalog.createCatalogItem(id)).toMatchObject({
+			itemId: "SmokedFish",
+			preserve: "SmokedFish",
+		});
+	});
+
 	it("retains game-specific object, tool, boots and preserved-product construction fields", () => {
 		expect(createCatalogItem("Parsnip")).toMatchObject({
 			$type: "StardewValley.Object",

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { dynamicAsset } from "$lib/ui/art/dynamicAsset.ts";
+	import { resolveShippedAsset } from "$lib/ui/art/resolveShippedAsset.ts";
 
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 
@@ -32,7 +32,7 @@
 	// Local filenames use saved game IDs, not Steam's ordering or achievement
 	// count. The manifest validates deployment-aware URLs without contacting Steam.
 	const imageUrl = $derived(
-		dynamicAsset(
+		resolveShippedAsset(
 			`assets/achievements/${id}${recorded === true ? "" : "-locked"}.jpg`,
 		),
 	);

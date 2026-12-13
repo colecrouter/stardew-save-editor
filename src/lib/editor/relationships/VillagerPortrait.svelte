@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { dynamicAsset } from "$lib/ui/art/dynamicAsset.ts";
+	import { resolveShippedAsset } from "$lib/ui/art/resolveShippedAsset.ts";
 
 	let { name }: { name: string } = $props();
 	let failedName = $state<string>();
 	const portrait = $derived(
-		dynamicAsset(`assets/portraits/${encodeURIComponent(name)}.png`),
+		resolveShippedAsset(`assets/portraits/${encodeURIComponent(name)}.png`),
 	);
 </script>
 

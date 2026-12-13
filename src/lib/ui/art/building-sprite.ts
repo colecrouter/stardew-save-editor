@@ -1,7 +1,7 @@
 import { asset } from "$app/paths";
 import buildings from "$generated/buildings.json";
 
-import { dynamicAsset } from "./dynamicAsset.ts";
+import { resolveShippedAsset } from "./resolveShippedAsset.ts";
 
 interface SourceRect {
 	X: number;
@@ -49,7 +49,7 @@ export function readBuildingSprite(
 						/daybg\.png$/,
 						`buildings/${encodeURIComponent(texture)}`,
 					)
-				: dynamicAsset(`assets/buildings/${texture}`);
+				: resolveShippedAsset(`assets/buildings/${texture}`);
 	// Keep the footprint available for unsupported buildings or missing assets.
 	if (
 		url === undefined ||

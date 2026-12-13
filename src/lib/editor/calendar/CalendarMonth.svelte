@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { asset } from "$app/paths";
 	import AtlasRegion from "$lib/ui/art/AtlasRegion.svelte";
-	import { dynamicAsset } from "$lib/ui/art/dynamicAsset.ts";
+	import { resolveShippedAsset } from "$lib/ui/art/resolveShippedAsset.ts";
 
 	import type { CalendarEvent } from "./calendar-events.ts";
 	import { type GameDate, seasonName } from "./calendar.ts";
@@ -72,7 +72,7 @@
 				>
 					{#each occasions as occasion (occasion)}
 						{@const portrait = occasion.portrait
-							? dynamicAsset(`assets/portraits/${occasion.portrait}.png`)
+							? resolveShippedAsset(`assets/portraits/${occasion.portrait}.png`)
 							: undefined}
 
 						{#if portrait}

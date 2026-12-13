@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { asset } from "$app/paths";
 import VillagerPortrait from "$lib/editor/relationships/VillagerPortrait.svelte";
-import { dynamicAsset } from "$lib/ui/art/dynamicAsset.ts";
+import { resolveShippedAsset } from "$lib/ui/art/resolveShippedAsset.ts";
 
 vi.mock("$app/paths", () => ({
 	// Keep the real generated manifest, but exercise a non-root deployment URL.
@@ -19,7 +19,7 @@ describe("runtime asset references", () => {
 		"/assets/buildings/Big Barn.png",
 		"assets/buildings/Big%20Barn.png",
 	])("resolves an installed sheet from %s", (reference) => {
-		expect(dynamicAsset(reference)).toBe(
+		expect(resolveShippedAsset(reference)).toBe(
 			"/stardew-save-editor/assets/buildings/Big Barn.png",
 		);
 		expect(asset).toHaveBeenCalledWith("assets/buildings/Big Barn.png");
@@ -29,7 +29,7 @@ describe("runtime asset references", () => {
 		"assets/portraits/Unknown Modded Villager.png",
 		"assets/portraits/%ZZ.png",
 	])("keeps an unavailable reference absent: %s", (reference) => {
-		expect(dynamicAsset(reference)).toBeUndefined();
+		expect(resolveShippedAsset(reference)).toBeUndefined();
 		expect(asset).not.toHaveBeenCalled();
 	});
 

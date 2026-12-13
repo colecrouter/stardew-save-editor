@@ -12,7 +12,7 @@ for (const { path } of assets) {
 }
 
 /** Resolve a runtime catalog reference only when its image is actually shipped. */
-export function dynamicAsset(path: string): string | undefined {
+export function resolveShippedAsset(path: string): string | undefined {
 	// Older domain projections retain a leading slash. Missing/modded references
 	// remain absent so each renderer can select its own existing fallback.
 	const relativePath = path.replace(/^\//, "");

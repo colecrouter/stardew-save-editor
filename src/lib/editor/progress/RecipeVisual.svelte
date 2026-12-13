@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { dynamicAsset } from "$lib/ui/art/dynamicAsset.ts";
+	import { resolveShippedAsset } from "$lib/ui/art/resolveShippedAsset.ts";
 
 	import UnknownItemVisual from "../inventory/UnknownItemVisual.svelte";
 	import type { RecipePresentation } from "./recipe-presentation.ts";
@@ -9,7 +9,9 @@
 	}
 	let { sprite }: Props = $props();
 	// Both missing metadata and absent installed sheets use the unknown-item fallback.
-	const sheetUrl = $derived(sprite ? dynamicAsset(sprite.sheet) : undefined);
+	const sheetUrl = $derived(
+		sprite ? resolveShippedAsset(sprite.sheet) : undefined,
+	);
 	const scale = $derived(
 		sprite ? 40 / Math.max(sprite.width, sprite.height) : 1,
 	);

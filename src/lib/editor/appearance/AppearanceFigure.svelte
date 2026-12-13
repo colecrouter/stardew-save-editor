@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { dynamicAsset } from "$lib/ui/art/dynamicAsset.ts";
+	import { resolveShippedAsset } from "$lib/ui/art/resolveShippedAsset.ts";
 
 	import type { AppearancePreviewView } from "./appearance-preview.ts";
 
@@ -15,7 +15,7 @@
 		// editor. Reset the previous row before loading another farmer's palette.
 		palette = [];
 		const requested = preview.bootPalette;
-		const url = requested && dynamicAsset(requested.sheet);
+		const url = requested && resolveShippedAsset(requested.sheet);
 		if (!requested || !url || requested.row < 0) return;
 
 		const image = new Image();
@@ -56,7 +56,7 @@
 <div class="stage">
 	<div class="figure">
 		{#each preview.layers as layer, index (index)}
-			{@const sheet = dynamicAsset(layer.sheet)}
+			{@const sheet = resolveShippedAsset(layer.sheet)}
 			{@const tint =
 				(layer.paletteColumn === undefined
 					? undefined

@@ -30,8 +30,10 @@ const DAYS_PER_SEASON = 28;
 const STAR_QUALITIES = new Set([0, 1, 2, 4]);
 // This Rarecrow, (BC)126, keeps the hat it's wearing in `quality` (hat ID + 1)
 const HAT_RARECROW_ID = "126";
-// The Missing Bundle has no reward, so a pending reward for it crashes the game
+// Bundle 36 belongs to the Abandoned Joja Mart, area index 6 in the game's lookup.
 const MISSING_BUNDLE = 36;
+const ABANDONED_JOJA_MART_AREA = 6;
+const MISSING_BUNDLE_KEY = "Abandoned Joja Mart/36";
 
 type Json = Record<string, unknown>;
 
@@ -231,21 +233,36 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 	// Community Center
 	const cc = locations.find((l) => l["name"] === "CommunityCenter");
 	if (cc) {
-		// Six rooms, plus a seventh once the Abandoned Joja Mart is restored
+		// The game normally saves six rooms. Also accept saves with a seventh entry.
 		const areas = savedList(cc["areasComplete"]);
 		if (areas.length !== 6 && areas.length !== 7)
 			errors.push(
 				`The Community Center has ${areas.length} rooms recorded; the game expects 6 or 7`,
 			);
 
-		// Decoded bundle reward entries expose their numeric key and boolean value directly.
-		const rewards = savedList(cc["bundleRewards"]).filter(isObject);
-		for (const reward of rewards) {
-			const key = toInteger(reward["key"]);
-			const value = reward["value"];
-			if (key === MISSING_BUNDLE && isTrue(value))
+		// Normal donations set the pending flag even for the Missing Bundle. The
+		// missed-rewards chest only tries to claim it if area 6 exists and is complete.
+		if (isTrue(areas[ABANDONED_JOJA_MART_AREA])) {
+			const pending = savedList(cc["bundleRewards"])
+				.filter(isObject)
+				.some(
+					(reward) =>
+						toInteger(reward["key"]) === MISSING_BUNDLE &&
+						isTrue(reward["value"]),
+				);
+			// The chest parses the second slash-delimited field as an item. The
+			// vanilla Missing Bundle leaves it empty, while a mod can supply an item.
+			const hasEmptyReward = savedList(game["bundleData"])
+				.filter(isObject)
+				.some(
+					(bundle) =>
+						bundle["key"] === MISSING_BUNDLE_KEY &&
+						typeof bundle["value"] === "string" &&
+						bundle["value"].split("/")[1] === "",
+				);
+			if (pending && hasEmptyReward)
 				errors.push(
-					"The Missing Bundle has a reward waiting, which crashes the game",
+					"The Community Center's missed-rewards chest tries to claim an empty Missing Bundle reward",
 				);
 		}
 	}

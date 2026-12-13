@@ -55,7 +55,13 @@ export default defineConfig(({ mode }) => ({
 		printWidth: 80,
 		// Preserve documented import sections while sorting declarations within them.
 		sortImports: {
-			internalPattern: ["$lib/", "$types/", "$generated/", "$app/"],
+			internalPattern: [
+				"$lib/",
+				"$types/",
+				"$generated/",
+				"$app/",
+				"$floor-swatches",
+			],
 			groups: [
 				"builtin",
 				"external",
@@ -128,6 +134,12 @@ export default defineConfig(({ mode }) => ({
 				$lib: "./src/lib",
 				$types: "./codegen",
 				$generated: "./generated",
+				// Tests use synthetic crop coordinates even when a local game dump
+				// exists. Production resolves the same module to extracted data.
+				"$floor-swatches":
+					(process.env["VITEST"] ?? "").length > 0
+						? "./tests/fixtures/floor-swatches.json"
+						: "./generated/floor-swatches.json",
 			},
 			paths: {
 				base:

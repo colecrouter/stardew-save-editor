@@ -5,7 +5,7 @@
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
-	import flooringCorners from "$generated/floor-swatches.json";
+	import flooringCorners from "$floor-swatches";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 

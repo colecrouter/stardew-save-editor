@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "vp dev",
 		"build": "vp build",
+		"build:game-resources": "npm run dump && npm run build",
 		"preview": "vp preview",
 		"check:watch": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.app.json --watch",
 		"dump": "dotnet run --project tools/xnbhack/AssetDump.csproj",

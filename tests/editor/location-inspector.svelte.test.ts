@@ -220,7 +220,14 @@ it("switches placement previews with one active catalog choice", async () => {
 		await fireEvent.click(panel.getByRole("button", { name: "Oak Bench" }));
 		await fireEvent.click(panel.getByRole("button", { name: "Rotate" }));
 		expect(panel.getByText("90°")).toBeTruthy();
-		await fireEvent.click(panel.getByRole("button", { name: "Wood Floor" }));
+		const woodFloor = panel.getByRole("button", { name: "Wood Floor" });
+		// The synthetic crop differs from the vanilla origin, so this checks
+		// that the browser uses the fixture even with local resources present.
+		expect(
+			window.getComputedStyle(woodFloor.querySelector(".sprite") ?? woodFloor)
+				.backgroundPosition,
+		).toBe("-16px -32px");
+		await fireEvent.click(woodFloor);
 		expect(panel.queryByRole("button", { name: "Rotate" })).toBeNull();
 		expect(panel.getByText("Place flooring")).toBeTruthy();
 		await fireEvent.click(

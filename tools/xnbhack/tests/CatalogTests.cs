@@ -19,6 +19,7 @@ internal static class CatalogTests
             {
                 object? result = Text(test["op"]) switch
                 {
+                    "editorItemEntry" => EditorItemEntry((JObject)args[0]),
                     "floorSwatches" => FloorSwatches((JObject)args[0]),
                     "legacyItems" => LegacyItems((JObject)args[0], Text(args[1])),
                     "petAppearances" => PetAppearances((JObject)args[0]),

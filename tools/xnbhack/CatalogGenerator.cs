@@ -60,13 +60,13 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         // Resolve only description tokens, matching the editor's existing display contract.
         foreach (var item in items)
         {
-            // Only descriptions were localized by the original catalog. Preserve
-            // display-name tokens and absent descriptions for their existing consumers.
+            // Keep absent descriptions absent. Resolved English descriptions
+            // are used by the editor's item and recipe previews.
             var description = ResolveDescription(item["description"]);
             if (description == null) item.Remove("description");
             else item["description"] = description;
         }
-        Write("iteminfo", items.Select(item => new JArray(item["name"]!.DeepClone(), item.DeepClone())));
+        Write("iteminfo", items.Select(EditorItemEntry));
         // Gift grouping depends on the completed item catalog, including base IDs.
         Write("gifttastes", GiftCatalog.Build(Read("Data/NPCGiftTastes"), items, Villagers));
         // Keep recipe knowledge, progress IDs, story quests and Qi orders in
@@ -113,6 +113,16 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         var names = objects.ToDictionary(o => Text(o["_key"]), o => Text(o["name"]));
         Write("buildings", Entries(Read("Data/Buildings")).Select(p => Building(p.Key, (JObject)p.Value!, names)));
         Write("location-weather", LocationWeather(Read("Data/Locations"), Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
+    }
+
+    internal static JArray EditorItemEntry(JObject item)
+    {
+        // The English UI uses the stable lookup name, including flavored
+        // variants. Source display-name tokens belong to the extraction input
+        // until a localized UI consumes them.
+        var metadata = (JObject)item.DeepClone();
+        metadata.Remove("displayName");
+        return new JArray(item["name"]!.DeepClone(), metadata);
     }
 
     private static readonly (string Source, string Target)[] ItemFields = [

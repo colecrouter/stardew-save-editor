@@ -16,7 +16,6 @@ export interface ItemBase {
 	_key: string;
 	// Basic info
 	name: string;
-	displayName: string;
 	description?: string;
 	price?: number;
 	edibility?: number;
@@ -56,7 +55,6 @@ export interface Boots extends ItemBase {
 	defense: number;
 	immunity: number;
 	colorIndex: number;
-	displayName: string;
 	colorTexture?: string;
 }
 

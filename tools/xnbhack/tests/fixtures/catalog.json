@@ -1,5 +1,29 @@
 [
 	{
+		"name": "English editor item entries omit unused game display-name tokens",
+		"op": "editorItemEntry",
+		"args": [
+			{
+				"_type": "Object",
+				"_key": "42",
+				"name": "Example Jelly",
+				"displayName": "[LocalizedText Strings\\Objects:Example_Name]",
+				"description": "An example preserve.",
+				"preservedItemName": "Jelly"
+			}
+		],
+		"expected": [
+			"Example Jelly",
+			{
+				"_type": "Object",
+				"_key": "42",
+				"name": "Example Jelly",
+				"description": "An example preserve.",
+				"preservedItemName": "Jelly"
+			}
+		]
+	},
+	{
 		"name": "floor swatches retain only pixel-aligned crops within the standard atlas",
 		"op": "floorSwatches",
 		"args": [

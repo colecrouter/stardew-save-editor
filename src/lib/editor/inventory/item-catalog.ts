@@ -389,7 +389,7 @@ function construct(
 	return result;
 }
 
-/** Available new item records, loaded with Inventory rather than session startup. */
+/** New item records constructed on first catalog use. */
 export const catalogEntries: readonly CatalogEntry[] = [...ItemData].flatMap(
 	([id, data]) => {
 		const raw = construct(id, data);
@@ -397,8 +397,7 @@ export const catalogEntries: readonly CatalogEntry[] = [...ItemData].flatMap(
 			? [
 					{
 						id,
-						// Keys include readable flavored variants; displayName may
-						// still contain unresolved localization tokens.
+						// Lookup keys include readable flavored variants.
 						name: id,
 						qualifiedId: `(${prefixes[data._type]})${data._key}`,
 						kind: data._type,

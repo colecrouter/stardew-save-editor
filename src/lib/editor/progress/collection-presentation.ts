@@ -9,8 +9,7 @@ export function collectionPresentation(id: string) {
 	const object = { $type: "StardewValley.Object" as const, itemId: id };
 	const info = resolveItemMetadata(object);
 	return {
-		// Generated displayName can still contain a LocalizedText token. The
-		// catalog's resolved lookup name matches the rest of this English editor.
+		// The catalog's lookup name matches the labels elsewhere in the English editor.
 		name: info?.name,
 		visual: readItemVisual(object, info),
 	};

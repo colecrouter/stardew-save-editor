@@ -5,6 +5,7 @@
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
+	import flooringCorners from "$generated/floor-swatches.json";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
@@ -63,7 +64,6 @@
 		soilActions,
 		vegetationChoices,
 	} from "./soil.ts";
-	import { loadFloorSwatches } from "./terrain.ts";
 	import {
 		clumpFrame,
 		fenceFrame,
@@ -72,6 +72,10 @@
 		wildTreeFrames,
 		type WorldFrame,
 	} from "./world-art.ts";
+
+	// The build projects the shared spring atlas corners. Missing IDs still
+	// show the named control or the viewport fallback without a separate request.
+	const floorSwatches = new Map(Object.entries(flooringCorners));
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -312,7 +316,7 @@
 		if (entry.kind === "building") return readBuildingSprite(entry.name);
 
 		if (entry.kind === "flooring") {
-			const swatch = floorSwatches?.get(entry.id);
+			const swatch = floorSwatches.get(entry.id);
 			return (
 				swatch && {
 					...swatch,
@@ -783,7 +787,7 @@
 
 			if (frame) frames = [frame];
 		} else if (placementChoice.kind === "flooring") {
-			const swatch = floorSwatches?.get(toFloor);
+			const swatch = floorSwatches.get(toFloor);
 			if (swatch)
 				frames = [
 					{
@@ -828,20 +832,6 @@
 				: "Tap the first corner."
 			: "",
 	);
-
-	let floorSwatches =
-		$state.raw<Awaited<ReturnType<typeof loadFloorSwatches>>>();
-	$effect(() => {
-		if (farmMap === undefined) return;
-		const request = new AbortController();
-		// Missing workspace art leaves both the map and named controls usable.
-		void loadFloorSwatches(request.signal)
-			.then((swatches) => {
-				if (!request.signal.aborted) floorSwatches = swatches;
-			})
-			.catch(() => {});
-		return () => request.abort();
-	});
 
 	$effect(() => {
 		const name = farmMap;
@@ -1546,7 +1536,7 @@
 	choose: () => void,
 	count?: number,
 )}
-	{@const swatch = floorSwatches?.get(material.id)}
+	{@const swatch = floorSwatches.get(material.id)}
 	<LocationSpriteButton
 		name={count === undefined ? material.name : `${material.name} (${count})`}
 		{pressed}

@@ -23,7 +23,7 @@
 	import type { LocationMap } from "./map.ts";
 	import MapToolIcon from "./MapToolIcon.svelte";
 	import type { RemovalTarget, TileArea } from "./removal.ts";
-	import { loadFloorSwatches, type TerrainMarker } from "./terrain.ts";
+	import type { TerrainMarker } from "./terrain.ts";
 	import { clumpFrame, type WorldFrame } from "./world-art.ts";
 
 	let {

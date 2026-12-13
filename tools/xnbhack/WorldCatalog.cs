@@ -91,8 +91,7 @@ internal sealed partial class CatalogGenerator
         "LooseSprites/Fence1.png",
         "LooseSprites/Fence2.png",
         "LooseSprites/Fence3.png",
-        "LooseSprites/Fence5.png",
-        "Data/FloorsAndPaths.json"];
+        "LooseSprites/Fence5.png"];
 
     private void CopyFarmMaps()
     {
@@ -136,10 +135,34 @@ internal sealed partial class CatalogGenerator
             }
         }
         Write("farm-map-rules", rules);
+        Write("floor-swatches", FloorSwatches(Read("Data/FloorsAndPaths")));
         foreach (string sheet in sheets)
             File.Copy(Path.Combine(source, sheet), Path.Combine(destination, sheet), overwrite: true);
         foreach (string path in FarmArtFiles)
             File.Copy(Path.Combine(content, path), Path.Combine(destination, Path.GetFileName(path)), overwrite: true);
+    }
+
+    internal static JObject FloorSwatches(JObject data)
+    {
+        var swatches = new JObject();
+        foreach (var (id, value) in Entries(data))
+        {
+            // Only the standard flooring atlas has an editor swatch. Other
+            // textures keep their named control and the viewport fallback.
+            if (value is not JObject floor || Text(floor["Texture"]) != @"TerrainFeatures\Flooring" ||
+                floor["Corner"] is not JObject corner)
+                continue;
+
+            // Each swatch is one 16px tile on a 256px sheet. Keep only crops
+            // wholly inside the sheet and reject coordinates between pixels.
+            static bool IsCropOrigin(JToken? token) =>
+                token is { Type: JTokenType.Integer or JTokenType.Float } &&
+                token.Value<double>() is >= 0 and <= 240 &&
+                token.Value<double>() % 1 == 0;
+            if (IsCropOrigin(corner["X"]) && IsCropOrigin(corner["Y"]))
+                swatches[id] = Object(("x", corner["X"]!.Value<int>()), ("y", corner["Y"]!.Value<int>()));
+        }
+        return swatches;
     }
 
     internal static JObject? Point(JToken? point) => point is not JObject ? null : Object(("X", point["X"]), ("Y", point["Y"]));

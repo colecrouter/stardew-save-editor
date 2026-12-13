@@ -36,7 +36,9 @@ The dump publishes the supported vanilla farm TMX layouts and their referenced
 tilesheets, world sprites, and flooring swatches under `static/assets/farm-maps`.
 The dump also generates `generated/farm-map-rules.json` from the same layouts.
 The viewport and save commands share those rules for placement in development
-and production.
+and production. The dump also projects the standard flooring atlas corners
+into `generated/floor-swatches.json`, which the Locations view loads with its
+code. The source `Data/FloorsAndPaths.json` stays in the unpacked workspace.
 
 The [upstream submodule](https://github.com/Pathoschild/StardewXnbHack) is pinned to
 `e0b5d500bb8cb058c05325d1c6994765f7571256` (1.1.2). Its MIT license is in

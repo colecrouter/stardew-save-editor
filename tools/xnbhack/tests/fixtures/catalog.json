@@ -1,5 +1,76 @@
 [
 	{
+		"name": "floor swatches retain only pixel-aligned crops within the standard atlas",
+		"op": "floorSwatches",
+		"args": [
+			{
+				"17": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 0,
+						"Y": 240
+					}
+				},
+				"20": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 64.0,
+						"Y": 8
+					}
+				},
+				"21": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 241,
+						"Y": 0
+					}
+				},
+				"22": {
+					"Texture": "Custom",
+					"Corner": {
+						"X": 0,
+						"Y": 0
+					}
+				},
+				"24": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 1.5,
+						"Y": 0
+					}
+				},
+				"26": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 0,
+						"Y": -1
+					}
+				},
+				"28": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": "8",
+						"Y": 4
+					}
+				},
+				"29": {
+					"Texture": "TerrainFeatures\\Flooring"
+				},
+				"30": null
+			}
+		],
+		"expected": {
+			"17": {
+				"x": 0,
+				"y": 240
+			},
+			"20": {
+				"x": 64,
+				"y": 8
+			}
+		}
+	},
+	{
 		"name": "custom boot palette and menu sprite remain separate",
 		"op": "legacyItems",
 		"args": [

@@ -1,5 +1,50 @@
 [
 	{
+		"name": "item construction exports only factory fields and follows the last metadata entry",
+		"op": "editorItemConstruction",
+		"args": [
+			[
+				{
+					"name": "Duplicated",
+					"edibility": 3
+				},
+				{
+					"name": "Duplicated",
+					"price": 8
+				},
+				{
+					"name": "Fixture Pan",
+					"attachmentSlots": 1,
+					"spriteIndex": 4
+				},
+				{
+					"name": "Fixture Table",
+					"boundingBoxSize": {
+						"width": 2,
+						"height": 1
+					},
+					"rotations": 2,
+					"tilesheetSize": {
+						"width": 3,
+						"height": 2
+					}
+				}
+			]
+		],
+		"expected": {
+			"Fixture Pan": {
+				"attachmentSlots": 1
+			},
+			"Fixture Table": {
+				"boundingBoxSize": {
+					"width": 2,
+					"height": 1
+				},
+				"rotations": 2
+			}
+		}
+	},
+	{
 		"name": "editor item descriptions use type, game ID and variant name and omit unusable text",
 		"op": "editorItemDescriptions",
 		"args": [
@@ -57,6 +102,7 @@
 				"name": "Example Jelly",
 				"displayName": "[LocalizedText Strings\\Objects:Example_Name]",
 				"description": "An example preserve.",
+				"edibility": 4,
 				"preservedItemName": "Jelly"
 			}
 		],

@@ -17,7 +17,6 @@ export interface ItemBase {
 	// Basic info
 	name: string;
 	price?: number;
-	edibility?: number;
 	// Appearance
 	texture?: string;
 	spriteIndex?: number | null;
@@ -31,7 +30,6 @@ export interface RegularObject extends ItemBase {
 	type: string;
 	category: ObjectCategory;
 	// Edibility
-	edibility?: number;
 	isDrink?: boolean;
 	tags?: string[];
 	color?: string;
@@ -51,8 +49,6 @@ export interface BigCraftable extends ItemBase {
 
 export interface Boots extends ItemBase {
 	_type: "Boots";
-	defense: number;
-	immunity: number;
 	colorIndex: number;
 	colorTexture?: string;
 }
@@ -78,8 +74,6 @@ export interface Furniture extends ItemBase {
 	_type: "Furniture";
 	type: FurnitureType;
 	tilesheetSize?: Size;
-	boundingBoxSize?: Size;
-	rotations: number;
 	placementRestriction: PlacementRestriction;
 	offLimitsForRandomSale?: boolean;
 }
@@ -94,7 +88,6 @@ export interface Hat extends ItemBase {
 export interface Tool extends ItemBase {
 	_type: "Tool";
 	class: ToolClass;
-	attachmentSlots?: number;
 	salePrice?: number;
 	// Appearance
 	texture: string;
@@ -110,16 +103,6 @@ export interface Weapon extends ItemBase {
 	// Appearance
 	texture: string;
 	spriteIndex: number;
-	// Stats
-	minDamage: number;
-	maxDamage: number;
-	knockback: number;
-	speed: number;
-	precision: number;
-	defense: number;
-	areaOfEffect: number;
-	critChance: number;
-	critMultiplier: number;
 	// Game logic
 	canBeLostOnDeath: boolean;
 	mineBaseLevel: number;

@@ -80,6 +80,13 @@ Vitest. Callers use `itemDescriptionsResource`, which owns the shared lazy
 promise. The resource lint rule checks both static and literal dynamic imports
 for attempts to bypass the class or import a backing file directly.
 
+The extractor also writes new-item defaults to `generated/item-construction.json`.
+The catalog factory imports that projection through `$resources/item-construction`
+when the picker opens or a command creates an item. Existing equipment, sprites,
+item properties and shared placement rules use the ordinary metadata and saved
+values. Catalog regression tests still use the checked-in production defaults
+so they can exercise the entire vanilla catalog.
+
 ## Pet appearance assets
 
 The normal dump reads `Data/Pets` and emits `generated/pets.json`, while

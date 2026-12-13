@@ -19,6 +19,7 @@ internal static class CatalogTests
             {
                 object? result = Text(test["op"]) switch
                 {
+                    "editorItemConstruction" => EditorItemConstruction(((JArray)args[0]).OfType<JObject>()),
                     "editorItemDescriptions" => EditorItemDescriptions(((JArray)args[0]).OfType<JObject>(), value => value),
                     "editorItemEntry" => EditorItemEntry((JObject)args[0]),
                     "floorSwatches" => FloorSwatches((JObject)args[0]),

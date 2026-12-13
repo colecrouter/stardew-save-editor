@@ -58,6 +58,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         items.AddRange(Transform(Read("Data/Trinkets"), "Trinket"));
         items.AddRange(Transform(Read("Data/Mannequins"), "Mannequin"));
         Write("iteminfo", items.Select(EditorItemEntry));
+        Write("item-construction", EditorItemConstruction(items));
         Write("item-descriptions", EditorItemDescriptions(items, ResolveDescription));
         // Gift grouping depends on the completed item catalog, including base IDs.
         Write("gifttastes", GiftCatalog.Build(Read("Data/NPCGiftTastes"), items, Villagers));
@@ -107,6 +108,32 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         Write("location-weather", LocationWeather(Read("Data/Locations"), Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
     }
 
+    // These fields only seed new saved records. Existing item controls read
+    // their saved values; artwork and shared gameplay rules stay in iteminfo.
+    private static readonly HashSet<string> ConstructionFields = new(StringComparer.Ordinal)
+    {
+        "edibility", "attachmentSlots", "minDamage", "maxDamage", "speed", "precision",
+        "defense", "immunity", "areaOfEffect", "knockback", "critChance", "critMultiplier",
+        "boundingBoxSize", "rotations"
+    };
+
+    internal static JObject EditorItemConstruction(IEnumerable<JObject> items)
+    {
+        var byName = new JObject();
+        foreach (var item in items)
+        {
+            // ItemData indexes by lookup name and takes the last entry on a
+            // collision. The sparse defaults must follow that same winner.
+            var name = Text(item["name"]);
+            var fields = new JObject(item.Properties()
+                .Where(property => ConstructionFields.Contains(property.Name))
+                .Select(property => property.DeepClone()));
+            if (fields.HasValues) byName[name] = fields;
+            else byName.Remove(name);
+        }
+        return byName;
+    }
+
     internal static JArray EditorItemEntry(JObject item)
     {
         // The English UI uses the stable lookup name, including flavored
@@ -115,6 +142,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         var metadata = (JObject)item.DeepClone();
         metadata.Remove("displayName");
         metadata.Remove("description");
+        foreach (var field in ConstructionFields) metadata.Remove(field);
         return new JArray(item["name"]!.DeepClone(), metadata);
     }
 

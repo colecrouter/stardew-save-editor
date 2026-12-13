@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 
+import constructionData from "$resources/item-construction";
 import { FurnitureType, type ItemInformation } from "$types/items";
 
 import {
@@ -183,7 +184,15 @@ const specializedCraftables = new Set([
 	"209",
 	"221",
 ]);
-function supportsConstruction(data: ItemInformation) {
+// This module is first loaded by the picker or a creation command. Keep
+// defaults in its lazy import graph and merge by the same key as ItemData.
+const constructionDefaults = new Map(Object.entries(constructionData));
+type ConstructionDefaults = (typeof constructionData)[string];
+
+function supportsConstruction(
+	data: ItemInformation,
+	defaults: ConstructionDefaults | undefined,
+) {
 	if (data._type === "Object") return !specializedObjects.has(data._key);
 	if (data._type === "BigCraftable")
 		return !specializedCraftables.has(data._key);
@@ -201,7 +210,7 @@ function supportsConstruction(data: ItemInformation) {
 				"randomized_plant",
 			].includes(data.type) &&
 			data.tilesheetSize !== undefined &&
-			data.boundingBoxSize !== undefined
+			defaults?.boundingBoxSize !== undefined
 		);
 	}
 	return true;
@@ -214,7 +223,8 @@ function construct(
 	data: ItemInformation,
 	fresh = false,
 ): Item | undefined {
-	if (!supportsConstruction(data)) return;
+	const defaults = constructionDefaults.get(name);
+	if (!supportsConstruction(data, defaults)) return;
 	const type = saveTypes[data._type];
 	const item: ItemDraft = {
 		name: data.name,
@@ -256,7 +266,7 @@ function construct(
 		// Trash Can upgrades with WateringCan, and old rod maps omit advanced rods.
 		item.$type = savedTypeId(data.class);
 		item.upgradeLevel = data.upgradeLevel ?? 0;
-		item.numAttachmentSlots = data.attachmentSlots ?? 0;
+		item.numAttachmentSlots = defaults?.attachmentSlots ?? 0;
 		const menuIndex =
 			data.menuSpriteIndex != null && data.menuSpriteIndex >= 0
 				? data.menuSpriteIndex
@@ -268,7 +278,7 @@ function construct(
 			// The game's rod representation retains two empty attachment positions
 			// even for Bamboo; advanced rods extend that list to three positions.
 			item.attachments = Array.from(
-				{ length: Math.max(2, data.attachmentSlots ?? 0) },
+				{ length: Math.max(2, defaults?.attachmentSlots ?? 0) },
 				() => null,
 			);
 		}
@@ -281,15 +291,15 @@ function construct(
 	// explicit fields from metadata instead of depending on proxy construction.
 	if (data._type === "Weapon") {
 		Object.assign(item, {
-			minDamage: data.minDamage,
-			maxDamage: data.maxDamage,
-			speed: data.speed,
-			addedPrecision: data.precision,
-			addedDefense: data.defense,
-			addedAreaOfEffect: data.areaOfEffect,
-			knockback: data.knockback,
-			critChance: data.critChance,
-			critMultiplier: data.critMultiplier,
+			minDamage: defaults?.minDamage,
+			maxDamage: defaults?.maxDamage,
+			speed: defaults?.speed,
+			addedPrecision: defaults?.precision,
+			addedDefense: defaults?.defense,
+			addedAreaOfEffect: defaults?.areaOfEffect,
+			knockback: defaults?.knockback,
+			critChance: defaults?.critChance,
+			critMultiplier: defaults?.critMultiplier,
 		} satisfies ItemDraft);
 	}
 	// Preview seeds are deterministic. The committed fresh trinket receives a seed
@@ -317,7 +327,7 @@ function construct(
 		// Furniture stores a numeric subtype separately from Object.type. New
 		// records materialize tile geometry at the game's 64-pixel world scale.
 		item.furniture_type = FurnitureTypeToNumber.get(data.type);
-		item.rotations = data.rotations ?? 1;
+		item.rotations = defaults?.rotations ?? 1;
 		item.currentRotation = 0;
 		item.sourceIndexOffset = 0;
 		item.drawPosition = { X: 0, Y: 0 };
@@ -331,12 +341,12 @@ function construct(
 			);
 			item.defaultSourceRect = structuredClone(item.sourceRect);
 		}
-		if (data.boundingBoxSize) {
+		if (defaults?.boundingBoxSize) {
 			item.boundingBox = rectangle(
 				0,
 				0,
-				data.boundingBoxSize.width * 64,
-				data.boundingBoxSize.height * 64,
+				defaults.boundingBoxSize.width * 64,
+				defaults.boundingBoxSize.height * 64,
 			);
 			item.defaultBoundingBox = structuredClone(item.boundingBox);
 		}
@@ -344,13 +354,13 @@ function construct(
 	}
 	if ("canBeDyed" in data && data.canBeDyed)
 		item.clothesColor = color("#FFFFFF");
-	if ("edibility" in data) item.edibility = data.edibility;
+	writeOptionalField(item, "edibility", defaults?.edibility);
 	if (data._type === "Shirt" || data._type === "Pants")
 		item.clothesType = data._type === "Shirt" ? "SHIRT" : "PANTS";
 	if (data._type === "Boots")
 		Object.assign(item, {
-			defenseBonus: data.defense,
-			immunityBonus: data.immunity,
+			defenseBonus: defaults?.defense,
+			immunityBonus: defaults?.immunity,
 			indexInColorSheet: data.colorIndex,
 		} satisfies ItemDraft);
 	if (

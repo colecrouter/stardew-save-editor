@@ -141,6 +141,7 @@ export default defineConfig(({ mode }) => ({
 					(process.env["VITEST"] ?? "").length > 0
 						? "./tests/fixtures/floor-swatches.json"
 						: "./generated/floor-swatches.json",
+				"$resources/item-construction": "./generated/item-construction.json",
 				"$resources/item-descriptions":
 					(process.env["VITEST"] ?? "").length > 0
 						? "./tests/fixtures/item-descriptions.json"

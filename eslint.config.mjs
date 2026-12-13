@@ -24,7 +24,7 @@ export default [
 		},
 		rules: {
 			// Also check imports inside template expressions, which Oxlint skips.
-			"resource-imports/item-descriptions": "error",
+			"resource-imports/generated-inputs": "error",
 			// Debugging constructs and implicit form submission must not reach users.
 			"svelte/no-at-debug-tags": "error",
 			"svelte/no-inspect": "error",

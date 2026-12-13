@@ -27,7 +27,7 @@ export const lintPolicy: OxlintConfig = {
 	// Prefer explicit conditions, checked boundaries and an acyclic module graph.
 	// Exceptions below preserve ordered work, owned mutation and immutable projections.
 	rules: {
-		"resource-imports/item-descriptions": "error",
+		"resource-imports/generated-inputs": "error",
 		// The compiler understands never-returning Effect failures; syntax-only return
 		// uniformity misreads these void generators. noImplicitReturns owns this check.
 		"typescript/consistent-return": "off",

@@ -2,11 +2,15 @@
 // dynamic imports. Oxlint's native restricted-import rule skips template literals.
 
 /** @type {import("eslint").Rule.RuleModule} */
-const itemDescriptionImports = {
+const generatedInputs = {
 	create(context) {
 		const filename = context.filename.replaceAll("\\", "/");
-		const inInventory = (/** @type {string} */ leaf) =>
-			filename.endsWith(`/src/lib/editor/inventory/${leaf}`);
+		// Each migrated build input has exactly one runtime owner. Keep the
+		// list explicit while the remaining generated resources are migrated.
+		const owners = new Map([
+			["item-descriptions", "item-descriptions.svelte.ts"],
+			["item-construction", "item-catalog.ts"],
+		]);
 
 		/** @param {import("estree").Node | null | undefined} source */
 		function check(source) {
@@ -22,24 +26,25 @@ const itemDescriptionImports = {
 			const path = specifier?.split(/[?#]/, 1)[0];
 			if (path === undefined || !source) return;
 
-			if (
-				/(?:^|\/)(?:\$generated|generated|fixtures)\/item-descriptions(?:\.json)?$/.test(
+			const backingFile =
+				/(?:^|\/)(?:\$generated|generated|fixtures)\/([^/]+?)(?:\.json)?$/.exec(
 					path,
-				)
-			) {
+				)?.[1];
+			const resource = /^\$resources\/([^/]+)$/.exec(path)?.[1];
+			const owner = resource === undefined ? undefined : owners.get(resource);
+			if (backingFile !== undefined && owners.has(backingFile)) {
 				context.report({
 					node: source,
 					message:
-						"Read item descriptions through the shared resource instead of importing its files.",
+						"Use the owning resource instead of importing its backing file.",
 				});
 			} else if (
-				path === "$resources/item-descriptions" &&
-				!inInventory("item-descriptions.svelte.ts")
+				owner !== undefined &&
+				!filename.endsWith(`/src/lib/editor/inventory/${owner}`)
 			) {
 				context.report({
 					node: source,
-					message:
-						"Use itemDescriptionsResource rather than importing its build resource directly.",
+					message: `Only ${owner} may import this build resource.`,
 				});
 			}
 		}
@@ -55,5 +60,5 @@ const itemDescriptionImports = {
 
 export default {
 	meta: { name: "resource-imports" },
-	rules: { "item-descriptions": itemDescriptionImports },
+	rules: { "generated-inputs": generatedInputs },
 };

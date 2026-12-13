@@ -1,5 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { Effect, Layer } from "effect";
+import { flushSync } from "svelte";
 import { expect, it, vi } from "vitest";
 
 import {
@@ -69,7 +70,6 @@ it("cancels processing-layer acquisition and opens a fresh session on retry", as
 // The worker belongs to the pending import, before an editor exists. Cancel must
 // release that scope immediately, without waiting for an uncancelable promise.
 it("announces reading and processing, disables duplicate imports and cancels pending work", async () => {
-	const read = Promise.withResolvers<ArrayBuffer>();
 	const decoded = Promise.withResolvers<ImportedSave>();
 	const importing = vi.fn<() => Effect.Effect<ImportedSave>>(() =>
 		Effect.promise(() => decoded.promise),
@@ -84,26 +84,37 @@ it("announces reading and processing, disables duplicate imports and cancels pen
 		),
 	);
 	const file = new File([fixtureXml], "Farm_123");
-	vi.spyOn(file, "arrayBuffer").mockReturnValue(read.promise);
 	const page = render(EditorApp, { processingLayer });
 	try {
 		const input = requireInstance(
 			page.getByLabelText("Save file"),
 			HTMLInputElement,
 		);
-		await fireEvent.change(input, { target: { files: [file] } });
+		// Read the synchronous Reading state before the editor's next tick
+		// hands the file to the processor. The fireEvent wrapper waits a tick.
+		const selection = new DataTransfer();
+		selection.items.add(file);
+		input.files = selection.files;
+		flushSync(() =>
+			input.dispatchEvent(new Event("change", { bubbles: true })),
+		);
 		expect(page.getByText("Reading save…")).toBeTruthy();
 		expect(input.disabled).toBe(true);
 		expect(
 			page.container.querySelector(".file-picker")?.getAttribute("aria-busy"),
 		).toBe("true");
-		read.resolve(new TextEncoder().encode(fixtureXml).buffer);
-		await waitFor(() => expect(importing).toHaveBeenCalledOnce());
-		expect(page.getByText("Opening save…")).toBeTruthy();
+		await waitFor(() => {
+			expect(importing).toHaveBeenCalledOnce();
+			expect(page.getByText("Opening save…")).toBeTruthy();
+		});
 		await fireEvent.click(page.getByRole("button", { name: "Cancel import" }));
-		await waitFor(() => expect(released).toHaveBeenCalledOnce());
-		expect(input.disabled).toBe(false);
-		expect(page.queryByText("Opening save…")).toBeNull();
+		// Releasing the processor and publishing the enabled input can occur
+		// on different ticks. Observe both before delivering the late response.
+		await waitFor(() => {
+			expect(released).toHaveBeenCalledOnce();
+			expect(input.disabled).toBe(false);
+			expect(page.queryByText("Opening save…")).toBeNull();
+		});
 		// A delayed transport response cannot revive the canceled file.
 		decoded.resolve({
 			document: parser.parse(fixtureXml),
@@ -114,7 +125,6 @@ it("announces reading and processing, disables duplicate imports and cancels pen
 		expect(editorResources()).toEqual({ models: 0, registries: 0, streams: 0 });
 	} finally {
 		page.unmount();
-		read.resolve(new ArrayBuffer(0));
 		decoded.resolve({
 			document: parser.parse(fixtureXml),
 			validation: { valid: true, errors: [], warnings: [] },

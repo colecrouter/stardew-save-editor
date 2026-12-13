@@ -5,7 +5,10 @@ import { expect, it, vi } from "vitest";
 
 import { MutationError } from "../../src/lib/editor/session/domain";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { installSyntheticPointerCapture } from "../helpers/synthetic-pointer-capture.ts";
+import {
+	dispatchDragPointer,
+	installSyntheticPointerCapture,
+} from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
 import { fixtureXml } from "./fixtures";
 
@@ -184,13 +187,13 @@ it("releases a held touch drag's animation loop on unmount", async () => {
 		});
 	try {
 		const source = page.getByRole("button", { name: "Slot 5: Parsnip" });
-		await fireEvent.pointerDown(source, {
+		dispatchDragPointer(source, "pointerdown", {
 			pointerId: 27,
 			pointerType: "touch",
 			clientX: 10,
 			clientY: 100,
 		});
-		await fireEvent.pointerMove(source, {
+		dispatchDragPointer(source, "pointermove", {
 			pointerId: 27,
 			pointerType: "touch",
 			clientX: 70,

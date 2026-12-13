@@ -119,6 +119,8 @@ export default defineConfig(({ mode }) => ({
 				})
 			: undefined,
 		sveltekit({
+			// Let resource consumers await inside the part of the UI that needs them.
+			compilerOptions: { experimental: { async: true } },
 			// Kit briefly writes an empty asset manifest while resolving config.
 			// Give each test process its own generated modules so concurrent tests,
 			// checks or dev servers cannot make a browser cache that empty manifest.

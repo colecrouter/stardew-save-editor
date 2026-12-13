@@ -2,7 +2,10 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { installSyntheticPointerCapture } from "../helpers/synthetic-pointer-capture.ts";
+import {
+	dispatchDragPointer,
+	installSyntheticPointerCapture,
+} from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
 import { fixtureXml } from "./fixtures";
 
@@ -91,13 +94,13 @@ it("edge-scrolls the inventory pane inside the drag root and cancels cleanly", a
 		},
 	});
 	try {
-		await fireEvent.pointerDown(source, {
+		dispatchDragPointer(source, "pointerdown", {
 			pointerId: 28,
 			pointerType: "touch",
 			clientX: 30,
 			clientY: 300,
 		});
-		await fireEvent.pointerMove(source, {
+		dispatchDragPointer(source, "pointermove", {
 			pointerId: 28,
 			pointerType: "touch",
 			clientX: 30,
@@ -111,7 +114,7 @@ it("edge-scrolls the inventory pane inside the drag root and cancels cleanly", a
 		frame?.(1);
 		expect(top).toBe(100);
 		expect(scroll).not.toHaveBeenCalled();
-		await fireEvent.pointerCancel(source, {
+		dispatchDragPointer(source, "pointercancel", {
 			pointerId: 28,
 			pointerType: "touch",
 		});

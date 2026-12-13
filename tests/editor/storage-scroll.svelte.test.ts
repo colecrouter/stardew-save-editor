@@ -1,9 +1,12 @@
-import { fireEvent, render } from "@testing-library/svelte";
+import { render } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import { openTestDocument } from "../helpers/open-editor.ts";
-import { installSyntheticPointerCapture } from "../helpers/synthetic-pointer-capture.ts";
+import {
+	dispatchDragPointer,
+	installSyntheticPointerCapture,
+} from "../helpers/synthetic-pointer-capture.ts";
 import { fixtureXml, parser } from "./fixtures";
 import StorageHarness from "./StorageHarness.svelte";
 
@@ -75,13 +78,13 @@ it("scrolls a held Storage drag at pane edges and cancels without editing the sa
 	});
 	try {
 		const before = await opened.model.snapshot();
-		await fireEvent.pointerDown(source, {
+		dispatchDragPointer(source, "pointerdown", {
 			pointerId: 12,
 			pointerType: "touch",
 			clientX: 30,
 			clientY: 450,
 		});
-		await fireEvent.pointerMove(source, {
+		dispatchDragPointer(source, "pointermove", {
 			pointerId: 12,
 			pointerType: "touch",
 			clientX: 30,
@@ -94,7 +97,7 @@ it("scrolls a held Storage drag at pane edges and cancels without editing the sa
 		frame(0);
 		expect(pane.scrollTop).toBeLessThan(200);
 		const afterUp = pane.scrollTop;
-		await fireEvent.pointerMove(source, {
+		dispatchDragPointer(source, "pointermove", {
 			pointerId: 12,
 			pointerType: "touch",
 			clientX: 30,
@@ -103,7 +106,7 @@ it("scrolls a held Storage drag at pane edges and cancels without editing the sa
 		frame(16);
 		expect(pane.scrollTop).toBeGreaterThan(afterUp);
 		expect(pageScroll).not.toHaveBeenCalled();
-		await fireEvent.pointerCancel(source, {
+		dispatchDragPointer(source, "pointercancel", {
 			pointerId: 12,
 			pointerType: "touch",
 		});

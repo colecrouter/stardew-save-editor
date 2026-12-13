@@ -348,11 +348,11 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 	const construction =
 		input.type === "farm-building-place" &&
 		buildingPlacementNeedsDefaults(input.buildingType)
-			? yield* Effect.tryPromise({
-					try: () => itemConstructionResource.defaultsPromise,
-					catch: () =>
-						new MutationError("Could not load building item defaults."),
-				})
+			? yield* itemConstructionResource.loadDefaults.pipe(
+					Effect.mapError(
+						() => new MutationError("Could not load building item defaults."),
+					),
+				)
 			: undefined;
 	return yield* Effect.fromResult(
 		prepareResult(state, input, undefined, map, construction),

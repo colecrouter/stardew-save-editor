@@ -1,5 +1,7 @@
 import { expect, it, vi } from "vitest";
 
+import { itemMetadataResource } from "$lib/editor/inventory/item-metadata.svelte.ts";
+
 import {
 	readItemPresentation,
 	readItemVisual,
@@ -7,7 +9,7 @@ import {
 import * as catalog from "../../src/lib/editor/inventory/ItemData";
 
 const metadata = (name: string) => {
-	const value = catalog.ItemData.get(name);
+	const value = itemMetadataResource.current.byName.get(name);
 	if (!value) throw new Error(`Missing fixture metadata: ${name}`);
 	return value;
 };

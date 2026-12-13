@@ -870,8 +870,13 @@ export function makeInventoryEdits(
 			// Even an empty marker can carry opaque mod data. Never discard it to
 			// make room for a reward; the journal reports no room explicitly instead.
 			const slot = destination.slot;
-			const catalog = yield* Effect.promise(
-				() => itemConstructionResource.catalogPromise,
+			const catalog = yield* itemConstructionResource.loadCatalog.pipe(
+				Effect.mapError(
+					() =>
+						new BackpackItemInvalid({
+							message: "Could not load the item catalog.",
+						}),
+				),
 			);
 			const item = catalog.createCatalogItem("Prize Ticket");
 			if (!item)

@@ -1,8 +1,9 @@
+import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
 // Adapted from adam110th’s bundle ingredient policy in PR #160. Keep metadata
 // pure: these choices never construct mutable saved items or proxies.
 import { ObjectCategory } from "$types/items";
 
-import { CategoriesWithQuality, ObjectData } from "../inventory/ItemData.ts";
+import { CategoriesWithQuality } from "../inventory/ItemData.ts";
 
 /*
 	What a Community Center bundle can ask for. Each ingredient in a bundle's
@@ -52,14 +53,17 @@ const categoryOf = (id: string) =>
 export function ingredientKind(id: string): IngredientKind {
 	if (id === GOLD) return "gold";
 	if (categoryOf(id) !== undefined) return "category";
-	return ObjectData.has(objectKey(id)) ? "item" : "unknown";
+	return itemMetadataResource.current.objects.has(objectKey(id))
+		? "item"
+		: "unknown";
 }
 
 /** The object drawn for an ingredient: a category's first object, as in JunimoNoteMenu.GetRepresentativeItemId */
 export function ingredientObject(id: string) {
 	const category = categoryOf(id);
-	if (category === undefined) return ObjectData.get(objectKey(id));
-	for (const item of ObjectData.values())
+	if (category === undefined)
+		return itemMetadataResource.current.objects.get(objectKey(id));
+	for (const item of itemMetadataResource.current.objects.values())
 		if (item.category.valueOf() === category) return item;
 	return undefined;
 }
@@ -75,7 +79,7 @@ export function ingredientName(id: string) {
 			? `Any ${name.replace(/(?<=[a-z])(?=[A-Z])/g, " ")}`
 			: id;
 	}
-	return ObjectData.get(objectKey(id))?.name ?? id;
+	return itemMetadataResource.current.objects.get(objectKey(id))?.name ?? id;
 }
 
 /**
@@ -88,7 +92,9 @@ export function canHaveQuality(id: string) {
 	const kind = ingredientKind(id);
 	if (kind === "gold") return false;
 	if (kind === "unknown") return true;
-	const category = categoryOf(id) ?? ObjectData.get(objectKey(id))?.category;
+	const category =
+		categoryOf(id) ??
+		itemMetadataResource.current.objects.get(objectKey(id))?.category;
 	return category !== undefined && CategoriesWithQuality.has(category);
 }
 
@@ -107,7 +113,7 @@ export interface IngredientChoice {
 	which can't be carried to a bundle.
 */
 export const ingredientChoices: readonly IngredientChoice[] = (() => {
-	const objects = [...ObjectData.values()];
+	const objects = [...itemMetadataResource.current.objects.values()];
 	const usable = objects.filter(
 		(item) => !["Litter", "Quest"].includes(item.type),
 	);

@@ -6,10 +6,10 @@ import type { ImmutableView } from "../session/immutable-view.ts";
 import { canEquipItem, equipmentSlots } from "./equipment.ts";
 import { type InventoryValue, isSavedItem } from "./inventory-values.ts";
 import { itemDescriptionKey } from "./item-description-key.ts";
+import { itemMetadataResource } from "./item-metadata.svelte.ts";
 import { getItemPropertyFields } from "./item-properties.ts";
 import {
 	ItemNameHelper,
-	ObjectData,
 	readCatalogItem,
 	ResolveItemData,
 } from "./ItemData.ts";
@@ -67,7 +67,9 @@ function projectItemVisual(
 				: undefined;
 	const parent =
 		smoked && (typeof ingredient === "string" || typeof ingredient === "number")
-			? ObjectData.get(String(ingredient).replace(/^\([^)]*\)/, ""))
+			? itemMetadataResource.current.objects.get(
+					String(ingredient).replace(/^\([^)]*\)/, ""),
+				)
 			: undefined;
 	// Smoked fish use the ingredient icon; an unknown ingredient cannot be
 	// pictured reliably, so keep the renderer's explicit unknown fallback.

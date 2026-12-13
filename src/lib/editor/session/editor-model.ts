@@ -71,6 +71,7 @@ import {
 	projectChests,
 	readBackpacks,
 } from "../inventory/inventory-views.ts";
+import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
 import { readLocations } from "../locations/inspection.ts";
 import { type PetView, readPets } from "../pets/pet-data.ts";
 import { type ProgressView, readProgress } from "../progress/progress-data.ts";
@@ -354,6 +355,9 @@ export const makeEditorModel = (
 	importValidation?: SaveValidation,
 ) =>
 	Effect.gen(function* () {
+		// View projections and mutation checks use synchronous lookups after
+		// opening a save. Resolve their shared indexes before publishing a model.
+		yield* itemMetadataResource.load;
 		// Capture the session scope and services once at the application boundary.
 		// UI promises run child fibers here so closing the file interrupts owned work.
 		const scope = yield* Effect.scope;

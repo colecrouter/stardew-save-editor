@@ -1,13 +1,11 @@
-import jsondata from "$generated/iteminfo.json";
 import {
 	FurnitureType,
 	type ItemInformation,
 	ObjectCategory,
-	type RegularObject,
-	type Shirt,
 } from "$types/items";
 
 import { isRecord } from "../../shared/unknown.ts";
+import { itemMetadataResource } from "./item-metadata.svelte.ts";
 
 // Catalog lookups need only semantic item identity, not an entire saved record.
 // Catalog inputs are transient checked projections; unavailable identity fields
@@ -253,25 +251,8 @@ export const RingsUniqueID = new Map<string, number>([
 	["Glowstone Ring", 1609],
 ]);
 
-export const ItemData = new Map<string, ItemInformation>(jsondata);
-
-/** Stable object IDs, excluding generated flavored variants which share those IDs. */
-export const ObjectData = new Map(
-	jsondata
-		// Narrow the entire entry so downstream ingredient views retain object fields.
-		.filter(
-			(entry): entry is [string, RegularObject] =>
-				entry[1]._type === "Object" &&
-				!(
-					entry[1].unpreservedItemId != null &&
-					entry[1].unpreservedItemId !== ""
-				),
-		)
-		.map(([, item]) => [item._key, item] as const),
-);
-
 export const KeyToName = (key: string, type: string) => {
-	for (const [, item] of jsondata) {
+	for (const [, item] of itemMetadataResource.current.entries) {
 		if (item._key === key && item._type === type) {
 			return item.name;
 		}
@@ -387,7 +368,7 @@ function getDirectMetadataMatch(item: CatalogItem) {
 
 	for (const expectedType of getExpectedMetadataTypes(item)) {
 		let preservedMatch: ItemInformation | undefined;
-		for (const [, metadata] of jsondata) {
+		for (const [, metadata] of itemMetadataResource.current.entries) {
 			if (metadata._key === lookupKey && metadata._type === expectedType) {
 				// Generated flavored items share a product ID. Prefer the stable base;
 				// if it was omitted from codegen (e.g. smoked fish), match the ingredient.
@@ -433,16 +414,11 @@ function getPreservedMetadata(item: CatalogItem) {
 	});
 }
 
-export const Shirts = new Map<string, Shirt>(
-	jsondata
-		// The discriminator proves the tuple's value is a shirt, not any item family.
-		.filter((entry): entry is [string, Shirt] => entry[1]._type === "Shirt")
-		.map(([, item]) => [item._key, item]),
-);
-
 export const ResolveItemData = (item: CatalogItem) => {
 	if (item.name === "Shirt") {
-		return Shirts.get((item.itemId ?? "").toString());
+		return itemMetadataResource.current.shirts.get(
+			(item.itemId ?? "").toString(),
+		);
 	}
 
 	const directMetadataMatch = getDirectMetadataMatch(item);
@@ -451,7 +427,7 @@ export const ResolveItemData = (item: CatalogItem) => {
 	const helperName = ItemNameHelper(item);
 	const directMatch =
 		helperName != null && helperName !== ""
-			? ItemData.get(helperName)
+			? itemMetadataResource.current.byName.get(helperName)
 			: undefined;
 	if (directMatch) return directMatch;
 

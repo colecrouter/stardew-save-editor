@@ -1,11 +1,7 @@
 import { readRgba } from "../../shared/color.ts";
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
-import {
-	type CatalogItem,
-	ItemData,
-	ResolveItemData,
-	Shirts,
-} from "../inventory/ItemData.ts";
+import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+import { type CatalogItem, ResolveItemData } from "../inventory/ItemData.ts";
 import type { Farmer } from "../session/domain.ts";
 import { farmerAppearance, farmerHairFrame } from "./farmer-appearance.ts";
 
@@ -57,12 +53,6 @@ type PreviewFarmer = Pick<
 		| (CatalogItem & { hairDrawType?: number; ignoreHairstyleOffset?: boolean })
 		| null;
 };
-
-const pantsById = new Map(
-	[...ItemData.values()].flatMap((item) =>
-		item._type === "Pants" ? [[item._key, item] as const] : [],
-	),
-);
 
 // Clothing dyes always reach the game renderer with full alpha.
 function opaqueTint(color: readonly number[] | undefined) {
@@ -180,10 +170,12 @@ export function appearanceLayers(
 	// then equipped clothing, then the game's fixed underwear frame indices.
 	const rawPants = farmer.pantsItem;
 	const rawShirt = farmer.shirtItem;
-	const pantsOverride = pantsById.get(farmer.pants ?? "");
+	const pantsOverride = itemMetadataResource.current.pants.get(
+		farmer.pants ?? "",
+	);
 	// The game's save migration adds 1000 to the pre-1.6 shirt indices.
 	const savedShirt = farmer.shirt ?? "";
-	const shirtOverride = Shirts.get(
+	const shirtOverride = itemMetadataResource.current.shirts.get(
 		/^\d{1,3}$/.test(savedShirt)
 			? String(Number(savedShirt) + 1000)
 			: savedShirt,

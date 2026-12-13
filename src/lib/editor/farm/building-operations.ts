@@ -245,13 +245,14 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 		// Resolve required defaults before touching the private draft. The
 		// inventory verifier will replay with this same resolved lookup.
 		const defaults = option.needsItemConstruction
-			? yield* Effect.tryPromise({
-					try: () => itemConstructionResource.defaultsPromise,
-					catch: () =>
-						new BuildingInvalid({
-							message: "Could not load building item defaults.",
-						}),
-				})
+			? yield* itemConstructionResource.loadDefaults.pipe(
+					Effect.mapError(
+						() =>
+							new BuildingInvalid({
+								message: "Could not load building item defaults.",
+							}),
+					),
+				)
 			: undefined;
 		// Collect the shared engine's progression consequences, then validate and
 		// stage them on this same private snapshot. A later failure discards all writes.

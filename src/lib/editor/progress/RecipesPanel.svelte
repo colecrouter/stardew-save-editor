@@ -51,11 +51,6 @@
 	// Limit mounted field controllers and sprite nodes; search still covers the
 	// complete catalog and users can reveal additional matches without changing data.
 	const shown = $derived(rows.slice(0, limit));
-	// All recipe cards share one text request. Keep their controls mounted and
-	// use the reserved description space until the optional copy is available.
-	$effect(() => {
-		if (domain?.supported) void itemDescriptionsResource.load();
-	});
 	const targetKey = $derived(`${selection.current}:${kind}`);
 	let pending = $state<string>();
 	let feedback = $state<{ target: string; message: string }>();
@@ -195,7 +190,7 @@
 					{:then catalog}
 						{@const description =
 							presentation.descriptionKey &&
-							catalog?.get(presentation.descriptionKey)}
+							catalog.get(presentation.descriptionKey)}
 
 						<!-- svelte-ignore a11y_no_noninteractive_tabindex (The scrollable description needs keyboard access without expanding the card.) -->
 						<div

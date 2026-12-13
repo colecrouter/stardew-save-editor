@@ -1,6 +1,6 @@
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
 import { itemDescriptionKey } from "../inventory/item-description-key.ts";
-import { ItemData } from "../inventory/ItemData.ts";
+import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
 
 /** Display-only output metadata, independent of raw save records and legacy proxies. */
 // Optional presentation members may be omitted or explicitly unavailable.
@@ -27,7 +27,7 @@ export function recipePresentation(
 	if (!(outputName != null && outputName !== "")) return {};
 	const existing = cache.get(outputName);
 	if (existing) return existing;
-	const info = ItemData.get(outputName);
+	const info = itemMetadataResource.current.byName.get(outputName);
 	if (!info) return {};
 	const sprite = new Sprite(info);
 	const result: RecipePresentation = {

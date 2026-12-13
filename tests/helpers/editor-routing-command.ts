@@ -64,6 +64,12 @@ async function verifyRouting(
 	// Keep real document and history navigation outside the runner iframe.
 	const page = await context.newPage();
 	const errors: string[] = [];
+	// Track the real app tab, which has no test fixture preloading metadata.
+	let itemMetadataRequests = 0;
+	page.on("request", (request) => {
+		if (new URL(request.url()).pathname === "/generated/iteminfo.json")
+			itemMetadataRequests += 1;
+	});
 	try {
 		page.setDefaultTimeout(testTimeouts.assertion);
 		await page.setViewportSize({ width: 390, height: 900 });
@@ -142,7 +148,10 @@ async function verifyRouting(
 		});
 		// The caller supplies XML so Vite's Node configuration never imports
 		// the app's fixture dependency graph. The page still uses its real worker.
-		await page.getByLabel("Save file", { exact: true }).setInputFiles(
+		const picker = page.getByLabel("Save file", { exact: true });
+		await picker.waitFor({ timeout: startupTimeLeft() });
+		const itemMetadataBeforeOpen = itemMetadataRequests;
+		await picker.setInputFiles(
 			{
 				name: "RouteTest_1",
 				mimeType: "application/octet-stream",
@@ -155,6 +164,7 @@ async function verifyRouting(
 		const summary = menu.locator("summary");
 		const year = page.getByRole("spinbutton", { name: "Year", exact: true });
 		const originalYear = await year.inputValue();
+		const itemMetadataAfterOpen = itemMetadataRequests;
 		const editedYear = String(Number(originalYear) + 1);
 		await year.fill(editedYear);
 		await summary.click();
@@ -213,6 +223,8 @@ async function verifyRouting(
 		await page.waitForURL("**/editor/reconstruct");
 
 		return {
+			itemMetadataBeforeOpen,
+			itemMetadataAfterOpen,
 			warning,
 			reloadWarning,
 			editedYear,

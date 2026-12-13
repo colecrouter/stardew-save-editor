@@ -15,8 +15,9 @@ import { savedType, savedTypeId } from "../session/saved-types.ts";
 import { searchCatalogChoices } from "./catalog-search.ts";
 import type { ItemConstructionData } from "./item-construction.svelte.ts";
 import { itemDescriptionKey } from "./item-description-key.ts";
+import { itemMetadataResource } from "./item-metadata.svelte.ts";
 import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
-import { FurnitureTypeToNumber, ItemData } from "./ItemData.ts";
+import { FurnitureTypeToNumber } from "./ItemData.ts";
 
 // Construction selects the class after accumulating shared and family defaults.
 // Retain every known field's generated value type, but exclude extension keys so
@@ -396,24 +397,24 @@ function construct(
 /** Build the synchronous factory from defaults resolved by the resource owner. */
 export function buildItemCatalog(defaults: ItemConstructionData) {
 	/** New item records constructed on first catalog use. */
-	const catalogEntries: readonly CatalogEntry[] = [...ItemData].flatMap(
-		([id, data]) => {
-			const raw = construct(data, defaults.get(id));
-			return raw
-				? [
-						{
-							id,
-							// Lookup keys include readable flavored variants.
-							name: id,
-							qualifiedId: `(${prefixes[data._type]})${data._key}`,
-							kind: data._type,
-							descriptionKey: itemDescriptionKey(data),
-							raw,
-						},
-					]
-				: [];
-		},
-	);
+	const catalogEntries: readonly CatalogEntry[] = [
+		...itemMetadataResource.current.byName,
+	].flatMap(([id, data]) => {
+		const raw = construct(data, defaults.get(id));
+		return raw
+			? [
+					{
+						id,
+						// Lookup keys include readable flavored variants.
+						name: id,
+						qualifiedId: `(${prefixes[data._type]})${data._key}`,
+						kind: data._type,
+						descriptionKey: itemDescriptionKey(data),
+						raw,
+					},
+				]
+			: [];
+	});
 	// Browsing a catalog needs no serialized item template. Keep the existing
 	// factory entries behind this projection and resolve sprites lazily so opening
 	// the editor does not eagerly construct drawings for every catalog variant.
@@ -439,7 +440,7 @@ export function buildItemCatalog(defaults: ItemConstructionData) {
 		if (!entry) return;
 		// Reconstruct from trusted metadata instead of UI-exposed previews: even a caller
 		// mutating a preview cannot introduce arbitrary fields into a newly placed item.
-		const data = ItemData.get(id);
+		const data = itemMetadataResource.current.byName.get(id);
 		if (!data) return;
 		const raw = construct(data, defaults.get(id), true);
 		if (raw?.$type === "StardewValley.Objects.Trinkets.Trinket")

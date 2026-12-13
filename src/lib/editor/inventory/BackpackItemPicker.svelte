@@ -63,11 +63,6 @@
 	const selected = $derived(
 		visible.find((entry) => entry.id === selectedId) ?? visible[0],
 	);
-	$effect(() => {
-		// Search and Add only need catalog choices. Resolve optional preview
-		// copy from the same request used by the item and recipe inspectors.
-		if (selected?.descriptionKey) void itemDescriptionsResource.load();
-	});
 
 	$effect(() => {
 		// Opening an empty slot leads straight to search; later result updates do
@@ -284,7 +279,7 @@
 						{@render description(undefined)}
 					{:then catalog}
 						{@render description(
-							selected && catalog?.get(selected.descriptionKey),
+							selected && catalog.get(selected.descriptionKey),
 						)}
 					{:catch}
 						{@render description(undefined)}

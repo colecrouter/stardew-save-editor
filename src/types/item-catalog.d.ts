@@ -1,7 +1,7 @@
 // The asset generator writes [lookup name, metadata] entries. Declaring that
 // contract prevents the large heterogeneous JSON array from degrading to any;
 // generator fixtures own the data contract, while consumers narrow item families.
-declare module "$generated/iteminfo.json" {
+declare module "$resources/iteminfo" {
 	import type { ItemInformation } from "$types/items";
 
 	const entries: [string, ItemInformation][];

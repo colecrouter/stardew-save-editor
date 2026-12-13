@@ -1,9 +1,10 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 
+import { itemMetadataResource } from "$lib/editor/inventory/item-metadata.svelte.ts";
+
 import generatedGifts from "../../generated/gifttastes.json";
 import { buildingConstructionCost } from "../../src/lib/editor/farm/building-costs";
-import { ItemData } from "../../src/lib/editor/inventory/ItemData";
 import {
 	relationshipGifts,
 	relationshipMatches,
@@ -35,7 +36,10 @@ describe("catalog guidance in the editor", () => {
 		// merely its older generated iteminfo snapshot.
 		for (const tastes of Object.values(generatedGifts)) {
 			for (const gift of [...tastes.loves, ...tastes.universalLoves]) {
-				expect(ItemData.has(gift.item), gift.item).toBe(true);
+				expect(
+					itemMetadataResource.current.byName.has(gift.item),
+					gift.item,
+				).toBe(true);
 			}
 		}
 	});

@@ -73,8 +73,10 @@ export const resolveInventorySlotChange = Effect.fn(
 		return yield* invalid("This slot is occupied. Choose an empty slot.");
 	// Lazy loading keeps catalog construction outside calendar/Farm startup. The
 	// catalog ID selects trusted defaults; raw imported records never enter its factory.
-	const catalog = yield* Effect.promise(
-		() => itemConstructionResource.catalogPromise,
+	const catalog = yield* itemConstructionResource.loadCatalog.pipe(
+		Effect.mapError(
+			() => new MutationError("Could not load the item catalog."),
+		),
 	);
 	const item = catalog.createCatalogItem(request.catalogId);
 	if (!item)

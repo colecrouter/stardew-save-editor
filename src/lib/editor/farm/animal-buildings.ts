@@ -1,4 +1,4 @@
-import { ItemData, KeyToName } from "$lib/editor/inventory/ItemData";
+import { KeyToName } from "$lib/editor/inventory/ItemData";
 import type { IndoorItem, IndoorItemMove } from "$types/buildingUpgrade";
 import { type BigCraftable, Fragility } from "$types/items";
 
@@ -7,6 +7,7 @@ import type {
 	T_StardewValley_Object as SavedObject,
 } from "../../../../generated/save-format/save.ts";
 import type { ItemConstructionData } from "../inventory/item-construction.svelte.ts";
+import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
 import type { KnownFields } from "../session/domain.ts";
 import { savedType } from "../session/saved-types.ts";
 import { type BuildingInfo, upgradeTiers } from "./animalBuildingData.ts";
@@ -301,7 +302,9 @@ function bigCraftableData(item: IndoorItem) {
 	const id = /^\(BC\)(.+)$/.exec(item.itemId)?.[1];
 	if (!(id != null && id !== "")) return undefined;
 	try {
-		const data = ItemData.get(KeyToName(id, "BigCraftable"));
+		const data = itemMetadataResource.current.byName.get(
+			KeyToName(id, "BigCraftable"),
+		);
 		return data?._type === "BigCraftable" ? data : undefined;
 	} catch {
 		return undefined;

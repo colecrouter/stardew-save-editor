@@ -135,13 +135,14 @@ export const editChild = Effect.fn("Children.edit")(function* (
 		// when replacing a hat; Keep preserves the exact imported record.
 		// A missing deployed chunk/network failure is recoverable form feedback;
 		// catalog construction errors below still remain programming defects.
-		const catalog = yield* Effect.tryPromise({
-			try: () => itemConstructionResource.catalogPromise,
-			catch: () =>
-				new ChildRenameInvalid({
-					message: "The hat catalog could not be loaded. Please try again.",
-				}),
-		});
+		const catalog = yield* itemConstructionResource.loadCatalog.pipe(
+			Effect.mapError(
+				() =>
+					new ChildRenameInvalid({
+						message: "The hat catalog could not be loaded. Please try again.",
+					}),
+			),
+		);
 		const hat = catalog.createCatalogItem(changes.hat.id);
 		if (hat?.$type !== "StardewValley.Objects.Hat")
 			return yield* new ChildRenameInvalid({

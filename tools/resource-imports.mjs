@@ -10,6 +10,7 @@ const generatedInputs = {
 		const owners = new Map([
 			["item-descriptions", "item-descriptions.svelte.ts"],
 			["item-construction", "item-construction.svelte.ts"],
+			["iteminfo", "item-metadata.svelte.ts"],
 		]);
 
 		/** @param {import("estree").Node | null | undefined} source */

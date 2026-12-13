@@ -1,30 +1,31 @@
-import { untrack } from "svelte";
+import { Data, Effect } from "effect";
+
+class ItemDescriptionsLoadError extends Data.TaggedError(
+	"ItemDescriptionsLoadError",
+)<{ cause: unknown }> {}
 
 /** Own the optional English descriptions for every editor view that needs them. */
 class ItemDescriptions {
-	#promise = $state.raw<Promise<ReadonlyMap<string, string>>>();
+	// Demand starts when a description region first awaits the text. Every
+	// consumer shares the same import and decoded lookup for this build.
+	// Keep the request cached even where Svelte does not memoize derived reads.
+	#request: Promise<ReadonlyMap<string, string>> | undefined;
+	#promise = $derived.by(
+		() =>
+			(this.#request ??= import("$resources/item-descriptions").then(
+				({ default: descriptions }) => new Map(Object.entries(descriptions)),
+			)),
+	);
 
 	get promise() {
 		return this.#promise;
 	}
 
-	load() {
-		// Demand can come from several views. Reading this field while starting
-		// the request must not subscribe the caller's effect to our own write.
-		return untrack(() => {
-			if (this.#promise) return this.#promise;
-
-			// The build selects the backing data. Decode it once for every view.
-			const promise = import("$resources/item-descriptions").then(
-				({ default: descriptions }) => new Map(Object.entries(descriptions)),
-			);
-			// A requesting view may close before it observes the promise. Keep
-			// the same rejection available to await blocks without an unhandled error.
-			void promise.catch(() => {});
-			this.#promise = promise;
-			return promise;
-		});
-	}
+	// A later command can await the same optional data at its own boundary.
+	readonly load = Effect.tryPromise({
+		try: () => this.promise,
+		catch: (cause) => new ItemDescriptionsLoadError({ cause }),
+	});
 }
 
 export const itemDescriptionsResource = new ItemDescriptions();

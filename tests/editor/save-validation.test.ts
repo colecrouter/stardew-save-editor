@@ -189,17 +189,6 @@ describe("validateSave", () => {
 			"8 rooms recorded",
 		],
 		[
-			"a reward waiting for the Missing Bundle",
-			(p: SaveDocument) => {
-				const reward = communityCenter(p).bundleRewards?.find(
-					(kv) => kv.key === 36,
-				);
-				if (!reward) throw new Error("No reward entry for bundle 36");
-				reward.value = true;
-			},
-			"Missing Bundle",
-		],
-		[
 			"an item quality the game can't read",
 			(p: SaveDocument) => {
 				firstItemWithQuality(p).quality = malformedFixture<number>("high");
@@ -404,6 +393,44 @@ describe("validateSave", () => {
 			warnings: [],
 		});
 	});
+
+	it.each([
+		{ seventhArea: undefined, rewardItem: "", valid: true },
+		{ seventhArea: false, rewardItem: "", valid: true },
+		{ seventhArea: true, rewardItem: "", valid: false },
+		{ seventhArea: true, rewardItem: "O 74 1", valid: true },
+	])(
+		"validates a pending Missing Bundle reward with area 6 set to $seventhArea and item '$rewardItem'",
+		({ seventhArea, rewardItem, valid }) => {
+			const parsed = loadParsed();
+			const center = communityCenter(parsed);
+			// Use the pending flag the game saves when the Missing Bundle is complete.
+			// Only the completed seventh area makes the chest try to parse the item.
+			center.areasComplete = [true, true, true, true, true, true];
+			if (seventhArea !== undefined) center.areasComplete.push(seventhArea);
+			const reward = center.bundleRewards?.find((entry) => entry.key === 36);
+			const definition = parsed.SaveGame.bundleData?.find(
+				(entry) => entry.key === "Abandoned Joja Mart/36",
+			);
+			if (!reward || !definition)
+				throw new Error("Expected Missing Bundle data");
+			reward.value = true;
+			// Keep the fixture's bundle fields and vary only the item the chest reads.
+			const fields = definition.value.split("/");
+			fields[1] = rewardItem;
+			definition.value = fields.join("/");
+
+			const result = validateSave(parsed);
+			expect(result.valid).toBe(valid);
+			expect(result.errors).toEqual(
+				valid
+					? []
+					: [
+							"The Community Center's missed-rewards chest tries to claim an empty Missing Bundle reward",
+						],
+			);
+		},
+	);
 
 	it("accepts a restored Abandoned Joja Mart (7 rooms)", () => {
 		const parsed = loadParsed();

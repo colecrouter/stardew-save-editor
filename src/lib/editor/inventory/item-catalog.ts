@@ -12,6 +12,7 @@ import type { Item, KnownFields } from "../session/domain.ts";
 import { immutableView } from "../session/immutable-view.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import { savedType, savedTypeId } from "../session/saved-types.ts";
+import { searchCatalogChoices } from "./catalog-search.ts";
 import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
 import {
 	FurnitureTypeToNumber,
@@ -441,38 +442,11 @@ export function createCatalogItem(id: string): Item | undefined {
 	return raw;
 }
 
-/** Match names and qualified/unqualified IDs; exact matches precede broad browsing. */
+/** Search the complete catalog by default, or a caller's filtered choices. */
 export function searchCatalog(
 	query: string,
 	kind = "all",
 	entries: readonly CatalogChoice[] = catalogChoices,
 ): readonly CatalogChoice[] {
-	const search = query.trim().toLowerCase();
-	return entries
-		.filter(
-			(entry) =>
-				(kind === "all" || entry.kind === kind) &&
-				(!(search !== "") ||
-					entry.name.toLowerCase().includes(search) ||
-					entry.id.toLowerCase().includes(search) ||
-					entry.qualifiedId.toLowerCase() === search ||
-					entry.qualifiedId.replace(/^\([^)]*\)/, "").toLowerCase() === search),
-		)
-		.sort((a, b) => {
-			const rank = (entry: CatalogChoice) =>
-				entry.qualifiedId.toLowerCase() === search ||
-				entry.qualifiedId.replace(/^\([^)]*\)/, "").toLowerCase() === search ||
-				entry.name.toLowerCase() === search ||
-				entry.id.toLowerCase() === search
-					? 0
-					: entry.name.toLowerCase().startsWith(search)
-						? 1
-						: 2;
-			// Resolve ties explicitly: zero means the next comparison owns ordering,
-			// while either sign must retain its original sort direction.
-			const rankOrder = rank(a) - rank(b);
-			if (rankOrder !== 0) return rankOrder;
-			const nameOrder = a.name.localeCompare(b.name);
-			return nameOrder !== 0 ? nameOrder : a.id.localeCompare(b.id);
-		});
+	return searchCatalogChoices(query, kind, entries);
 }

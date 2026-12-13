@@ -268,7 +268,7 @@ describe("inventory drag and equipment controls", () => {
 				page.getByRole("button", { name: "Slot 4: Empty" }),
 			);
 			await fireEvent.input(
-				page.getByRole("searchbox", { name: "Search items" }),
+				await page.findByRole("searchbox", { name: "Search items" }),
 				{ target: { value: "(O)388" } },
 			);
 			await fireEvent.click(

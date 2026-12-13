@@ -12,9 +12,12 @@ import { fixtureXml } from "./fixtures";
 async function startAdd(container: HTMLElement) {
 	const page = within(container);
 	await fireEvent.click(page.getByRole("button", { name: "Slot 4: Empty" }));
-	await fireEvent.input(page.getByRole("searchbox", { name: "Search items" }), {
-		target: { value: "(O)388" },
-	});
+	await fireEvent.input(
+		await page.findByRole("searchbox", { name: "Search items" }),
+		{
+			target: { value: "(O)388" },
+		},
+	);
 	await fireEvent.click(
 		page.getByRole("button", { name: "Preview Wood ((O)388)" }),
 	);

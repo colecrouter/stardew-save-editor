@@ -1,11 +1,15 @@
 <script lang="ts">
+	import { untrack } from "svelte";
+
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
-	import { type CatalogChoice, searchCatalog } from "./item-catalog.ts";
+	import { searchCatalogChoices } from "./catalog-search.ts";
+	import type { CatalogChoice } from "./item-catalog.ts";
 
 	interface Props {
 		slot: number;
 		inventoryKind?: "backpack" | "chest";
 		entries: readonly CatalogChoice[];
+		canFocusSearch?: () => boolean;
 		onadd: (id: string) => Promise<boolean>;
 		oncancel?: () => void;
 		error?: string;
@@ -13,6 +17,7 @@
 	let {
 		slot,
 		entries,
+		canFocusSearch,
 		onadd,
 		oncancel,
 		error,
@@ -47,7 +52,7 @@
 	);
 	// Share name/ID matching and ranking with catalog callers, while pagination
 	// keeps every match reachable without rendering the entire catalog at once.
-	const results = $derived(searchCatalog(query, kind, entries));
+	const results = $derived(searchCatalogChoices(query, kind, entries));
 	const pages = $derived(Math.max(1, Math.ceil(results.length / pageSize)));
 	const currentPage = $derived(Math.min(page, pages - 1));
 	const start = $derived(currentPage * pageSize);
@@ -62,7 +67,7 @@
 		// not move focus away from the control or item the user is exploring.
 		// A stacked phone inspector may be offscreen. Keep focus on the chosen
 		// slot there; the explicit Selected item link reveals its details on demand.
-		if (!searchInput) return;
+		if (!searchInput || untrack(() => canFocusSearch?.()) === false) return;
 		const bounds = searchInput.getBoundingClientRect();
 		if (bounds.top >= 0 && bounds.bottom <= window.innerHeight)
 			searchInput.focus({ preventScroll: true });

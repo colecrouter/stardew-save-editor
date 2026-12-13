@@ -193,7 +193,7 @@ describe("placed chest inventory controls", () => {
 				page.getByRole("button", { name: "Chest slot 70: Empty" }),
 			);
 			await fireEvent.input(
-				page.getByRole("searchbox", { name: "Search items" }),
+				await page.findByRole("searchbox", { name: "Search items" }),
 				{ target: { value: "Parsnip" } },
 			);
 			await fireEvent.click(

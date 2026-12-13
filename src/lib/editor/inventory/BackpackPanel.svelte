@@ -19,7 +19,6 @@
 		type InventorySlot,
 		isEquipmentSlot as isEquipment,
 	} from "./inventory-slot.ts";
-	import { catalogChoices } from "./item-catalog.ts";
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -101,6 +100,22 @@
 	const selectedOwner = $derived(selection.selectedOwner);
 	const selected = $derived(selection.selected);
 	const browsing = $derived(selected?.empty && !isEquipment(selected));
+	let catalogAttempt = $state(0);
+	const catalogRequest = $derived.by(() => {
+		// Only an empty storage slot needs catalog choices and construction data.
+		// Keep one request across empty-slot changes, and allow an explicit retry.
+		void catalogAttempt;
+		return browsing ? import("./item-catalog.ts") : undefined;
+	});
+
+	function canFocusPicker() {
+		// A late load can complete after focus has moved to another control.
+		// Transfer focus only from the empty slot that still owns this picker.
+		return (
+			document.activeElement?.getAttribute("data-inventory-entity") ===
+			selected?.entityId
+		);
+	}
 	type SlotChange = { kind: "add"; catalogId: string } | { kind: "remove" };
 	// Keep clothing and footwear together before accessories in the grid.
 	const equipmentOrder = [
@@ -454,15 +469,36 @@
 						</p>
 					</section>
 				{:else if selected?.empty}
-					<BackpackItemPicker
-						slot={selected.slot}
-						inventoryKind={selectedOwner?.kind === "chest"
-							? "chest"
-							: "backpack"}
-						entries={catalogChoices}
-						error={operationError}
-						onadd={(id) => changeSlot({ kind: "add", catalogId: id })}
-					/>
+					{#await catalogRequest}
+						<div class="empty-detail">
+							<p role="status">Loading items…</p>
+						</div>
+					{:then catalog}
+						{#if catalog}
+							<BackpackItemPicker
+								entries={catalog.catalogChoices}
+								slot={selected.slot}
+								inventoryKind={selectedOwner?.kind === "chest"
+									? "chest"
+									: "backpack"}
+								error={operationError}
+								canFocusSearch={canFocusPicker}
+								onadd={(id) => changeSlot({ kind: "add", catalogId: id })}
+							/>
+						{/if}
+					{:catch}
+						<div class="empty-detail">
+							<p role="status">Could not load the item picker.</p>
+
+							<button
+								type="button"
+								class="study-button"
+								onclick={() => catalogAttempt++}
+							>
+								Try again
+							</button>
+						</div>
+					{/await}
 				{:else}
 					<p role="status">
 						The selected item is no longer available. Select another slot.

@@ -69,7 +69,7 @@ export interface RecipeRow {
 	hasCookedEntry: boolean;
 	countSupported: boolean;
 	countReason?: string | undefined;
-	outputName?: string | undefined;
+	qualifiedOutputId?: string | undefined;
 	outputId?: string | undefined;
 }
 export interface RecipeFarmerView {
@@ -143,7 +143,7 @@ function rows(owner: Farmer, kind: RecipeKind, unique: boolean): RecipeRow[] {
 					: !(outputId != null && outputId !== "") && kind === "cooking"
 						? "The output of this imported recipe is unknown; its cooked count cannot be edited safely."
 						: "This saved production counter is unsupported or ambiguous.",
-			outputName: definition?.outputName,
+			qualifiedOutputId: definition?.qualifiedOutputId,
 			outputId,
 		};
 	});

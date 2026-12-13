@@ -1,12 +1,13 @@
 import { Data, Effect } from "effect";
 
 import type itemEntries from "$resources/iteminfo";
-import type { Pants, RegularObject, Shirt } from "$types/items";
+import type { BigCraftable, Pants, RegularObject, Shirt } from "$types/items";
 
 function indexItemMetadata(entries: typeof itemEntries) {
 	// Name lookups retain the generator's last-entry-wins behavior. Keep the
 	// original order for qualified IDs, which can be shared by flavored variants.
 	const byName = new Map(entries);
+	const bigCraftables = new Map<string, BigCraftable>();
 	const objects = new Map<string, RegularObject>();
 	const shirts = new Map<string, Shirt>();
 	const pants = new Map<string, Pants>();
@@ -18,12 +19,13 @@ function indexItemMetadata(entries: typeof itemEntries) {
 			(item.unpreservedItemId == null || item.unpreservedItemId === "")
 		)
 			objects.set(item._key, item);
+		if (item._type === "BigCraftable") bigCraftables.set(item._key, item);
 		if (item._type === "Shirt") shirts.set(item._key, item);
 	}
 	// Use the same name-deduplicated rows as the other appearance lookups.
 	for (const item of byName.values())
 		if (item._type === "Pants") pants.set(item._key, item);
-	return { entries, byName, objects, shirts, pants };
+	return { entries, byName, objects, bigCraftables, shirts, pants };
 }
 
 export class ItemMetadataLoadError extends Data.TaggedError(

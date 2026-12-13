@@ -176,6 +176,19 @@ it("forgets cooking without losing cooked progress and confirms crafting removal
 		).toMatchObject({ count: 0, hasCookedEntry: true });
 		await model.commands.undo();
 		await fireEvent.click(page.getByRole("button", { name: /^Crafting$/ }));
+		// Chest and Tuna share ID 130. The crafting output must select the
+		// big-craftable description while leaving the recipe title intact.
+		const search = page.getByRole("searchbox", { name: "Search recipes" });
+		await fireEvent.input(search, { target: { value: "Chest" } });
+		const chestDescription = page.getByRole("region", {
+			name: "Chest description",
+		});
+		await waitFor(() =>
+			expect(chestDescription.textContent?.trim()).toBe(
+				"Fixture chest description.",
+			),
+		);
+		await fireEvent.input(search, { target: { value: "" } });
 		const before = await model.snapshot();
 		const dialog = page
 			.getByRole("heading", { name: "Forget Torch?", hidden: true })

@@ -8,11 +8,36 @@ internal sealed partial class CatalogGenerator
 {
     internal static string CookingOutput(string name, string definition)
     {
-        // Quantity is optional and defaults to one; progress stores only the ID.
+        // Cooking progress uses the unqualified object ID in the save.
+        return Regex.Replace(RecipeOutputId(name, definition, "cooking"), @"^\(O\)", "");
+    }
+
+    internal static JObject CraftingOutputs(JObject recipes)
+    {
+        return new JObject(Entries(recipes).Select(recipe =>
+        {
+            var definition = Text(recipe.Value);
+            var id = RecipeOutputId(recipe.Key, definition, "crafting");
+            // Explicit qualification takes precedence. Legacy crafting data has
+            // a big-craftable flag; its Ring marker still produces an object ID.
+            var fields = definition.Split('/');
+            var qualifiedId = id.StartsWith('(') ? id : (fields.ElementAtOrDefault(3)?.Trim() switch
+            {
+                "true" => "(BC)" + id,
+                "false" or "Ring" => "(O)" + id,
+                _ => throw new InvalidDataException($"Unsupported crafting output type for {recipe.Key}")
+            });
+            return new JProperty(recipe.Key, qualifiedId);
+        }));
+    }
+
+    private static string RecipeOutputId(string name, string definition, string kind)
+    {
+        // The second token, when present, is quantity and does not identify the item.
         var output = definition.Split('/').ElementAtOrDefault(2)?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (output == null || output.Length is < 1 or > 2)
-            throw new InvalidDataException($"Unsupported cooking output for {name}");
-        return Regex.Replace(output[0], @"^\(O\)", "");
+            throw new InvalidDataException($"Unsupported {kind} output for {name}");
+        return output[0];
     }
 
     internal static JObject? ParseQuest(string id, string raw)

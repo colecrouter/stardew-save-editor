@@ -1,6 +1,6 @@
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
 import { itemDescriptionKey } from "../inventory/item-description-key.ts";
-import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+import type { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
 
 /** Display-only output metadata, independent of raw save records and legacy proxies. */
 // Optional presentation members may be omitted or explicitly unavailable.
@@ -19,15 +19,19 @@ export interface RecipePresentation {
 		  }
 		| undefined;
 }
-const cache = new Map<string, RecipePresentation>();
-/** Resolve static catalog metadata once; unsupported outputs retain a visible fallback. */
+/** Resolve presentation from the catalog passed by the awaiting recipe panel. */
 export function recipePresentation(
-	outputName: string | undefined,
+	outputId: string | undefined,
+	metadata: Awaited<typeof itemMetadataResource.promise>,
 ): RecipePresentation {
-	if (!(outputName != null && outputName !== "")) return {};
-	const existing = cache.get(outputName);
-	if (existing) return existing;
-	const info = itemMetadataResource.current.byName.get(outputName);
+	// Object and big-craftable keys overlap. Use the generated family as well
+	// as the ID so an output never borrows another item's art or text.
+	if (outputId === undefined) return {};
+	const info = outputId.startsWith("(O)")
+		? metadata.objects.get(outputId.slice(3))
+		: outputId.startsWith("(BC)")
+			? metadata.bigCraftables.get(outputId.slice(4))
+			: undefined;
 	if (!info) return {};
 	const sprite = new Sprite(info);
 	const result: RecipePresentation = {
@@ -43,6 +47,5 @@ export function recipePresentation(
 			...sprite.sourceRect,
 		};
 	}
-	cache.set(outputName, result);
 	return result;
 }

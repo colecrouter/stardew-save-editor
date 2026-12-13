@@ -2319,6 +2319,24 @@
 		}
 	},
 	{
+		"name": "crafting output IDs distinguish objects, big craftables and legacy rings",
+		"op": "craftingOutputs",
+		"args": [
+			{
+				"Object recipe": "388 1/Field/130 2/false/default/",
+				"Big craftable recipe": "388 1/Home/130/true/default/",
+				"Ring recipe": "388 1/Home/839/Ring/default/",
+				"Qualified recipe": "388 1/Home/(BC)Example.Machine 1/false/default/"
+			}
+		],
+		"expected": {
+			"Object recipe": "(O)130",
+			"Big craftable recipe": "(BC)130",
+			"Ring recipe": "(O)839",
+			"Qualified recipe": "(BC)Example.Machine"
+		}
+	},
+	{
 		"name": "cooking recipe progress IDs: reads %s with an optional quantity",
 		"op": "getCookingRecipeOutput",
 		"args": ["Fried Egg", "-5 1/10 10/194/default/"],

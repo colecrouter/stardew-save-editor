@@ -500,7 +500,7 @@ const definitions = {
 							.map((row) => ({
 								key: JSON.stringify([owner.farmerId, kind, row.name]),
 								subject: owner.name,
-								label: row.outputName ?? row.name,
+								label: row.name,
 								fields: {
 									Kind:
 										kind === "cooking" ? "Cooking recipe" : "Crafting recipe",

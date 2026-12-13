@@ -31,6 +31,7 @@ internal static class CatalogTests
                     "getBuildMaterials" => BuildMaterials(args[0] as JArray, ((JObject)args[1]).Properties().ToDictionary(p => p.Name, p => Text(p.Value))),
                     "parseQuest" => ParseQuest(Text(args[0]), Text(args[1])),
                     "getQuests" => Entries((JObject)args[0]).Select(p => ParseQuest(p.Key, Text(p.Value))).OfType<JObject>(),
+                    "craftingOutputs" => CraftingOutputs((JObject)args[0]),
                     "getCookingRecipeOutput" => CookingOutput(Text(args[0]), Text(args[1])),
                     "parseRequiredCount" => RequiredCount(Text(args[0])),
                     "localized" => LocalizedText(args[0].Type == JTokenType.Null ? null : Text(args[0]), key => args[1][key] as JObject),

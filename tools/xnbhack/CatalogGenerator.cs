@@ -57,11 +57,14 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         items.AddRange(ArtisanGoods(allObjects, objects));
         items.AddRange(Transform(Read("Data/Trinkets"), "Trinket"));
         items.AddRange(Transform(Read("Data/Mannequins"), "Mannequin"));
-        Write("iteminfo", items.Select(EditorItemEntry));
+        var itemEntries = items.Select(EditorItemEntry).ToList();
+        Write("iteminfo", itemEntries);
         Write("item-construction", EditorItemConstruction(items));
         Write("item-descriptions", EditorItemDescriptions(items, ResolveDescription));
         // Gift grouping depends on the completed item catalog, including base IDs.
-        Write("gifttastes", GiftCatalog.Build(Read("Data/NPCGiftTastes"), items, Villagers));
+        var giftTastes = GiftCatalog.Build(Read("Data/NPCGiftTastes"), items, Villagers);
+        GiftCatalog.ValidateItemReferences(giftTastes, itemEntries);
+        Write("gifttastes", giftTastes);
         // Keep recipe knowledge, progress IDs, story quests and Qi orders in
         // separate compact lookups so views need not load the inventory catalog.
         var cooking = Read("Data/CookingRecipes");

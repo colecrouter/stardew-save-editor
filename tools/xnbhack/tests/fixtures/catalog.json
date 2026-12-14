@@ -2888,5 +2888,23 @@
 				}
 			]
 		}
-	}
+	},
+  {
+    "name": "gift references use exported item names in both groups",
+    "op": "giftReferences",
+    "args": [
+      { "Villager": { "loves": [{ "item": "Personal gift" }], "universalLoves": [{ "item": "Shared gift" }] } },
+      [["Personal gift", {}], ["Shared gift", {}]]
+    ],
+    "expected": null
+  },
+  {
+    "name": "missing universal gift references fail export validation",
+    "op": "giftReferences",
+    "args": [
+      { "Villager": { "loves": [{ "item": "Personal gift" }], "universalLoves": [{ "item": "Shared gift" }] } },
+      [["Personal gift", {}]]
+    ],
+    "error": "Gift recommendation for Villager references missing item 'Shared gift'."
+  }
 ]

@@ -109,6 +109,16 @@ it("groups relationship typing and shares selection with Character without retar
 				).value,
 			).toBe("100"),
 		);
+
+		// Gift matches use the streamed table and still render editable saved rows.
+		const search = page.getByRole("searchbox", {
+			name: "Search villagers or gifts",
+		});
+		await fireEvent.input(search, { target: { value: "Amethyst" } });
+		expect(
+			await page.findByRole("spinbutton", { name: "Abigail points" }),
+		).toBeTruthy();
+		expect(page.queryByRole("spinbutton", { name: "Alex points" })).toBeNull();
 	} finally {
 		page.unmount();
 		await opened.close();

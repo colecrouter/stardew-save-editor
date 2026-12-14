@@ -2,6 +2,7 @@
 	import StudyTooltip from "../../ui/kit/StudyTooltip.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+	import { giftTastesResource } from "./gift-tastes.svelte.ts";
 	import { relationshipGifts } from "./relationship-gifts.ts";
 
 	interface Props {
@@ -11,10 +12,10 @@
 </script>
 
 <!-- Gift art uses a catalog snapshot; relationship search uses only gift names. -->
-{#await itemMetadataResource.promise}
-	<p role="status">Loading gift illustrations…</p>
-{:then catalog}
-	{@const gifts = relationshipGifts(name, catalog)}
+{#await Promise.all([itemMetadataResource.promise, giftTastesResource.promise])}
+	<p role="status">Loading gift recommendations…</p>
+{:then [catalog, tastes]}
+	{@const gifts = relationshipGifts(name, catalog, tastes)}
 	<!-- Recommendations are catalog data, including for missing saved friendships.
 	     Focusable tooltip triggers make the same names reachable without hovering. -->
 	{#if gifts.loves.length || gifts.universalLoves.length}
@@ -48,7 +49,7 @@
 		</div>
 	{/if}
 {:catch}
-	<p role="status">Gift illustrations could not be loaded.</p>
+	<p role="status">Gift recommendations could not be loaded.</p>
 {/await}
 
 <style>

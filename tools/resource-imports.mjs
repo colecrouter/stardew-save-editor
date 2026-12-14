@@ -8,9 +8,16 @@ const generatedInputs = {
 		// Each migrated build input has exactly one runtime owner. Keep the
 		// list explicit while the remaining generated resources are migrated.
 		const owners = new Map([
-			["item-descriptions", "item-descriptions.svelte.ts"],
-			["item-construction", "item-construction.svelte.ts"],
-			["iteminfo", "item-metadata.svelte.ts"],
+			["gifttastes", "src/lib/editor/relationships/gift-tastes.svelte.ts"],
+			[
+				"item-descriptions",
+				"src/lib/editor/inventory/item-descriptions.svelte.ts",
+			],
+			[
+				"item-construction",
+				"src/lib/editor/inventory/item-construction.svelte.ts",
+			],
+			["iteminfo", "src/lib/editor/inventory/item-metadata.svelte.ts"],
 		]);
 
 		/** @param {import("estree").Node | null | undefined} source */
@@ -35,7 +42,6 @@ const generatedInputs = {
 			const owner = resource === undefined ? undefined : owners.get(resource);
 			// CLI linting and editor integrations can report absolute paths or
 			// paths relative to the workspace. Both identify the same owner.
-			const ownerPath = `src/lib/editor/inventory/${owner ?? ""}`;
 			if (backingFile !== undefined && owners.has(backingFile)) {
 				context.report({
 					node: source,
@@ -44,8 +50,8 @@ const generatedInputs = {
 				});
 			} else if (
 				owner !== undefined &&
-				filename !== ownerPath &&
-				!filename.endsWith(`/${ownerPath}`)
+				filename !== owner &&
+				!filename.endsWith(`/${owner}`)
 			) {
 				context.report({
 					node: source,

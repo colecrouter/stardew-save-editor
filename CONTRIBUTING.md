@@ -74,6 +74,11 @@ Event names aren't in the game files: they're kept by hand in `src/lib/editor/ev
 `generated/quests.json` is `Data/Quests`, parsed by `tools/xnbhack/QuestCatalog.cs` the way the game reads it
 (`Quest.getQuestFromId`), so completing a story quest in the editor can start the next one.
 
+When migrating a streamed resource, keep a small synthetic fixture for tests that
+need its runtime data. Keep checks that compare complete exported tables in the
+exporter. Gift guidance uses `tests/fixtures/gift-tastes.json`, and the asset
+dump validates every recommendation against its exported item metadata keys.
+
 ### Progress diagnostics
 
 `generated/progress.json` supplies vanilla shipping/fishing collection membership,

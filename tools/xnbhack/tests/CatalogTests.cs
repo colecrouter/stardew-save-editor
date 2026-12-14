@@ -41,6 +41,7 @@ internal static class CatalogTests
                     "weather" => LocationWeather((JObject)args[0], new JObject(((JArray)args[1]).Select(t => new JProperty(Text(t), new JObject()))), key => Text(args[2][key])),
                     "giftTaste" => GiftCatalog.Evaluate((JObject)args[0], Text(args[1]), (JObject)args[2]),
                     "gifts" => Gifts(args),
+                    "giftReferences" => ValidateGiftReferences(args),
                     _ => throw new InvalidOperationException($"Unknown test {test["op"]}")
                 };
                 actual = result == null ? JValue.CreateNull() : JToken.FromObject(result);
@@ -62,6 +63,12 @@ internal static class CatalogTests
         ObjectiveResolver(Text(args[0]), args[1] as JArray, (JObject)args[2]);
         return null;
     }
+    private static object? ValidateGiftReferences(JArray args)
+    {
+        GiftCatalog.ValidateItemReferences((JObject)args[0], ((JArray)args[1]).OfType<JArray>());
+        return null;
+    }
+
     private static JObject Gifts(JArray args)
     {
         string[] unmatched = [];

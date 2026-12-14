@@ -122,6 +122,21 @@ internal static class GiftCatalog
         return rules.Evaluate(villager, gift, true) switch { "love" => 0, "like" => 2, "dislike" => 4, "hate" => 6, "tea" => 7, _ => 8 };
     }
 
+    internal static void ValidateItemReferences(JObject tastes, IEnumerable<JArray> itemEntries)
+    {
+        // The editor resolves recommendation sprites by the exact exported entry
+        // key. Check both gift groups against those keys before publishing.
+        var itemNames = itemEntries.Select(entry => Text(entry[0])).ToHashSet(StringComparer.Ordinal);
+        foreach (var villager in tastes.Properties())
+            foreach (var group in new[] { "loves", "universalLoves" })
+                foreach (var recommendation in (JArray)villager.Value[group]!)
+                {
+                    string item = Text(recommendation["item"]);
+                    if (!itemNames.Contains(item))
+                        throw new InvalidDataException($"Gift recommendation for {villager.Name} references missing item '{item}'.");
+                }
+    }
+
     internal static JObject Build(JObject raw, List<JObject> items, IEnumerable<string> villagers, Action<string[]>? reportUnmatched = null)
     {
         // ItemRegistry resolves unqualified IDs as objects before trying trinkets.

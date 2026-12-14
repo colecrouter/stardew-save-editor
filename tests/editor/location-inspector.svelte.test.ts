@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
+import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.svelte.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import LocationHarness from "./LocationHarness.svelte";
@@ -206,6 +207,11 @@ it("offers building transfers from a roof tile outside its footprint", async () 
 });
 
 it("switches placement previews with one active catalog choice", async () => {
+	const catalog = await farmSeedsResource.promise;
+	const seeds = Promise.withResolvers<typeof catalog>();
+	const seedRequest = vi
+		.spyOn(farmSeedsResource, "promise", "get")
+		.mockReturnValue(seeds.promise);
 	const save = tinyEditorFixture();
 	const opened = await openTestDocument(save);
 	const page = render(LocationHarness, { model: opened.model });
@@ -214,9 +220,12 @@ it("switches placement previews with one active catalog choice", async () => {
 		map.focus();
 		await fireEvent.keyDown(map, { key: "Enter" });
 		const tools = within(page.getByRole("group", { name: "Map edit tools" }));
+		expect(seedRequest).not.toHaveBeenCalled();
 		await fireEvent.click(tools.getByRole("button", { name: "Place" }));
 		const panel = within(page.getByRole("region", { name: "Place" }));
 
+		// The seed section can be pending while the other tools remain usable.
+		expect(panel.getByText("Loading seeds…")).toBeTruthy();
 		await fireEvent.click(panel.getByRole("button", { name: "Oak Bench" }));
 		await fireEvent.click(panel.getByRole("button", { name: "Rotate" }));
 		expect(panel.getByText("90°")).toBeTruthy();
@@ -236,7 +245,13 @@ it("switches placement previews with one active catalog choice", async () => {
 		expect(panel.queryByText("Place flooring")).toBeNull();
 		expect(panel.getByText("0 to place.")).toBeTruthy();
 
-		// The catalog's seed action does not become the remembered Ground tool.
+		seeds.resolve(catalog);
+		const seed = await panel.findByRole("button", {
+			name: /Fixture seed 472 · Plant/,
+		});
+		await fireEvent.click(seed);
+
+		// A Place selection belongs to that palette, so Ground keeps Till.
 		await fireEvent.click(tools.getByRole("button", { name: "Ground" }));
 		const ground = within(page.getByRole("region", { name: "Ground" }));
 		expect(
@@ -245,6 +260,7 @@ it("switches placement previews with one active catalog choice", async () => {
 				.getAttribute("aria-pressed"),
 		).toBe("true");
 	} finally {
+		seedRequest.mockRestore();
 		page.unmount();
 		await opened.close();
 	}

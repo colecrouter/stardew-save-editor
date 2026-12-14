@@ -26,6 +26,10 @@ import {
 } from "../locations/building-move.ts";
 import { farmMapRulesResource } from "../locations/farm-map-rules.svelte.ts";
 import {
+	type FarmSeedCatalog,
+	farmSeedsResource,
+} from "../locations/farm-seeds.svelte.ts";
+import {
 	applyFarmFlooringPlacement,
 	type PlaceFarmFlooring,
 } from "../locations/flooring.ts";
@@ -201,6 +205,7 @@ export function applyResult(
 	inventory?: InventoryIdentityState,
 	map?: FarmMapRules,
 	construction?: IndoorItemConstruction,
+	seeds?: FarmSeedCatalog,
 ): Result.Result<
 	{
 		label: string;
@@ -226,7 +231,7 @@ export function applyResult(
 	if (mutation.type === "farm-furniture-place")
 		return applyFarmFurniture(document, mutation, map);
 	if (mutation.type === "farm-soil-edit")
-		return applyFarmSoilEdit(document, mutation, map);
+		return applyFarmSoilEdit(document, mutation, map, seeds);
 	if (mutation.type === "farm-flooring-place")
 		return applyFarmFlooringPlacement(document, mutation, map);
 	if (isInventoryMutation(mutation))
@@ -314,13 +319,21 @@ export function prepareResult(
 	inspect: (draft: SaveDocument) => void = () => {},
 	map?: FarmMapRules,
 	construction?: IndoorItemConstruction,
+	seeds?: FarmSeedCatalog,
 ): Result.Result<SessionState, MutationError> {
 	const mutation = structuredClone(input);
 	const draft = structuredClone(state.document);
 	const inventory = state.inventory
 		? structuredClone(state.inventory)
 		: undefined;
-	const result = applyResult(draft, mutation, inventory, map, construction);
+	const result = applyResult(
+		draft,
+		mutation,
+		inventory,
+		map,
+		construction,
+		seeds,
+	);
 	if (Result.isFailure(result)) return Result.fail(result.failure);
 	inspect(draft); // Trusted comparison fault injection runs before publication.
 	const { inventory: preparedInventory, ...presentation } = result.success;
@@ -366,16 +379,36 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 		input.type !== "farm-obstacles-remove"
 			? farmMapForSavedFarm(state.document, input.locationIndex)
 			: undefined;
-	const rules =
+	// Every farm tool may need the saved layout, but a direct plant command
+	// also needs crop data. Start both requests together before drafting.
+	const loadRules =
 		name === undefined
-			? map
-			: yield* farmMapRulesResource
+			? Effect.succeed(map)
+			: farmMapRulesResource
 					.load(name)
 					.pipe(
 						Effect.mapError(
 							() => new MutationError("Could not load farm map rules."),
 						),
 					);
+	if (input.type === "farm-soil-edit" && input.action === "plant") {
+		const [rules, seeds] = yield* Effect.all(
+			[
+				loadRules,
+				farmSeedsResource.load.pipe(
+					Effect.mapError(
+						() => new MutationError("Could not load farm seeds."),
+					),
+				),
+			],
+			{ concurrency: 2 },
+		);
+		return yield* Effect.fromResult(
+			prepareResult(state, input, undefined, rules, construction, seeds),
+		);
+	}
+
+	const rules = yield* loadRules;
 	return yield* Effect.fromResult(
 		prepareResult(state, input, undefined, rules, construction),
 	);

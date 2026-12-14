@@ -20,6 +20,10 @@
 		previewFarmBuilding,
 	} from "./building-move.ts";
 	import {
+		type FarmSeedChoice,
+		farmSeedsResource,
+	} from "./farm-seeds.svelte.ts";
+	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
 		flooringMaterialName,
@@ -63,7 +67,6 @@
 	import {
 		clumpFootprint,
 		farmClumps,
-		farmSeeds,
 		farmSeedsForSeason,
 		isFruitTreeAction,
 		planFarmSoilEdit,
@@ -228,7 +231,9 @@
 	const applyingRemoval = $derived(pendingAreaEdit === "remove");
 	const applyingSoil = $derived(pendingAreaEdit === "ground");
 	let groundTool = $state<(typeof soilActions)[number]>(soilActions[0]);
-	let groundSeedId = $state("");
+	// Keep the choice used by the preview. The command sends its ID and
+	// resolves the actual crop against the shared catalog before writing.
+	let groundSeed = $state.raw<FarmSeedChoice>();
 	let grassStarterId = $state("");
 	let wildTreeId = $state("");
 	let fruitTreeId = $state("");
@@ -240,9 +245,10 @@
 			? { id: catalogGround.action, label: catalogGround.label }
 			: groundTool,
 	);
-	const seedId = $derived(
-		catalogGround?.action === "plant" ? catalogGround.id : groundSeedId,
+	const selectedSeed = $derived(
+		catalogGround?.action === "plant" ? catalogGround.seed : groundSeed,
 	);
+	const seedId = $derived(selectedSeed?.id ?? "");
 	const clumpId = $derived(
 		catalogGround?.action === "place-clump" ? catalogGround.id : groundClumpId,
 	);
@@ -266,6 +272,7 @@
 				kind: "ground";
 				action: (typeof soilActions)[number]["id"];
 				label: string;
+				seed?: FarmSeedChoice;
 		  }
 	);
 	const placementCatalog: PlacementEntry[] = [
@@ -286,11 +293,7 @@
 		),
 		...soilActions.flatMap((action) => {
 			const options =
-				action.id === "plant"
-					? farmSeeds
-					: action.id === "place-clump"
-						? farmClumps
-						: vegetationChoices(action.id);
+				action.id === "place-clump" ? farmClumps : vegetationChoices(action.id);
 			return (options ?? []).map(({ id, name }) => ({
 				kind: "ground" as const,
 				action: action.id,
@@ -342,19 +345,7 @@
 				height: frame.height,
 			};
 		}
-		if (entry.action === "plant") {
-			const seed = farmSeeds.find(({ id }) => id === entry.id);
-			if (!seed) return undefined;
-			const newer = seed.sheet === "objects2";
-			const width = newer ? 128 : seedAtlas.width;
-			return {
-				url: newer ? newerSeedSheet : seedSheet,
-				x: (seed.sprite * 16) % width,
-				y: Math.floor((seed.sprite * 16) / width) * 16,
-				width: 16,
-				height: 16,
-			};
-		}
+		if (entry.action === "plant") return entry.seed && seedSprite(entry.seed);
 		if (entry.action === "place-clump") {
 			const frame = clumpFrame(Number(entry.id), seedSheet);
 			return {
@@ -414,11 +405,23 @@
 		placementChoice = { kind: "object", id };
 	}
 
-	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
 	const seedAtlas = uiAtlases.objects;
 	const seedSheet = asset(seedAtlas.path);
 	// Newer seed items use the eight-column Objects_2 sheet.
 	const newerSeedSheet = asset("assets/Objects_2.png");
+
+	// Both palettes use the same sprite coordinates for a given seed.
+	function seedSprite(seed: FarmSeedChoice) {
+		const newer = seed.sheet === "objects2";
+		const width = newer ? 128 : seedAtlas.width;
+		return {
+			url: newer ? newerSeedSheet : seedSheet,
+			x: (seed.sprite * 16) % width,
+			y: Math.floor((seed.sprite * 16) / width) * 16,
+			width: 16,
+			height: 16,
+		};
+	}
 
 	let selected = $state.raw<{
 		location: NonNullable<typeof location>;
@@ -689,7 +692,12 @@
 					location.terrain ?? [],
 					areaScope,
 					soilTool.id,
-					{ seedId, season: location.farmSeason, vegetationId, clumpId },
+					{
+						seed: selectedSeed,
+						season: location.farmSeason,
+						vegetationId,
+						clumpId,
+					},
 				)
 			: undefined,
 	);
@@ -1634,15 +1642,17 @@
 			(allowedIds === undefined || allowedIds.includes(id)) &&
 			matches(name, id),
 	)}
+	{@const matchesPlacement = (entry: PlacementEntry) =>
+		searchTerm
+			.split(/\s+/)
+			.every((term) =>
+				`${placementLabel(entry)} ${entry.id}`.toLowerCase().includes(term),
+			)}
 	{@const otherPlacements = includeAllPlacements
-		? placementCatalog.filter((entry) =>
-				searchTerm
-					.split(/\s+/)
-					.every((term) =>
-						`${placementLabel(entry)} ${entry.id}`.toLowerCase().includes(term),
-					),
-			)
+		? placementCatalog.filter(matchesPlacement)
 		: []}
+	{@const hasOtherMatches =
+		fences.length + craftables.length + otherPlacements.length > 0}
 
 	{#if search}
 		<label>
@@ -1657,7 +1667,7 @@
 		</label>
 	{/if}
 
-	{#if fences.length + craftables.length + otherPlacements.length === 0}
+	{#if !includeAllPlacements && !hasOtherMatches}
 		<p>No matching objects.</p>
 	{/if}
 
@@ -1706,6 +1716,45 @@
 				choose={() => choosePlacement(entry)}
 			/>
 		{/each}
+		{#if includeAllPlacements}
+			<!-- Keep non-seed choices and search usable while seed results join
+			     the palette. The Ground picker awaits the same request. -->
+			{#await farmSeedsResource.promise}
+				<p role="status">Loading seeds…</p>
+			{:then catalog}
+				{@const seeds = catalog.choices
+					.map(
+						(seed) =>
+							({
+								kind: "ground",
+								action: "plant",
+								label: "Plant",
+								id: seed.id,
+								name: seed.name,
+								seed,
+							}) as const,
+					)
+					.filter(matchesPlacement)}
+
+				{#each seeds as entry (entry.id)}
+					<LocationSpriteButton
+						name={placementLabel(entry)}
+						pressed={placementEntrySelected(entry)}
+						sprite={seedSprite(entry.seed)}
+						fallback={entry.name}
+						choose={() => choosePlacement(entry)}
+					/>
+				{/each}
+
+				{#if !hasOtherMatches && seeds.length === 0}
+					<p>No matching objects.</p>
+				{/if}
+			{:catch}
+				<p role="alert">
+					Seeds could not be loaded. Other placement choices remain available.
+				</p>
+			{/await}
+		{/if}
 	</div>
 {/snippet}
 
@@ -2369,25 +2418,26 @@
 												: ""}
 										</legend>
 
-										<div class="sprite-palette">
-											{#each farmSeedsForSeason(location.farmSeason) as seed (seed.id)}
-												{@const newer = seed.sheet === "objects2"}
-												{@const sheetWidth = newer ? 128 : seedAtlas.width}
-												<LocationSpriteButton
-													name={`${seed.name} (${seed.seasons.join("/")})`}
-													pressed={seed.id === seedId}
-													sprite={{
-														url: newer ? newerSeedSheet : seedSheet,
-														x: (seed.sprite * 16) % sheetWidth,
-														y: Math.floor((seed.sprite * 16) / sheetWidth) * 16,
-														width: 16,
-														height: 16,
-													}}
-													fallback={seed.name}
-													choose={() => (groundSeedId = seed.id)}
-												/>
-											{/each}
-										</div>
+										{#await farmSeedsResource.promise}
+											<p role="status">Loading seeds…</p>
+										{:then catalog}
+											<div class="sprite-palette">
+												{#each farmSeedsForSeason(catalog.choices, location.farmSeason) as seed (seed.id)}
+													<LocationSpriteButton
+														name={`${seed.name} (${seed.seasons.join("/")})`}
+														pressed={seed.id === seedId}
+														sprite={seedSprite(seed)}
+														fallback={seed.name}
+														choose={() => (groundSeed = seed)}
+													/>
+												{/each}
+											</div>
+										{:catch}
+											<p role="alert">
+												Seeds could not be loaded. Other Ground tools remain
+												available.
+											</p>
+										{/await}
 
 										{#if selectedSeed}
 											<p class="palette-summary">

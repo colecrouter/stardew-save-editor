@@ -1,13 +1,16 @@
 import { Result } from "effect";
 
-import cropCatalog from "$generated/farm-seeds.json";
-
 import { createGameRandom } from "../../game/game-random.ts";
 import { packRgba, readHexRgb } from "../../shared/color.ts";
 import { SEASONS } from "../calendar/calendar.ts";
 import { CalendarSeason } from "../calendar/calendarSeason.ts";
 import type { SaveDocument } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
+import type {
+	FarmSeed,
+	FarmSeedCatalog,
+	FarmSeedChoice,
+} from "./farm-seeds.svelte.ts";
 import { placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
@@ -124,8 +127,6 @@ type Soil = Extract<
 
 type Season = (typeof SEASONS)[number];
 
-const cropBySeed = new Map(cropCatalog.map((seed) => [seed.id, seed]));
-type FarmSeed = (typeof cropCatalog)[number];
 const mixedCrops: Readonly<
 	Record<string, Partial<Record<Season, readonly string[]>>>
 > = {
@@ -141,30 +142,12 @@ const mixedCrops: Readonly<
 	},
 };
 
-export const farmSeeds = [
-	...cropCatalog,
-	{
-		id: "770",
-		name: "Mixed Seeds",
-		sprite: 770,
-		sheet: "objects",
-		seasons: ["Spring", "Summer", "Fall"],
-	},
-	{
-		id: "MixedFlowerSeeds",
-		name: "Mixed Flower Seeds",
-		sprite: 8,
-		sheet: "objects2",
-		seasons: ["Spring", "Summer", "Fall"],
-	},
-].sort((left, right) => left.name.localeCompare(right.name));
-type FarmSeedChoice = (typeof farmSeeds)[number];
-
 /** Only seed options that can actually be planted on this outdoor farm. */
-export function farmSeedsForSeason(season: Season | undefined) {
-	return farmSeeds.filter(
-		(seed) => plantingProblem(seed, season) === undefined,
-	);
+export function farmSeedsForSeason(
+	choices: readonly FarmSeedChoice[],
+	season: Season | undefined,
+) {
+	return choices.filter((seed) => plantingProblem(seed, season) === undefined);
 }
 
 /** Older saves may store a numeric season instead of its name. */
@@ -390,7 +373,7 @@ export function planFarmSoilEdit(
 	scope: TileArea,
 	action: SoilAction,
 	planting?: {
-		seedId: string;
+		seed?: FarmSeedChoice | undefined;
 		season: Season | undefined;
 		vegetationId?: string;
 		clumpId?: string;
@@ -476,7 +459,7 @@ export function planFarmSoilEdit(
 		action === "till" || action === "plant"
 			? indexFarmOccupancy(occupied, map)
 			: undefined;
-	const seed = farmSeeds.find(({ id }) => id === planting?.seedId);
+	const seed = planting?.seed;
 	const seedProblem =
 		action === "plant" ? plantingProblem(seed, planting?.season) : undefined;
 	// Bare HoeDirt is safe near saplings, but adding a crop blocks growth.
@@ -502,9 +485,7 @@ export function planFarmSoilEdit(
 		}
 		if (reason === undefined)
 			tiles.push(
-				action === "plant" &&
-					cropBySeed.get(seed?.id ?? "")?.paddy === true &&
-					isPaddyTile(map, tile)
+				action === "plant" && seed?.paddy === true && isPaddyTile(map, tile)
 					? { ...tile, paddyWater: true }
 					: tile,
 			);
@@ -543,6 +524,7 @@ export function applyFarmSoilEdit(
 	document: SaveDocument,
 	edit: EditFarmSoil,
 	map?: FarmMapRules,
+	seeds?: FarmSeedCatalog,
 ) {
 	const farm = document.SaveGame.locations?.[edit.locationIndex];
 	if (
@@ -666,7 +648,10 @@ export function applyFarmSoilEdit(
 		});
 	}
 
-	const seed = farmSeeds.find(({ id }) => id === edit.seedId);
+	const seed =
+		edit.action === "plant"
+			? seeds?.choices.find(({ id }) => id === edit.seedId)
+			: undefined;
 	const season = farmPlantingSeason(document.SaveGame.currentSeason);
 	if (edit.action === "plant") {
 		const problem = plantingProblem(seed, season);
@@ -756,7 +741,7 @@ export function applyFarmSoilEdit(
 				tile.y,
 			);
 			const cropId = mix === undefined ? seed.id : mix[roll.next(mix.length)];
-			const crop = cropBySeed.get(cropId ?? "");
+			const crop = seeds?.crops.get(cropId ?? "");
 			if (!crop) return undefined;
 			const paddy = crop.paddy && isPaddyTile(map, tile);
 			const tint =

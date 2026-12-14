@@ -1,7 +1,6 @@
 import { Data, Effect, Result, Schema } from "effect";
 
 import { colorHex, itemColorPatch } from "../../shared/color.ts";
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import {
 	type Farmer,
 	farmers,
@@ -15,40 +14,40 @@ import {
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
 import {
-	appearanceLayers,
-	type AppearancePreviewView,
+	type PreviewFarmer,
+	readPortraitFarmer,
 } from "./appearance-preview.ts";
 import {
-	farmerAppearance,
-	hairPickerPosition,
-	maxFarmerAccessory,
-} from "./farmer-appearance.ts";
+	type FarmerAppearance,
+	farmerAppearanceResource,
+} from "./farmer-appearance.svelte.ts";
 
 // The codec decodes Int64 IDs as bigint. Missing IDs cannot identify an owner;
 // present IDs become strings only for the editor's selection keys.
 const idOf = (owner: Farmer) => owner.UniqueMultiplayerID?.toString();
-// The form and command validator share bounds from the same installed-game export.
-const maxSkin = farmerAppearance.skinColors.length - 1;
-const maxHair = farmerAppearance.hairIds.length - 1;
-export const appearanceNumbers = [
-	{ key: "skin", label: "Skin", raw: "skin", min: 0, max: maxSkin },
-	{ key: "hair", label: "Hairstyle", raw: "hair", min: 0, max: maxHair },
-	{
-		key: "accessory",
-		label: "Accessory",
-		raw: "accessory",
-		min: -1,
-		max: maxFarmerAccessory,
-	},
+const appearanceNumbers = [
+	{ key: "skin", label: "Skin", min: 0 },
+	{ key: "hair", label: "Hairstyle", min: 0 },
+	{ key: "accessory", label: "Accessory", min: -1 },
 ] as const;
+
+function styleMaximum(
+	key: (typeof appearanceNumbers)[number]["key"],
+	catalog: FarmerAppearance,
+) {
+	switch (key) {
+		case "skin":
+			return catalog.skinColors.length - 1;
+		case "hair":
+			return catalog.hairIds.length - 1;
+		case "accessory":
+			return catalog.maxAccessory;
+	}
+}
+
 export class AppearanceInvalid extends Data.TaggedError("AppearanceInvalid")<{
 	readonly message: string;
 }> {}
-const integerBetween = (min: number, max: number) =>
-	Schema.Number.check(
-		Schema.isInt(),
-		Schema.isBetween({ minimum: min, maximum: max }),
-	);
 const changeSchema = Schema.Union([
 	Schema.Struct({
 		farmerId: Schema.String,
@@ -60,20 +59,11 @@ const changeSchema = Schema.Union([
 		kind: Schema.Literal("gender"),
 		value: Schema.Literals(["Male", "Female"]),
 	}),
+	// Shape checks run without assets. Only this branch needs catalog bounds.
 	Schema.Struct({
 		farmerId: Schema.String,
-		kind: Schema.Literal("skin"),
-		value: integerBetween(0, maxSkin),
-	}),
-	Schema.Struct({
-		farmerId: Schema.String,
-		kind: Schema.Literal("hair"),
-		value: integerBetween(0, maxHair),
-	}),
-	Schema.Struct({
-		farmerId: Schema.String,
-		kind: Schema.Literal("accessory"),
-		value: integerBetween(-1, maxFarmerAccessory),
+		kind: Schema.Literals(["skin", "hair", "accessory"]),
+		value: Schema.Int,
 	}),
 	Schema.Struct({
 		farmerId: Schema.String,
@@ -108,7 +98,6 @@ export interface AppearanceView {
 		key: "skin" | "hair" | "accessory";
 		label: string;
 		min: number;
-		max: number;
 		value?: number | undefined;
 		available: boolean;
 		reason?: string | undefined;
@@ -120,8 +109,8 @@ export interface AppearanceView {
 		available: boolean;
 		reason?: string | undefined;
 	}[];
-	/** Complete drawing instructions, not a detached copy of saved appearance fields. */
-	preview: AppearancePreviewView;
+	/** Detached input for the portrait, which is composed when its resources resolve. */
+	portrait: PreviewFarmer;
 }
 function checked<T>(
 	value: T | undefined,
@@ -135,84 +124,97 @@ function checked<T>(
 			: "This saved appearance value is unsupported.",
 	};
 }
-/** Project saved appearance fields and their edit eligibility.
- * A catalog resolves equipment for the portrait. Commands pass `null` to
- * validate edits using the saved fields alone. Both `null` and an omitted
- * catalog produce an empty preview.
- */
-export function readAppearances(
-	document: SaveDocument,
-	catalog?: ItemMetadata | null,
-): AppearanceView[] {
+// Project the editable fields from one farmer so commands can validate the
+// captured owner without preparing portraits for the rest of the save.
+function appearanceFields(
+	owner: Farmer,
+	supported: boolean,
+): Omit<AppearanceView, "portrait"> {
+	const gender = owner.gender;
+	return {
+		farmerId: idOf(owner) ?? "",
+		name: owner.name ?? "Unnamed farmer",
+		supported,
+		reason: supported
+			? undefined
+			: "Choose a farmer with an unambiguous saved identifier.",
+		texts: {
+			name: checked(owner.name, supported && owner.name !== undefined),
+			favorite: checked(
+				owner.favoriteThing,
+				supported && owner.favoriteThing !== undefined,
+			),
+		},
+		gender: checked(
+			gender,
+			supported &&
+				(gender === "Male" || gender === "Female") &&
+				(!Object.hasOwn(owner, "Gender") ||
+					typeof owner["Gender"] === "string"),
+		),
+		numbers: appearanceNumbers.map(({ key, label, min }) => {
+			const value = owner[key];
+			return {
+				key,
+				label,
+				min,
+				value,
+				available: supported && value !== undefined,
+				reason:
+					supported && value !== undefined
+						? undefined
+						: "This saved appearance index is unsupported.",
+			};
+		}),
+		colors: (
+			[
+				["hair-color", "Hair color", "hairstyleColor"],
+				["eye-color", "Eye color", "newEyeColor"],
+			] as const
+		).map(([key, label, raw]) => {
+			const value = colorHex(owner[raw]);
+			return {
+				key,
+				label,
+				...checked(value, supported && value !== undefined),
+			};
+		}),
+	};
+}
+
+/** Project the saved fields independently of any catalog. Review can show the
+ * original IDs, and identity and color controls can bind immediately. */
+export function readAppearances(document: SaveDocument): AppearanceView[] {
 	const all = farmers(document);
 	return all.map((owner) => {
 		const id = idOf(owner);
 		const supported =
 			id !== undefined &&
 			all.filter((candidate) => idOf(candidate) === id).length === 1;
-		const gender = owner.gender;
 		return {
-			farmerId: id ?? "",
-			name: owner.name ?? "Unnamed farmer",
-			supported,
-			reason: supported
-				? undefined
-				: "Choose a farmer with an unambiguous saved identifier.",
-			texts: {
-				name: checked(owner.name, supported && owner.name !== undefined),
-				favorite: checked(
-					owner.favoriteThing,
-					supported && owner.favoriteThing !== undefined,
-				),
-			},
-			gender: checked(
-				gender,
-				supported &&
-					(gender === "Male" || gender === "Female") &&
-					(!Object.hasOwn(owner, "Gender") ||
-						typeof owner["Gender"] === "string"),
-			),
-			numbers: appearanceNumbers.map((def) => {
-				const raw = owner[def.raw];
-				// The codec guarantees an integer when this optional field is present.
-				// Convert saved hairstyle IDs to their current picker positions.
-				const value =
-					raw !== undefined && def.key === "hair"
-						? hairPickerPosition(raw)
-						: raw;
-				return {
-					key: def.key,
-					label: def.label,
-					min: def.min,
-					max: def.max,
-					value,
-					available: supported && value !== undefined,
-					reason:
-						supported && value !== undefined
-							? undefined
-							: "This saved appearance index is unsupported.",
-				};
-			}),
-			colors: (
-				[
-					["hair-color", "Hair color", "hairstyleColor"],
-					["eye-color", "Eye color", "newEyeColor"],
-				] as const
-			).map(([key, label, raw]) => {
-				const value = colorHex(owner[raw]);
-				return {
-					key,
-					label,
-					...checked(value, supported && value !== undefined),
-				};
-			}),
-			// The UI receives detached drawing layers and notices.
-			preview: catalog
-				? appearanceLayers(supported ? owner : undefined, catalog)
-				: { layers: [], gender: gender === "Female" ? "female" : "male" },
+			...appearanceFields(owner, supported),
+			portrait: readPortraitFarmer(owner),
 		};
 	});
 }
+/** Dress the saved numeric fields with the loaded picker positions and bounds. */
+export function appearanceStyle(
+	view: {
+		readonly numbers: readonly Readonly<AppearanceView["numbers"][number]>[];
+	},
+	catalog: FarmerAppearance,
+) {
+	return view.numbers.map((field) => ({
+		...field,
+		max: styleMaximum(field.key, catalog),
+		// Preserve an imported custom ID when it has no picker position.
+		value:
+			field.key === "hair" && field.value !== undefined
+				? catalog.hairPickerPosition(field.value)
+				: field.value,
+	}));
+}
+
 /** Apply one captured farmer edit with expected validation failures in Effect. */
 export const setAppearance = Effect.fn("Appearance.set")(function* (
 	input: AppearanceChange,
@@ -234,13 +236,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 		return yield* new AppearanceInvalid({
 			message: "This farmer is no longer available.",
 		});
-	const view = readAppearances(snapshot.state.document, null).find(
-		(viewCandidate) => viewCandidate.farmerId === request.farmerId,
-	);
-	if (!(view?.supported === true))
-		return yield* new AppearanceInvalid({
-			message: "This farmer cannot be edited safely.",
-		});
+	const view = appearanceFields(owner, true);
 	// Keep each generated field paired with its own value type. Comparing before
 	// assignment avoids publishing history when an explicit edit changes nothing.
 	const setField = <K extends keyof KnownFields<Farmer>>(
@@ -272,7 +268,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 		// The game serializes both mirrors; the explicit gender action updates both.
 		const genderChanged = setField("gender", request.value);
 		// Uppercase Gender is retained extension data rather than a generated farmer
-		// field. Its supported string mirror was checked by readAppearances above.
+		// field. Its supported string mirror was checked by appearanceFields above.
 		const mirrorChanged = owner["Gender"] !== request.value;
 		owner["Gender"] = request.value;
 		changed = genderChanged || mirrorChanged;
@@ -290,29 +286,38 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 		request.kind === "hair" ||
 		request.kind === "accessory"
 	) {
-		const def = appearanceNumbers.find(
-			(defCandidate) => defCandidate.key === request.kind,
+		const field = view.numbers.find(
+			(candidate) => candidate.key === request.kind,
 		);
-		if (
-			!def ||
-			!(
-				view.numbers.find((field) => field.key === request.kind)?.available ===
-				true
-			)
-		)
+		if (field?.available !== true)
 			return yield* new AppearanceInvalid({
 				message: "This saved appearance index cannot be edited safely.",
 			});
+		// Bounds depend on the exported catalog. Wait only for this kind of
+		// edit, and reject before assigning a field if the catalog failed.
+		const catalog = yield* farmerAppearanceResource.load.pipe(
+			Effect.mapError(
+				() =>
+					new AppearanceInvalid({
+						message: "Farmer appearance data could not be loaded.",
+					}),
+			),
+		);
+		if (
+			request.value < field.min ||
+			request.value > styleMaximum(request.kind, catalog)
+		)
+			return yield* new AppearanceInvalid({
+				message: "Choose a valid appearance value.",
+			});
 		// Re-encode only this explicit change; imported custom IDs survive inspection.
 		const value =
-			request.kind === "hair"
-				? farmerAppearance.hairIds[request.value]
-				: request.value;
+			request.kind === "hair" ? catalog.hairIds[request.value] : request.value;
 		if (value === undefined)
 			return yield* new AppearanceInvalid({
 				message: "This hairstyle is unavailable.",
 			});
-		changed = setField(def.raw, value);
+		changed = setField(request.kind, value);
 	}
 	if (!changed) return;
 	yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(

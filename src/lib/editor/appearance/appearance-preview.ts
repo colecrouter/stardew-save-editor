@@ -2,11 +2,12 @@ import { readRgba } from "../../shared/color.ts";
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
 import {
 	type CatalogItem,
+	readCatalogItem,
 	resolveCatalogItem,
 } from "../inventory/item-identity.ts";
 import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import type { Farmer } from "../session/domain.ts";
-import { farmerAppearance, farmerHairFrame } from "./farmer-appearance.ts";
+import type { FarmerAppearance } from "./farmer-appearance.svelte.ts";
 
 export interface AppearanceLayer {
 	readonly part: string;
@@ -34,28 +35,87 @@ export interface AppearancePreviewView {
 
 // Both save readers supply these appearance fields. The projection needs item
 // identity and display values, so legacy XML wrappers never become codec DTOs.
-type PreviewColor = Pick<
-	NonNullable<Farmer["pantsColor"]>,
-	"R" | "G" | "B" | "A"
->;
+type PreviewColor = Partial<Record<"R" | "G" | "B" | "A", number | undefined>>;
 type PreviewClothing = CatalogItem & {
 	indexInTileSheet?: number | undefined;
 	clothesColor?: PreviewColor | null | undefined;
 };
-type PreviewFarmer = Pick<
-	Farmer,
-	"gender" | "skin" | "hair" | "accessory" | "shoes" | "pants" | "shirt"
-> & {
-	newEyeColor?: PreviewColor | null;
-	hairstyleColor?: PreviewColor | null;
-	pantsColor?: PreviewColor | null;
-	pantsItem?: PreviewClothing | null;
-	shirtItem?: PreviewClothing | null;
-	boots?: (CatalogItem & { indexInColorSheet?: number | undefined }) | null;
+export type PreviewFarmer = {
+	[
+		Field in
+			| "gender"
+			| "skin"
+			| "hair"
+			| "accessory"
+			| "shoes"
+			| "pants"
+			| "shirt"
+	]?: Farmer[Field] | undefined;
+} & {
+	newEyeColor?: PreviewColor | null | undefined;
+	hairstyleColor?: PreviewColor | null | undefined;
+	pantsColor?: PreviewColor | null | undefined;
+	pantsItem?: PreviewClothing | null | undefined;
+	shirtItem?: PreviewClothing | null | undefined;
+	boots?:
+		| (CatalogItem & { indexInColorSheet?: number | undefined })
+		| null
+		| undefined;
 	hat?:
-		| (CatalogItem & { hairDrawType?: number; ignoreHairstyleOffset?: boolean })
-		| null;
+		| (CatalogItem & {
+				hairDrawType?: number | undefined;
+				ignoreHairstyleOffset?: boolean | undefined;
+		  })
+		| null
+		| undefined;
 };
+
+/** Capture only the scalars used to draw the portrait so the published view
+ * can be frozen without retaining equipment records or mod extension data. */
+export function readPortraitFarmer(farmer: Farmer): PreviewFarmer {
+	const color = (value: PreviewColor | null | undefined) =>
+		value == null ? value : { R: value.R, G: value.G, B: value.B, A: value.A };
+	const clothing = (value: PreviewClothing | null | undefined) =>
+		value == null
+			? value
+			: {
+					...readCatalogItem(value),
+					indexInTileSheet: value.indexInTileSheet,
+					clothesColor: color(value.clothesColor),
+				};
+
+	return {
+		gender: farmer.gender,
+		skin: farmer.skin,
+		hair: farmer.hair,
+		accessory: farmer.accessory,
+		shoes: farmer.shoes,
+		pants: farmer.pants,
+		shirt: farmer.shirt,
+		newEyeColor: color(farmer.newEyeColor),
+		hairstyleColor: color(farmer.hairstyleColor),
+		pantsColor: color(farmer.pantsColor),
+		pantsItem: clothing(farmer.pantsItem),
+		shirtItem: clothing(farmer.shirtItem),
+		// Retain an equipped but unresolved item so the renderer can still
+		// honor saved draw flags and report a missing catalog entry.
+		boots:
+			farmer.boots == null
+				? farmer.boots
+				: {
+						...readCatalogItem(farmer.boots),
+						indexInColorSheet: farmer.boots.indexInColorSheet,
+					},
+		hat:
+			farmer.hat == null
+				? farmer.hat
+				: {
+						...readCatalogItem(farmer.hat),
+						hairDrawType: farmer.hat.hairDrawType,
+						ignoreHairstyleOffset: farmer.hat.ignoreHairstyleOffset,
+					},
+	};
+}
 
 // Clothing dyes always reach the game renderer with full alpha.
 function opaqueTint(color: readonly number[] | undefined) {
@@ -75,6 +135,7 @@ function shirtDefaultTint(value: string | undefined) {
 export function appearanceLayers(
 	farmer: PreviewFarmer | undefined,
 	catalog: ItemMetadata,
+	farmerAppearance: FarmerAppearance,
 ): AppearancePreviewView {
 	const layers: AppearanceLayer[] = [];
 	if (
@@ -290,7 +351,7 @@ export function appearanceLayers(
 	// Full-hair hats keep the selected style, obscuring hats use the game's
 	// shorter lookup, and masks marked HideHair omit the hair layer entirely.
 	if (hairMode !== 2) {
-		const frame = farmerHairFrame(savedHair, hairMode === 1);
+		const frame = farmerAppearance.hairFrame(savedHair, hairMode === 1);
 		if (frame !== undefined) {
 			add("hair", `/assets/${frame.sheet}`, frame.x, frame.y, {
 				height: 32,

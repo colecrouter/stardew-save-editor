@@ -282,7 +282,7 @@ function project(
 		events: readEvents(state.document),
 		questJournals: readQuestJournals(state.document),
 		qiOrders: readQiOrderSnapshot(state.document),
-		appearances: readAppearances(state.document, catalog),
+		appearances: readAppearances(state.document),
 		relationships: readRelationships(state.document),
 		children: readChildren(state.document, catalog),
 		greenRain: day,

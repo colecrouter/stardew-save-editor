@@ -6,11 +6,11 @@
 	import SelectField from "../fields/SelectField.svelte";
 	import StepperField from "../fields/StepperField.svelte";
 	import TextField from "../fields/TextField.svelte";
-	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import EditorPanelLink from "../workspace/EditorPanelLink.svelte";
 	import { createAppearanceDomain } from "./appearance-domain.ts";
-	import AppearancePreview from "./AppearancePreview.svelte";
+	import { farmerAppearanceResource } from "./farmer-appearance.svelte.ts";
+	import FarmerPortrait from "./FarmerPortrait.svelte";
 
 	interface Props {
 		model: EditorModel;
@@ -37,9 +37,7 @@
 			<aside aria-label="Farmer preview">
 				<h2 data-sentry-mask="">{domain.name.value ?? "Farmer"}</h2>
 
-				<AppearancePreview preview={domain.preview} />
-
-				<ItemMetadataStatus {model} />
+				<FarmerPortrait farmer={domain.portrait} />
 
 				<div class="preview-note">
 					<EditorPanelLink
@@ -75,9 +73,17 @@
 					<h2>Style</h2>
 
 					<div class="field-grid">
-						{#each domain.numbers as field (field.key)}
-							<StepperField {field} />
-						{/each}
+						<!-- Identity and colors bind to the save while the style
+						     controls wait for their picker ranges. -->
+						{#await farmerAppearanceResource.promise}
+							<p role="status">Loading style options…</p>
+						{:then catalog}
+							{#each domain.numbers(catalog) as field (field.key)}
+								<StepperField {field} />
+							{/each}
+						{:catch}
+							<p role="alert">Style options could not be loaded.</p>
+						{/await}
 					</div>
 				</section>
 

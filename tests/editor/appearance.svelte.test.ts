@@ -4,16 +4,17 @@ import { expect, it, vi } from "vitest";
 import { readAppearances } from "../../src/lib/editor/appearance/appearance-operations.ts";
 import { appearanceLayers as projectAppearance } from "../../src/lib/editor/appearance/appearance-preview.ts";
 import AppearanceFigure from "../../src/lib/editor/appearance/AppearanceFigure.svelte";
+import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.svelte.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
-import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
+const farmerAppearance = await farmerAppearanceResource.promise;
 const metadata = await itemMetadataResource.promise;
 const appearanceLayers = (farmer: Parameters<typeof projectAppearance>[0]) =>
-	projectAppearance(farmer, metadata);
+	projectAppearance(farmer, metadata, farmerAppearance);
 
 it("groups appearance input and preserves the captured farmer when selection changes", async () => {
 	const document = parser.parse(fixtureXml),
@@ -106,11 +107,40 @@ it("groups appearance input and preserves the captured farmer when selection cha
 			favoriteThing: "Moon",
 		});
 		expect(
-			readAppearances(snapshot.document, testItemMetadata).find(
-				(view) => view.farmerId === "2",
-			)?.texts.favorite.value,
+			readAppearances(snapshot.document).find((view) => view.farmerId === "2")
+				?.texts.favorite.value,
 		).toBe("Guest favorite");
 	} finally {
+		page.unmount();
+		await opened.close();
+	}
+});
+
+it("keeps identity and colors available while style and portrait data load", async () => {
+	const styles = Promise.withResolvers<typeof farmerAppearance>();
+	const request = vi
+		.spyOn(farmerAppearanceResource, "promise", "get")
+		.mockReturnValue(styles.promise);
+	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		expect(request).not.toHaveBeenCalled();
+		await fireEvent.click(page.getByRole("link", { name: "Character" }));
+		expect(await page.findByText("Loading style options…")).toBeTruthy();
+		expect(page.getByText("Loading farmer preview…")).toBeTruthy();
+		expect(
+			page.getByRole("textbox", { name: "Name" }).hasAttribute("disabled"),
+		).toBe(false);
+		expect(page.getByLabelText("Hair color")).toBeTruthy();
+		expect(page.queryByRole("spinbutton", { name: "Skin" })).toBeNull();
+
+		styles.resolve(farmerAppearance);
+		expect(await page.findByRole("spinbutton", { name: "Skin" })).toBeTruthy();
+		await waitFor(() =>
+			expect(page.queryByText("Loading farmer preview…")).toBeNull(),
+		);
+	} finally {
+		request.mockRestore();
 		page.unmount();
 		await opened.close();
 	}
@@ -186,5 +216,6 @@ it("loads a shipped custom shoe palette and clears it when the portrait changes"
 	};
 	await waitFor(() => expect(primary()).toBe("rgba(133,54,5,1)"));
 	await page.rerender({ preview: appearanceLayers({ ...farmer, shoes: "7" }) });
-	await waitFor(() => expect(primary()).toBe("rgba(66,66,66,1)"));
+	const fallback = farmerAppearance.shoeColors[7]?.[3]?.slice(0, 3).join(",");
+	await waitFor(() => expect(primary()).toBe(`rgba(${fallback},1)`));
 });

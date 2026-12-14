@@ -5,7 +5,6 @@ import { userEvent } from "vitest/browser";
 import { readAppearances } from "../../src/lib/editor/appearance/appearance-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
-import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import StepperHarness from "./StepperHarness.svelte";
 
@@ -18,6 +17,9 @@ it("makes browsing discrete while preserving native typing and bounded imported 
 	const opened = await openTestDocument(document);
 	const page = await render(StepperHarness, { model: opened.model });
 	try {
+		await expect
+			.element(page.getByRole("spinbutton", { name: "Skin" }))
+			.toBeVisible();
 		const input = requireInstance(
 			page
 				.getByRole("spinbutton", {
@@ -101,6 +103,9 @@ it("ignores repeated pending activation and disables browsing at the upper bound
 		);
 	const page = await render(StepperHarness, { model: opened.model });
 	try {
+		await expect
+			.element(page.getByRole("spinbutton", { name: "Skin" }))
+			.toBeVisible();
 		const input = requireInstance(
 			page
 				.getByRole("spinbutton", {
@@ -141,6 +146,9 @@ it("keeps imported indices visible and editable without silently normalizing the
 	const opened = await openTestDocument(document);
 	const page = await render(StepperHarness, { model: opened.model });
 	try {
+		await expect
+			.element(page.getByRole("spinbutton", { name: "Skin" }))
+			.toBeVisible();
 		const input = requireInstance(
 			page
 				.getByRole("spinbutton", {
@@ -190,6 +198,9 @@ it("applies an opposite arrow even when queued typing returns to the stale descr
 		holdPublication: true,
 	});
 	try {
+		await expect
+			.element(page.getByRole("spinbutton", { name: "Skin" }))
+			.toBeVisible();
 		const input = requireInstance(
 			page
 				.getByRole("spinbutton", {
@@ -210,7 +221,6 @@ it("applies an opposite arrow even when queued typing returns to the stale descr
 				async () =>
 					readAppearances(
 						(await opened.model.snapshot()).document,
-						testItemMetadata,
 					)[0]?.numbers.find((field) => field.key === "skin")?.value,
 			)
 			.toBe(10);

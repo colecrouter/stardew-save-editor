@@ -541,9 +541,9 @@ const definitions = {
 	},
 	appearance: {
 		label: "Appearance",
-		records: (document, catalog) => {
+		records: (document) => {
 			const paths = ownerPaths(document);
-			return readAppearances(document, catalog)
+			return readAppearances(document)
 				.filter((owner) => owner.supported)
 				.map((owner) => {
 					const path = paths.get(owner.farmerId);
@@ -556,7 +556,11 @@ const definitions = {
 							"Favorite thing": owner.texts.favorite.value,
 							Gender: owner.gender.value,
 							...Object.fromEntries(
-								owner.numbers.map((field) => [field.label, field.value]),
+								// Review describes the stored ID without asking for picker data.
+								owner.numbers.map((field) => [
+									field.key === "hair" ? "Hairstyle ID" : field.label,
+									field.value,
+								]),
 							),
 							...Object.fromEntries(
 								owner.colors.map((field) => [field.label, field.value]),

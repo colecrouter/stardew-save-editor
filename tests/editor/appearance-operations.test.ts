@@ -1,17 +1,15 @@
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
-import { describe, expect } from "vitest";
+import { describe, expect, vi } from "vitest";
 
 import {
 	type AppearanceChange,
-	readAppearances,
+	appearanceStyle,
+	readAppearances as readSavedAppearances,
 	setAppearance,
 } from "../../src/lib/editor/appearance/appearance-operations.ts";
 import { appearanceLayers as projectAppearance } from "../../src/lib/editor/appearance/appearance-preview.ts";
-import {
-	farmerAppearance,
-	maxFarmerAccessory,
-} from "../../src/lib/editor/appearance/farmer-appearance.ts";
+import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.svelte.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
 import type { Farmer } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
@@ -19,9 +17,22 @@ import { packRgba } from "../../src/lib/shared/color.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 
+const farmerAppearance = await farmerAppearanceResource.promise;
+const maxFarmerAccessory = farmerAppearance.maxAccessory;
 const metadata = await itemMetadataResource.promise;
 const appearanceLayers = (farmer: Parameters<typeof projectAppearance>[0]) =>
-	projectAppearance(farmer, metadata);
+	projectAppearance(farmer, metadata, farmerAppearance);
+
+// Compose the same independent projections used by the style controls and portrait.
+const readAppearances = (
+	document: Parameters<typeof readSavedAppearances>[0],
+	items: typeof metadata,
+) =>
+	readSavedAppearances(document).map((view) => ({
+		...view,
+		numbers: appearanceStyle(view, farmerAppearance),
+		preview: projectAppearance(view.portrait, items, farmerAppearance),
+	}));
 
 function fixture() {
 	const document = tinyFixture();
@@ -465,3 +476,36 @@ it("uses hat hair modes and orders an untinted accessory above hair", () => {
 	expect(hidden.some((layer) => layer.part === "hat")).toBe(true);
 	expect(hidden.some((layer) => layer.part === "hair")).toBe(false);
 });
+
+it.effect(
+	"keeps identity edits independent of the style catalog and rejects style writes on load failure",
+	() =>
+		Effect.gen(function* () {
+			const request = vi
+				.spyOn(farmerAppearanceResource, "promise", "get")
+				.mockImplementation(() =>
+					Promise.reject(new Error("Fixture unavailable")),
+				);
+			try {
+				const session = yield* makeHistorySession(fixture());
+				yield* session.transact(
+					setAppearance({ farmerId: "1", kind: "name", value: "Updated" }),
+				);
+				expect(request).not.toHaveBeenCalled();
+
+				// A style edit needs current picker bounds before publishing a write.
+				const before = yield* session.snapshot;
+				const failure = yield* session
+					.transact(setAppearance({ farmerId: "1", kind: "hair", value: 1 }))
+					.pipe(Effect.flip);
+				expect(failure.message).toBe(
+					"Farmer appearance data could not be loaded.",
+				);
+				const after = yield* session.snapshot;
+				expect(after.document).toEqual(before.document);
+				expect(after.entries).toEqual(before.entries);
+			} finally {
+				request.mockRestore();
+			}
+		}),
+);

@@ -1,7 +1,11 @@
 import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
-import { describe, expect } from "vitest";
+import { describe, expect, vi } from "vitest";
 
+import {
+	petAppearanceKey,
+	petAppearanceResource,
+} from "../../src/lib/editor/pets/pet-appearance.svelte.ts";
 import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
 import {
 	type PetChange,
@@ -21,8 +25,8 @@ const appearance = (petType: string, breedId: string): PetChange => ({
 });
 
 describe("pet appearance operations", () => {
-	// List the supported game contract independently of the production lookup:
-	// accidentally removing a catalog entry must fail a test, not remove a case.
+	// Cover the exported species and breed combinations using synthetic icon
+	// rectangles. The exporter tests own the mapping from the game data.
 	it.effect.each([
 		["Cat", "0"],
 		["Cat", "1"],
@@ -59,7 +63,10 @@ describe("pet appearance operations", () => {
 				expect(readPets(reimported)[0]).toMatchObject({
 					type: petType,
 					breed: breedId,
-					appearance: { known: true },
+					appearance: {
+						value: petAppearanceKey(petType, breedId),
+						available: true,
+					},
 				});
 			}),
 	);
@@ -151,7 +158,10 @@ describe("pet appearance operations", () => {
 				expect(readPets((yield* session.snapshot).document)[0]).toMatchObject({
 					type: "Mod.Fox",
 					breed: "Mod.Gold",
-					appearance: { known: false, available: true },
+					appearance: {
+						value: petAppearanceKey("Mod.Fox", "Mod.Gold"),
+						available: true,
+					},
 				});
 				yield* session.transact(setPet(appearance("Turtle", "1")));
 				expect(readPets((yield* session.snapshot).document)[0]).toMatchObject({
@@ -234,3 +244,37 @@ describe("pet appearance operations", () => {
 			}),
 	);
 });
+
+it.effect(
+	"keeps name and friendship edits independent of a failed appearance load",
+	() =>
+		Effect.gen(function* () {
+			const request = vi
+				.spyOn(petAppearanceResource, "promise", "get")
+				.mockImplementation(() =>
+					Promise.reject(new Error("Fixture unavailable")),
+				);
+			try {
+				const session = yield* makeHistorySession(withPets());
+				yield* session.transact(
+					setPet({ petId: catId, kind: "name", value: "Goldie" }),
+				);
+				yield* session.transact(
+					setPet({ petId: catId, kind: "friendship", value: 950 }),
+				);
+				expect(request).not.toHaveBeenCalled();
+
+				// A replacement needs catalog validation before it can affect history.
+				const before = yield* session.snapshot;
+				const failure = yield* session
+					.transact(setPet(appearance("Dog", "4")))
+					.pipe(Effect.flip);
+				expect(failure.message).toBe(
+					"Pet appearance data could not be loaded.",
+				);
+				expect(yield* session.snapshot).toEqual(before);
+			} finally {
+				request.mockRestore();
+			}
+		}),
+);

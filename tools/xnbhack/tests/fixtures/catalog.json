@@ -2501,6 +2501,25 @@
 		]
 	},
 	{
+		"name": "pet icon cannot overflow the copied cursor sheet",
+		"op": "petAppearances",
+		"args": [
+			{
+				"Cat": {
+					"Breeds": [
+						{
+							"Id": "sample",
+							"IconTexture": "LooseSprites\\Cursors",
+							"IconSourceRect": { "X": 1, "Y": 0, "Width": 16, "Height": 16 }
+						}
+					]
+				}
+			},
+			{ "width": 16, "height": 16 }
+		],
+		"error": "Pet icon lies outside Cursors.png for Cat/sample."
+	},
+	{
 		"name": "duplicate pet breeds rejected",
 		"op": "petAppearances",
 		"args": [

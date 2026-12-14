@@ -96,8 +96,9 @@ vanilla catalog.
 The normal dump reads `Data/Pets` and emits `generated/pets.json`, while
 `WorldCatalog` copies `Cursors.png` and `Cursors_1_6.png`. The catalog includes
 all cat, dog and turtle breeds independently of starter/adoption eligibility.
-Breed IDs remain opaque strings. Fixture cases exercise the production C#
-extractor; application tests check the committed icon rectangles against the sheets.
+Breed IDs remain opaque strings. The exporter checks every icon rectangle
+against the copied sheets before publication. Fixture cases exercise the
+extractor, and application tests use a synthetic pet catalog.
 
 The initial pet lookup and new cursor sheet came from pinned unmodified 1.6.15
 [data](https://github.com/wsir78933-rgb/stardew-planner/blob/984ba4a77ace42ec5c3dbf0b75ea23472b6f9b6d/public/game-assets/1.6.15/data/Pets.json)

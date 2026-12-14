@@ -41,15 +41,11 @@ describe("existing pet editing", () => {
 			},
 		]);
 		expect(document).toEqual(before);
-		// Views contain detached presentation data, including nested icon metadata.
-		// Mutating a caller's copy must never change the imported document.
-		const view = readPets(document);
-		const first = view[0];
-		if (!first) throw new Error("Missing projected pet");
-		const icon = first.appearance.icon;
-		if (!icon) throw new Error("Missing fixture appearance icon");
-		icon.x += 16;
-		expect(document).toEqual(before);
+		// The projection carries the saved pair without resolving catalog art.
+		expect(readPets(document)[0]?.appearance).toMatchObject({
+			value: '["Cat","0"]',
+			available: true,
+		});
 	});
 
 	it.effect(

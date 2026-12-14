@@ -1,7 +1,10 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
-import { petAppearanceKey } from "../../src/lib/editor/pets/pet-appearance.ts";
+import {
+	petAppearanceKey,
+	petAppearanceResource,
+} from "../../src/lib/editor/pets/pet-appearance.svelte.ts";
 import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
@@ -82,6 +85,7 @@ it("disables a missing name while keeping independent pet fields editable", asyn
 	const opened = await renderTestWorkspace(document, "Pets");
 	try {
 		const before = await opened.model.snapshot();
+		await opened.page.findAllByRole("combobox", { name: "Appearance" });
 		const names = opened.page.getAllByRole("textbox", { name: "Name" });
 		expect(requireInstance(names[0], HTMLInputElement).disabled).toBe(true);
 		expect(requireInstance(names[1], HTMLInputElement).disabled).toBe(false);
@@ -110,11 +114,9 @@ it("changes appearance for two same-name pets independently and restores a custo
 	const { page, model } = opened;
 	try {
 		const original = await model.snapshot();
-		const [cat, dog] = page
-			.getAllByRole("combobox", {
-				name: "Appearance",
-			})
-			.map((element) => requireInstance(element, HTMLSelectElement));
+		const [cat, dog] = (
+			await page.findAllByRole("combobox", { name: "Appearance" })
+		).map((element) => requireInstance(element, HTMLSelectElement));
 		if (!cat || !dog) throw new Error("Missing appearance selectors");
 		expect(cat.value).toBe(petAppearanceKey("Cat", "0"));
 		expect(dog.value).toBe(petAppearanceKey("Dog", "custom-breed"));
@@ -164,9 +166,7 @@ it("shows a missing appearance without implying the first vanilla choice is sele
 	const opened = await renderTestWorkspace(document, "Pets");
 	try {
 		const selector = requireInstance(
-			opened.page.getAllByRole("combobox", {
-				name: "Appearance",
-			})[0],
+			(await opened.page.findAllByRole("combobox", { name: "Appearance" }))[0],
 			HTMLSelectElement,
 		);
 		expect(selector.disabled).toBe(true);
@@ -182,6 +182,51 @@ it("shows a missing appearance without implying the first vanilla choice is sele
 			).disabled,
 		).toBe(false);
 	} finally {
+		await opened.dispose();
+	}
+});
+
+it("keeps saved pet fields available while breed choices and icons load", async () => {
+	const catalog = await petAppearanceResource.promise;
+	const pending = Promise.withResolvers<typeof catalog>();
+	const opened = await renderTestWorkspace(withPets(parser.parse(fixtureXml)));
+	const request = vi
+		.spyOn(petAppearanceResource, "promise", "get")
+		.mockReturnValue(pending.promise);
+	const { page } = opened;
+	try {
+		expect(request).not.toHaveBeenCalled();
+		await fireEvent.click(page.getByRole("link", { name: "Pets" }));
+		const [card] = await page.findAllByRole("region", { name: "Miso" });
+		if (!card) throw new Error("Missing pet card");
+		const pet = within(card);
+		expect(pet.getByRole("status").textContent).toBe(
+			"Loading pet appearances…",
+		);
+		expect(
+			pet.getByRole("textbox", { name: "Name" }).hasAttribute("disabled"),
+		).toBe(false);
+		expect(
+			pet
+				.getByRole("spinbutton", { name: "Friendship" })
+				.hasAttribute("disabled"),
+		).toBe(false);
+		expect(pet.queryByRole("combobox", { name: "Appearance" })).toBeNull();
+
+		pending.resolve(catalog);
+		expect(
+			await pet.findByRole("combobox", { name: "Appearance" }),
+		).toBeTruthy();
+		const icon = await pet.findByRole("img", {
+			name: "Vanilla appearance: Cat — breed 0",
+		});
+		// The fixture uses a different crop to confirm the icon uses the loaded table.
+		expect(
+			window.getComputedStyle(icon.querySelector(".sprite") ?? icon)
+				.backgroundPosition,
+		).toBe("-16px -16px");
+	} finally {
+		request.mockRestore();
 		await opened.dispose();
 	}
 });

@@ -6,7 +6,8 @@
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
-	import { createPetFields } from "./pet-domain.ts";
+	import { petAppearanceResource } from "./pet-appearance.svelte.ts";
+	import { createPetAppearanceField, createPetFields } from "./pet-domain.ts";
 	import PetAppearanceIcon from "./PetAppearanceIcon.svelte";
 
 	let { model }: { model: EditorModel } = $props();
@@ -39,16 +40,28 @@
 {:else}
 	<div class="pets">
 		{#each pets as pet (pet.key)}
+			{@const appearanceValue = pet.appearance.value}
+
 			<StudyPanel
 				title={pet.name}
 				maskTitle
 			>
 				<div class="pet-summary">
-					{#if pet.appearance.icon}
-						<PetAppearanceIcon
-							icon={pet.appearance.icon}
-							label={`${pet.type} — breed ${pet.breed}`}
-						/>
+					<!-- The saved summary remains readable while the optional
+					     icon loads. The picker below owns catalog feedback. -->
+					{#if appearanceValue !== undefined}
+						{#await petAppearanceResource.promise then catalog}
+							{@const appearance = catalog.get(appearanceValue)}
+
+							{#if appearance}
+								<PetAppearanceIcon
+									icon={appearance.icon}
+									label={appearance.label}
+								/>
+							{/if}
+						{:catch}
+							<!-- The saved summary stands in for the unavailable icon. -->
+						{/await}
 					{/if}
 
 					<p>{pet.type} · Breed {pet.breed} · {pet.location}</p>
@@ -62,10 +75,16 @@
 
 					<NumberField field={pet.fields.friendship} />
 
-					<SelectField
-						field={pet.fields.appearance}
-						description="Choose a type and breed together. Changing type also changes sounds, behavior and possible gifts. The preview shows vanilla game art."
-					/>
+					{#await petAppearanceResource.promise}
+						<p role="status">Loading pet appearances…</p>
+					{:then catalog}
+						<SelectField
+							field={createPetAppearanceField(pet, model, catalog)}
+							description="Choose a type and breed together. Changing type also changes sounds, behavior and possible gifts. The preview shows vanilla game art."
+						/>
+					{:catch}
+						<p role="alert">Pet appearances could not be loaded.</p>
+					{/await}
 				</div>
 			</StudyPanel>
 		{/each}

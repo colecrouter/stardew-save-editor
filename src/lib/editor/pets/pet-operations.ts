@@ -5,7 +5,10 @@ import {
 	withReviewMetadata,
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
-import { petAppearances } from "./pet-appearance.ts";
+import {
+	petAppearanceKey,
+	petAppearanceResource,
+} from "./pet-appearance.svelte.ts";
 import { inspectPets, supportsPetRecord } from "./pet-data.ts";
 
 export class PetInvalid extends Data.TaggedError("PetInvalid")<{
@@ -71,10 +74,16 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 	if (change.kind === "appearance") {
 		// Validate the pair against extracted Data/Pets, never a numeric range or
 		// the game's missing-breed fallback. A typo must not silently select breed 0.
-		const appearance = petAppearances.find(
-			(entry) =>
-				entry.petType === change.value.petType &&
-				entry.breedId === change.value.breedId,
+		const catalog = yield* petAppearanceResource.load.pipe(
+			Effect.mapError(
+				() =>
+					new PetInvalid({
+						message: "Pet appearance data could not be loaded.",
+					}),
+			),
+		);
+		const appearance = catalog.get(
+			petAppearanceKey(change.value.petType, change.value.breedId),
 		);
 		if (!appearance)
 			return yield* new PetInvalid({

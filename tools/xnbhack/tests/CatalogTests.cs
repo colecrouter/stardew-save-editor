@@ -25,7 +25,8 @@ internal static class CatalogTests
                     "editorItemEntry" => EditorItemEntry((JObject)args[0]),
                     "floorSwatches" => FloorSwatches((JObject)args[0]),
                     "legacyItems" => LegacyItems((JObject)args[0], Text(args[1])),
-                    "petAppearances" => PetAppearances((JObject)args[0]),
+                    "petAppearances" => PetAppearances((JObject)args[0], _ =>
+                        args.Count > 1 ? (args[1].Value<int>("width"), args[1].Value<int>("height")) : (1024, 1024)),
                     "progressExports" => ProgressExports(args),
                     "progress" => ProgressCatalog.Build((JObject)args[0], (JObject)args[1], (JObject)args[2], (JObject)args[3]),
                     "achievementRequirements" => ProgressCatalog.AchievementRequirements((JObject)args[0], (JObject)args[1]),

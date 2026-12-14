@@ -1,0 +1,110 @@
+[
+	{
+		"petType": "Cat",
+		"breedId": "0",
+		"icon": {
+			"sheet": "/assets/Cursors.png",
+			"x": 16,
+			"y": 16
+		}
+	},
+	{
+		"petType": "Cat",
+		"breedId": "1",
+		"icon": {
+			"sheet": "/assets/Cursors.png",
+			"x": 32,
+			"y": 16
+		}
+	},
+	{
+		"petType": "Cat",
+		"breedId": "2",
+		"icon": {
+			"sheet": "/assets/Cursors.png",
+			"x": 48,
+			"y": 16
+		}
+	},
+	{
+		"petType": "Cat",
+		"breedId": "3",
+		"icon": {
+			"sheet": "/assets/Cursors_1_6.png",
+			"x": 64,
+			"y": 16
+		}
+	},
+	{
+		"petType": "Cat",
+		"breedId": "4",
+		"icon": {
+			"sheet": "/assets/Cursors_1_6.png",
+			"x": 80,
+			"y": 16
+		}
+	},
+	{
+		"petType": "Dog",
+		"breedId": "0",
+		"icon": {
+			"sheet": "/assets/Cursors.png",
+			"x": 16,
+			"y": 32
+		}
+	},
+	{
+		"petType": "Dog",
+		"breedId": "1",
+		"icon": {
+			"sheet": "/assets/Cursors.png",
+			"x": 32,
+			"y": 32
+		}
+	},
+	{
+		"petType": "Dog",
+		"breedId": "2",
+		"icon": {
+			"sheet": "/assets/Cursors.png",
+			"x": 48,
+			"y": 32
+		}
+	},
+	{
+		"petType": "Dog",
+		"breedId": "3",
+		"icon": {
+			"sheet": "/assets/Cursors_1_6.png",
+			"x": 64,
+			"y": 32
+		}
+	},
+	{
+		"petType": "Dog",
+		"breedId": "4",
+		"icon": {
+			"sheet": "/assets/Cursors_1_6.png",
+			"x": 80,
+			"y": 32
+		}
+	},
+	{
+		"petType": "Turtle",
+		"breedId": "0",
+		"icon": {
+			"sheet": "/assets/Cursors_1_6.png",
+			"x": 16,
+			"y": 48
+		}
+	},
+	{
+		"petType": "Turtle",
+		"breedId": "1",
+		"icon": {
+			"sheet": "/assets/Cursors_1_6.png",
+			"x": 32,
+			"y": 48
+		}
+	}
+]

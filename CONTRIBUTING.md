@@ -85,6 +85,14 @@ Resource declarations in `src/types` describe the JSON shape. In TypeScript,
 derive resource types from those declarations and keep decoded or UI types with
 their consumers.
 
+Use the shared resource promise even when the UI can skip a loading indicator.
+For optional details such as icons, await the resource in the smallest part of
+the view that needs it and render that detail when it is ready. This keeps the
+rest of the view usable and gives the same result as a synchronous read once the
+data arrives. Show local loading feedback when users are waiting to use a control
+or see essential content. Handle failures where the missing data affects what
+the user can see or do.
+
 ### Progress diagnostics
 
 `generated/progress-collections.json` supplies the vanilla shipping and fishing

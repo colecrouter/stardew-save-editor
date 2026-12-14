@@ -4,7 +4,7 @@ namespace AssetDump;
 
 internal sealed partial class CatalogGenerator
 {
-    internal static JArray PetAppearances(JObject source)
+    internal static JArray PetAppearances(JObject source, Func<string, (int Width, int Height)> sheetSize)
     {
         // Breed IDs are opaque strings, not positions. Include every appearance
         // independently of starter/adoption eligibility, including both turtles.
@@ -29,9 +29,14 @@ internal sealed partial class CatalogGenerator
                 string sheet = Text(breed["IconTexture"]);
                 if (sheet != @"LooseSprites\Cursors" && sheet != @"LooseSprites\Cursors_1_6")
                     throw new InvalidDataException($"Unsupported icon sheet for {type}/{breed["Id"]}.");
+                string asset = sheet[@"LooseSprites\".Length..] + ".png";
+                // Check the crop against the actual copied texture before the
+                // staging workspace can publish either the catalog or its art.
+                var (width, height) = sheetSize(asset);
+                if (rect["X"]!.Value<double>() + 16 > width || rect["Y"]!.Value<double>() + 16 > height)
+                    throw new InvalidDataException($"Pet icon lies outside {asset} for {type}/{breed["Id"]}.");
                 result.Add(Object(("petType", type), ("breedId", breed["Id"]),
-                    ("icon", Object(("sheet", "/assets/" + sheet[@"LooseSprites\".Length..] + ".png"),
-                        ("x", rect["X"]), ("y", rect["Y"])))));
+                    ("icon", Object(("sheet", "/assets/" + asset), ("x", rect["X"]), ("y", rect["Y"])))));
             }
         }
         return result;

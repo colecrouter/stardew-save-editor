@@ -2,12 +2,18 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { readAppearances } from "../../src/lib/editor/appearance/appearance-operations.ts";
-import { appearanceLayers } from "../../src/lib/editor/appearance/appearance-preview.ts";
+import { appearanceLayers as projectAppearance } from "../../src/lib/editor/appearance/appearance-preview.ts";
 import AppearanceFigure from "../../src/lib/editor/appearance/AppearanceFigure.svelte";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
+
+const metadata = await itemMetadataResource.promise;
+const appearanceLayers = (farmer: Parameters<typeof projectAppearance>[0]) =>
+	projectAppearance(farmer, metadata);
 
 it("groups appearance input and preserves the captured farmer when selection changes", async () => {
 	const document = parser.parse(fixtureXml),
@@ -100,8 +106,9 @@ it("groups appearance input and preserves the captured farmer when selection cha
 			favoriteThing: "Moon",
 		});
 		expect(
-			readAppearances(snapshot.document).find((view) => view.farmerId === "2")
-				?.texts.favorite.value,
+			readAppearances(snapshot.document, testItemMetadata).find(
+				(view) => view.farmerId === "2",
+			)?.texts.favorite.value,
 		).toBe("Guest favorite");
 	} finally {
 		page.unmount();

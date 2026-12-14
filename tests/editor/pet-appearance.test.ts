@@ -10,6 +10,7 @@ import {
 import { projectReview } from "../../src/lib/editor/review/review-projection.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
 import { catId, dogId, fixturePet, withPets } from "./pet-fixtures.ts";
 
@@ -77,8 +78,9 @@ describe("pet appearance operations", () => {
 				// Vitest types asymmetric matchers as any. Keep expected matcher values
 				// unknown so they cannot weaken the surrounding saved-data assertions.
 				expect(
-					projectReview(after).groups.find((group) => group.feature === "pets")
-						?.changes,
+					projectReview(after, testItemMetadata).groups.find(
+						(group) => group.feature === "pets",
+					)?.changes,
 				).toEqual(
 					expect.arrayContaining([
 						expect.objectContaining({
@@ -93,7 +95,7 @@ describe("pet appearance operations", () => {
 						}) as unknown,
 					]) as unknown,
 				);
-				expect(projectReview(after).otherChanges).toEqual([]);
+				expect(projectReview(after, testItemMetadata).otherChanges).toEqual([]);
 				yield* session.undo;
 				expect((yield* session.snapshot).document).toEqual(before.document);
 				yield* session.redo;

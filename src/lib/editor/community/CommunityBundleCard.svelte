@@ -5,6 +5,7 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
 	import QualityBadge from "../inventory/QualityBadge.svelte";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { CommunityBundleDomain } from "./community-domain.ts";
@@ -89,10 +90,17 @@
 	</header>
 
 	<div class="edit-requirements">
-		<CommunityRequirementsEditor
-			{bundle}
-			{disabled}
-		/>
+		{#await itemMetadataResource.promise}
+			<p role="status">Loading bundle items…</p>
+		{:then catalog}
+			<CommunityRequirementsEditor
+				{bundle}
+				{disabled}
+				{catalog}
+			/>
+		{:catch}
+			<p role="status">Bundle items could not be loaded.</p>
+		{/await}
 	</div>
 
 	{#if bundle.reason}

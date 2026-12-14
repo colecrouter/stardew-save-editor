@@ -4,6 +4,7 @@ import { readLocations } from "../../src/lib/editor/locations/inspection.ts";
 import { rulesForSavedFarm } from "../../src/lib/editor/locations/map-rules.ts";
 import { loadFarmMap } from "../../src/lib/editor/locations/map.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 it.each(["0", "1", "2", "3", "4", "5", "6", "MeadowlandsFarm"])(
 	"loads the published map and placement rules for farm layout %s",
@@ -11,7 +12,7 @@ it.each(["0", "1", "2", "3", "4", "5", "6", "MeadowlandsFarm"])(
 		const save = tinyEditorFixture();
 		save.SaveGame.whichFarm = layout;
 		save.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
-		const name = readLocations(save)[0]?.farmMap;
+		const name = readLocations(save, testItemMetadata)[0]?.farmMap;
 		if (name === undefined) throw new Error(`Missing farm map for ${layout}`);
 
 		// Fetch the real static assets so an omitted sheet or layout fails
@@ -51,7 +52,7 @@ it.each([
 		save.SaveGame.locations = [
 			{ $type: "StardewValley.Farm", name: "Farm", greenhouseMoved: true },
 		];
-		const name = readLocations(save)[0]?.farmMap;
+		const name = readLocations(save, testItemMetadata)[0]?.farmMap;
 		expect(name).toBe(expected);
 		if (name === undefined) throw new Error("Missing farm map");
 		const map = await loadFarmMap(name, new AbortController().signal);

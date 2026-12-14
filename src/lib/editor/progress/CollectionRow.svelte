@@ -23,7 +23,9 @@
 		onediting: (active: boolean) => void;
 	} = $props();
 	const fields = $derived(collectionFields(model, farmerId, kind, row));
-	const presentation = $derived(collectionPresentation(row.id));
+	const presentation = $derived(
+		collectionPresentation(row.id, model.itemMetadata),
+	);
 </script>
 
 <section

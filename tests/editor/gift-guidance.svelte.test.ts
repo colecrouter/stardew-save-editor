@@ -6,10 +6,13 @@ import { itemMetadataResource } from "$lib/editor/inventory/item-metadata.svelte
 import generatedGifts from "../../generated/gifttastes.json";
 import { buildingConstructionCost } from "../../src/lib/editor/farm/building-costs";
 import {
-	relationshipGifts,
+	relationshipGifts as projectGifts,
 	relationshipMatches,
 } from "../../src/lib/editor/relationships/relationship-gifts";
 import RelationshipGifts from "../../src/lib/editor/relationships/RelationshipGifts.svelte";
+
+const catalog = await itemMetadataResource.promise;
+const relationshipGifts = (name: string) => projectGifts(name, catalog);
 
 describe("catalog guidance in the editor", () => {
 	it("retains villager exceptions and searches members of grouped gifts", () => {
@@ -36,17 +39,14 @@ describe("catalog guidance in the editor", () => {
 		// merely its older generated iteminfo snapshot.
 		for (const tastes of Object.values(generatedGifts)) {
 			for (const gift of [...tastes.loves, ...tastes.universalLoves]) {
-				expect(
-					itemMetadataResource.current.byName.has(gift.item),
-					gift.item,
-				).toBe(true);
+				expect(catalog.byName.has(gift.item), gift.item).toBe(true);
 			}
 		}
 	});
 
 	it("offers labeled, keyboard-focusable icons without saved item instances", async () => {
 		const page = render(RelationshipGifts, { name: "Abigail" });
-		expect(page.getByText("Loves:")).toBeTruthy();
+		expect(await page.findByText("Loves:")).toBeTruthy();
 		expect(page.getByText("Universal loves:")).toBeTruthy();
 		const amethyst = page.getByRole("img", {
 			name: "Amethyst",
@@ -59,14 +59,18 @@ describe("catalog guidance in the editor", () => {
 	});
 
 	it("keeps construction costs informational and resolves material drawings", () => {
-		const shipping = buildingConstructionCost("Shipping Bin");
+		const shipping = buildingConstructionCost("Shipping Bin", catalog);
 		expect(shipping?.gold).toBe(250);
 		expect(
 			shipping?.materials.map(({ name, amount }) => ({ name, amount })),
 		).toEqual([{ name: "Wood", amount: 150 }]);
 		expect(shipping?.materials.every((material) => material.visual)).toBe(true);
 		expect(Object.isFrozen(shipping)).toBe(true);
-		expect(buildingConstructionCost("Unknown mod building")).toBeUndefined();
-		expect(buildingConstructionCost("Greenhouse")?.gold).toBeUndefined();
+		expect(
+			buildingConstructionCost("Unknown mod building", catalog),
+		).toBeUndefined();
+		expect(
+			buildingConstructionCost("Greenhouse", catalog)?.gold,
+		).toBeUndefined();
 	});
 });

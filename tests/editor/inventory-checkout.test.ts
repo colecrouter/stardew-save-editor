@@ -3,7 +3,7 @@ import { Effect, Result } from "effect";
 import { expect, vi } from "vitest";
 
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
-import type * as ItemCatalog from "../../src/lib/editor/inventory/ItemData.ts";
+import type * as ItemCatalog from "../../src/lib/editor/inventory/item-identity.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { setStorageQuality } from "../../src/lib/editor/storage/storage-operations";
@@ -15,16 +15,18 @@ const catalogHook = vi.hoisted(() => ({
 	run: undefined as ((item: unknown) => void) | undefined,
 }));
 vi.mock(
-	"../../src/lib/editor/inventory/ItemData.ts",
+	"../../src/lib/editor/inventory/item-identity.ts",
 	async (importOriginal) => {
 		const actual = await importOriginal<typeof ItemCatalog>();
 		return {
 			...actual,
-			ResolveItemData: (...args: Parameters<typeof actual.ResolveItemData>) => {
+			resolveCatalogItem: (
+				...args: Parameters<typeof actual.resolveCatalogItem>
+			) => {
 				const run = catalogHook.run;
 				catalogHook.run = undefined;
 				run?.(args[0]);
-				return actual.ResolveItemData(...args);
+				return actual.resolveCatalogItem(...args);
 			},
 		};
 	},

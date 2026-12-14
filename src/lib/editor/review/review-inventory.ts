@@ -6,6 +6,7 @@ import {
 	readBackpacks,
 	readChests,
 } from "../inventory/inventory-views.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import type {
 	ItemPropertyChange,
 	ItemPropertyField,
@@ -203,10 +204,11 @@ function attachPaths(document: SaveDocument, items: ObservedItem[]) {
 }
 function observe(
 	state: Pick<HistoryState, "document" | "identities" | "equipmentIdentities">,
+	catalog?: ItemMetadata,
 ): ObservedItem[] {
 	const views: InventoryView[] = [
-		...readBackpacks(state),
-		...readChests(state),
+		...readBackpacks(state, catalog),
+		...readChests(state, catalog),
 	];
 	const containers = new Map(
 		inventoryContainers(state.document).map((owner) => [owner.id, owner]),
@@ -256,18 +258,27 @@ const identityMap = (items: ObservedItem[]) =>
 	new Map(items.map((item) => [item.id, item]));
 
 /** Compare import and committed instances even after Undo history eviction. The
- * result contains detached values only; technical coverage remains conservative. */
-export function projectInventoryReview(state: HistoryState): {
+ * result contains detached values only; technical coverage remains conservative.
+ * The optional catalog supplies item presentation to both snapshots. Omitting
+ * it keeps the comparison on saved records and their existing identities.
+ */
+export function projectInventoryReview(
+	state: HistoryState,
+	catalog?: ItemMetadata,
+): {
 	changes: InventoryReviewChange[];
 	coveredPaths: string[];
 } {
 	if (!(state.net.length > 0)) return { changes: [], coveredPaths: [] };
-	const initial = observe({
-		document: state.baseline,
-		identities: state.baselineIdentities,
-		equipmentIdentities: state.baselineEquipmentIdentities,
-	});
-	const latest = observe(state);
+	const initial = observe(
+		{
+			document: state.baseline,
+			identities: state.baselineIdentities,
+			equipmentIdentities: state.baselineEquipmentIdentities,
+		},
+		catalog,
+	);
+	const latest = observe(state, catalog);
 	// A handle must be unambiguous on both sides. Ambiguity cannot turn an old
 	// instance into a falsely labelled addition merely because one copy vanished.
 	const counts = (items: ObservedItem[]) => {

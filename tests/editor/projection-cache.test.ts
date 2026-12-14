@@ -17,6 +17,7 @@ import {
 	tinyEditorFixture,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 
 const locations = () => [
@@ -133,10 +134,13 @@ it.effect(
 									prepared.document.SaveGame.player.UniqueMultiplayerID =
 										malformedFixture(
 											required(
-												readChests({
-													...state,
-													identities: required(state.inventory).identities,
-												})[0],
+												readChests(
+													{
+														...state,
+														identities: required(state.inventory).identities,
+													},
+													testItemMetadata,
+												)[0],
 											).ownerId,
 										);
 								return prepared;
@@ -155,15 +159,17 @@ it.effect(
 				{ type: "farm-name", value: "World change" },
 			]);
 			expect(worldChanged.chestRevision).toBeGreaterThan(same.chestRevision);
-			expect(readChests(worldChanged)[0]?.name).toContain("Renamed chest");
+			expect(readChests(worldChanged, testItemMetadata)[0]?.name).toContain(
+				"Renamed chest",
+			);
 			const collided = yield* session.execute([
 				{ type: "money", farmerId: "1", value: 22 },
 			]);
 			expect(collided.chestRevision).toBeGreaterThan(same.chestRevision);
-			expect(readChests(collided)[0]?.supported).toBe(false);
+			expect(readChests(collided, testItemMetadata)[0]?.supported).toBe(false);
 			yield* session.undo;
 			const undone = yield* session.snapshot;
 			expect(undone.chestRevision).toBeGreaterThan(collided.chestRevision);
-			expect(readChests(undone)[0]?.supported).toBe(true);
+			expect(readChests(undone, testItemMetadata)[0]?.supported).toBe(true);
 		}),
 );

@@ -1,4 +1,3 @@
-import { KeyToName } from "$lib/editor/inventory/ItemData";
 import type { IndoorItem, IndoorItemMove } from "$types/buildingUpgrade";
 import { type BigCraftable, Fragility } from "$types/items";
 
@@ -6,8 +5,7 @@ import type {
 	T_StardewValley_Buildings_Building as SavedBuilding,
 	T_StardewValley_Object as SavedObject,
 } from "../../../../generated/save-format/save.ts";
-import type { ItemConstructionData } from "../inventory/item-construction.svelte.ts";
-import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+import type { IndoorItemConstruction } from "../inventory/item-construction.svelte.ts";
 import type { KnownFields } from "../session/domain.ts";
 import { savedType } from "../session/saved-types.ts";
 import { type BuildingInfo, upgradeTiers } from "./animalBuildingData.ts";
@@ -297,23 +295,13 @@ function placedBigCraftable(
 	return object;
 }
 
-/** The data for a `(BC)` item, the only kind the game's buildings add */
-function bigCraftableData(item: IndoorItem) {
-	const id = /^\(BC\)(.+)$/.exec(item.itemId)?.[1];
-	if (!(id != null && id !== "")) return undefined;
-	try {
-		const data = itemMetadataResource.current.byName.get(
-			KeyToName(id, "BigCraftable"),
-		);
-		return data?._type === "BigCraftable" ? data : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
-/** One of a building's own items, as a problem with it */
-const unplaced = (item: IndoorItem, reason: string): UnplacedItem => ({
-	name: bigCraftableData(item)?.name ?? item.itemId,
+/** One of a building's own items, as a problem with it. */
+const unplaced = (
+	item: IndoorItem,
+	reason: string,
+	name?: string | null,
+): UnplacedItem => ({
+	name: name ?? item.itemId,
 	itemId: item.itemId,
 	tile: item.tile,
 	reason,
@@ -323,24 +311,31 @@ const unplaced = (item: IndoorItem, reason: string): UnplacedItem => ({
     Add a building's `IndoorItems` (e.g. a Big Coop's incubator), as
     `Building.InitializeIndoor` does when it's built or upgraded: an item is
     only placed on a free tile. Returns the ones that couldn't be placed.
+    The construction snapshot supplies the big-craftable definitions and
+    defaults. If it is omitted, any item still needing placement is reported
+    as unplaced.
 */
 export function placeIndoorItems(
 	location: Location,
 	items: readonly IndoorItem[] = [],
-	defaults?: ItemConstructionData,
+	construction?: IndoorItemConstruction,
 ): UnplacedItem[] {
 	const problems: UnplacedItem[] = [];
 	for (const item of items) {
 		const existing = objectAt(location, item.tile);
 		// Already there (e.g. the feed hopper, which every tier has)
 		if (existing && qualifiedItemId(existing.value) === item.itemId) continue;
-		const data = bigCraftableData(item);
-		if (!data || !defaults) {
+		// Indoor items use qualified big-craftable IDs, whose bare keys can
+		// overlap with ordinary objects. Use the transaction's resolved index.
+		const id = /^\(BC\)(.+)$/.exec(item.itemId)?.[1];
+		const data =
+			id === undefined ? undefined : construction?.bigCraftables.get(id);
+		if (!data || !construction) {
 			problems.push(unplaced(item, "the editor can't create it"));
 			continue;
 		}
 		if (isTileBlocked(location, item.tile)) {
-			problems.push(unplaced(item, "something else is in the way"));
+			problems.push(unplaced(item, "something else is in the way", data.name));
 			continue;
 		}
 		location.objects ??= [];
@@ -351,7 +346,7 @@ export function placeIndoorItems(
 				data,
 				item.tile,
 				Boolean(item.indestructible),
-				defaults.get(data.name)?.price ?? 0,
+				construction.defaults.get(data.name)?.price ?? 0,
 			),
 		});
 	}
@@ -374,7 +369,7 @@ export function removeIndoorItems(
 		// A non-nil held object means this machine is in use, including opaque
 		// modded contents. Downgrades must preserve it rather than discard it.
 		if (existing.value.heldObject != null) {
-			kept.push(unplaced(item, "it has something in it"));
+			kept.push(unplaced(item, "it has something in it", existing.value.name));
 			continue;
 		}
 		const objects = objectsOf(location);
@@ -403,7 +398,10 @@ export function tierNeedsItemConstruction(
 
 /** Stage the game's completed-building changes on a private raw record.
  * Callers validate first and supply progression effects belonging to the same transaction.
- * Warnings preserve obstructed/in-use contents rather than discarding them. */
+ * Pass construction data for upgrades that add interior items. Downgrades and
+ * transitions with no additions can use the saved interior alone.
+ * Warnings preserve obstructed/in-use contents rather than discarding them.
+ */
 export function changeBuildingTier(
 	raw: Building,
 	target: BuildingInfo,
@@ -412,7 +410,7 @@ export function changeBuildingTier(
 		mail: (key: string) => void;
 		topic: (key: string) => void;
 	},
-	defaults?: ItemConstructionData,
+	construction?: IndoorItemConstruction,
 ): UnplacedItem[] {
 	const tiers = upgradeTiers(raw.buildingType);
 	const from = tiers.findIndex((t) => t.name === raw.buildingType);
@@ -425,7 +423,9 @@ export function changeBuildingTier(
 		if (!tier) continue;
 		if (interior) {
 			applyIndoorItemMoves(interior, tier.indoorItemMoves);
-			problems.push(...placeIndoorItems(interior, tier.indoorItems, defaults));
+			problems.push(
+				...placeIndoorItems(interior, tier.indoorItems, construction),
+			);
 		}
 		effects.constructed(tier.name);
 		for (const mail of tier.addMailOnBuild ?? []) effects.mail(mail);

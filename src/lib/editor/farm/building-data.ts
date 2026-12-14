@@ -8,6 +8,7 @@ import type {
 	T_StardewValley_Object as SavedObject,
 	T_Microsoft_Xna_Framework_Vector2 as Vector,
 } from "../../../../generated/save-format/save.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import type { Location, SaveDocument } from "../session/domain.ts";
 import { nonemptyText, samePlainData } from "../session/plain-data.ts";
 import {
@@ -313,7 +314,16 @@ export function tierRecord(building: LocatedBuilding): Building | undefined {
 		return;
 	return raw;
 }
-export function readBuildings(document: SaveDocument): BuildingsView {
+
+/** Project saved buildings and livestock into summaries and editing eligibility.
+ * The workspace passes its item catalog for construction costs and material art.
+ * Commands pass `null` to inspect eligibility alone. Omitting the catalog also
+ * leaves construction-cost guidance out of the view.
+ */
+export function readBuildings(
+	document: SaveDocument,
+	catalog?: ItemMetadata | null,
+): BuildingsView {
 	const graph = inspectBuildings(document);
 	const housed = new Set<string>();
 	// Ambiguous IDs remain one explicit read-only row; duplicate keys must never
@@ -385,7 +395,9 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 				// without exposing the generated building DTO to the component.
 				description: tiers.find((tier) => tier.name === building.buildingType)
 					?.description,
-				constructionCost: buildingConstructionCost(building.buildingType ?? ""),
+				constructionCost: catalog
+					? buildingConstructionCost(building.buildingType ?? "", catalog)
+					: undefined,
 				location: locatedBuilding.location,
 				supported,
 				reason: supported

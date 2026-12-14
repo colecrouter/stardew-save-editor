@@ -1,18 +1,28 @@
 import { expect, it, vi } from "vitest";
 
 import { readChildren } from "../../src/lib/editor/family/children-data.ts";
-import { buildItemCatalog } from "../../src/lib/editor/inventory/item-catalog.ts";
 import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
+import { supportsConstruction } from "../../src/lib/editor/inventory/item-factory.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture } from "./children-fixture.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";
 
-vi.mock(import("../../src/lib/editor/inventory/item-catalog.ts"), {
-	spy: true,
-});
+vi.mock(
+	import("../../src/lib/editor/inventory/item-factory.ts"),
+	async (original) => {
+		const actual = await original();
+		return {
+			...actual,
+			supportsConstruction: vi.fn<typeof actual.supportsConstruction>(
+				actual.supportsConstruction,
+			),
+		};
+	},
+);
 
 it("observes a catalog retry, previews a hat privately and restores focus on Cancel", async () => {
-	vi.mocked(buildItemCatalog).mockImplementationOnce(() => {
+	vi.mocked(supportsConstruction).mockImplementationOnce(() => {
 		throw new Error("Catalog unavailable");
 	});
 	const opened = await renderBrowserWorkspace(
@@ -54,16 +64,17 @@ it("observes a catalog retry, previews a hat privately and restores focus on Can
 
 		// Replacing a fulfilled promise updates the open menu without losing
 		// the search text or requiring the user to reopen the picker.
-		const catalog = await itemConstructionResource.catalogPromise;
-		vi.mocked(buildItemCatalog).mockReturnValueOnce({
-			...catalog,
-			catalogChoices: catalog.catalogChoices.filter(
-				({ name }) => name !== "Straw Hat",
-			),
-		});
+		const supports = vi.mocked(supportsConstruction);
+		const original = supports.getMockImplementation();
+		if (!original)
+			throw Error("Expected the original catalog eligibility check");
+		supports.mockImplementation(
+			(item, defaults) => item.name !== "Straw Hat" && original(item, defaults),
+		);
 		itemConstructionResource.retryCatalog();
 		await expect.element(strawHat).not.toBeInTheDocument();
 		await expect.element(hats).toHaveValue("Straw");
+		supports.mockImplementation(original);
 		itemConstructionResource.retryCatalog();
 		await expect.element(strawHat).toBeVisible();
 		await strawHat.click();
@@ -79,13 +90,15 @@ it("observes a catalog retry, previews a hat privately and restores focus on Can
 			)
 			.toBe("Straw Hat");
 		expect(
-			readChildren((await model.snapshot()).document)[0]?.hat.name,
+			readChildren((await model.snapshot()).document, testItemMetadata)[0]?.hat
+				.name,
 		).not.toBe("Straw Hat");
 		await card.getByRole("button", { name: "Apply child changes" }).click();
 		await expect
 			.poll(
 				async () =>
-					readChildren((await model.snapshot()).document)[0]?.hat.name,
+					readChildren((await model.snapshot()).document, testItemMetadata)[0]
+						?.hat.name,
 			)
 			.toBe("Straw Hat");
 		expect((await model.snapshot()).entries).toHaveLength(1);
@@ -93,7 +106,8 @@ it("observes a catalog retry, previews a hat privately and restores focus on Can
 		await expect.element(trigger).toHaveFocus();
 		await model.commands.undo();
 		expect(
-			readChildren((await model.snapshot()).document)[0]?.hat.name,
+			readChildren((await model.snapshot()).document, testItemMetadata)[0]?.hat
+				.name,
 		).not.toBe("Straw Hat");
 	} finally {
 		await opened.dispose();
@@ -124,7 +138,9 @@ it("previews appearance and age privately, then applies the combined child edit 
 			.toHaveValue(13);
 		await expect.element(card.getByText("Baby", { exact: true })).toBeVisible();
 		await expect.element(card.getByText("13 days old")).toBeVisible();
-		expect(readChildren((await model.snapshot()).document)[0]).toMatchObject({
+		expect(
+			readChildren((await model.snapshot()).document, testItemMetadata)[0],
+		).toMatchObject({
 			gender: "Female",
 			daysOld: 64,
 		});
@@ -139,7 +155,10 @@ it("previews appearance and age privately, then applies the combined child edit 
 			.not.toBeInTheDocument();
 		await card.getByRole("button", { name: "Apply child changes" }).click();
 		await expect
-			.poll(async () => readChildren((await model.snapshot()).document)[0])
+			.poll(
+				async () =>
+					readChildren((await model.snapshot()).document, testItemMetadata)[0],
+			)
 			.toMatchObject({
 				gender: "Male",
 				darkSkinned: false,
@@ -149,7 +168,9 @@ it("previews appearance and age privately, then applies the combined child edit 
 			});
 		expect((await model.snapshot()).entries).toHaveLength(1);
 		await model.commands.undo();
-		expect(readChildren((await model.snapshot()).document)[0]).toMatchObject({
+		expect(
+			readChildren((await model.snapshot()).document, testItemMetadata)[0],
+		).toMatchObject({
 			gender: "Female",
 			darkSkinned: true,
 			daysOld: 64,
@@ -220,9 +241,10 @@ it("keeps typing private, applies one rename, and restores it with Undo/Redo", a
 		const input = page.getByRole("textbox", { name: "New name for Juniper" });
 		await input.fill("Hazel");
 		const original = input.element();
-		expect(readChildren((await model.snapshot()).document)[0]?.name).toBe(
-			"Juniper",
-		);
+		expect(
+			readChildren((await model.snapshot()).document, testItemMetadata)[0]
+				?.name,
+		).toBe("Juniper");
 		await page
 			.getByRole("region", { name: "Juniper child" })
 			.getByRole("button", { name: "Apply child changes" })
@@ -295,7 +317,7 @@ it("rejects a draft after another edit rather than refreshing its captured revis
 		await first.getByRole("button", { name: "Apply child changes" }).click();
 		await expect.element(first.getByRole("status")).not.toBeEmptyDOMElement();
 		expect(
-			readChildren((await model.snapshot()).document).map(
+			readChildren((await model.snapshot()).document, testItemMetadata).map(
 				(child) => child.name,
 			),
 		).toEqual(["Juniper", "Willow"]);

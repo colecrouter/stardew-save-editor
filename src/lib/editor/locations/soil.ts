@@ -3,6 +3,7 @@ import { Result } from "effect";
 import cropCatalog from "$generated/farm-seeds.json";
 
 import { createGameRandom } from "../../game/game-random.ts";
+import { packRgba, readHexRgb } from "../../shared/color.ts";
 import { SEASONS } from "../calendar/calendar.ts";
 import { CalendarSeason } from "../calendar/calendarSeason.ts";
 import type { SaveDocument } from "../session/domain.ts";
@@ -215,15 +216,13 @@ function isPaddyTile(
 function cropTint(value: string) {
 	// Red is the only named tint in the vanilla crop catalog. Hex values are RGB.
 	const hex = value === "Red" ? "#FF0000" : value;
-	const R = Number.parseInt(hex.slice(1, 3), 16);
-	const G = Number.parseInt(hex.slice(3, 5), 16);
-	const B = Number.parseInt(hex.slice(5, 7), 16);
+	const [R, G, B] = readHexRgb(hex);
 	return {
 		R,
 		G,
 		B,
 		A: 255,
-		PackedValue: ((255 << 24) | (B << 16) | (G << 8) | R) >>> 0,
+		PackedValue: packRgba(R, G, B, 255),
 	};
 }
 

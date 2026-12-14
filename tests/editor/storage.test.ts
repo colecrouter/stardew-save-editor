@@ -10,6 +10,7 @@ import { searchStorage } from "../../src/lib/editor/storage/storage-domain";
 import { setStorageQuality } from "../../src/lib/editor/storage/storage-operations";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 const required = <T>(value: T | undefined): T => {
 	if (value === undefined) throw new Error("Missing fixture value");
@@ -203,7 +204,9 @@ describe("storage command boundary", () => {
 				yield* session.transact(setStorageQuality(handles, 4));
 				const after = yield* session.snapshot;
 				expect(
-					readChests(after).map((chest) => chest.slots[0]?.quality),
+					readChests(after, testItemMetadata).map(
+						(chest) => chest.slots[0]?.quality,
+					),
 				).toEqual([4, 4]);
 				expect(after.entries).toHaveLength(1);
 				yield* session.undo;
@@ -304,7 +307,7 @@ describe("storage command boundary", () => {
 				const { document } = fixture(),
 					session = yield* makeHistorySession(document),
 					before = yield* session.snapshot,
-					views = readChests(before),
+					views = readChests(before, testItemMetadata),
 					original = structuredClone(views);
 				expect(searchStorage(views, "  pArSnIp  ")).toHaveLength(2);
 				expect(searchStorage(views, "388")).toHaveLength(1);
@@ -382,8 +385,9 @@ describe("storage command boundary", () => {
 				expect(before.document).toEqual(original);
 				for (const chest of found.slice(1)) {
 					expect(
-						readChests(before).find((view) => view.ownerId === chest.id)
-							?.storage?.typeId,
+						readChests(before, testItemMetadata).find(
+							(view) => view.ownerId === chest.id,
+						)?.storage?.typeId,
 					).toBeUndefined();
 					expect(
 						Result.isFailure(
@@ -467,7 +471,8 @@ describe("storage command boundary", () => {
 				});
 				const opaque = yield* makeHistorySession(document);
 				expect(
-					readChests(yield* opaque.snapshot)[0]?.storage?.typeId,
+					readChests(yield* opaque.snapshot, testItemMetadata)[0]?.storage
+						?.typeId,
 				).toBeUndefined();
 			}),
 	);
@@ -538,7 +543,7 @@ it.effect.each(["absent", "array"] as const)(
 			yield* session.execute([{ type: "money", farmerId: "1", value: 99 }]);
 			yield* session.undo;
 			const before = yield* session.snapshot,
-				ownerId = required(readChests(before)[0]).ownerId;
+				ownerId = required(readChests(before, testItemMetadata)[0]).ownerId;
 			yield* session.execute([{ type: "inventory-organize", ownerId }]);
 			expect(yield* session.snapshot).toEqual(before);
 			yield* session.redo;

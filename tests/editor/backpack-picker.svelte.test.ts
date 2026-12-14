@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import BackpackItemPicker from "../../src/lib/editor/inventory/BackpackItemPicker.svelte";
-import type { CatalogChoice } from "../../src/lib/editor/inventory/item-catalog";
+import type { CatalogChoice } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
 
 // Small catalog fixtures isolate browsing from save construction; integration
@@ -11,7 +11,7 @@ const entry = (
 	id: string,
 	name: string,
 	qualifiedId: string,
-	kind = "Object",
+	kind: CatalogChoice["kind"] = "Object",
 ): CatalogChoice => ({
 	id,
 	name,

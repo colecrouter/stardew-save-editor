@@ -7,15 +7,21 @@ import {
 	readAppearances,
 	setAppearance,
 } from "../../src/lib/editor/appearance/appearance-operations.ts";
-import { appearanceLayers } from "../../src/lib/editor/appearance/appearance-preview.ts";
+import { appearanceLayers as projectAppearance } from "../../src/lib/editor/appearance/appearance-preview.ts";
 import {
 	farmerAppearance,
 	maxFarmerAccessory,
 } from "../../src/lib/editor/appearance/farmer-appearance.ts";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
 import type { Farmer } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { packRgba } from "../../src/lib/shared/color.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
+
+const metadata = await itemMetadataResource.promise;
+const appearanceLayers = (farmer: Parameters<typeof projectAppearance>[0]) =>
+	projectAppearance(farmer, metadata);
 
 function fixture() {
 	const document = tinyFixture();
@@ -51,7 +57,7 @@ describe("appearance operations", () => {
 	it("projects sheet-two hair and preview without changing save data", () => {
 		const document = fixture(),
 			before = structuredClone(document);
-		const view = readAppearances(document)[0];
+		const view = readAppearances(document, testItemMetadata)[0];
 		expect(view?.numbers.find((field) => field.key === "hair")?.value).toBe(56);
 		expect(
 			view?.preview.layers.some(
@@ -68,7 +74,7 @@ describe("appearance operations", () => {
 		const document = fixture();
 		const savedColor = { R: 10, G: 20, B: 30, A: 120 };
 		Object.assign(document.SaveGame.player, { hairstyleColor: savedColor });
-		const preview = readAppearances(document)[0]?.preview;
+		const preview = readAppearances(document, testItemMetadata)[0]?.preview;
 		if (!preview) throw new Error("Missing appearance preview");
 		const before = structuredClone(preview);
 		// A domain view owns its drawing instructions. Changing an imported color
@@ -90,7 +96,7 @@ describe("appearance operations", () => {
 			},
 		});
 		const before = structuredClone(document),
-			view = readAppearances(document)[0];
+			view = readAppearances(document, testItemMetadata)[0];
 		expect(view?.preview.notice).toMatch(/imported equipment/);
 		expect(document).toEqual(before);
 	});
@@ -101,8 +107,8 @@ describe("appearance operations", () => {
 				setAppearance({ farmerId: "1", kind: "favorite", value: "" }),
 			);
 			expect(
-				readAppearances((yield* session.snapshot).document)[0]?.texts.favorite
-					.value,
+				readAppearances((yield* session.snapshot).document, testItemMetadata)[0]
+					?.texts.favorite.value,
 			).toBe("");
 		}),
 	);
@@ -149,7 +155,7 @@ describe("appearance operations", () => {
 				}),
 			);
 			const before = yield* session.snapshot;
-			const view = readAppearances(before.document)[0];
+			const view = readAppearances(before.document, testItemMetadata)[0];
 			expect(
 				view?.numbers.find((field) => field.key === "accessory")?.max,
 			).toBe(maxFarmerAccessory);
@@ -234,7 +240,7 @@ describe("appearance operations", () => {
 					hair: 300,
 					newEyeColor: { R: "bad", G: 1, B: 2, A: 255 },
 				});
-				const view = readAppearances(document)[0];
+				const view = readAppearances(document, testItemMetadata)[0];
 				expect(view?.numbers.find((field) => field.key === "skin")?.value).toBe(
 					99,
 				);
@@ -283,9 +289,10 @@ describe("appearance operations", () => {
 					favoriteThing: "Stars",
 				});
 				expect(
-					readAppearances((yield* session.snapshot).document).find(
-						(view) => view.farmerId === "2",
-					)?.texts.favorite.value,
+					readAppearances(
+						(yield* session.snapshot).document,
+						testItemMetadata,
+					).find((view) => view.farmerId === "2")?.texts.favorite.value,
 				).toBe("Rain");
 				guest.UniqueMultiplayerID = 1n;
 				const ambiguous = yield* makeHistorySession(document);

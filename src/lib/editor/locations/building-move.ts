@@ -1,7 +1,7 @@
 import { Result } from "effect";
 
 import { placeIndoorItems } from "../farm/animal-buildings.ts";
-import type { ItemConstructionData } from "../inventory/item-construction.svelte.ts";
+import type { IndoorItemConstruction } from "../inventory/item-construction.svelte.ts";
 import type { SaveDocument } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
@@ -292,11 +292,15 @@ export function buildingPlacementNeedsDefaults(name: string) {
 	);
 }
 
+/** Place a starter building after checking its footprint against the saved farm.
+ * Buildings with built-in interior items need a resolved construction snapshot.
+ * If the interior cannot be initialized, placement fails before adding the building.
+ */
 export function applyFarmBuildingPlacement(
 	document: SaveDocument,
 	action: PlaceFarmBuilding,
 	map = rulesForSavedFarm(document, action.locationIndex),
-	defaults?: ItemConstructionData,
+	construction?: IndoorItemConstruction,
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	const choice = buildingPlacementChoice(action.buildingType);
@@ -342,7 +346,7 @@ export function applyFarmBuildingPlacement(
 	// Empty animal buildings still need the game's built-in feed hopper.
 	if (
 		indoors &&
-		placeIndoorItems(indoors, data.indoorItems, defaults).length > 0
+		placeIndoorItems(indoors, data.indoorItems, construction).length > 0
 	)
 		return Result.fail(
 			new MutationError(

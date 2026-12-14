@@ -1,21 +1,18 @@
 import type { ItemInformation } from "$types/items";
 
-import { readRgba } from "../../shared/color.ts";
+import { readCatalogColor, readRgba } from "../../shared/color.ts";
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
 import type { ImmutableView } from "../session/immutable-view.ts";
 import { canEquipItem, equipmentSlots } from "./equipment.ts";
 import { type InventoryValue, isSavedItem } from "./inventory-values.ts";
 import { itemDescriptionKey } from "./item-description-key.ts";
 import {
-	type ItemMetadata,
-	itemMetadataResource,
-} from "./item-metadata.svelte.ts";
-import { getItemPropertyFields } from "./item-properties.ts";
-import {
 	ItemNameHelper,
 	readCatalogItem,
-	ResolveItemData,
-} from "./ItemData.ts";
+	resolveCatalogItem,
+} from "./item-identity.ts";
+import type { ItemMetadata } from "./item-metadata.svelte.ts";
+import { getItemPropertyFields } from "./item-properties.ts";
 import type { TrinketRollContext } from "./TrinketStats.ts";
 
 /** Plain drawing instructions: renderers need no saved record, catalog or Sprite instance. */
@@ -36,30 +33,30 @@ export interface ItemVisual {
 }
 
 /** Catalog matches are display hints, including for opaque mod subclasses.
- * Editing/equipment policies independently require a known generated class. */
+ * An omitted catalog leaves the match unresolved. Editing and equipment policy
+ * still check the saved class independently.
+ */
 export function resolveItemMetadata(
 	raw: InventoryValue,
 	catalog?: ItemMetadata,
 ): ItemInformation | undefined {
 	if (!isSavedItem(raw)) return undefined;
 	const identity = raw.$type === "$unknown" ? readCatalogItem(raw) : raw;
-	return identity ? ResolveItemData(identity, catalog) : undefined;
+	return identity && catalog
+		? resolveCatalogItem(identity, catalog)
+		: undefined;
 }
 
-/** Resolve instance-specific sprite layers without retaining or normalizing saved fields. */
+/** Resolve sprite layers for a saved item. Callers can supply an existing
+ * metadata match. Sprites that depend on a second item, such as smoked fish,
+ * also need the catalog for the ingredient lookup.
+ */
 export function readItemVisual(
 	raw: InventoryValue,
-	info = resolveItemMetadata(raw),
+	catalog?: ItemMetadata,
+	info = resolveItemMetadata(raw, catalog),
 ): ItemVisual | undefined {
-	return projectItemVisual(raw, info);
-}
-
-/** Resolve a picker visual entirely from the factory's catalog snapshot. */
-export function readItemVisualFromCatalog(
-	raw: InventoryValue,
-	catalog: ItemMetadata,
-): ItemVisual | undefined {
-	return projectItemVisual(raw, resolveItemMetadata(raw, catalog), catalog);
+	return projectItemVisual(raw, info, catalog);
 }
 
 // Presentation already resolved metadata. Keep that result, including absence,
@@ -78,29 +75,83 @@ function projectItemVisual(
 				  raw.$type === "StardewValley.Objects.ColoredObject"
 				? raw.preservedParentSheetIndex
 				: undefined;
-	const parent =
+	const tint =
+		raw.$type === "StardewValley.Objects.Clothing"
+			? readRgba(raw.clothesColor)
+			: raw.$type === "StardewValley.Objects.ColoredObject"
+				? readRgba(raw.color)
+				: undefined;
+	return spriteVisual(
+		info,
 		smoked && (typeof ingredient === "string" || typeof ingredient === "number")
-			? (catalog ?? itemMetadataResource.current).objects.get(
-					String(ingredient).replace(/^\([^)]*\)/, ""),
-				)
-			: undefined;
-	// Smoked fish use the ingredient icon; an unknown ingredient cannot be
-	// pictured reliably, so keep the renderer's explicit unknown fallback.
-	if (smoked && !parent) return undefined;
-	const sprite = new Sprite(parent ?? info);
+			? catalog?.objects.get(String(ingredient).replace(/^\([^)]*\)/, ""))
+			: undefined,
+		{
+			// A saved shirt still draws its mask when a dye value is absent.
+			clothing: raw.$type === "StardewValley.Objects.Clothing",
+			colored: raw.$type === "StardewValley.Objects.ColoredObject",
+			tint,
+			tintBase:
+				raw.$type === "StardewValley.Objects.ColoredObject" &&
+				raw.colorSameIndexAsParentSheetIndex === true,
+			quality: raw.quality,
+		},
+	);
+}
+
+/** Render a generated item directly, with the defaults a newly created item uses. */
+export function readCatalogChoiceVisual(
+	info: ItemInformation,
+	catalog: ItemMetadata,
+): ItemVisual | undefined {
+	const ingredient =
+		"unpreservedItemId" in info ? info.unpreservedItemId : undefined;
+	const clothing = info._type === "Shirt" || info._type === "Pants";
+	const colored =
+		info._type === "Object" && info.color != null && info.color !== "";
+	return spriteVisual(
+		info,
+		ingredient === undefined ? undefined : catalog.objects.get(ingredient),
+		{
+			clothing,
+			colored,
+			tint: clothing
+				? info.canBeDyed === true
+					? [255, 255, 255, 255]
+					: undefined
+				: colored && info.color !== undefined
+					? readCatalogColor(info.color)
+					: undefined,
+		},
+	);
+}
+
+function spriteVisual(
+	info: ItemInformation,
+	ingredient: ItemInformation | undefined,
+	options: {
+		clothing: boolean;
+		colored: boolean;
+		tint: readonly number[] | undefined;
+		tintBase?: boolean;
+		quality?: unknown;
+	},
+): ItemVisual | undefined {
+	const smoked = info._key === "SmokedFish";
+	// Smoked fish use the ingredient icon, retaining an unknown fallback when absent.
+	if (smoked && !ingredient) return undefined;
+	const sprite = new Sprite(smoked && ingredient ? ingredient : info);
 	if (sprite.sourceRect.width <= 0 || sprite.sourceRect.height <= 0)
 		return undefined;
-	const layers: {
-		rect: ItemVisual["sourceRect"];
-		tint?: readonly number[] | undefined;
-	}[] = [{ rect: { ...sprite.sourceRect } }];
+	const layers: ItemVisual["layers"][number][] = [
+		{ rect: { ...sprite.sourceRect } },
+	];
 	if (smoked) {
 		layers.push({ rect: { ...sprite.sourceRect }, tint: [80, 30, 10, 153] });
 	} else if (
-		raw.$type === "StardewValley.Objects.Clothing" &&
+		options.clothing &&
 		(info._type === "Shirt" || info._type === "Pants")
 	) {
-		const tint = readRgba(raw.clothesColor);
 		// Shirts overlay their second-sheet dye mask; pants tint their full base.
 		if (info._type === "Shirt")
 			layers.push({
@@ -108,35 +159,54 @@ function projectItemVisual(
 					...sprite.sourceRect,
 					x: sprite.sourceRect.x + sprite.sheetSize.width / 2,
 				},
-				tint,
+				tint: options.tint,
 			});
-		else layers.splice(0, 1, { rect: { ...sprite.sourceRect }, tint });
-	} else if (raw.$type === "StardewValley.Objects.ColoredObject") {
-		const tint = readRgba(raw.color);
+		else
+			layers.splice(0, 1, {
+				rect: { ...sprite.sourceRect },
+				tint: options.tint,
+			});
+	} else if (options.colored) {
 		// Some saved colors multiply the base; others use an adjacent overlay cell.
-		if (raw.colorSameIndexAsParentSheetIndex === true)
-			layers.splice(0, 1, { rect: { ...sprite.sourceRect }, tint });
-		else layers.push({ rect: { ...sprite.getSourceRect(1) }, tint });
+		if (options.tintBase === true)
+			layers.splice(0, 1, {
+				rect: { ...sprite.sourceRect },
+				tint: options.tint,
+			});
+		else
+			layers.push({ rect: { ...sprite.getSourceRect(1) }, tint: options.tint });
 	}
 	return {
 		sheet: sprite.sheet,
 		sheetSize: { ...sprite.sheetSize },
 		sourceRect: { ...sprite.sourceRect },
 		layers,
-		// Unknown quality tiers remain preserved elsewhere without drawing a
-		// misleading vanilla badge. Normal quality intentionally has no badge.
+		// Normal and unknown grades have no visible quality badge.
 		quality:
-			raw.quality === 1 || raw.quality === 2 || raw.quality === 4
-				? raw.quality
+			options.quality === 1 || options.quality === 2 || options.quality === 4
+				? options.quality
 				: undefined,
 	};
 }
 
-/** Present the item's meaning to UI consumers, leaving saved subtype interpretation here. */
+/** Project a saved item's label, properties, equipment eligibility, and art.
+ * Without a catalog match, use saved-field fallbacks and leave catalog art
+ * and the description key unavailable.
+ */
 export function readItemPresentation(
 	raw: InventoryValue,
+	catalog?: ItemMetadata,
 	context?: TrinketRollContext,
-	info = resolveItemMetadata(raw),
+	metadata = resolveItemMetadata(raw, catalog),
+) {
+	return projectItemPresentation(raw, context, metadata, catalog);
+}
+
+function projectItemPresentation(
+	raw: InventoryValue,
+	context: TrinketRollContext | undefined,
+	metadata: ItemInformation | undefined,
+	catalog?: ItemMetadata,
 ) {
 	const saved = isSavedItem(raw) ? raw : undefined;
 	// Opaque subclasses may supply a readable name, but only the catalog's checked
@@ -148,9 +218,9 @@ export function readItemPresentation(
 		name: readableName ?? "Unknown item",
 		// Use the resolved catalog identity, including flavored variants. The
 		// inspector can request text independently of visual and edit data.
-		descriptionKey: info ? itemDescriptionKey(info) : undefined,
-		visual: projectItemVisual(raw, info),
-		properties: getItemPropertyFields(raw, info, context),
+		descriptionKey: metadata ? itemDescriptionKey(metadata) : undefined,
+		visual: projectItemVisual(raw, metadata, catalog),
+		properties: getItemPropertyFields(raw, metadata, context),
 		allowedEquipmentSlots: equipmentSlots.filter((key) =>
 			canEquipItem(raw, key),
 		),

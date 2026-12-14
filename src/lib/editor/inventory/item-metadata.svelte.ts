@@ -39,18 +39,13 @@ export class ItemMetadataLoadError extends Data.TaggedError(
 }
 
 class ItemMetadataResource {
-	#current: ItemMetadata | undefined;
 	#promise: Promise<ItemMetadata> | undefined;
 
 	get promise() {
 		// Opening a save starts the same request for every session. Once it
 		// resolves, synchronous views and mutation planning share its indexes.
 		return (this.#promise ??= import("$resources/iteminfo").then(
-			({ default: entries }) => {
-				const metadata = indexItemMetadata(entries);
-				this.#current = metadata;
-				return metadata;
-			},
+			({ default: entries }) => indexItemMetadata(entries),
 		));
 	}
 
@@ -59,12 +54,6 @@ class ItemMetadataResource {
 		try: () => this.promise,
 		catch: (cause) => new ItemMetadataLoadError({ cause }),
 	});
-
-	get current() {
-		// An early lookup is a composition error, not an unknown game item.
-		if (!this.#current) throw new Error("Item metadata has not been loaded.");
-		return this.#current;
-	}
 }
 
 export const itemMetadataResource = new ItemMetadataResource();

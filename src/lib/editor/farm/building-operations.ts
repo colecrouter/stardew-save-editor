@@ -2,7 +2,7 @@ import { Data, Effect, Result, Schema } from "effect";
 
 import { InventoryEdits } from "../inventory/inventory-operations.ts";
 import {
-	type ItemConstructionData,
+	type IndoorItemConstruction,
 	itemConstructionResource,
 } from "../inventory/item-construction.svelte.ts";
 import { progressionFarmers } from "../progress/progression-farmers.ts";
@@ -89,7 +89,7 @@ export const setAnimal = Effect.fn("Buildings.setAnimal")(function* (
 	// cannot edit a different animal after another queued command changes the save.
 	const graph = inspectBuildings(snapshot.state.document);
 	const target = graph.animals.find((row) => row.id === change.animalId);
-	const view = readBuildings(snapshot.state.document);
+	const view = readBuildings(snapshot.state.document, null);
 	const animal = [
 		...view.buildings.flatMap((row) => row.animals),
 		...view.unhoused,
@@ -190,7 +190,7 @@ export function replayBuildingUpgrade(
 	document: SaveDocument,
 	buildingId: string,
 	targetName: string,
-	defaults: ItemConstructionData | undefined,
+	construction: IndoorItemConstruction | undefined,
 ) {
 	const building = inspectBuildings(document).buildings.find(
 		(row) => row.id === buildingId,
@@ -209,7 +209,7 @@ export function replayBuildingUpgrade(
 			mail: () => {},
 			topic: () => {},
 		},
-		defaults,
+		construction,
 	);
 }
 /** Prepare a complete tier transition on a private snapshot; caller owns publication and inventory authority. */
@@ -218,7 +218,7 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 		const building = inspectBuildings(document).buildings.find(
 			(row) => row.id === buildingId,
 		);
-		const view = readBuildings(document).buildings.find(
+		const view = readBuildings(document, null).buildings.find(
 			(row) => row.id === buildingId,
 		);
 		const raw = building && tierRecord(building),
@@ -243,9 +243,9 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 		if (!target)
 			return yield* invalid("This building tier is no longer available.");
 		// Resolve required defaults before touching the private draft. The
-		// inventory verifier will replay with this same resolved lookup.
-		const defaults = option.needsItemConstruction
-			? yield* itemConstructionResource.loadDefaults.pipe(
+		// inventory verifier will replay with the same resolved inputs.
+		const construction = option.needsItemConstruction
+			? yield* itemConstructionResource.loadIndoorItems.pipe(
 					Effect.mapError(
 						() =>
 							new BuildingInvalid({
@@ -273,7 +273,7 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 					topics.push(value);
 				},
 			},
-			defaults,
+			construction,
 		);
 		for (const name of built)
 			yield* addString(document.SaveGame, "constructedBuildings", name);
@@ -281,7 +281,7 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 		for (const farmer of yield* progressionFarmers(document)) {
 			for (const id of topics) yield* topic(farmer, id);
 		}
-		return { warnings, defaults };
+		return { warnings, construction };
 	},
 );
 /** A building upgrade also owns any placed-chest relocation and its session handles. */
@@ -319,7 +319,7 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 		document = snapshot.state.document;
 	const graph = inspectBuildings(document),
 		building = graph.buildings.find((row) => row.id === buildingId);
-	const view = readBuildings(document).buildings.find(
+	const view = readBuildings(document, null).buildings.find(
 		(row) => row.id === buildingId,
 	);
 	const option = view?.animalOptions.find((row) => row.type === type);
@@ -395,7 +395,7 @@ export const setGreenhouseRepaired = Effect.fn("Buildings.greenhouse")(
 	function* (buildingId: string, value: boolean) {
 		const draft = yield* TransactionDraft,
 			snapshot = yield* draft.read;
-		const view = readBuildings(snapshot.state.document).buildings.find(
+		const view = readBuildings(snapshot.state.document, null).buildings.find(
 			(row) => row.id === buildingId,
 		);
 		const farms = (snapshot.state.document.SaveGame.locations ?? []).filter(

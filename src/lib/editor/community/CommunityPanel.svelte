@@ -18,7 +18,7 @@
 	const view = useAtomValue(() => model.atomBindings.view);
 	const domain = $derived(
 		view.current
-			? createCommunityDomain(model, view.current.community)
+			? createCommunityDomain(model, view.current.community, model.itemMetadata)
 			: undefined,
 	);
 	let selectedRoom = $state(1);

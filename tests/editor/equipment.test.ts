@@ -20,6 +20,7 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 const raw = (type: string, extra: Record<string, unknown> = {}) =>
 	malformedFixture<Item>({
@@ -54,7 +55,9 @@ describe("equipment inventory boundaries", () => {
 			const session = yield* makeHistorySession(document);
 			const before = yield* session.snapshot;
 			expect(
-				readBackpacks(before)[0]?.equipment.find(({ key }) => key === "hat"),
+				readBackpacks(before, testItemMetadata)[0]?.equipment.find(
+					({ key }) => key === "hat",
+				),
 			).toMatchObject({
 				name: "Iridium Pan",
 				itemId: "IridiumPanHat",
@@ -109,9 +112,9 @@ describe("equipment inventory boundaries", () => {
 					to = requireDefined(before.equipmentIdentities["1"]).shirtItem;
 				expect(
 					requireDefined(
-						requireDefined(readBackpacks(before)[0]).equipment.find(
-							(x) => x.key === "shirtItem",
-						),
+						requireDefined(
+							readBackpacks(before, testItemMetadata)[0],
+						).equipment.find((x) => x.key === "shirtItem"),
 					).empty,
 				).toBe(true);
 				yield* session.execute([request(from, to)]);

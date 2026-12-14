@@ -8,6 +8,35 @@ export function packRgba(R: number, G: number, B: number, A: number): number {
 	);
 }
 
+/** Read the RGB bytes of a six- or eight-digit hex value. Callers validate their input format. */
+export function readHexRgb(hex: string): [number, number, number] {
+	return [
+		Number.parseInt(hex.slice(1, 3), 16),
+		Number.parseInt(hex.slice(3, 5), 16),
+		Number.parseInt(hex.slice(5, 7), 16),
+	];
+}
+
+/** Decode color strings exported with catalog rows, including their default alpha. */
+export function readCatalogColor(
+	value: string,
+): [number, number, number, number] {
+	// Exported hex colors can carry an alpha byte; RGB strings omit it.
+	if (value.startsWith("#")) {
+		const alpha = value.slice(7, 9).trim();
+		return [
+			...readHexRgb(value),
+			alpha === "" ? 255 : Number.parseInt(alpha, 16),
+		];
+	}
+	const channels = value
+		.replace(/^rgb\(|\)$/g, "")
+		.split(/[ ,]+/)
+		.map(Number);
+	const [R = 0, G = 0, B = 0, A = 255] = channels;
+	return [R, G, B, A];
+}
+
 /** Read complete finite channels without supplying defaults or changing imported data. */
 export function readRgba(value: unknown): readonly number[] | undefined {
 	if (!record(value)) return undefined;
@@ -38,17 +67,13 @@ const finite = (value: unknown): value is number =>
 	typeof value === "number" && Number.isFinite(value);
 /** Valid RGB editing preserves alpha and opaque color members without filling absent data. */
 export function colorHex(value: unknown): string | undefined {
+	if (!record(value)) return undefined;
+	const channels = readRgba(value);
 	if (
-		!record(value) ||
-		!["R", "G", "B", "A"].every((key) => {
-			const channel = value[key];
-			return (
-				finite(channel) &&
-				Number.isInteger(channel) &&
-				channel >= 0 &&
-				channel <= 255
-			);
-		})
+		!channels ||
+		!channels.every(
+			(channel) => Number.isInteger(channel) && channel >= 0 && channel <= 255,
+		)
 	)
 		return undefined;
 	// A malformed packed representation cannot be silently repaired by changing RGB.
@@ -60,7 +85,7 @@ export function colorHex(value: unknown): string | undefined {
 			value["PackedValue"] > 4294967295)
 	)
 		return undefined;
-	return rgbaHex([Number(value["R"]), Number(value["G"]), Number(value["B"])]);
+	return rgbaHex(channels);
 }
 /** Rebuild only RGB and an existing packed mirror; alpha and every other member survive. */
 export function itemColorPatch(
@@ -73,9 +98,7 @@ export function itemColorPatch(
 		!/^#[0-9a-f]{6}$/i.test(hex)
 	)
 		return undefined;
-	const R = Number.parseInt(hex.slice(1, 3), 16),
-		G = Number.parseInt(hex.slice(3, 5), 16),
-		B = Number.parseInt(hex.slice(5, 7), 16);
+	const [R, G, B] = readHexRgb(hex);
 	return {
 		...value,
 		R,

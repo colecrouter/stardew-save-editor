@@ -16,7 +16,7 @@ import {
 } from "../inventory/inventory-transition.ts";
 import type { SavedItem } from "../inventory/inventory-values.ts";
 import {
-	type ItemConstructionData,
+	type IndoorItemConstruction,
 	itemConstructionResource,
 } from "../inventory/item-construction.svelte.ts";
 import {
@@ -196,7 +196,7 @@ export function applyResult(
 	mutation: ResolvedMutation,
 	inventory?: InventoryIdentityState,
 	map?: FarmMapRules,
-	construction?: ItemConstructionData,
+	construction?: IndoorItemConstruction,
 ): Result.Result<
 	{
 		label: string;
@@ -309,7 +309,7 @@ export function prepareResult(
 	input: ResolvedMutation,
 	inspect: (draft: SaveDocument) => void = () => {},
 	map?: FarmMapRules,
-	construction?: ItemConstructionData,
+	construction?: IndoorItemConstruction,
 ): Result.Result<SessionState, MutationError> {
 	const mutation = structuredClone(input);
 	const draft = structuredClone(state.document);
@@ -348,7 +348,7 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 	const construction =
 		input.type === "farm-building-place" &&
 		buildingPlacementNeedsDefaults(input.buildingType)
-			? yield* itemConstructionResource.loadDefaults.pipe(
+			? yield* itemConstructionResource.loadIndoorItems.pipe(
 					Effect.mapError(
 						() => new MutationError("Could not load building item defaults."),
 					),

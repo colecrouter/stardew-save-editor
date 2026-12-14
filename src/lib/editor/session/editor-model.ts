@@ -71,7 +71,10 @@ import {
 	projectChests,
 	readBackpacks,
 } from "../inventory/inventory-views.ts";
-import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+import {
+	type ItemMetadata,
+	itemMetadataResource,
+} from "../inventory/item-metadata.svelte.ts";
 import { readLocations } from "../locations/inspection.ts";
 import { type PetView, readPets } from "../pets/pet-data.ts";
 import { type ProgressView, readProgress } from "../progress/progress-data.ts";
@@ -187,6 +190,7 @@ function project(
 	includeProofs: boolean,
 	chests: readonly InventoryView[],
 	locations: EditorView["locations"],
+	catalog: ItemMetadata,
 ): EditorView {
 	const game = state.document.SaveGame;
 	if (!Number.isFinite(game.year) || !Number.isFinite(game.dayOfMonth))
@@ -262,11 +266,11 @@ function project(
 		calendar,
 		calendarEventContext: readCalendarEventContext(state.document),
 		farm: readFarmSettings(state.document),
-		buildings: readBuildings(state.document),
+		buildings: readBuildings(state.document, catalog),
 		pets: readPets(state.document),
 		community: readCommunity(state.document),
 		farmerRoster: readFarmerRoster(state.document),
-		backpacks: readBackpacks(state),
+		backpacks: readBackpacks(state, catalog),
 		chests,
 		characters: readCharacters(state.document),
 		farmerChoices: readFarmerChoices(state.document),
@@ -276,9 +280,9 @@ function project(
 		events: readEvents(state.document),
 		questJournals: readQuestJournals(state.document),
 		qiOrders: readQiOrders(state.document),
-		appearances: readAppearances(state.document),
+		appearances: readAppearances(state.document, catalog),
 		relationships: readRelationships(state.document),
-		children: readChildren(state.document),
+		children: readChildren(state.document, catalog),
 		greenRain: day,
 		todayOptions: today.values,
 		tomorrowOptions: tomorrow.values,
@@ -357,7 +361,7 @@ export const makeEditorModel = (
 	Effect.gen(function* () {
 		// View projections and mutation checks use synchronous lookups after
 		// opening a save. Resolve their shared indexes before publishing a model.
-		yield* itemMetadataResource.load;
+		const catalog = yield* itemMetadataResource.load;
 		// Capture the session scope and services once at the application boundary.
 		// UI promises run child fibers here so closing the file interrupts owned work.
 		const scope = yield* Effect.scope;
@@ -478,7 +482,7 @@ export const makeEditorModel = (
 			const cached = locationViews.get(locations);
 			if (cached && cached.layout === layout && cached.season === season)
 				return cached.view;
-			const view = immutableView(readLocations(document));
+			const view = immutableView(readLocations(document, catalog));
 			locationViews.set(locations, { layout, season, view });
 			return view;
 		};
@@ -502,7 +506,7 @@ export const makeEditorModel = (
 			const chests =
 				chestCache?.revision === state.chestRevision
 					? chestCache.projection
-					: projectChests(state, chestCache?.projection);
+					: projectChests(state, chestCache?.projection, catalog);
 			return {
 				...stamp,
 				chests,
@@ -512,6 +516,7 @@ export const makeEditorModel = (
 						options.includeProofs ?? false,
 						chests.views,
 						projectLocations(state.document),
+						catalog,
 					),
 				),
 			};
@@ -716,7 +721,7 @@ export const makeEditorModel = (
 				submit(
 					() =>
 						Effect.map(live().snapshot, (state) =>
-							immutableView(projectReview(state)),
+							immutableView(projectReview(state, catalog)),
 						),
 					true,
 				),
@@ -906,6 +911,8 @@ export const makeEditorModel = (
 				pending: pendingAtom,
 				notice: noticeAtom,
 			},
+			// Feature panels use the same resolved lookup as the committed view.
+			itemMetadata: catalog,
 			loadValidation,
 			commands,
 			edits,

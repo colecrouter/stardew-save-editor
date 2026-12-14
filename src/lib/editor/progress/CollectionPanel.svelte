@@ -71,7 +71,10 @@
 	// saved order (including duplicate keys) and resolve only display hints here.
 	const other = $derived(
 		(kind === "shipping" ? (farmer?.otherShipments ?? []) : [])
-			.map((row) => ({ ...row, presentation: collectionPresentation(row.id) }))
+			.map((row) => ({
+				...row,
+				presentation: collectionPresentation(row.id, model.itemMetadata),
+			}))
 			.filter((row) =>
 				`${row.presentation.name ?? ""} ${row.id}`
 					.toLowerCase()

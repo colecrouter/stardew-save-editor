@@ -17,6 +17,7 @@ import {
 } from "../farm/farm-operations.ts";
 import { readFarmerRoster } from "../farmers/farmer-roster-data.ts";
 import { inventoryQualities } from "../inventory/inventory-policy.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import { resolveItemMetadata } from "../inventory/item-presentation.ts";
 import { inspectPets, readPets } from "../pets/pet-data.ts";
 import { readRecipes } from "../progress/recipe-operations.ts";
@@ -54,7 +55,10 @@ interface FeatureProjection {
 }
 interface FeatureDefinition {
 	readonly label: string;
-	readonly records: (document: SaveDocument) => readonly ReviewRecord[];
+	readonly records: (
+		document: SaveDocument,
+		catalog?: ItemMetadata,
+	) => readonly ReviewRecord[];
 }
 const farmLabels = {
 	name: "Farm name",
@@ -105,14 +109,20 @@ function ownerPaths(document: SaveDocument): Map<string, string> {
 }
 
 /** Describe actual donated requirements without leaking saved item IDs as the main vocabulary. */
-function donationLabel(item: CommunityRequirementView): string {
+function donationLabel(
+	item: CommunityRequirementView,
+	catalog?: ItemMetadata,
+): string {
 	if (item.currency) return `${item.quantity.toLocaleString()}g`;
 	const name = /^-\d+$/.test(item.itemId)
 		? `Any item in category ${item.itemId}`
-		: (resolveItemMetadata({
-				itemId: item.itemId,
-				$type: savedTypeId("Object"),
-			})?.name ?? `Item ${item.itemId}`);
+		: (resolveItemMetadata(
+				{
+					itemId: item.itemId,
+					$type: savedTypeId("Object"),
+				},
+				catalog,
+			)?.name ?? `Item ${item.itemId}`);
 	const quality =
 		item.quality !== 0
 			? ` (${inventoryQualities.find((row) => row.value === item.quality)?.label ?? `quality ${item.quality}`})`
@@ -251,10 +261,10 @@ const definitions = {
 	// actual membership participates in added/removed relationship summaries.
 	relationships: {
 		label: "Relationships",
-		records: (document) => [
+		records: (document, catalog) => [
 			// A resident's saved address stays stable during editing. Claim only
 			// explicit scalar leaves; linked dictionaries and opaque hats remain inspectable.
-			...readChildren(document).map((child) => ({
+			...readChildren(document, catalog).map((child) => ({
 				key: `child:${child.key}`,
 				subject: child.home,
 				label: "Child",
@@ -353,7 +363,7 @@ const definitions = {
 	},
 	community: {
 		label: "Community Center and Joja",
-		records: (document) => {
+		records: (document, catalog) => {
 			const view = readCommunity(document);
 			return [
 				{
@@ -379,7 +389,9 @@ const definitions = {
 						fields: {
 							Completed: bundle.completed,
 							"Donations needed": bundle.needed,
-							Requirements: bundle.requirements.map(donationLabel).join(", "),
+							Requirements: bundle.requirements
+								.map((item) => donationLabel(item, catalog))
+								.join(", "),
 							"Reward available": bundle.rewardSupported
 								? bundle.rewardAvailable
 								: undefined,
@@ -387,7 +399,7 @@ const definitions = {
 								nonemptyText(
 									bundle.requirements
 										.filter((item) => item.submitted)
-										.map(donationLabel)
+										.map((item) => donationLabel(item, catalog))
 										.join(", "),
 								) ?? "None",
 						},
@@ -442,8 +454,8 @@ const definitions = {
 	},
 	buildings: {
 		label: "Buildings and animals",
-		records: (document) => {
-			const view = readBuildings(document);
+		records: (document, catalog) => {
+			const view = readBuildings(document, catalog);
 			return [
 				...view.buildings.map((building) => ({
 					key: building.id,
@@ -526,9 +538,9 @@ const definitions = {
 	},
 	appearance: {
 		label: "Appearance",
-		records: (document) => {
+		records: (document, catalog) => {
 			const paths = ownerPaths(document);
-			return readAppearances(document)
+			return readAppearances(document, catalog)
 				.filter((owner) => owner.supported)
 				.map((owner) => {
 					const path = paths.get(owner.farmerId);
@@ -665,17 +677,23 @@ function compareRecords(
 	return { changes, coveredPaths };
 }
 
-/** Produce detached semantic review data only on demand; history/annotations never substitute for net comparison. */
-export function projectReview(state: HistoryState): ReviewView {
+/** Compare the imported and committed save to produce detached review data.
+ * An optional catalog enriches item labels and presentation on both sides
+ * of the comparison. Without it, review uses saved labels and ID fallbacks.
+ */
+export function projectReview(
+	state: HistoryState,
+	catalog?: ItemMetadata,
+): ReviewView {
 	if (!(state.net.length > 0))
 		return { revision: state.revision, groups: [], otherChanges: [] };
-	const inventory = projectInventoryReview(state);
+	const inventory = projectInventoryReview(state, catalog);
 	const projections = Object.fromEntries(
 		Object.entries(definitions).map(([feature, definition]) => [
 			feature,
 			compareRecords(
-				definition.records(state.baseline),
-				definition.records(state.document),
+				definition.records(state.baseline, catalog),
+				definition.records(state.document, catalog),
 				state,
 			),
 		]),

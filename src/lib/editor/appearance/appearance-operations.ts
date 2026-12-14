@@ -1,6 +1,7 @@
 import { Data, Effect, Result, Schema } from "effect";
 
 import { colorHex, itemColorPatch } from "../../shared/color.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import {
 	type Farmer,
 	farmers,
@@ -134,8 +135,15 @@ function checked<T>(
 			: "This saved appearance value is unsupported.",
 	};
 }
-/** Inspection never constructs reactive proxies or repairs imported values. */
-export function readAppearances(document: SaveDocument): AppearanceView[] {
+/** Project saved appearance fields and their edit eligibility.
+ * A catalog resolves equipment for the portrait. Commands pass `null` to
+ * validate edits using the saved fields alone. Both `null` and an omitted
+ * catalog produce an empty preview.
+ */
+export function readAppearances(
+	document: SaveDocument,
+	catalog?: ItemMetadata | null,
+): AppearanceView[] {
 	const all = farmers(document);
 	return all.map((owner) => {
 		const id = idOf(owner);
@@ -198,9 +206,10 @@ export function readAppearances(document: SaveDocument): AppearanceView[] {
 					...checked(value, supported && value !== undefined),
 				};
 			}),
-			// Resolve saved indices, colors and equipment at the domain boundary.
-			// The UI receives only drawing layers and notices, with no save references.
-			preview: appearanceLayers(supported ? owner : undefined),
+			// The UI receives detached drawing layers and notices.
+			preview: catalog
+				? appearanceLayers(supported ? owner : undefined, catalog)
+				: { layers: [], gender: gender === "Female" ? "female" : "male" },
 		};
 	});
 }
@@ -225,7 +234,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 		return yield* new AppearanceInvalid({
 			message: "This farmer is no longer available.",
 		});
-	const view = readAppearances(snapshot.state.document).find(
+	const view = readAppearances(snapshot.state.document, null).find(
 		(viewCandidate) => viewCandidate.farmerId === request.farmerId,
 	);
 	if (!(view?.supported === true))

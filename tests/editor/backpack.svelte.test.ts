@@ -8,6 +8,7 @@ import { readItemVisual } from "../../src/lib/editor/inventory/item-presentation
 import * as editorModel from "../../src/lib/editor/session/editor-model";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
 import { exportDocument, fixtureXml, parser } from "./fixtures";
@@ -404,7 +405,9 @@ it("projected backpack visuals resolve missing display names without adding or n
 		quality: 3,
 	});
 	const before = structuredClone(raw);
-	const page = render(BackpackItemVisual, { visual: readItemVisual(raw) });
+	const page = render(BackpackItemVisual, {
+		visual: readItemVisual(raw, testItemMetadata),
+	});
 	try {
 		flushSync();
 		expect(page.container.querySelector("svg image")).toBeTruthy();
@@ -425,7 +428,9 @@ it.each([0, 1, 2, 3, 4])(
 			itemId: "24",
 			quality,
 		});
-		const page = render(BackpackItemVisual, { visual: readItemVisual(raw) });
+		const page = render(BackpackItemVisual, {
+			visual: readItemVisual(raw, testItemMetadata),
+		});
 		try {
 			flushSync();
 			expect(page.container.querySelector(".quality-badge svg") !== null).toBe(
@@ -453,7 +458,9 @@ it.each(["shirtItem", "pantsItem"] as const)(
 			}),
 		});
 		const before = structuredClone(raw);
-		const page = render(BackpackItemVisual, { visual: readItemVisual(raw) });
+		const page = render(BackpackItemVisual, {
+			visual: readItemVisual(raw, testItemMetadata),
+		});
 		try {
 			flushSync();
 			expect(page.container.querySelectorAll("svg image").length).toBe(

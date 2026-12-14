@@ -1,47 +1,55 @@
 <script lang="ts">
 	import StudyTooltip from "../../ui/kit/StudyTooltip.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
 	import { relationshipGifts } from "./relationship-gifts.ts";
 
 	interface Props {
 		name: string;
 	}
 	let { name }: Props = $props();
-	const gifts = $derived(relationshipGifts(name));
 </script>
 
-<!-- Recommendations are catalog data, including for missing saved friendships.
-     Focusable tooltip triggers make the same names reachable without hovering. -->
-{#if gifts.loves.length || gifts.universalLoves.length}
-	<div
-		class="gift-guidance"
-		aria-label={`${name}'s loved gifts`}
-	>
-		{#each [{ label: "Loves", items: gifts.loves }, { label: "Universal loves", items: gifts.universalLoves }] as group (group.label)}
-			{#if group.items.length}
-				<div class="gift-group">
-					<span class="label">{group.label}:</span>
+<!-- Gift art uses a catalog snapshot; relationship search uses only gift names. -->
+{#await itemMetadataResource.promise}
+	<p role="status">Loading gift illustrations…</p>
+{:then catalog}
+	{@const gifts = relationshipGifts(name, catalog)}
+	<!-- Recommendations are catalog data, including for missing saved friendships.
+	     Focusable tooltip triggers make the same names reachable without hovering. -->
+	{#if gifts.loves.length || gifts.universalLoves.length}
+		<div
+			class="gift-guidance"
+			aria-label={`${name}'s loved gifts`}
+		>
+			{#each [{ label: "Loves", items: gifts.loves }, { label: "Universal loves", items: gifts.universalLoves }] as group (group.label)}
+				{#if group.items.length}
+					<div class="gift-group">
+						<span class="label">{group.label}:</span>
 
-					<div class="icons">
-						{#each group.items as gift (gift.name)}
-							<StudyTooltip
-								informative
-								text={gift.tooltip}
-								aria-label={gift.tooltip}
-								class="gift-icon"
-							>
-								<BackpackItemVisual
-									visual={gift.visual}
-									size={24}
-								/>
-							</StudyTooltip>
-						{/each}
+						<div class="icons">
+							{#each group.items as gift (gift.name)}
+								<StudyTooltip
+									informative
+									text={gift.tooltip}
+									aria-label={gift.tooltip}
+									class="gift-icon"
+								>
+									<BackpackItemVisual
+										visual={gift.visual}
+										size={24}
+									/>
+								</StudyTooltip>
+							{/each}
+						</div>
 					</div>
-				</div>
-			{/if}
-		{/each}
-	</div>
-{/if}
+				{/if}
+			{/each}
+		</div>
+	{/if}
+{:catch}
+	<p role="status">Gift illustrations could not be loaded.</p>
+{/await}
 
 <style>
 	.gift-guidance {

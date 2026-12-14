@@ -22,7 +22,7 @@ import {
 	catalogFixture,
 	malformedFixture,
 } from "../helpers/editor-document.ts";
-import { catalogEntries, createCatalogItem } from "../helpers/item-catalog.ts";
+import { catalogChoices, createCatalogItem } from "../helpers/item-catalog.ts";
 import { fixtureXml, parser, tinyFixture } from "./fixtures";
 
 function required<A>(value: A | undefined): A {
@@ -598,6 +598,7 @@ it("gives each new ring its own legacy uniqueID", () => {
 	);
 	expect(ids.size).toBeGreaterThan(1);
 	// Catalog previews are never saved, so they carry no generated ID.
-	const preview = catalogEntries.find((entry) => entry.id === "Glow Ring");
-	expect(requireRecord(preview?.raw)["uniqueID"]).toBeUndefined();
+	const preview = catalogChoices.find((entry) => entry.id === "Glow Ring");
+	expect(preview).toBeDefined();
+	expect(preview).not.toHaveProperty("raw");
 });

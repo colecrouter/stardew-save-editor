@@ -1,7 +1,10 @@
 import { readRgba } from "../../shared/color.ts";
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
-import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
-import { type CatalogItem, ResolveItemData } from "../inventory/ItemData.ts";
+import {
+	type CatalogItem,
+	resolveCatalogItem,
+} from "../inventory/item-identity.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import type { Farmer } from "../session/domain.ts";
 import { farmerAppearance, farmerHairFrame } from "./farmer-appearance.ts";
 
@@ -71,6 +74,7 @@ function shirtDefaultTint(value: string | undefined) {
 /** Compose the front-facing frame without constructing equipment or editing saved fields. */
 export function appearanceLayers(
 	farmer: PreviewFarmer | undefined,
+	catalog: ItemMetadata,
 ): AppearancePreviewView {
 	const layers: AppearanceLayer[] = [];
 	if (
@@ -120,7 +124,9 @@ export function appearanceLayers(
 	skinLayer("base", `/img/${gender}_farmer.png`);
 
 	const boots =
-		farmer.boots == null ? undefined : ResolveItemData(farmer.boots);
+		farmer.boots == null
+			? undefined
+			: resolveCatalogItem(farmer.boots, catalog);
 	// Missing XML keeps the farmer constructor’s palette. Invalid text falls back below.
 	const savedShoes = farmer.shoes ?? "2";
 	const separator = savedShoes.lastIndexOf(":");
@@ -170,20 +176,18 @@ export function appearanceLayers(
 	// then equipped clothing, then the game's fixed underwear frame indices.
 	const rawPants = farmer.pantsItem;
 	const rawShirt = farmer.shirtItem;
-	const pantsOverride = itemMetadataResource.current.pants.get(
-		farmer.pants ?? "",
-	);
+	const pantsOverride = catalog.pants.get(farmer.pants ?? "");
 	// The game's save migration adds 1000 to the pre-1.6 shirt indices.
 	const savedShirt = farmer.shirt ?? "";
-	const shirtOverride = itemMetadataResource.current.shirts.get(
+	const shirtOverride = catalog.shirts.get(
 		/^\d{1,3}$/.test(savedShirt)
 			? String(Number(savedShirt) + 1000)
 			: savedShirt,
 	);
 	const equippedPants =
-		rawPants == null ? undefined : ResolveItemData(rawPants);
+		rawPants == null ? undefined : resolveCatalogItem(rawPants, catalog);
 	const equippedShirt =
-		rawShirt == null ? undefined : ResolveItemData(rawShirt);
+		rawShirt == null ? undefined : resolveCatalogItem(rawShirt, catalog);
 	const pants =
 		pantsOverride ??
 		(equippedPants?._type === "Pants" ? equippedPants : undefined);
@@ -249,7 +253,8 @@ export function appearanceLayers(
 	});
 
 	let notice: string | undefined;
-	const hat = farmer.hat == null ? undefined : ResolveItemData(farmer.hat);
+	const hat =
+		farmer.hat == null ? undefined : resolveCatalogItem(farmer.hat, catalog);
 	if (
 		(farmer.hat != null && hat?._type !== "Hat") ||
 		(rawShirt != null && equippedShirt?._type !== "Shirt") ||

@@ -10,6 +10,7 @@ import {
 import { projectReview } from "../../src/lib/editor/review/review-projection.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
 import {
 	catId,
@@ -80,7 +81,7 @@ describe("existing pet editing", () => {
 				// farmer-preference, daily-petting and unknown-field writes together.
 				expect(after.document).toEqual(expected);
 				expect(parser.parse(exportDocument(after.document))).toEqual(expected);
-				const review = projectReview(after);
+				const review = projectReview(after, testItemMetadata);
 				// Vitest types asymmetric matchers as any. Keep expected matcher values
 				// unknown so they cannot weaken the surrounding saved-data assertions.
 				expect(

@@ -9,7 +9,7 @@ import { fixtureXml, parser } from "./fixtures";
 
 const catalogLoad = vi.hoisted(() => ({ gate: Promise.withResolvers<void>() }));
 vi.mock(
-	import("../../src/lib/editor/inventory/item-catalog.ts"),
+	import("../../src/lib/editor/inventory/item-factory.ts"),
 	async (original) => {
 		// Model a cold chunk request without relying on browser network timing.
 		await catalogLoad.gate.promise;
@@ -53,12 +53,10 @@ describe("backpack catalog workflow", () => {
 				).toBeTruthy(),
 			);
 			const expected = structuredClone(original);
-			const { catalogEntries } = await itemConstructionResource.catalogPromise;
-			const wood = catalogEntries.find((entry) => entry.id === "Wood");
+			const catalog = await itemConstructionResource.catalogPromise;
+			const wood = catalog.createCatalogItem("Wood");
 			if (!wood) throw Error("Expected the Wood catalog entry");
-			expected.SaveGame.player.items[3] = malformedFixture<never>(
-				structuredClone(wood.raw),
-			);
+			expected.SaveGame.player.items[3] = malformedFixture<never>(wood);
 			expect((await opened.model.snapshot()).document).toEqual(expected);
 			expect(
 				page

@@ -107,15 +107,27 @@
 
 	// Reuse the game's catalog-backed sprites for categories without a matching
 	// section icon. These are drawing instructions, never saved item records.
-	const categoryVisuals = {
-		fishing: readItemVisual({ $type: "StardewValley.Object", itemId: "145" }),
-		monsters: readItemVisual({
-			$type: "StardewValley.Tools.MeleeWeapon",
-			itemId: "0",
-		}),
-		stardrops: readItemVisual({ $type: "StardewValley.Object", itemId: "434" }),
-		walnuts: readItemVisual({ $type: "StardewValley.Object", itemId: "73" }),
-	} satisfies Partial<Record<string, ReturnType<typeof readItemVisual>>>;
+	const categoryVisuals = $derived({
+		fishing: readItemVisual(
+			{ $type: "StardewValley.Object", itemId: "145" },
+			model.itemMetadata,
+		),
+		monsters: readItemVisual(
+			{
+				$type: "StardewValley.Tools.MeleeWeapon",
+				itemId: "0",
+			},
+			model.itemMetadata,
+		),
+		stardrops: readItemVisual(
+			{ $type: "StardewValley.Object", itemId: "434" },
+			model.itemMetadata,
+		),
+		walnuts: readItemVisual(
+			{ $type: "StardewValley.Object", itemId: "73" },
+			model.itemMetadata,
+		),
+	} satisfies Partial<Record<string, ReturnType<typeof readItemVisual>>>);
 
 	function categoryMeasure(category: ImmutableView<ProgressCategory>) {
 		// Keep the checklist's measure honest: skills use Farmer.Level, walnuts

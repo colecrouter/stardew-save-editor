@@ -2720,7 +2720,7 @@
 								<!-- Keep the map and placement choices interactive while the
 									Apply footer waits for a building's interior item defaults. -->
 								{#if needsPlacementDefaults}
-									{#await itemConstructionResource.defaultsPromise}
+									{#await itemConstructionResource.indoorItemsPromise}
 										{@render placementFooter("Loading building item defaults…")}
 									{:then}
 										{@render placementFooter(undefined)}

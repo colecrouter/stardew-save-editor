@@ -5,6 +5,7 @@ import { userEvent } from "vitest/browser";
 import { readAppearances } from "../../src/lib/editor/appearance/appearance-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import StepperHarness from "./StepperHarness.svelte";
 
@@ -209,6 +210,7 @@ it("applies an opposite arrow even when queued typing returns to the stale descr
 				async () =>
 					readAppearances(
 						(await opened.model.snapshot()).document,
+						testItemMetadata,
 					)[0]?.numbers.find((field) => field.key === "skin")?.value,
 			)
 			.toBe(10);

@@ -253,7 +253,7 @@
 			<!-- The selector and other building fields stay available while
 				only the selected tier's Apply action waits for defaults. -->
 			{#if needsDefaults}
-				{#await itemConstructionResource.defaultsPromise}
+				{#await itemConstructionResource.indoorItemsPromise}
 					{@render applyTier("Loading building item defaults…")}
 				{:then}
 					{@render applyTier(undefined)}

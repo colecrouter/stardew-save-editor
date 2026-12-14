@@ -1,3 +1,4 @@
+import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import {
 	readItemVisual,
 	resolveItemMetadata,
@@ -5,12 +6,12 @@ import {
 
 /** Collection keys identify objects, not arbitrary inventory variants. Resolve
  * display hints without creating items or interpreting imported extension data. */
-export function collectionPresentation(id: string) {
+export function collectionPresentation(id: string, catalog: ItemMetadata) {
 	const object = { $type: "StardewValley.Object" as const, itemId: id };
-	const info = resolveItemMetadata(object);
+	const info = resolveItemMetadata(object, catalog);
 	return {
 		// The catalog's lookup name matches the labels elsewhere in the English editor.
 		name: info?.name,
-		visual: readItemVisual(object, info),
+		visual: readItemVisual(object, catalog, info),
 	};
 }

@@ -4,7 +4,6 @@
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import type { ItemCatalog } from "../inventory/item-construction.svelte.ts";
-	import { resolveItemMetadata } from "../inventory/item-presentation.ts";
 	import type { ChildView } from "./children-data.ts";
 
 	let {
@@ -54,12 +53,6 @@
 		value === "remove" ? undefined : (selected?.visual ?? hat.visual),
 	);
 	$effect(() => {
-		const metadata = selected
-			? resolveItemMetadata({
-					$type: "StardewValley.Objects.Hat",
-					itemId: selected.qualifiedId.replace(/^\(H\)/, ""),
-				})
-			: undefined;
 		onpreview(
 			value,
 			value === "remove"
@@ -69,7 +62,7 @@
 							present: true,
 							name: selected.name,
 							visual: selected.visual,
-							hideHair: metadata?._type === "Hat" && !metadata.showRealHair,
+							hideHair: selected.hideHair === true,
 						}
 					: hat,
 		);

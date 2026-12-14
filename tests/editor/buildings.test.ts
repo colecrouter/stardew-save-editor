@@ -30,6 +30,7 @@ import {
 	shedXml,
 	withAnimalBuildings,
 } from "../helpers/animalBuildings";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures";
 
 const baseline = parser.parse(withAnimalBuildings(fixtureXml));
@@ -44,7 +45,9 @@ describe("v2 buildings and animals", () => {
 		const document = fixture(),
 			before = structuredClone(document);
 		const coop = required(
-			readBuildings(document).buildings.find((row) => row.id === COOP_ID),
+			readBuildings(document, testItemMetadata).buildings.find(
+				(row) => row.id === COOP_ID,
+			),
 		);
 		expect(coop).toMatchObject({ residents: 4, outside: 1, capacity: 4 });
 		expect(coop.adoptionReason).toContain("full");
@@ -122,7 +125,7 @@ describe("v2 buildings and animals", () => {
 				yield* session.transact(upgradeBuilding(COOP_ID, "Deluxe Coop"));
 				const upgraded = yield* session.snapshot;
 				expect(
-					readBuildings(upgraded.document).buildings.find(
+					readBuildings(upgraded.document, testItemMetadata).buildings.find(
 						(row) => row.id === COOP_ID,
 					),
 				).toMatchObject({ name: "Deluxe Coop", capacity: 12 });
@@ -152,7 +155,7 @@ describe("v2 buildings and animals", () => {
 				);
 				expect(coop.raw.currentOccupants).toBe(4);
 				expect(
-					readBuildings(adopted.document).buildings.find(
+					readBuildings(adopted.document, testItemMetadata).buildings.find(
 						(row) => row.id === COOP_ID,
 					),
 				).toMatchObject({ residents: 5, outside: 1 });
@@ -177,7 +180,7 @@ describe("v2 buildings and animals", () => {
 				);
 				const reparsed = parser.parse(exportDocument(adopted.document));
 				expect(
-					readBuildings(reparsed)
+					readBuildings(reparsed, testItemMetadata)
 						.buildings.find((row) => row.id === COOP_ID)
 						?.animals.some((row) => row.id === receipt.animalId),
 				).toBe(true);
@@ -233,8 +236,9 @@ describe("v2 buildings and animals", () => {
 				const session = yield* makeHistorySession(document),
 					before = yield* session.snapshot;
 				expect(
-					readBuildings(document).buildings.find((row) => row.id === COOP_ID)
-						?.animals[0]?.supported,
+					readBuildings(document, testItemMetadata).buildings.find(
+						(row) => row.id === COOP_ID,
+					)?.animals[0]?.supported,
 				).toBe(false);
 				expect(
 					Result.isFailure(
@@ -501,7 +505,7 @@ describe("v2 buildings and animals", () => {
 				const document = parser.parse(
 					withAnimalBuildings(fixtureXml, [coopXml(), coopXml()]),
 				);
-				const view = readBuildings(document),
+				const view = readBuildings(document, testItemMetadata),
 					coops = view.buildings.filter((row) => row.id === COOP_ID);
 				expect(coops).toHaveLength(1);
 				expect(coops[0]?.supported).toBe(false);

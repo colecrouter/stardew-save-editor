@@ -6,21 +6,33 @@ import {
 	type T_StardewValley_Object,
 	ValueSchema,
 } from "../../../../generated/save-format/save.ts";
+import { packRgba, readCatalogColor } from "../../shared/color.ts";
 import { writeOptionalField } from "../../shared/optional-field.ts";
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
 import type { Item, KnownFields } from "../session/domain.ts";
-import { immutableView } from "../session/immutable-view.ts";
-import { nonemptyText } from "../session/plain-data.ts";
 import { savedType, savedTypeId } from "../session/saved-types.ts";
-import { searchCatalogChoices } from "./catalog-search.ts";
 import type { ItemConstructionData } from "./item-construction.svelte.ts";
-import { itemDescriptionKey } from "./item-description-key.ts";
-import type { ItemMetadata } from "./item-metadata.svelte.ts";
-import {
-	type ItemVisual,
-	readItemVisualFromCatalog,
-} from "./item-presentation.ts";
-import { FurnitureTypeToNumber } from "./ItemData.ts";
+// Furniture saves encode each catalog category as a numeric field.
+const FurnitureTypeToNumber = new Map<FurnitureType, number>([
+	[FurnitureType.Chair, 0],
+	[FurnitureType.Bench, 1],
+	[FurnitureType.Couch, 2],
+	[FurnitureType.Armchair, 3],
+	[FurnitureType.Dresser, 4],
+	[FurnitureType.LongTable, 5],
+	[FurnitureType.Painting, 6],
+	[FurnitureType.Lamp, 7],
+	[FurnitureType.Decor, 8],
+	[FurnitureType.Other, 9],
+	[FurnitureType.Bookcase, 10],
+	[FurnitureType.Table, 11],
+	[FurnitureType.Rug, 12],
+	[FurnitureType.Window, 13],
+	[FurnitureType.Fireplace, 14],
+	[FurnitureType.Bed, 15],
+	[FurnitureType.Torch, 16],
+	[FurnitureType.Sconce, 17],
+]);
 
 // Construction selects the class after accumulating shared and family defaults.
 // Retain every known field's generated value type, but exclude extension keys so
@@ -48,36 +60,6 @@ type ItemDraft = {
 	uniqueID?: string;
 };
 
-/** One catalog choice. Its ID distinguishes flavored variants sharing a game ID. */
-export interface CatalogEntry {
-	readonly id: string;
-	readonly name: string;
-	readonly qualifiedId: string;
-	readonly kind: string;
-	readonly descriptionKey: string;
-	readonly raw: Item;
-}
-
-/** Picker-ready catalog metadata. Item construction stays private to the domain;
- * visual instructions are resolved only for choices the UI actually displays. */
-export interface CatalogChoice extends Omit<CatalogEntry, "raw"> {
-	// A missing sprite is an unavailable presentation value, not a saved field.
-	readonly visual?: ItemVisual | undefined;
-}
-
-const prefixes = {
-	Object: "O",
-	BigCraftable: "BC",
-	Boots: "B",
-	Furniture: "F",
-	Hat: "H",
-	Mannequin: "M",
-	Pants: "P",
-	Shirt: "S",
-	Tool: "T",
-	Trinket: "TR",
-	Weapon: "W",
-} satisfies Record<ItemInformation["_type"], string>;
 const categories: Partial<Record<ItemInformation["_type"], number>> = {
 	BigCraftable: -9,
 	Boots: -97,
@@ -116,26 +98,9 @@ const preserves: Record<string, T_StardewValley_Object["preserve"]> = {
 
 // Construction applies only to new records from trusted generated metadata. Never
 // run imported items through this factory: their opaque fields remain authoritative.
-function color(value: string) {
-	const channels = value.startsWith("#")
-		? [
-				value.slice(1, 3),
-				value.slice(3, 5),
-				value.slice(5, 7),
-				nonemptyText(value.slice(7, 9)) ?? "ff",
-			].map((part) => Number.parseInt(part, 16))
-		: value
-				.replace(/^rgb\(|\)$/g, "")
-				.split(/[ ,]+/)
-				.map(Number);
-	const [R = 0, G = 0, B = 0, A = 255] = channels;
-	return {
-		B,
-		G,
-		R,
-		A,
-		PackedValue: ((A << 24) | (B << 16) | (G << 8) | R) >>> 0,
-	};
+function savedCatalogColor(value: string) {
+	const [R, G, B, A] = readCatalogColor(value);
+	return { R, G, B, A, PackedValue: packRgba(R, G, B, A) };
 }
 function rectangle(x: number, y: number, width: number, height: number) {
 	return {
@@ -191,7 +156,7 @@ const specializedCraftables = new Set([
 // The picker module uses the same defaults that building commands load.
 type ConstructionDefaults = ReturnType<ItemConstructionData["get"]>;
 
-function supportsConstruction(
+export function supportsConstruction(
 	data: ItemInformation,
 	defaults: ConstructionDefaults,
 ) {
@@ -218,12 +183,10 @@ function supportsConstruction(
 	return true;
 }
 
-// `fresh` marks an item that will actually be placed, as opposed to a catalog
-// preview, so per-instance values are only generated when they will be saved.
-function construct(
+/** Materialize a new save record only after a command has selected an item. */
+export function constructCatalogItem(
 	data: ItemInformation,
 	defaults: ConstructionDefaults,
-	fresh = false,
 ): Item | undefined {
 	if (!supportsConstruction(data, defaults)) return;
 	const type = saveTypes[data._type];
@@ -303,9 +266,9 @@ function construct(
 			critMultiplier: defaults?.critMultiplier,
 		} satisfies ItemDraft);
 	}
-	// Preview seeds are deterministic. The committed fresh trinket receives a seed
-	// only at creation, so browsing does not generate or mutate an item instance.
-	if (data._type === "Trinket") item.generationSeed = 0;
+	// Seeds belong to the new saved instance.
+	if (data._type === "Trinket")
+		item.generationSeed = Math.floor(Math.random() * 9999999);
 	// Rings are their own saved class. 1.6.15 stopped saving uniqueID, but before
 	// 1.6.9 the game keyed ring light sources on it, and the editor still accepts
 	// those saves: two glow rings sharing one ID would share one light. The old
@@ -314,7 +277,7 @@ function construct(
 	if (data._type === "Object" && data.type === "Ring") {
 		item.$type = savedTypeId("Ring");
 		// Any non-negative Int32 is valid; the game only adds it to a player ID.
-		if (fresh) item.uniqueID = String(Math.floor(Math.random() * 2 ** 31));
+		item.uniqueID = String(Math.floor(Math.random() * 2 ** 31));
 	}
 	// Preserve the legacy new-hat representation and its hair-rendering flags;
 	// none of these defaults are applied to existing imported hats.
@@ -354,7 +317,7 @@ function construct(
 		if (data.type === FurnitureType.Lamp) item.isLamp = true;
 	}
 	if ("canBeDyed" in data && data.canBeDyed)
-		item.clothesColor = color("#FFFFFF");
+		item.clothesColor = savedCatalogColor("#FFFFFF");
 	writeOptionalField(item, "edibility", defaults?.edibility);
 	if (data._type === "Shirt" || data._type === "Pants")
 		item.clothesType = data._type === "Shirt" ? "SHIRT" : "PANTS";
@@ -381,7 +344,7 @@ function construct(
 				: preserves[data.preservedItemName];
 	}
 	if (data.color != null && data.color !== "") {
-		item.color = color(data.color);
+		item.color = savedCatalogColor(data.color);
 		if (data._type === "Object") item.$type = savedTypeId("ColoredObject");
 	}
 	if (!((savedType(item) ?? "") !== "")) return;
@@ -395,72 +358,4 @@ function construct(
 	}).player?.items?.[0];
 	if (!result) throw new Error("Constructed catalog item is missing");
 	return result;
-}
-
-/** Keep preview and creation on the same resolved metadata and defaults. */
-export function buildItemCatalog(
-	metadata: ItemMetadata,
-	defaults: ItemConstructionData,
-) {
-	/** New item records constructed on first catalog use. */
-	const catalogEntries: readonly CatalogEntry[] = [...metadata.byName].flatMap(
-		([id, data]) => {
-			const raw = construct(data, defaults.get(id));
-			return raw
-				? [
-						{
-							id,
-							// Lookup keys include readable flavored variants.
-							name: id,
-							qualifiedId: `(${prefixes[data._type]})${data._key}`,
-							kind: data._type,
-							descriptionKey: itemDescriptionKey(data),
-							raw,
-						},
-					]
-				: [];
-		},
-	);
-	// Browsing a catalog needs no serialized item template. Keep the existing
-	// factory entries behind this projection and resolve sprites lazily so opening
-	// the editor does not eagerly construct drawings for every catalog variant.
-	const catalogChoices: readonly CatalogChoice[] = Object.freeze(
-		catalogEntries.map((entry) =>
-			Object.freeze({
-				id: entry.id,
-				name: entry.name,
-				qualifiedId: entry.qualifiedId,
-				kind: entry.kind,
-				descriptionKey: entry.descriptionKey,
-				get visual() {
-					return immutableView(readItemVisualFromCatalog(entry.raw, metadata));
-				},
-			}),
-		),
-	);
-	const entriesById = new Map(catalogEntries.map((entry) => [entry.id, entry]));
-
-	/** Create a detached item from an exact catalog choice; callers cannot supply raw XML. */
-	function createCatalogItem(id: string): Item | undefined {
-		const entry = entriesById.get(id);
-		if (!entry) return;
-		// Reconstruct from trusted metadata instead of UI-exposed previews: even a caller
-		// mutating a preview cannot introduce arbitrary fields into a newly placed item.
-		const data = metadata.byName.get(id);
-		if (!data) return;
-		const raw = construct(data, defaults.get(id), true);
-		if (raw?.$type === "StardewValley.Objects.Trinkets.Trinket")
-			raw.generationSeed = Math.floor(Math.random() * 9999999);
-		return raw;
-	}
-
-	/** Search the complete catalog by default, or a caller's filtered choices. */
-	function searchCatalog(
-		query: string,
-		kind = "all",
-		entries: readonly CatalogChoice[] = catalogChoices,
-	): readonly CatalogChoice[] {
-		return searchCatalogChoices(query, kind, entries);
-	}
-	return { catalogEntries, catalogChoices, createCatalogItem, searchCatalog };
 }

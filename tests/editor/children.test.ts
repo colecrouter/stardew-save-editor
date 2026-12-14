@@ -12,13 +12,14 @@ import { farmers } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { exportDocument, parser } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture, renameRequest } from "./children-fixture.ts";
 
 describe("existing child renaming", () => {
 	it("discovers both homes and saved parents without changing the document", () => {
 		const document = childrenFixture(),
 			before = structuredClone(document);
-		expect(readChildren(document)).toMatchObject([
+		expect(readChildren(document, testItemMetadata)).toMatchObject([
 			{
 				name: "Juniper",
 				parentId: "1",
@@ -40,7 +41,7 @@ describe("existing child renaming", () => {
 			// Omission must stay absent rather than store an own undefined value.
 			if (hat === undefined) delete child.hat;
 			else child.hat = hat;
-			expect(readChildren(document)[0]?.hat).toEqual({
+			expect(readChildren(document, testItemMetadata)[0]?.hat).toEqual({
 				present: false,
 				name: "No hat",
 			});
@@ -49,7 +50,7 @@ describe("existing child renaming", () => {
 			$type: "StardewValley.Objects.Hat",
 			itemId: "mod/unknown",
 		};
-		expect(readChildren(document)[0]?.hat).toMatchObject({
+		expect(readChildren(document, testItemMetadata)[0]?.hat).toMatchObject({
 			present: true,
 			name: "Unknown hat",
 		});
@@ -59,13 +60,17 @@ describe("existing child renaming", () => {
 			itemId: "0",
 			hairDrawType: 2,
 		};
-		expect(readChildren(document)[0]?.hat.hideHair).toBe(true);
+		expect(readChildren(document, testItemMetadata)[0]?.hat.hideHair).toBe(
+			true,
+		);
 		child["hat"] = {
 			$type: "StardewValley.Objects.Hat",
 			itemId: "0",
 			hairDrawType: 0,
 		};
-		expect(readChildren(document)[0]?.hat.hideHair).toBe(false);
+		expect(readChildren(document, testItemMetadata)[0]?.hat.hideHair).toBe(
+			false,
+		);
 	});
 	it.effect(
 		"moves every farmer's references atomically, preserves other data, and round trips history/XML",
@@ -93,7 +98,9 @@ describe("existing child renaming", () => {
 				// Vitest types asymmetric matchers as any. Keep expected matcher values
 				// unknown so they cannot weaken the surrounding saved-data assertions.
 				expect(
-					projectReview(after).groups.flatMap((group) => group.changes),
+					projectReview(after, testItemMetadata).groups.flatMap(
+						(group) => group.changes,
+					),
 				).toContainEqual(
 					expect.objectContaining({
 						label: "Child · Child name",
@@ -184,7 +191,7 @@ describe("existing child renaming", () => {
 				$xmlType: { name: "Child", namespace: "urn:example" },
 			});
 		}
-		expect(readChildren(document)[0]?.supported).toBe(false);
+		expect(readChildren(document, testItemMetadata)[0]?.supported).toBe(false);
 	});
 	it.effect(
 		"does not create missing relationships and accepts exact XML text",
@@ -200,9 +207,10 @@ describe("existing child renaming", () => {
 					renameChild(renameRequest(document, "A&B <C>")),
 				);
 				const after = (yield* session.snapshot).document;
-				expect(readChildren(parser.parse(exportDocument(after)))[0]?.name).toBe(
-					"A&B <C>",
-				);
+				expect(
+					readChildren(parser.parse(exportDocument(after)), testItemMetadata)[0]
+						?.name,
+				).toBe("A&B <C>");
 				expect(
 					farmers(after).every(
 						(farmer) =>
@@ -241,6 +249,8 @@ it("keeps known children read-only when an opaque world branch may hide a name c
 		$xmlType: { name: "ModHome", namespace: "" },
 	});
 	const before = structuredClone(document);
-	expect(readChildren(document).every((child) => !child.supported)).toBe(true);
+	expect(
+		readChildren(document, testItemMetadata).every((child) => !child.supported),
+	).toBe(true);
 	expect(document).toEqual(before);
 });

@@ -1,5 +1,6 @@
 import { Effect, Result, Schema } from "effect";
 
+import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
 import { samePlainData } from "../session/plain-data.ts";
 import {
 	recordAnnotatedOperation,
@@ -106,6 +107,18 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 				change.needed !== bundle.needed)
 		)
 			return yield* invalid("Vault bundles only support changing their price.");
+		// Vault prices use only numeric save fields; object requirements need
+		// the current game catalog for eligibility and minimum quality.
+		const objects = vault
+			? undefined
+			: (yield* itemMetadataResource.load.pipe(
+					Effect.mapError(
+						() =>
+							new CommunityInvalid({
+								message: "Could not load bundle item data.",
+							}),
+					),
+				)).objects;
 		const usedSources = new Set<number>();
 		const nextDonations: boolean[] = [];
 		for (const [index, item] of change.requirements.entries()) {
@@ -154,8 +167,8 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 					prior?.quality === prior?.quantity ? item.quantity : prior?.quality;
 				if (item.quality !== expectedQuality)
 					return yield* invalid("Keep the Vault's saved gold representation.");
-			} else {
-				const kind = ingredientKind(item.itemId);
+			} else if (objects) {
+				const kind = ingredientKind(item.itemId, objects);
 				const retainedId = item.itemId === prior?.itemId;
 				if (
 					!retainedId &&
@@ -172,7 +185,7 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 				if (item.quality !== prior?.quality || !retainedId) {
 					if (
 						!BUNDLE_QUALITIES.has(item.quality) ||
-						(item.quality > 0 && !canHaveQuality(item.itemId))
+						(item.quality > 0 && !canHaveQuality(item.itemId, objects))
 					)
 						return yield* invalid(
 							"That item cannot satisfy the selected minimum quality.",

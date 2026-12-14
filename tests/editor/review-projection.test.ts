@@ -8,6 +8,7 @@ import {
 } from "../../src/lib/editor/review/review-projection.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 
 const fixture = () => parser.parse(fixtureXml);
@@ -23,7 +24,7 @@ it.effect(
 			yield* session.execute([{ type: "money", farmerId, value: 25000 }]);
 			yield* session.execute([{ type: "money", farmerId, value: 30000 }]);
 			const state = yield* session.snapshot;
-			const review = projectReview(state);
+			const review = projectReview(state, testItemMetadata);
 			expect(state.dropped).toBeGreaterThan(0);
 			expect(
 				review.groups.find((group) => group.feature === "character")?.changes,
@@ -38,7 +39,9 @@ it.effect(
 			// Returning to the imported value has no export summary even while history
 			// still contains a deliberate edit and older actions have been evicted.
 			yield* session.execute([{ type: "money", farmerId, value: original }]);
-			expect(projectReview(yield* session.snapshot)).toMatchObject({
+			expect(
+				projectReview(yield* session.snapshot, testItemMetadata),
+			).toMatchObject({
 				groups: [],
 				otherChanges: [],
 			});
@@ -65,7 +68,7 @@ it.effect(
 				}),
 			);
 			const state = yield* session.snapshot;
-			const review = projectReview(state);
+			const review = projectReview(state, testItemMetadata);
 			expect(review.groups).toEqual([]);
 			expect(review.otherChanges).toEqual([
 				{
@@ -77,7 +80,7 @@ it.effect(
 			const patch = review.otherChanges[0];
 			if (!patch) throw new Error("Missing unknown patch");
 			Object.assign(patch, { value: "public mutation" });
-			expect(projectReview(state).otherChanges).toEqual([
+			expect(projectReview(state, testItemMetadata).otherChanges).toEqual([
 				{
 					op: "replace",
 					path: "/SaveGame/customModData/name~1with~0escapes",
@@ -121,7 +124,7 @@ it.effect(
 					});
 				}),
 			);
-			const review = projectReview(yield* session.snapshot);
+			const review = projectReview(yield* session.snapshot, testItemMetadata);
 			expect(
 				review.groups.find((group) => group.feature === "quests")?.changes,
 			).toContainEqual({
@@ -177,7 +180,7 @@ it.effect(
 					});
 				}),
 			);
-			const review = projectReview(yield* session.snapshot);
+			const review = projectReview(yield* session.snapshot, testItemMetadata);
 			expect(
 				review.groups.find((group) => group.feature === "farm")?.changes,
 			).toContainEqual({
@@ -207,7 +210,7 @@ it.effect(
 			document.SaveGame.farmhands = [{ name: "", items: [] }, guest];
 			const session = yield* makeHistorySession(document);
 			yield* session.execute([{ type: "money", farmerId: "2", value: 200 }]);
-			const review = projectReview(yield* session.snapshot);
+			const review = projectReview(yield* session.snapshot, testItemMetadata);
 			expect(
 				review.groups.find((group) => group.feature === "character")?.changes,
 			).toContainEqual({

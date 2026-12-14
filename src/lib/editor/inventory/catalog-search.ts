@@ -1,4 +1,4 @@
-import type { CatalogChoice } from "./item-catalog.ts";
+import type { CatalogChoice } from "./item-construction.svelte.ts";
 
 /** Match names and qualified/unqualified IDs; exact matches precede broad browsing. */
 export function searchCatalogChoices(

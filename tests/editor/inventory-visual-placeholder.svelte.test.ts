@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 
 import BackpackItemVisual from "../../src/lib/editor/inventory/BackpackItemVisual.svelte";
 import { readItemVisual } from "../../src/lib/editor/inventory/item-presentation.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 it.each([
 	undefined,
@@ -15,7 +16,9 @@ it.each([
 	"distinguishes unreadable item pictures from empty slots without changing saved data",
 	(raw) => {
 		const before = raw && structuredClone(raw);
-		const page = render(BackpackItemVisual, { visual: readItemVisual(raw) });
+		const page = render(BackpackItemVisual, {
+			visual: readItemVisual(raw, testItemMetadata),
+		});
 		try {
 			expect(page.container.querySelector("svg.unknown-item")).toBeTruthy();
 			expect(page.container.textContent).toContain("Saved data is preserved");

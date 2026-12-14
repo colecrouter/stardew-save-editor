@@ -6,6 +6,7 @@
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import type { ReviewFeature, ReviewView } from "./review-contract.ts";
@@ -49,15 +50,16 @@
 	// A hidden review screen must not build comparisons on every keystroke in
 	// another editor. Ignore late reads after navigation or a newer revision.
 	$effect(() => {
-		const revision = view.current?.revision;
+		// Metadata can enrich the projection without changing its revision. Keep
+		// the previous comparison visible while the artwork is refreshed.
+		const snapshot = view.current;
 		void retry;
-		if (!active || revision === undefined || comparison?.revision === revision)
-			return;
+		if (!active || !snapshot) return;
 		let current = true;
 		loading = true;
 		failed = false;
 		void model.commands.review().then((result) => {
-			if (!current || view.current?.revision !== revision) return undefined;
+			if (!current || view.current !== snapshot) return undefined;
 			if (result && Result.isSuccess(result)) comparison = result.success;
 			else failed = true;
 			loading = false;
@@ -103,6 +105,10 @@
 	>
 		<h2>Changes in this export</h2>
 
+		{#if active && view.current.net.length}
+			<ItemMetadataStatus {model} />
+		{/if}
+
 		{#if failed}
 			<StudyAlert
 				title="Comparison unavailable"
@@ -112,7 +118,7 @@
 			</StudyAlert>
 
 			<StudyButton onclick={() => retry++}>Retry comparison</StudyButton>
-		{:else if loading || comparison?.revision !== view.current.revision}
+		{:else if comparison?.revision !== view.current.revision}
 			<p role="status">Updating comparison…</p>
 		{:else if view.current.net.length === 0}
 			<StudyAlert

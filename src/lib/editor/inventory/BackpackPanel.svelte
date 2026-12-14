@@ -20,6 +20,7 @@
 		isEquipmentSlot as isEquipment,
 	} from "./inventory-slot.ts";
 	import { itemConstructionResource } from "./item-construction.svelte.ts";
+	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -302,6 +303,7 @@
 				class="possessions"
 				bind:this={possessions}
 			>
+				<ItemMetadataStatus {model} />
 				{#if backpack?.supported}
 					<section
 						aria-label={`${backpack.name}'s equipment`}

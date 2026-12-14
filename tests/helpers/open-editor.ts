@@ -15,6 +15,7 @@ import {
 	makeHistorySession,
 } from "../../src/lib/editor/session/history.ts";
 import { parser } from "./editor-document.ts";
+import { testItemMetadata } from "./item-metadata.ts";
 
 /** UI tests own the production model and scope, without repeating an expensive
  * import for every interaction. Codec integration tests use openEditor directly. */
@@ -32,6 +33,7 @@ export async function openTestDocument(
 				// Optional flags can arrive explicitly unavailable from an application callback.
 				// Forward only chosen values to the model's exact optional representation.
 				const modelOptions = {
+					initialItemMetadata: testItemMetadata,
 					...(options.includeProofs === undefined
 						? {}
 						: { includeProofs: options.includeProofs }),

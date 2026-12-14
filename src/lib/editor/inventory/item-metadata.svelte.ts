@@ -42,8 +42,8 @@ class ItemMetadataResource {
 	#promise: Promise<ItemMetadata> | undefined;
 
 	get promise() {
-		// Opening a save starts the same request for every session. Once it
-		// resolves, synchronous views and mutation planning share its indexes.
+		// The first UI region or command that needs metadata starts the request.
+		// Later consumers share the same indexes, including across save sessions.
 		return (this.#promise ??= import("$resources/iteminfo").then(
 			({ default: entries }) => indexItemMetadata(entries),
 		));

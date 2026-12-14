@@ -34,7 +34,7 @@ const itemTypes: Record<
 	W: "MeleeWeapon",
 };
 function presentItem(
-	catalog: ItemMetadata,
+	catalog: ItemMetadata | undefined,
 	itemId: string,
 	quantity: number,
 	type = "O",
@@ -131,7 +131,7 @@ function bundleSeal(
 export function createCommunityBundle(
 	port: DomainEditPort,
 	bundle: ImmutableView<CommunityBundleView>,
-	catalog: ItemMetadata,
+	catalog: ItemMetadata | undefined,
 ) {
 	return {
 		...bundle,
@@ -197,7 +197,7 @@ export function createCommunityBundle(
 export function createCommunityDomain(
 	port: DomainEditPort,
 	view: ImmutableView<CommunityView>,
-	catalog: ItemMetadata,
+	catalog: ItemMetadata | undefined,
 ) {
 	return {
 		...view,

@@ -11,6 +11,7 @@
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import { readItemVisual } from "../inventory/item-presentation.ts";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import EditorPanelLink from "../workspace/EditorPanelLink.svelte";
@@ -27,6 +28,7 @@
 		model,
 		onsection,
 	}: { model: EditorModel; onsection?: (section: string) => void } = $props();
+	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
 
 	const view = useAtomValue(() => model.atomBindings.view);
 	const selection = useAtomValue(() => model.atomBindings.selectedFarmerId);
@@ -110,22 +112,22 @@
 	const categoryVisuals = $derived({
 		fishing: readItemVisual(
 			{ $type: "StardewValley.Object", itemId: "145" },
-			model.itemMetadata,
+			itemMetadata.current,
 		),
 		monsters: readItemVisual(
 			{
 				$type: "StardewValley.Tools.MeleeWeapon",
 				itemId: "0",
 			},
-			model.itemMetadata,
+			itemMetadata.current,
 		),
 		stardrops: readItemVisual(
 			{ $type: "StardewValley.Object", itemId: "434" },
-			model.itemMetadata,
+			itemMetadata.current,
 		),
 		walnuts: readItemVisual(
 			{ $type: "StardewValley.Object", itemId: "73" },
-			model.itemMetadata,
+			itemMetadata.current,
 		),
 	} satisfies Partial<Record<string, ReturnType<typeof readItemVisual>>>);
 
@@ -296,6 +298,7 @@
 	<!-- Native disclosures retain their open state across edits and tab changes.
 	     Counts stay in the summary, so the whole checklist can be scanned closed. -->
 	<div class="categories">
+		<ItemMetadataStatus {model} />
 		{#each categories as originalCategory (originalCategory.id)}
 			{@const category = presentProgressCategory(
 				originalCategory,

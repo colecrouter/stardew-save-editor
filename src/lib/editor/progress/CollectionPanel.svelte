@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { useAtomValue } from "effect-atom-svelte";
+
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import type { CollectionEntry } from "./collection-fields.ts";
@@ -19,6 +22,7 @@
 		farmer: ImmutableView<ProgressFarmer> | undefined;
 		kind: "shipping" | "fishing";
 	} = $props();
+	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
 	let search = $state("");
 	let filter = $state("all");
 	let limit = $state(24);
@@ -73,7 +77,7 @@
 		(kind === "shipping" ? (farmer?.otherShipments ?? []) : [])
 			.map((row) => ({
 				...row,
-				presentation: collectionPresentation(row.id, model.itemMetadata),
+				presentation: collectionPresentation(row.id, itemMetadata.current),
 			}))
 			.filter((row) =>
 				`${row.presentation.name ?? ""} ${row.id}`
@@ -82,6 +86,8 @@
 			),
 	);
 </script>
+
+<ItemMetadataStatus {model} />
 
 <section
 	class="collection"

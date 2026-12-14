@@ -190,7 +190,7 @@ function project(
 	includeProofs: boolean,
 	chests: readonly InventoryView[],
 	locations: EditorView["locations"],
-	catalog: ItemMetadata,
+	catalog: ItemMetadata | undefined,
 ): EditorView {
 	const game = state.document.SaveGame;
 	if (!Number.isFinite(game.year) || !Number.isFinite(game.dayOfMonth))
@@ -354,14 +354,15 @@ export const makeEditorModel = (
 	processor: SaveProcessor["Service"],
 	options: {
 		includeProofs?: boolean | undefined;
+		initialItemMetadata?: ItemMetadata;
 		validateExport?: boolean | undefined;
 	} = {},
 	importValidation?: SaveValidation,
 ) =>
 	Effect.gen(function* () {
-		// View projections and mutation checks use synchronous lookups after
-		// opening a save. Resolve their shared indexes before publishing a model.
-		const catalog = yield* itemMetadataResource.load;
+		// The first publication can use saved fields alone. Metadata arrives
+		// when a panel needs it and can refresh the same committed revision.
+		let catalog = options.initialItemMetadata;
 		// Capture the session scope and services once at the application boundary.
 		// UI promises run child fibers here so closing the file interrupts owned work.
 		const scope = yield* Effect.scope;
@@ -409,6 +410,10 @@ export const makeEditorModel = (
 		const viewAtom = Atom.make<EditorView | undefined>(undefined).pipe(
 			Atom.keepAlive,
 		);
+		// Publish the lookup used by the view so independently derived labels refresh too.
+		const itemMetadataAtom = Atom.make<ItemMetadata | undefined>(
+			undefined,
+		).pipe(Atom.keepAlive);
 		const selectedFarmerAtom = Atom.make<string | undefined>(undefined).pipe(
 			Atom.keepAlive,
 		);
@@ -453,6 +458,7 @@ export const makeEditorModel = (
 		// Both direct commands and streams can deliver a revision. Projection only
 		// builds detached presentation data; Atom/cache changes wait for success.
 		type Publication = {
+			catalog: ItemMetadata | undefined;
 			revision: number;
 			nextIdentity: number;
 			chestRevision: number;
@@ -467,6 +473,7 @@ export const makeEditorModel = (
 			{
 				layout: string | undefined;
 				season: string | undefined;
+				catalog: ItemMetadata | undefined;
 				view: EditorView["locations"];
 			}
 		>();
@@ -480,31 +487,41 @@ export const makeEditorModel = (
 			} = document.SaveGame;
 			if (locations === undefined) return [];
 			const cached = locationViews.get(locations);
-			if (cached && cached.layout === layout && cached.season === season)
+			if (
+				cached &&
+				cached.layout === layout &&
+				cached.season === season &&
+				cached.catalog === catalog
+			)
 				return cached.view;
 			const view = immutableView(readLocations(document, catalog));
-			locationViews.set(locations, { layout, season, view });
+			locationViews.set(locations, { layout, season, catalog, view });
 			return view;
 		};
-		const projectPublication = (state: HistoryState): Publication => {
-			const stamp: Publication = {
+		const projectPublication = (state: HistoryState) => {
+			const stamp = {
+				catalog,
 				revision: state.revision,
 				nextIdentity: state.nextIdentity,
 				chestRevision: state.chestRevision,
 				view: undefined,
 				chests: undefined,
-			};
+			} satisfies Publication;
+			// A same-revision snapshot only needs a new projection after the lookup changes.
 			if (
 				closed ||
 				!registry ||
-				state.revision <= (registry.get(viewAtom)?.revision ?? -1)
+				state.revision < (registry.get(viewAtom)?.revision ?? -1) ||
+				(state.revision === registry.get(viewAtom)?.revision &&
+					registry.get(itemMetadataAtom) === catalog)
 			)
 				return stamp;
-			// Keep the whole generation when the aggregate token is unchanged;
-			// otherwise recheck individual chest dependencies. Do not install the
+			// Keep the whole generation when the chest token and lookup are unchanged.
+			// Otherwise recheck individual chest dependencies. Do not install the
 			// candidate here: an outer transaction may still retry projection.
 			const chests =
-				chestCache?.revision === state.chestRevision
+				chestCache?.revision === state.chestRevision &&
+				chestCache.projection.catalog === catalog
 					? chestCache.projection
 					: projectChests(state, chestCache?.projection, catalog);
 			return {
@@ -526,12 +543,16 @@ export const makeEditorModel = (
 			const chests = publication.chests;
 			// A later command or stream may already have displayed a newer revision.
 			// Keep the captured receipt for its caller, while rejecting display regressions.
+			// A delayed stream emission may carry an older lookup for the same save.
 			if (
 				!closed &&
 				registry &&
 				next &&
 				chests &&
-				next.revision > (registry.get(viewAtom)?.revision ?? -1)
+				publication.catalog === catalog &&
+				(next.revision > (registry.get(viewAtom)?.revision ?? -1) ||
+					(next.revision === registry.get(viewAtom)?.revision &&
+						registry.get(itemMetadataAtom) !== catalog))
 			) {
 				// Replace the current generation only after publication wins. Its source
 				// keys are weak, and its values retain presentation data only.
@@ -548,6 +569,7 @@ export const makeEditorModel = (
 				)
 					registry.set(noticeAtom, undefined);
 				registry.set(viewAtom, next);
+				registry.set(itemMetadataAtom, publication.catalog);
 				// Selection belongs to the file, not a page index. Preserve its
 				// stable ID through revisions; only unavailable/ambiguous owners
 				// fall back to the first currently supported farmer.
@@ -628,6 +650,25 @@ export const makeEditorModel = (
 					return yield* Fiber.join(fiber);
 				}).pipe(Effect.provideService(Scope.Scope, scope)),
 			);
+		let metadataReady: Promise<void> | undefined;
+		const loadItemMetadata = () => {
+			if (registry?.get(itemMetadataAtom) !== undefined)
+				return Promise.resolve();
+			// Wait outside the command queue so an outstanding request never
+			// delays Calendar edits. Refresh the latest revision inside the queue.
+			return (metadataReady ??= itemMetadataResource.promise.then((resolved) =>
+				command(async () => {
+					const previous = catalog;
+					catalog = resolved;
+					try {
+						publish(await run(publication().snapshot));
+					} catch (error) {
+						catalog = previous;
+						throw error;
+					}
+				}),
+			));
+		};
 		const execute = async (
 			actions: readonly MutationRequest[],
 			expectedRevision?: number,
@@ -907,12 +948,12 @@ export const makeEditorModel = (
 			atomBindings: {
 				registry: registry,
 				view: viewAtom,
+				itemMetadata: itemMetadataAtom,
 				selectedFarmerId: selectedFarmerAtom,
 				pending: pendingAtom,
 				notice: noticeAtom,
 			},
-			// Feature panels use the same resolved lookup as the committed view.
-			itemMetadata: catalog,
+			loadItemMetadata,
 			loadValidation,
 			commands,
 			edits,

@@ -11,7 +11,6 @@
 	import type { SaveProcessor } from "../files/save-processing.ts";
 	import { describeImportError, SaveReadError } from "../files/save-service.ts";
 	import UploadPanel from "../files/UploadPanel.svelte";
-	import { ItemMetadataLoadError } from "../inventory/item-metadata.svelte.ts";
 	import { openEditorBlob } from "../session/editor-model.ts";
 	import EditorWorkspace from "./EditorWorkspace.svelte";
 
@@ -119,7 +118,6 @@
 		} catch (cause) {
 			if (token === generation) {
 				if (cause instanceof SaveReadError) error = describeImportError(cause);
-				else if (cause instanceof ItemMetadataLoadError) error = cause.message;
 				else {
 					console.error("Save import failed", cause);
 					error = "The save could not be opened. Please try again.";

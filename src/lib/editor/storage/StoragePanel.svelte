@@ -20,6 +20,7 @@
 		InventorySlotView,
 		InventoryView,
 	} from "../inventory/inventory-views.ts";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import QualityBadge from "../inventory/QualityBadge.svelte";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -232,6 +233,8 @@
 			{/if}
 		</div>
 	</header>
+
+	<ItemMetadataStatus {model} />
 	<div class="toolbar">
 		<StudyField label="Search stored items">
 			{#snippet children(attributes)}

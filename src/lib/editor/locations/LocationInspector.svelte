@@ -10,6 +10,7 @@
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import StoragePanel from "../storage/StoragePanel.svelte";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
@@ -1878,6 +1879,8 @@
 	aria-label="Location inspector"
 	hidden={openChest !== undefined}
 >
+	<ItemMetadataStatus {model} />
+
 	{#if location}
 		<label class="location-picker">
 			<span>Location</span>

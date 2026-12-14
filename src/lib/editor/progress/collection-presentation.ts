@@ -6,7 +6,10 @@ import {
 
 /** Collection keys identify objects, not arbitrary inventory variants. Resolve
  * display hints without creating items or interpreting imported extension data. */
-export function collectionPresentation(id: string, catalog: ItemMetadata) {
+export function collectionPresentation(
+	id: string,
+	catalog: ItemMetadata | undefined,
+) {
 	const object = { $type: "StardewValley.Object" as const, itemId: id };
 	const info = resolveItemMetadata(object, catalog);
 	return {

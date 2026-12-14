@@ -6,7 +6,8 @@
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import type { AppearanceView } from "../appearance/appearance-operations.ts";
 	import AppearancePreview from "../appearance/AppearancePreview.svelte";
-	import type { DomainEditPort } from "../fields/field-binding.ts";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
+	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import type { FarmerRosterView } from "./farmer-roster-data.ts";
 	import { createFarmerRosterDomain } from "./farmer-roster-domain.ts";
@@ -16,7 +17,7 @@
 		roster,
 		appearances,
 	}: {
-		model: DomainEditPort;
+		model: EditorModel;
 		roster: ImmutableView<FarmerRosterView>;
 		appearances: readonly ImmutableView<AppearanceView>[];
 	} = $props();
@@ -47,6 +48,8 @@
 </script>
 
 <h1>Farmhands</h1>
+
+<ItemMetadataStatus {model} />
 <p class="intro">Your farmers, their homes, and who hosts the save.</p>
 
 {#if domain.reason}

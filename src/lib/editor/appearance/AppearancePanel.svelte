@@ -6,6 +6,7 @@
 	import SelectField from "../fields/SelectField.svelte";
 	import StepperField from "../fields/StepperField.svelte";
 	import TextField from "../fields/TextField.svelte";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import EditorPanelLink from "../workspace/EditorPanelLink.svelte";
 	import { createAppearanceDomain } from "./appearance-domain.ts";
@@ -37,6 +38,8 @@
 				<h2 data-sentry-mask="">{domain.name.value ?? "Farmer"}</h2>
 
 				<AppearancePreview preview={domain.preview} />
+
+				<ItemMetadataStatus {model} />
 
 				<div class="preview-note">
 					<EditorPanelLink

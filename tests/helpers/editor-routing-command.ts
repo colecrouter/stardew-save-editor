@@ -66,6 +66,7 @@ async function verifyRouting(
 	const errors: string[] = [];
 	// Track the real app tab, which has no test fixture preloading metadata.
 	let itemMetadataRequests = 0;
+	const releaseMetadata = Promise.withResolvers<void>();
 	page.on("request", (request) => {
 		if (new URL(request.url()).pathname === "/generated/iteminfo.json")
 			itemMetadataRequests += 1;
@@ -73,6 +74,10 @@ async function verifyRouting(
 	try {
 		page.setDefaultTimeout(testTimeouts.assertion);
 		await page.setViewportSize({ width: 390, height: 900 });
+		await page.route(/\/generated\/iteminfo\.json(?:\?|$)/, async (route) => {
+			await releaseMetadata.promise;
+			await route.abort();
+		});
 		await page.route(/sentry\.io/, (route) => route.abort());
 		page.on("pageerror", (error) => errors.push(error.message));
 		// One listener answers every dialog for the page's whole life. Per-step
@@ -139,8 +144,10 @@ async function verifyRouting(
 		};
 		// The client-rendered file picker is the readiness check. Commit the
 		// document first. Give compilation and hydration one startup budget
-		// for the cold dev server. Later interactions keep their own deadline.
-		const startupDeadline = Date.now() + testTimeouts.test / 2;
+		// for the cold dev server. Reserve one assertion interval for the
+		// interactions once the picker has hydrated.
+		const startupDeadline =
+			Date.now() + testTimeouts.test - testTimeouts.assertion;
 		const startupTimeLeft = () => Math.max(1, startupDeadline - Date.now());
 		await page.goto(new URL("/editor/calendar", origin).href, {
 			waitUntil: "commit",
@@ -222,9 +229,44 @@ async function verifyRouting(
 		await page.goBack();
 		await page.waitForURL("**/editor/reconstruct");
 
+		const guideStepRetained = await step.isChecked();
+
+		// Saved inventory controls render while the catalog request is held, and
+		// a catalog failure leaves those controls usable on the same open save.
+		await summary.click();
+		await menu.getByRole("link", { name: "Inventory", exact: true }).click();
+		await page
+			.getByRole("status")
+			.filter({ hasText: "Loading game item data…" })
+			.waitFor();
+		const backpack = page.getByRole("button", { name: "Organize backpack" });
+		await backpack.waitFor();
+		const savedSlot = page.getByRole("button", {
+			name: "Slot 3: Secret Note #1",
+			exact: true,
+		});
+		await savedSlot.waitFor();
+		const backpackReadyWhileLoading = await backpack.isEnabled();
+		releaseMetadata.resolve();
+		const metadataFailure = page
+			.getByRole("alert")
+			.filter({ hasText: "Game item data could not be loaded." });
+		await metadataFailure.waitFor();
+		const inventoryMetadataFailed = itemMetadataRequests === 1;
+		const backpackReadyAfterFailure =
+			(await backpack.isEnabled()) && (await savedSlot.isVisible());
+		await summary.click();
+		await menu
+			.getByRole("link", { name: "Date and weather", exact: true })
+			.click();
+		await year.waitFor();
+
 		return {
 			itemMetadataBeforeOpen,
 			itemMetadataAfterOpen,
+			inventoryMetadataFailed,
+			backpackReadyWhileLoading,
+			backpackReadyAfterFailure,
 			warning,
 			reloadWarning,
 			editedYear,
@@ -232,10 +274,11 @@ async function verifyRouting(
 			canceled,
 			restoredYear,
 			restoredFarmName,
-			guideStepRetained: await step.isChecked(),
+			guideStepRetained,
 			errors,
 		};
 	} finally {
+		releaseMetadata.resolve();
 		await page.close();
 	}
 }

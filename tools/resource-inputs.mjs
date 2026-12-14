@@ -3,6 +3,14 @@
 /** @type {[string, { readonly owner: string, readonly fixture?: true }][]} */
 const inputs = [
 	[
+		"building-sprites",
+		{ owner: "src/lib/ui/art/building-sprites.svelte.ts", fixture: true },
+	],
+	[
+		"farmanimals",
+		{ owner: "src/lib/editor/farm/farm-animals.svelte.ts", fixture: true },
+	],
+	[
 		"pets",
 		{ owner: "src/lib/editor/pets/pet-appearance.svelte.ts", fixture: true },
 	],

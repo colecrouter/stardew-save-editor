@@ -19,7 +19,11 @@
 	} from "../inventory/item-metadata.svelte.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { describeUnplaced } from "./animal-buildings.ts";
-	import { defaultAnimalName } from "./animalBuildingData.ts";
+	import {
+		animalOptions,
+		defaultAnimalName,
+		upgradeTiers,
+	} from "./animalBuildingData.ts";
 	import AnimalCard from "./AnimalCard.svelte";
 	import { buildingConstructionCost } from "./building-costs.ts";
 	import type { BuildingDomain } from "./building-domain.ts";
@@ -27,6 +31,7 @@
 		type BuildingGuidance,
 		buildingGuidanceResource,
 	} from "./building-guidance.svelte.ts";
+	import { farmAnimalsResource } from "./farm-animals.svelte.ts";
 
 	let {
 		building,
@@ -42,6 +47,7 @@
 	} = $props();
 	// These drafts coordinate consequences rather than delaying ordinary field edits.
 	// Parent keys this component by building ID, so its pending targets never drift.
+	let adoptionOpen = $state(false);
 	let target = $state("");
 	let animalType = $state("");
 	let appliedAnimalType = $state("");
@@ -57,13 +63,6 @@
 	let error = $state("");
 	let notices = $state<string[]>([]);
 	const tier = $derived(target || building.name);
-	const option = $derived(
-		building.animalOptions.find((row) => row.type === animalType) ??
-			building.animalOptions.find((row) => row.allowed),
-	);
-	const proposedName = $derived(
-		name ?? defaultAnimalName(option?.type ?? "Animal", new Set(takenNames)),
-	);
 	const selectedTier = $derived(
 		building.tiers.find((row) => row.name === tier),
 	);
@@ -90,14 +89,14 @@
 			busy = false;
 		}
 	}
-	async function adopt(event: SubmitEvent) {
+	async function adopt(event: SubmitEvent, type: string, proposedName: string) {
 		event.preventDefault();
-		if (busy || !option || !ownerId) return;
+		if (busy || type === "" || !ownerId) return;
 		busy = true;
 		error = "";
 		notices = [];
 		try {
-			const result = await building.adopt(option.type, proposedName, ownerId);
+			const result = await building.adopt(type, proposedName, ownerId);
 			if (result && Result.isFailure(result)) error = result.failure.message;
 			if (result && Result.isSuccess(result)) {
 				// Keep the chosen species available for another adoption, with
@@ -303,73 +302,96 @@
 		{/if}
 		<!-- Adoption is an explicit consequence draft, disclosed separately from
 		     the resident fields. Opening this form creates no saved animal. -->
-		<details class="adoption">
+		<details
+			class="adoption"
+			bind:open={adoptionOpen}
+		>
 			<summary>Adopt an animal</summary>
 
-			<form
-				class="study-theme"
-				onsubmit={adopt}
-				aria-label="Adopt an animal"
-			>
-				<p>
-					Choose a resident to move into this home. New animals start inside,
-					happy and fed; no gold is deducted.
-				</p>
-				{#if building.adoptionReason}
-					<p role="status">{building.adoptionReason}</p>
-				{/if}
-				<div class="adoption-fields">
-					<label>
-						Animal type
-						<select
-							class="study-input"
-							value={option?.type ?? ""}
-							onchange={(event) => {
-								animalType = event.currentTarget.value;
-								name = undefined;
-							}}
-							disabled={busy || !!building.adoptionReason}
-						>
-							{#each building.animalOptions as row (row.type)}
-								<option
-									value={row.type}
-									disabled={!row.allowed}
+			{#if adoptionOpen}
+				{#await farmAnimalsResource.promise}
+					<p role="status">Loading animal types…</p>
+				{:then catalog}
+					{@const options = animalOptions(
+						upgradeTiers(building.name),
+						building.name,
+						catalog,
+					)}
+					{@const option =
+						options.find((row) => row.type === animalType) ??
+						options.find((row) => row.allowed)}
+					{@const proposedName =
+						name ??
+						defaultAnimalName(option?.type ?? "Animal", new Set(takenNames))}
+
+					<form
+						class="study-theme"
+						onsubmit={(event) => adopt(event, option?.type ?? "", proposedName)}
+						aria-label="Adopt an animal"
+					>
+						<p>
+							Choose a resident to move into this home. New animals start
+							inside, happy and fed; no gold is deducted.
+						</p>
+						{#if building.adoptionReason}
+							<p role="status">{building.adoptionReason}</p>
+						{/if}
+						<div class="adoption-fields">
+							<label>
+								Animal type
+								<select
+									class="study-input"
+									value={option?.type ?? ""}
+									onchange={(event) => {
+										animalType = event.currentTarget.value;
+										name = undefined;
+									}}
+									disabled={busy || !!building.adoptionReason}
 								>
-									{row.type}{row.reason ? ` · ${row.reason}` : ""}
-								</option>
-							{/each}
-						</select>
-					</label>
-					<label>
-						New animal name
-						<input
-							class="study-input"
-							value={proposedName}
-							oninput={(event) => {
-								name = event.currentTarget.value;
-							}}
-							disabled={busy || !!building.adoptionReason}
-							data-sentry-mask=""
-						/>
-					</label>
-					<FarmerSelector field={ownerField} />
-				</div>
-				{#if !building.animalOptions.length}
-					<p>This building has no known compatible animal types.</p>
-				{/if}
-				<StudyButton
-					type="submit"
-					intent="constructive"
-					variant="filled"
-					disabled={busy ||
-						!!building.adoptionReason ||
-						!option?.allowed ||
-						!ownerId ||
-						!proposedName.trim()}
-				>
-					Adopt animal
-				</StudyButton>
-			</form>
+									{#each options as row (row.type)}
+										<option
+											value={row.type}
+											disabled={!row.allowed}
+										>
+											{row.type}{row.reason ? ` · ${row.reason}` : ""}
+										</option>
+									{/each}
+								</select>
+							</label>
+							<label>
+								New animal name
+								<input
+									class="study-input"
+									value={proposedName}
+									oninput={(event) => {
+										name = event.currentTarget.value;
+									}}
+									disabled={busy || !!building.adoptionReason}
+									data-sentry-mask=""
+								/>
+							</label>
+							<FarmerSelector field={ownerField} />
+						</div>
+						{#if !options.length}
+							<p>This building has no known compatible animal types.</p>
+						{/if}
+						<StudyButton
+							type="submit"
+							intent="constructive"
+							variant="filled"
+							disabled={busy ||
+								!!building.adoptionReason ||
+								!option?.allowed ||
+								!ownerId ||
+								!proposedName.trim()}
+						>
+							Adopt animal
+						</StudyButton>
+					</form>
+				{:catch}
+					<p role="alert">Animal types could not be loaded.</p>
+				{/await}
+			{/if}
 		</details>
 		<div class="animals">
 			{#each building.animals as animal (animal.id)}

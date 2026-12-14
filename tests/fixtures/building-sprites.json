@@ -1,0 +1,118 @@
+[
+	{
+		"name": "Coop",
+		"texture": "Coop.png",
+		"textureSize": {
+			"X": 96,
+			"Y": 112
+		}
+	},
+	{
+		"name": "Big Coop",
+		"texture": "Big Coop.png",
+		"textureSize": {
+			"X": 96,
+			"Y": 112
+		}
+	},
+	{
+		"name": "Deluxe Coop",
+		"texture": "Deluxe Coop.png",
+		"textureSize": {
+			"X": 96,
+			"Y": 112
+		}
+	},
+	{
+		"name": "Barn",
+		"texture": "Barn.png",
+		"textureSize": {
+			"X": 112,
+			"Y": 112
+		}
+	},
+	{
+		"name": "Farmhouse",
+		"texture": "houses.png",
+		"textureSize": {
+			"X": 160,
+			"Y": 144
+		}
+	},
+	{
+		"name": "Greenhouse",
+		"texture": "Greenhouse.png",
+		"textureSize": {
+			"X": 112,
+			"Y": 160
+		},
+		"sourceRect": {
+			"X": 0,
+			"Y": 160,
+			"Width": 112,
+			"Height": 160
+		}
+	},
+	{
+		"name": "Shed",
+		"texture": "Shed.png",
+		"textureSize": {
+			"X": 112,
+			"Y": 96
+		}
+	},
+	{
+		"name": "Silo",
+		"texture": "Silo.png",
+		"textureSize": {
+			"X": 48,
+			"Y": 128
+		}
+	},
+	{
+		"name": "Well",
+		"texture": "Well.png",
+		"textureSize": {
+			"X": 48,
+			"Y": 80
+		}
+	},
+	{
+		"name": "Pet Bowl",
+		"texture": "Pet Bowl.png",
+		"textureSize": {
+			"X": 32,
+			"Y": 32
+		},
+		"sourceRect": {
+			"X": 32,
+			"Y": 0,
+			"Width": 32,
+			"Height": 32
+		}
+	},
+	{
+		"name": "Shipping Bin",
+		"texture": "Shipping Bin.png",
+		"textureSize": {
+			"X": 32,
+			"Y": 32
+		}
+	},
+	{
+		"name": "Junimo Hut",
+		"texture": "Junimo Hut.png",
+		"textureSize": {
+			"X": 64,
+			"Y": 64
+		}
+	},
+	{
+		"name": "Fish Pond",
+		"texture": "Fish Pond.png",
+		"textureSize": {
+			"X": 96,
+			"Y": 96
+		}
+	}
+]

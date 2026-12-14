@@ -1,0 +1,74 @@
+[
+	{
+		"name": "White Chicken",
+		"displayName": "Fixture White Chicken",
+		"requiredBuilding": "Coop",
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Brown Chicken",
+		"displayName": "Fixture Brown Chicken",
+		"requiredBuilding": null,
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Golden Chicken",
+		"displayName": "Fixture Golden Chicken",
+		"requiredBuilding": null,
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Duck",
+		"displayName": "Fixture Duck",
+		"requiredBuilding": "Big Coop",
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Rabbit",
+		"displayName": "Fixture Rabbit",
+		"requiredBuilding": "Deluxe Coop",
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "White Cow",
+		"displayName": "Fixture White Cow",
+		"requiredBuilding": "Barn",
+		"house": "Barn",
+		"canReproduce": true,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Brown Cow",
+		"displayName": "Fixture Brown Cow",
+		"requiredBuilding": null,
+		"house": "Barn",
+		"canReproduce": true,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Goat",
+		"displayName": "Fixture Goat",
+		"requiredBuilding": "Big Barn",
+		"house": "Barn",
+		"canReproduce": true,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Pig",
+		"displayName": "Fixture Pig",
+		"requiredBuilding": "Deluxe Barn",
+		"house": "Barn",
+		"canReproduce": true,
+		"canEatGoldenCrackers": false
+	}
+]

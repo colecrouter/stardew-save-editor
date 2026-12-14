@@ -63,11 +63,13 @@ See [asset extraction](tools/xnbhack/README.md) for provenance and generator tes
 
 If you need assets that aren't copied from that command, you can modify it in `tools/xnbhack/WorldCatalog.cs`.
 
-`generated/buildings.json` contains the building rules used for placement and
-upgrades, plus sprite rectangles used by the farm preview. The exporter writes
-English descriptions and reference construction costs to
-`generated/building-guidance.json` for the selected building's detail view.
-Both come from `Data/Buildings` through `tools/xnbhack/WorldCatalog.cs`.
+`generated/buildings.json` contains the synchronous placement, housing, and
+upgrade rules. The farm map and building thumbnails load source rectangles
+from `generated/building-sprites.json`. The selected building's detail view
+loads English descriptions and reference costs from
+`generated/building-guidance.json`. These tables come from `Data/Buildings`
+through `tools/xnbhack/WorldCatalog.cs`. Animal adoption and capability checks
+load `generated/farmanimals.json` when needed.
 
 Villager descriptions aren't in the game files: `src/lib/editor/relationships/villagers.json` is copied by hand from the [Stardew Valley Wiki](https://stardewvalleywiki.com) (CC BY-NC-SA 3.0), so edit it directly.
 

@@ -2501,6 +2501,40 @@
 		]
 	},
 	{
+		"name": "building rules keep exterior tiles without requiring artwork",
+		"op": "buildingRules",
+		"args": [
+			{
+				"Size": { "X": 4, "Y": 3 },
+				"MaxOccupants": 2,
+				"HayCapacity": 5,
+				"AllowsFlooringUnderneath": false,
+				"Texture": "Buildings/Sample",
+				"HumanDoor": { "X": 1, "Y": 2 },
+				"AdditionalPlacementTiles": [
+					{
+						"TileArea": { "X": 1, "Y": 3, "Width": 2, "Height": 1 },
+						"OnlyNeedsToBePassable": true
+					}
+				]
+			}
+		],
+		"expected": {
+			"name": "Sample building",
+			"footprint": { "X": 4, "Y": 3 },
+			"maxOccupants": 2,
+			"hayCapacity": 5,
+			"allowsFlooringUnderneath": false,
+			"humanDoor": { "X": 1, "Y": 2 },
+			"additionalPlacementTiles": [
+				{
+					"area": { "X": 1, "Y": 3, "Width": 2, "Height": 1 },
+					"passable": true
+				}
+			]
+		}
+	},
+	{
 		"name": "pet icon cannot overflow the copied cursor sheet",
 		"op": "petAppearances",
 		"args": [

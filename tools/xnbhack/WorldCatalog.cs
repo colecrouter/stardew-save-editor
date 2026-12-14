@@ -166,7 +166,7 @@ internal sealed partial class CatalogGenerator
     }
 
     internal static JObject? Point(JToken? point) => point is not JObject ? null : Object(("X", point["X"]), ("Y", point["Y"]));
-    private JObject Building(string key, JObject data)
+    private JObject BuildingSprite(string key, JObject data)
     {
         string? texture = Text(data["Texture"]).Split(['/', '\\']).LastOrDefault();
         texture = string.IsNullOrEmpty(texture) ? null : texture + ".png";
@@ -181,12 +181,17 @@ internal sealed partial class CatalogGenerator
             var dimensions = PngSize(path);
             size = Object(("X", dimensions.Width), ("Y", dimensions.Height));
         }
+        return Object(("name", key), ("texture", texture), ("textureSize", size), ("sourceRect", rectangle));
+    }
+
+    internal static JObject BuildingRules(string key, JObject data)
+    {
         // Some buildings reserve functional tiles outside their saved rectangle.
         // Keep the passable distinction so paths can still share an approach.
         var placement = new JArray((data["AdditionalPlacementTiles"] as JArray ?? []).Select(tile =>
             Object(("area", tile["TileArea"]), ("passable", Truth(tile["OnlyNeedsToBePassable"])))));
-        var result = Object(("name", key), ("footprint", data["Size"]), ("texture", texture), ("textureSize", size),
-            ("sourceRect", rectangle), ("maxOccupants", data["MaxOccupants"]), ("hayCapacity", data["HayCapacity"]),
+        var result = Object(("name", key), ("footprint", data["Size"]),
+            ("maxOccupants", data["MaxOccupants"]), ("hayCapacity", data["HayCapacity"]),
             ("allowsFlooringUnderneath", data["AllowsFlooringUnderneath"]?.Value<bool>() ?? true),
             ("additionalPlacementTiles", placement.Count == 0 ? null : placement));
         result.Merge(BuildingUpgrade(data));

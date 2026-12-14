@@ -1,5 +1,3 @@
-import animalData from "$generated/farmanimals.json";
-
 import type {
 	T_StardewValley_FarmAnimal as FarmAnimal,
 	T_Microsoft_Xna_Framework_Rectangle as Rectangle,
@@ -19,11 +17,7 @@ import {
 	type Building,
 	tierNeedsItemConstruction,
 } from "./animal-buildings.ts";
-import {
-	animalOptions,
-	buildingTierBlocker,
-	upgradeTiers,
-} from "./animalBuildingData.ts";
+import { buildingTierBlocker, upgradeTiers } from "./animalBuildingData.ts";
 
 export { isKnownLocation, type KnownLocation } from "../session/saved-types.ts";
 
@@ -172,8 +166,6 @@ export interface AnimalView {
 	gender?: string | undefined;
 	reproduction?: boolean | undefined;
 	cracker?: boolean | undefined;
-	canReproduce: boolean;
-	canEatCracker: boolean;
 }
 export interface BuildingView {
 	id: string;
@@ -193,11 +185,6 @@ export interface BuildingView {
 		needsItemConstruction: boolean;
 		reason?: string | undefined;
 	}[];
-	animalOptions: {
-		type: string;
-		allowed: boolean;
-		reason?: string | undefined;
-	}[];
 	adoptionReason?: string | undefined;
 	animals: AnimalView[];
 }
@@ -211,7 +198,6 @@ function projectAnimal(
 	outside: boolean,
 ): AnimalView {
 	const raw = animal?.raw;
-	const data = animalData.find((row) => row.name === raw?.type);
 	// The game treats negative daysOwned as an uninitialized counter and reads
 	// age instead. Omitted booleans likewise expose game defaults without writes.
 	const days =
@@ -243,8 +229,6 @@ function projectAnimal(
 				: undefined,
 		reproduction: raw?.allowReproduction ?? true,
 		cracker: raw?.hasEatenAnimalCracker ?? false,
-		canReproduce: data?.canReproduce ?? false,
-		canEatCracker: data?.canEatGoldenCrackers ?? false,
 	};
 }
 /** Helpers move only checked object/furniture collections; opaque shapes must not be silently erased. */
@@ -337,7 +321,6 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 					construction: false,
 					upgrading: false,
 					tiers: [],
-					animalOptions: [],
 					animals: [],
 					adoptionReason:
 						"Animals cannot be assigned to an unsupported building.",
@@ -408,9 +391,6 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 							? "This saved building is unsupported."
 							: buildingTierBlocker(checked, tier, home.ids.length),
 				})),
-				animalOptions: animalHouse
-					? animalOptions(tiers, building.buildingType)
-					: [],
 				adoptionReason,
 				animals,
 			};

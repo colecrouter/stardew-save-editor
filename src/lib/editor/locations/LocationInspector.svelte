@@ -7,6 +7,7 @@
 	import { asset } from "$app/paths";
 	import flooringCorners from "$floor-swatches";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
+	import { buildingSpritesResource } from "$lib/ui/art/building-sprites.svelte.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
@@ -322,7 +323,7 @@
 	}
 
 	function placementEntrySprite(entry: PlacementEntry) {
-		if (entry.kind === "building") return readBuildingSprite(entry.name);
+		if (entry.kind === "building") return undefined;
 
 		if (entry.kind === "flooring") {
 			const swatch = floorSwatches.get(entry.id);
@@ -722,34 +723,21 @@
 		),
 	});
 
-	// Placement uses the same sprite anchors as the saved map, with the
-	// collision highlight still supplied independently by the command preview.
+	// Pass the building's footprint to the viewport separately so waiting on
+	// the ghost artwork never delays collision hints or other placement art.
+	const buildingPlacement = $derived.by(() => {
+		if (!buildingChoice || !buildingPreview) return undefined;
+		const body = buildingPreview.tiles.filter(({ door }) => !door);
+		return {
+			name: buildingChoice,
+			...buildingPreview.anchor,
+			width: Math.max(...body.map(({ x }) => x)) - buildingPreview.anchor.x + 1,
+			height:
+				Math.max(...body.map(({ y }) => y)) - buildingPreview.anchor.y + 1,
+		};
+	});
 	const placementArt = $derived.by(() => {
-		if (buildingChoice && buildingPreview) {
-			const sprite = readBuildingSprite(buildingChoice);
-			if (!sprite) return [];
-			const body = buildingPreview.tiles.filter(({ door }) => !door);
-			const width =
-				Math.max(...body.map(({ x }) => x)) - buildingPreview.anchor.x + 1;
-			const height =
-				Math.max(...body.map(({ y }) => y)) - buildingPreview.anchor.y + 1;
-			return [
-				{
-					...buildingPreview.anchor,
-					frames: [
-						{
-							url: sprite.url,
-							sourceX: sprite.x,
-							sourceY: sprite.y,
-							width: sprite.width,
-							height: sprite.height,
-							offsetX: (width - sprite.width / 16) / 2,
-							offsetY: height - sprite.height / 16,
-						},
-					],
-				},
-			];
-		}
+		if (buildingPlacement !== undefined) return [];
 
 		if (selectedFurniture && furniturePreview)
 			return [
@@ -1712,6 +1700,11 @@
 				name={placementLabel(entry)}
 				pressed={placementEntrySelected(entry)}
 				sprite={placementEntrySprite(entry)}
+				spritePromise={entry.kind === "building"
+					? buildingSpritesResource.promise.then((catalog) =>
+							readBuildingSprite(catalog, entry.name),
+						)
+					: undefined}
 				fallback={entry.name}
 				choose={() => choosePlacement(entry)}
 			/>
@@ -1998,6 +1991,7 @@
 												: (soilPreview?.tiles ?? placementPreview.tiles)}
 								{floorSwatches}
 								{placementArt}
+								{buildingPlacement}
 								{placement}
 								{placementProblem}
 								blockedPlacementTiles={groupPlacementPreview?.blockedTiles}

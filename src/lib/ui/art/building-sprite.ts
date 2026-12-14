@@ -1,6 +1,6 @@
 import { asset } from "$app/paths";
-import buildings from "$generated/buildings.json";
 
+import type { BuildingSprites } from "./building-sprites.svelte.ts";
 import { resolveShippedAsset } from "./resolveShippedAsset.ts";
 
 interface SourceRect {
@@ -9,13 +9,6 @@ interface SourceRect {
 	Width: number;
 	Height: number;
 }
-interface BuildingSpriteData {
-	name: string;
-	texture?: string;
-	textureSize?: { X: number; Y: number };
-	sourceRect?: SourceRect;
-}
-const catalog: readonly BuildingSpriteData[] = buildings;
 // Game menu crops select one recognizable frame from a larger sheet.
 // Other buildings use the generated pixel rectangle rather than tile footprints.
 const menuRects = new Map<string, SourceRect>(
@@ -30,10 +23,11 @@ const menuRects = new Map<string, SourceRect>(
 
 /** Find a shipped crop shared by building thumbnails and the farm viewport. */
 export function readBuildingSprite(
+	catalog: BuildingSprites,
 	name: string | undefined,
 	repaired?: boolean,
 ) {
-	const data = catalog.find((row) => row.name === name);
+	const data = name === undefined ? undefined : catalog.get(name);
 	const rect =
 		(name === undefined ? undefined : menuRects.get(name)) ?? data?.sourceRect;
 	const width = rect?.Width ?? data?.textureSize?.X;

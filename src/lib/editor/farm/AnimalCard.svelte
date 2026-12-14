@@ -5,6 +5,7 @@
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
 	import type { AnimalDomain } from "./building-domain.ts";
+	import { farmAnimalsResource } from "./farm-animals.svelte.ts";
 
 	let { animal }: { animal: AnimalDomain } = $props();
 </script>
@@ -82,14 +83,23 @@
 			description="0–255"
 		/>
 	</div>
-	<div class="toggles">
-		{#if animal.canReproduce}
-			<CheckboxField field={animal.fields.reproduction} />
-		{/if}
-		{#if animal.canEatCracker}
-			<CheckboxField field={animal.fields.cracker} />
-		{/if}
-	</div>
+	<!-- Capabilities can appear quietly beside the save-backed fields. Adoption
+	     has its own feedback because it cannot proceed without this catalog. -->
+	{#await farmAnimalsResource.promise then catalog}
+		{@const data = catalog.get(animal.type)}
+
+		<div class="toggles">
+			{#if data?.canReproduce}
+				<CheckboxField field={animal.fields.reproduction} />
+			{/if}
+
+			{#if data?.canEatGoldenCrackers}
+				<CheckboxField field={animal.fields.cracker} />
+			{/if}
+		</div>
+	{:catch}
+		<!-- Optional controls stay hidden when their capabilities are unknown. -->
+	{/await}
 </article>
 
 <style>

@@ -30,6 +30,7 @@ internal static class CatalogTests
                     "progressExports" => ProgressExports(args),
                     "progress" => ProgressCatalog.Build((JObject)args[0], (JObject)args[1], (JObject)args[2], (JObject)args[3]),
                     "achievementRequirements" => ProgressCatalog.AchievementRequirements((JObject)args[0], (JObject)args[1]),
+                    "buildingRules" => BuildingRules("Sample building", (JObject)args[0]),
                     "getBuildingUpgradeData" => BuildingUpgrade((JObject)args[0]),
                     "buildingGuidance" => BuildingGuidance("Sample shed", (JObject)args[0], new Dictionary<string, string> { ["388"] = "Wood" }, _ => "Sample description."),
                     "getBuildMaterials" => BuildMaterials(args[0] as JArray, ((JObject)args[1]).Properties().ToDictionary(p => p.Name, p => Text(p.Value))),

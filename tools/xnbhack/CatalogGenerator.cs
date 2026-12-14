@@ -114,7 +114,10 @@ internal sealed partial class CatalogGenerator(string content, string generated,
             ("canEatGoldenCrackers", p.Value["CanEatGoldenCrackers"]?.Type is not (null or JTokenType.Null) ? p.Value["CanEatGoldenCrackers"] : true))));
         var names = objects.ToDictionary(o => Text(o["_key"]), o => Text(o["name"]));
         var buildings = Entries(Read("Data/Buildings")).ToArray();
-        Write("buildings", buildings.Select(p => Building(p.Key, (JObject)p.Value!)));
+        // Placement and mutations share the small rules table. Keep texture
+        // coordinates separate so the viewport can add art after its footprint.
+        Write("buildings", buildings.Select(p => BuildingRules(p.Key, (JObject)p.Value!)));
+        Write("building-sprites", buildings.Select(p => BuildingSprite(p.Key, (JObject)p.Value!)));
         Write("building-guidance", buildings.Select(p => BuildingGuidance(p.Key, (JObject)p.Value!, names, ResolveDescription)));
         Write("location-weather", LocationWeather(Read("Data/Locations"), Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
     }

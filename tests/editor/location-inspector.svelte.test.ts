@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.svelte.ts";
+import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.svelte.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import LocationHarness from "./LocationHarness.svelte";
@@ -156,7 +157,12 @@ it("reaches overlapping records by keyboard and returns focus from storage", asy
 	}
 });
 
-it("offers building transfers from a roof tile outside its footprint", async () => {
+it("selects saved footprints before building art loads and roof tiles after", async () => {
+	const catalog = await buildingSpritesResource.promise;
+	const pending = Promise.withResolvers<typeof catalog>();
+	const request = vi
+		.spyOn(buildingSpritesResource, "promise", "get")
+		.mockReturnValue(pending.promise);
 	const save = tinyEditorFixture();
 	save.SaveGame.whichFarm = "0";
 	save.SaveGame.locations = [
@@ -184,8 +190,26 @@ it("offers building transfers from a roof tile outside its footprint", async () 
 	const opened = await openTestDocument(save, {}, { includeProofs: true });
 	const page = render(LocationHarness, { model: opened.model });
 	try {
-		// Navigate from the map center to the roof tile above the saved coop.
 		const map = await page.findByRole("application", { name: "Farm map" });
+		map.focus();
+		await fireEvent.keyDown(map, { key: "Enter" });
+		expect(await page.findByRole("region", { name: "Coop" })).toBeTruthy();
+		expect(
+			page.container.querySelector(
+				'[data-world-art="building"][data-world-name="Coop"]',
+			),
+		).toBeNull();
+
+		// The center is a saved footprint tile. The tile one row up only
+		// becomes a building target once the rendered roof extends there.
+		pending.resolve(catalog);
+		await waitFor(() =>
+			expect(
+				page.container.querySelector(
+					'[data-world-art="building"][data-world-name="Coop"]',
+				),
+			).toBeTruthy(),
+		);
 		map.focus();
 		await fireEvent.keyDown(map, { key: "ArrowUp" });
 		await fireEvent.keyDown(map, { key: "Enter" });
@@ -201,6 +225,7 @@ it("offers building transfers from a roof tile outside its footprint", async () 
 			tools.getByRole("button", { name: "Copy" }).hasAttribute("disabled"),
 		).toBe(false);
 	} finally {
+		request.mockRestore();
 		page.unmount();
 		await opened.close();
 	}

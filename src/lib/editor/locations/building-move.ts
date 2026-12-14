@@ -1,6 +1,7 @@
 import { Result } from "effect";
 
 import { placeIndoorItems } from "../farm/animal-buildings.ts";
+import { farmBuildingData } from "../farm/animalBuildingData.ts";
 import type { IndoorItemConstruction } from "../inventory/item-construction.svelte.ts";
 import type { SaveDocument } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
@@ -10,7 +11,6 @@ import type { LocationMap } from "./map.ts";
 import {
 	buildingDoorApproaches,
 	buildingExteriorAreas,
-	farmBuildingData,
 	farmFootprintProblem,
 	type FarmOccupancy,
 	farmRectangleTiles,

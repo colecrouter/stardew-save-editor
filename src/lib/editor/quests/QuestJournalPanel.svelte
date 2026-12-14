@@ -10,8 +10,10 @@
 	import NumberField from "../fields/NumberField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
+	import { previewQuestFollowUps } from "./quest-data.ts";
 	import { createQuestDomain } from "./quest-domain.ts";
 	import QuestNoticeBoard from "./QuestNoticeBoard.svelte";
+	import { storyQuestsResource } from "./story-quests.svelte.ts";
 
 	interface Props {
 		model: EditorModel;
@@ -199,24 +201,6 @@
 							<p>Also: {quest.rewardText}</p>
 						{/if}
 
-						{#if !quest.completed && quest.followUps.length}
-							<p>
-								Completion starts: {quest.followUps.join(", ")}.
-							</p>
-						{/if}
-
-						{#if !quest.completed && quest.skippedFollowUps.length}
-							<p class="warning">
-								<StudyIcon
-									name="warning"
-									size={18}
-								/>
-								Finish this quest in-game to start {quest.skippedFollowUps.join(
-									", ",
-								)}. The editor cannot create those follow-ups.
-							</p>
-						{/if}
-
 						{#if quest.ticketDue}
 							{#if quest.ticketRoom === false}
 								<p class="warning">
@@ -261,13 +245,53 @@
 
 						<div class="actions">
 							{#if !quest.completed}
-								<ConfirmAction
-									title={`Complete ${quest.title}?`}
-									description={`Complete this quest and start its supported follow-ups in one Undo step. Gold remains in the journal to collect in-game. Requested items and friendship are unchanged.${quest.ticketDue ? (quest.ticketRoom === false ? " This completion earns a Prize Ticket, but there is no safe backpack destination. The ticket will not be added; free a slot first or add it manually afterward." : " This completion earns a Prize Ticket if the backpack has room.") : ""}${quest.skippedFollowUps.length ? ` Unsupported follow-ups will not start: ${quest.skippedFollowUps.join(", ")}.` : ""}`}
-									label={`Complete ${quest.title}`}
-									disabled={!quest.supported}
-									commit={() => completeQuest(quest, domain.farmerId)}
-								/>
+								<!-- Only the completion region waits for definitions. Saved
+								     fields and removal keep their own controls throughout. -->
+								{#if quest.followUpIds.length}
+									{#await storyQuestsResource.promise}
+										<p role="status">Loading quest follow-ups…</p>
+
+										{@render completionAction(quest, domain.farmerId, [], true)}
+									{:then definitions}
+										{@const preview = previewQuestFollowUps(
+											quest.followUpIds,
+											definitions,
+											domain.host,
+										)}
+
+										{#if preview.starts.length}
+											<p>Completion starts: {preview.starts.join(", ")}.</p>
+										{/if}
+
+										{#if preview.skipped.length}
+											<p class="warning">
+												<StudyIcon
+													name="warning"
+													size={18}
+												/>
+												Finish this quest in-game to start {preview.skipped.join(
+													", ",
+												)}. The editor cannot create those follow-ups.
+											</p>
+										{/if}
+
+										{@render completionAction(
+											quest,
+											domain.farmerId,
+											preview.skipped,
+											false,
+										)}
+									{:catch}
+										<p role="alert">
+											Quest follow-ups could not be loaded. Reload the editor to
+											try again.
+										</p>
+
+										{@render completionAction(quest, domain.farmerId, [], true)}
+									{/await}
+								{:else}
+									{@render completionAction(quest, domain.farmerId, [], false)}
+								{/if}
 							{/if}
 
 							<ConfirmAction
@@ -288,6 +312,21 @@
 		{domain?.reason ?? "No supported farmer is available."}
 	</p>
 {/if}
+
+{#snippet completionAction(
+	quest: DomainQuest,
+	farmerId: string,
+	skipped: readonly string[],
+	waiting: boolean,
+)}
+	<ConfirmAction
+		title={`Complete ${quest.title}?`}
+		description={`Complete this quest and start its supported follow-ups in one Undo step. Gold remains in the journal to collect in-game. Requested items and friendship are unchanged.${quest.ticketDue ? (quest.ticketRoom === false ? " This completion earns a Prize Ticket, but there is no safe backpack destination. The ticket will not be added; free a slot first or add it manually afterward." : " This completion earns a Prize Ticket if the backpack has room.") : ""}${skipped.length ? ` Unsupported follow-ups will not start: ${skipped.join(", ")}.` : ""}`}
+		label={`Complete ${quest.title}`}
+		disabled={!quest.supported || waiting}
+		commit={() => completeQuest(quest, farmerId)}
+	/>
+{/snippet}
 
 <style>
 	.heading,
@@ -373,9 +412,14 @@
 		margin-right: 4px;
 	}
 	.actions {
+		flex-wrap: wrap;
 		margin-top: 24px;
 		padding-top: 16px;
 		border-top: 2px solid var(--notice-rule);
+	}
+	.actions p {
+		flex-basis: 100%;
+		margin: 0;
 	}
 	@media (max-width: 1100px) and (min-width: 901px), (max-width: 480px) {
 		.fields {

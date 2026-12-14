@@ -1,4 +1,3 @@
-import questList from "../../../../generated/quests.json";
 import {
 	type T_StardewValley_Quests_CraftingQuest as CraftingQuest,
 	type T_StardewValley_Quests_ItemHarvestQuest as HarvestQuest,
@@ -7,14 +6,31 @@ import {
 	TypeIds,
 } from "../../../../generated/save-format/save.ts";
 import type { KnownFields } from "../session/domain.ts";
+import type {
+	QuestDefinition,
+	QuestDefinitions,
+} from "./story-quests.svelte.ts";
 
-export type QuestDefinition = (typeof questList)[number];
-/** Static story definitions stay separate from runtime proxies and raw save types. */
-export const questDefinitions = new Map(
-	questList.map((quest) => [quest.id, quest]),
-);
-export const questLabel = (id: string) =>
-	questDefinitions.get(id)?.title ?? `Quest #${id}`;
+export const questLabel = (id: string, definitions?: QuestDefinitions) =>
+	definitions?.get(id)?.title ?? `Quest #${id}`;
+
+/** Describe the same constructors the completion command can use for these IDs. */
+export function previewQuestFollowUps(
+	ids: readonly string[],
+	definitions: QuestDefinitions,
+	host: boolean,
+) {
+	const starts: string[] = [];
+	const skipped: string[] = [];
+	for (const id of ids) {
+		const definition = definitions.get(id);
+		if (definition && questFromData(definition, host))
+			starts.push(definition.title);
+		else skipped.push(questLabel(id, definitions));
+	}
+	return { starts, skipped };
+}
+
 const qualified = (id: string | undefined) =>
 	id?.startsWith("(") === true || id?.startsWith("-") === true ? id : undefined;
 /** Construct only the story subclasses whose saved fields are fully known.

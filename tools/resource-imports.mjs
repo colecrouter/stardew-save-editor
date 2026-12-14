@@ -8,6 +8,7 @@ const generatedInputs = {
 		// Each migrated build input has exactly one runtime owner. Keep the
 		// list explicit while the remaining generated resources are migrated.
 		const owners = new Map([
+			["quests", "src/lib/editor/quests/story-quests.svelte.ts"],
 			["farm-map-rules", "src/lib/editor/locations/farm-map-rules.svelte.ts"],
 			["gifttastes", "src/lib/editor/relationships/gift-tastes.svelte.ts"],
 			[

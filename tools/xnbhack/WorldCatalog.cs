@@ -166,7 +166,7 @@ internal sealed partial class CatalogGenerator
     }
 
     internal static JObject? Point(JToken? point) => point is not JObject ? null : Object(("X", point["X"]), ("Y", point["Y"]));
-    private JObject Building(string key, JObject data, Dictionary<string, string> names)
+    private JObject Building(string key, JObject data)
     {
         string? texture = Text(data["Texture"]).Split(['/', '\\']).LastOrDefault();
         texture = string.IsNullOrEmpty(texture) ? null : texture + ".png";
@@ -181,7 +181,6 @@ internal sealed partial class CatalogGenerator
             var dimensions = PngSize(path);
             size = Object(("X", dimensions.Width), ("Y", dimensions.Height));
         }
-        var description = ResolveDescription(data["Description"]);
         // Some buildings reserve functional tiles outside their saved rectangle.
         // Keep the passable distinction so paths can still share an approach.
         var placement = new JArray((data["AdditionalPlacementTiles"] as JArray ?? []).Select(tile =>
@@ -189,11 +188,19 @@ internal sealed partial class CatalogGenerator
         var result = Object(("name", key), ("footprint", data["Size"]), ("texture", texture), ("textureSize", size),
             ("sourceRect", rectangle), ("maxOccupants", data["MaxOccupants"]), ("hayCapacity", data["HayCapacity"]),
             ("allowsFlooringUnderneath", data["AllowsFlooringUnderneath"]?.Value<bool>() ?? true),
-            ("additionalPlacementTiles", placement.Count == 0 ? null : placement),
-            ("description", Truth(description) ? description : null), ("buildCost", Truth(data["BuildCost"]) ? data["BuildCost"] : null),
-            ("buildMaterials", BuildMaterials(data["BuildMaterials"] as JArray, names)));
+            ("additionalPlacementTiles", placement.Count == 0 ? null : placement));
         result.Merge(BuildingUpgrade(data));
         return result;
+    }
+
+    internal static JObject BuildingGuidance(string key, JObject data, IReadOnlyDictionary<string, string> names, Func<JToken?, JToken?> resolve)
+    {
+        // The reference panel can load English descriptions and costs without
+        // coupling placement and upgrade validation to presentation data.
+        var description = resolve(data["Description"]);
+        return Object(("name", key), ("description", Truth(description) ? description : null),
+            ("buildCost", Truth(data["BuildCost"]) ? data["BuildCost"] : null),
+            ("buildMaterials", BuildMaterials(data["BuildMaterials"] as JArray, names)));
     }
 
     internal static JArray BuildMaterials(JArray? materials, IReadOnlyDictionary<string, string> names)

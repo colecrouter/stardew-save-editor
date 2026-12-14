@@ -2910,5 +2910,22 @@
   {"name": "farm preview masks match streamed TMX tiles", "op": "farmMapRules", "args": ["<map orientation=\"orthogonal\" width=\"2\" height=\"1\" tilewidth=\"16\" tileheight=\"16\"><tileset firstgid=\"1\" tilecount=\"1\" columns=\"1\"><image source=\"sample.png\"/><tile id=\"0\"><properties><property name=\"Diggable\"/></properties></tile></tileset><layer name=\"Back\"><data encoding=\"csv\">1,0</data></layer></map>"], "expected": {"width": 2, "height": 1, "placement": [0, 0], "buildable": [0, 0], "diggable": [0, 0], "water": [], "noCrabPots": [], "noTrees": [], "noGrass": [], "noSprinklers": []}},
   {"name": "farm export rejects tile IDs outside the inline sheets", "op": "farmMapRules", "args": ["<map orientation=\"orthogonal\" width=\"2\" height=\"1\" tilewidth=\"16\" tileheight=\"16\"><tileset firstgid=\"1\" tilecount=\"1\" columns=\"1\"><image source=\"sample.png\"/><tile id=\"0\"><properties><property name=\"Diggable\"/></properties></tile></tileset><layer name=\"Back\"><data encoding=\"csv\">1,2</data></layer></map>"], "error": "Farm map tile 2 is outside the exported tilesheets."},
   {"name": "Qi exports resolve display text and preserve save tokens and dropbox coordinates", "op": "qiOrders", "args": [{"SampleQi": {"OrderType": "Qi", "Name": "[Name]", "Text": "[Description]", "Duration": "TwoWeeks", "SpecialRule": "", "Objectives": [{"Type": "Donate", "Text": "[Objective]", "RequiredCount": "3", "Data": {"DropBox": "SampleBox", "DropBoxGameLocation": "SampleRoom", "DropBoxIndicatorLocation": "1 3"}}], "Rewards": [{"Type": "Gems", "Data": {"Amount": "10"}}]}}, {"Name": "Sample challenge", "Description": "Sample description", "Objective": "Sample objective"}], "expected": [{"questKey": "SampleQi", "name": "Sample challenge", "description": "Sample description", "nameToken": "[Name]", "descriptionToken": "[Description]", "duration": "TwoWeeks", "durationDays": 14, "specialRule": "", "objectives": [{"type": "Donate", "description": "Sample objective", "maxCount": 3, "acceptableContextTagSets": "", "dropBox": "SampleBox", "dropBoxGameLocation": "SampleRoom", "dropBoxTileLocation": "1 3"}], "rewardGems": 10}]},
-  {"name": "Qi exports reject invalid dropbox coordinates", "op": "qiOrders", "args": [{"SampleQi": {"OrderType": "Qi", "Name": "[Name]", "Text": "[Description]", "Duration": "TwoWeeks", "SpecialRule": "", "Objectives": [{"Type": "Donate", "Text": "[Objective]", "RequiredCount": "3", "Data": {"DropBox": "SampleBox", "DropBoxGameLocation": "SampleRoom", "DropBoxIndicatorLocation": "1 invalid"}}], "Rewards": [{"Type": "Gems", "Data": {"Amount": "10"}}]}}, {"Name": "Sample challenge", "Description": "Sample description", "Objective": "Sample objective"}], "error": "SampleQi: invalid Qi dropbox tile."}
+  {"name": "Qi exports reject invalid dropbox coordinates", "op": "qiOrders", "args": [{"SampleQi": {"OrderType": "Qi", "Name": "[Name]", "Text": "[Description]", "Duration": "TwoWeeks", "SpecialRule": "", "Objectives": [{"Type": "Donate", "Text": "[Objective]", "RequiredCount": "3", "Data": {"DropBox": "SampleBox", "DropBoxGameLocation": "SampleRoom", "DropBoxIndicatorLocation": "1 invalid"}}], "Rewards": [{"Type": "Gems", "Data": {"Amount": "10"}}]}}, {"Name": "Sample challenge", "Description": "Sample description", "Objective": "Sample objective"}], "error": "SampleQi: invalid Qi dropbox tile."},
+  {
+    "name": "building guidance exports only reference text and costs",
+    "op": "buildingGuidance",
+    "args": [{
+      "Description": "[LocalizedText Sample:Description]",
+      "BuildCost": 150,
+      "BuildMaterials": [{ "ItemId": "(O)388", "Amount": 5 }],
+      "Size": { "X": 3, "Y": 2 },
+      "HumanDoor": { "X": 0, "Y": 1 }
+    }],
+    "expected": {
+      "name": "Sample shed",
+      "description": "Sample description.",
+      "buildCost": 150,
+      "buildMaterials": [{ "item": "Wood", "amount": 5 }]
+    }
+  }
 ]

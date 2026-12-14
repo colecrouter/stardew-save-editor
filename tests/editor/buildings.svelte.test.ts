@@ -12,6 +12,11 @@ import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
+const guidance = vi.hoisted(() => Promise.withResolvers<void>());
+vi.mock("$resources/building-guidance", async (original) => {
+	await guidance.promise;
+	return original();
+});
 const construction = vi.hoisted(() => Promise.withResolvers<void>());
 vi.mock("$resources/item-construction", async (original) => {
 	// Hold defaults independently of the building and its other controls.
@@ -39,6 +44,14 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 			}),
 			HTMLInputElement,
 		);
+		await page.findByText("Loading building guidance…");
+		expect(input.disabled).toBe(false);
+		guidance.resolve();
+		await page.findByRole("complementary", {
+			name: "In-game construction cost",
+		});
+		expect(card.getByRole("textbox", { name: "Name" })).toBe(input);
+
 		input.focus();
 		await fireEvent.input(input, { target: { value: "P" } });
 		await fireEvent.input(input, { target: { value: "Poppy" } });
@@ -141,6 +154,7 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 		);
 		expect(page.getByRole("heading", { name: "Big Coop" })).toBeTruthy();
 	} finally {
+		guidance.resolve();
 		construction.resolve();
 		page.unmount();
 		await opened.close();

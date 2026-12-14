@@ -5,11 +5,13 @@ import { itemMetadataResource } from "$lib/editor/inventory/item-metadata.svelte
 import { giftTastesResource } from "$lib/editor/relationships/gift-tastes.svelte.ts";
 
 import { buildingConstructionCost } from "../../src/lib/editor/farm/building-costs";
+import { buildingGuidanceResource } from "../../src/lib/editor/farm/building-guidance.svelte.ts";
 import {
 	relationshipGifts as projectGifts,
 	relationshipMatches,
 } from "../../src/lib/editor/relationships/relationship-gifts";
 import RelationshipGifts from "../../src/lib/editor/relationships/RelationshipGifts.svelte";
+import { requireDefined } from "../helpers/assertions.ts";
 
 const [catalog, giftFixture] = await Promise.all([
 	itemMetadataResource.promise,
@@ -63,19 +65,24 @@ describe("catalog guidance in the editor", () => {
 		page.unmount();
 	});
 
-	it("keeps construction costs informational and resolves material drawings", () => {
-		const shipping = buildingConstructionCost("Shipping Bin", catalog);
+	it("keeps construction costs informational and resolves material drawings", async () => {
+		const guidance = await buildingGuidanceResource.promise;
+		const shipping = buildingConstructionCost(
+			requireDefined(guidance.get("Shipping Bin")),
+			catalog,
+		);
 		expect(shipping?.gold).toBe(250);
 		expect(
 			shipping?.materials.map(({ name, amount }) => ({ name, amount })),
 		).toEqual([{ name: "Wood", amount: 150 }]);
 		expect(shipping?.materials.every((material) => material.visual)).toBe(true);
 		expect(Object.isFrozen(shipping)).toBe(true);
+		expect(guidance.get("Unknown mod building")).toBeUndefined();
 		expect(
-			buildingConstructionCost("Unknown mod building", catalog),
-		).toBeUndefined();
-		expect(
-			buildingConstructionCost("Greenhouse", catalog)?.gold,
+			buildingConstructionCost(
+				requireDefined(guidance.get("Greenhouse")),
+				catalog,
+			).gold,
 		).toBeUndefined();
 	});
 });

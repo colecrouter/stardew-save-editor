@@ -3,6 +3,10 @@
 /** @type {[string, { readonly owner: string, readonly fixture?: true }][]} */
 const inputs = [
 	[
+		"building-guidance",
+		{ owner: "src/lib/editor/farm/building-guidance.svelte.ts", fixture: true },
+	],
+	[
 		"farm-map-rules",
 		{
 			owner: "src/lib/editor/locations/farm-map-rules.svelte.ts",

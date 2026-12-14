@@ -457,8 +457,8 @@ const definitions = {
 	},
 	buildings: {
 		label: "Buildings and animals",
-		records: (document, catalog) => {
-			const view = readBuildings(document, catalog);
+		records: (document) => {
+			const view = readBuildings(document);
 			return [
 				...view.buildings.map((building) => ({
 					key: building.id,

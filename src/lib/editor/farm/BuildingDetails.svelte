@@ -13,11 +13,20 @@
 	import type { ImmediateField } from "../fields/immediate-field.ts";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
+	import {
+		type ItemMetadata,
+		itemMetadataResource,
+	} from "../inventory/item-metadata.svelte.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { describeUnplaced } from "./animal-buildings.ts";
 	import { defaultAnimalName } from "./animalBuildingData.ts";
 	import AnimalCard from "./AnimalCard.svelte";
+	import { buildingConstructionCost } from "./building-costs.ts";
 	import type { BuildingDomain } from "./building-domain.ts";
+	import {
+		type BuildingGuidance,
+		buildingGuidanceResource,
+	} from "./building-guidance.svelte.ts";
 
 	let {
 		building,
@@ -133,40 +142,48 @@
 			</div>
 		</div>
 	</header>
-	{#if building.description}
-		<p class="description">{building.description}</p>
-	{/if}
+	<!-- Reference information loads independently of saved fields, tiers and
+	     residents. Material names and counts stay visible if artwork is missing. -->
+	{#await buildingGuidanceResource.promise}
+		<p role="status">Loading building guidance…</p>
+	{:then guides}
+		{@const guidance = guides.get(building.name)}
 
-	{#if building.constructionCost && (building.constructionCost.gold || building.constructionCost.materials.length)}
-		<aside
-			class="construction-cost"
-			aria-label="In-game construction cost"
-		>
-			<p>In-game construction cost</p>
+		{#if guidance?.description}
+			<p class="description">{guidance.description}</p>
+		{/if}
 
-			<div class="materials">
-				{#if building.constructionCost.gold}
-					<span>{building.constructionCost.gold.toLocaleString()}g</span>
+		{#if guidance && (guidance.buildCost || guidance.buildMaterials.length)}
+			<aside
+				class="construction-cost"
+				aria-label="In-game construction cost"
+			>
+				<p>In-game construction cost</p>
+
+				{#if guidance.buildMaterials.length}
+					{#await itemMetadataResource.promise}
+						{@render materials(guidance, undefined)}
+
+						<p role="status">Loading material illustrations…</p>
+					{:then catalog}
+						{@render materials(guidance, catalog)}
+					{:catch}
+						{@render materials(guidance, undefined)}
+
+						<p role="status">Material illustrations could not be loaded.</p>
+					{/await}
+				{:else}
+					{@render materials(guidance, undefined)}
 				{/if}
 
-				{#each building.constructionCost.materials as material (material.name)}
-					<StudyTooltip
-						informative
-						text={material.name}
-						aria-label={`${material.amount.toLocaleString()} ${material.name}`}
-						class="material"
-					>
-						<BackpackItemVisual visual={material.visual} />
-						<span>{material.amount.toLocaleString()}</span>
-					</StudyTooltip>
-				{/each}
-			</div>
-
-			<p class="reference-note">
-				Reference only. Editing does not spend gold or materials.
-			</p>
-		</aside>
-	{/if}
+				<p class="reference-note">
+					Reference only. Editing does not spend gold or materials.
+				</p>
+			</aside>
+		{/if}
+	{:catch}
+		<p role="alert">Building guidance could not be loaded.</p>
+	{/await}
 	{#if building.reason}
 		<StudyAlert
 			title="Read-only building"
@@ -361,6 +378,35 @@
 		</div>
 	{/if}
 </section>
+
+{#snippet materials(
+	guidance: BuildingGuidance,
+	catalog: ItemMetadata | undefined,
+)}
+	{@const cost = buildingConstructionCost(guidance, catalog)}
+	<div class="materials">
+		{#if cost.gold}
+			<span>{cost.gold.toLocaleString()}g</span>
+		{/if}
+
+		{#each cost.materials as material (material.name)}
+			<StudyTooltip
+				informative
+				text={material.name}
+				aria-label={`${material.amount.toLocaleString()} ${material.name}`}
+				class="material"
+			>
+				{#if material.visual}
+					<BackpackItemVisual visual={material.visual} />
+				{:else}
+					<span>{material.name}</span>
+				{/if}
+
+				<span>{material.amount.toLocaleString()}</span>
+			</StudyTooltip>
+		{/each}
+	</div>
+{/snippet}
 
 <style>
 	.construction-cost {

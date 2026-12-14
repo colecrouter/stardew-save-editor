@@ -109,7 +109,9 @@ internal sealed partial class CatalogGenerator(string content, string generated,
             ("house", p.Value["House"]), ("canReproduce", p.Value["CanGetPregnant"]),
             ("canEatGoldenCrackers", p.Value["CanEatGoldenCrackers"]?.Type is not (null or JTokenType.Null) ? p.Value["CanEatGoldenCrackers"] : true))));
         var names = objects.ToDictionary(o => Text(o["_key"]), o => Text(o["name"]));
-        Write("buildings", Entries(Read("Data/Buildings")).Select(p => Building(p.Key, (JObject)p.Value!, names)));
+        var buildings = Entries(Read("Data/Buildings")).ToArray();
+        Write("buildings", buildings.Select(p => Building(p.Key, (JObject)p.Value!)));
+        Write("building-guidance", buildings.Select(p => BuildingGuidance(p.Key, (JObject)p.Value!, names, ResolveDescription)));
         Write("location-weather", LocationWeather(Read("Data/Locations"), Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
     }
 

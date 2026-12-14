@@ -266,7 +266,7 @@ function project(
 		calendar,
 		calendarEventContext: readCalendarEventContext(state.document),
 		farm: readFarmSettings(state.document),
-		buildings: readBuildings(state.document, catalog),
+		buildings: readBuildings(state.document),
 		pets: readPets(state.document),
 		community: readCommunity(state.document),
 		farmerRoster: readFarmerRoster(state.document),

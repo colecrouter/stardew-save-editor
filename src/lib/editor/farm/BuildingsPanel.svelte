@@ -5,7 +5,6 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
-	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import AnimalCard from "./AnimalCard.svelte";
 	import {
@@ -47,7 +46,6 @@
 </p>
 
 {#if buildings?.buildings.length}
-	<ItemMetadataStatus {model} />
 	<div class="workspace">
 		<nav aria-label="Buildings">
 			<h2>

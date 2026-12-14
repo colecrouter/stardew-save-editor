@@ -89,7 +89,7 @@ export const setAnimal = Effect.fn("Buildings.setAnimal")(function* (
 	// cannot edit a different animal after another queued command changes the save.
 	const graph = inspectBuildings(snapshot.state.document);
 	const target = graph.animals.find((row) => row.id === change.animalId);
-	const view = readBuildings(snapshot.state.document, null);
+	const view = readBuildings(snapshot.state.document);
 	const animal = [
 		...view.buildings.flatMap((row) => row.animals),
 		...view.unhoused,
@@ -218,7 +218,7 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 		const building = inspectBuildings(document).buildings.find(
 			(row) => row.id === buildingId,
 		);
-		const view = readBuildings(document, null).buildings.find(
+		const view = readBuildings(document).buildings.find(
 			(row) => row.id === buildingId,
 		);
 		const raw = building && tierRecord(building),
@@ -319,7 +319,7 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 		document = snapshot.state.document;
 	const graph = inspectBuildings(document),
 		building = graph.buildings.find((row) => row.id === buildingId);
-	const view = readBuildings(document, null).buildings.find(
+	const view = readBuildings(document).buildings.find(
 		(row) => row.id === buildingId,
 	);
 	const option = view?.animalOptions.find((row) => row.type === type);
@@ -395,7 +395,7 @@ export const setGreenhouseRepaired = Effect.fn("Buildings.greenhouse")(
 	function* (buildingId: string, value: boolean) {
 		const draft = yield* TransactionDraft,
 			snapshot = yield* draft.read;
-		const view = readBuildings(snapshot.state.document, null).buildings.find(
+		const view = readBuildings(snapshot.state.document).buildings.find(
 			(row) => row.id === buildingId,
 		);
 		const farms = (snapshot.state.document.SaveGame.locations ?? []).filter(

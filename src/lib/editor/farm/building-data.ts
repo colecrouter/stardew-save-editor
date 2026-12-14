@@ -8,7 +8,6 @@ import type {
 	T_StardewValley_Object as SavedObject,
 	T_Microsoft_Xna_Framework_Vector2 as Vector,
 } from "../../../../generated/save-format/save.ts";
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import type { Location, SaveDocument } from "../session/domain.ts";
 import { nonemptyText, samePlainData } from "../session/plain-data.ts";
 import {
@@ -25,7 +24,6 @@ import {
 	buildingTierBlocker,
 	upgradeTiers,
 } from "./animalBuildingData.ts";
-import { buildingConstructionCost } from "./building-costs.ts";
 
 export { isKnownLocation, type KnownLocation } from "../session/saved-types.ts";
 
@@ -180,8 +178,6 @@ export interface AnimalView {
 export interface BuildingView {
 	id: string;
 	name: string;
-	description?: string | undefined;
-	constructionCost?: ReturnType<typeof buildingConstructionCost> | undefined;
 	location: string;
 	supported: boolean;
 	reason?: string | undefined;
@@ -315,15 +311,8 @@ export function tierRecord(building: LocatedBuilding): Building | undefined {
 	return raw;
 }
 
-/** Project saved buildings and livestock into summaries and editing eligibility.
- * The workspace passes its item catalog for construction costs and material art.
- * Commands pass `null` to inspect eligibility alone. Omitting the catalog also
- * leaves construction-cost guidance out of the view.
- */
-export function readBuildings(
-	document: SaveDocument,
-	catalog?: ItemMetadata | null,
-): BuildingsView {
+/** Project saved buildings and livestock into summaries and editing eligibility. */
+export function readBuildings(document: SaveDocument): BuildingsView {
 	const graph = inspectBuildings(document);
 	const housed = new Set<string>();
 	// Ambiguous IDs remain one explicit read-only row; duplicate keys must never
@@ -357,17 +346,16 @@ export function readBuildings(
 				home = residents(interior),
 				checked = tierRecord(locatedBuilding);
 			const animalHouse = savedType(interior) === "AnimalHouse";
+			const tiers = upgradeTiers(building.buildingType);
 			// Prefer the saved animal-house limit; older saves may rely on the
 			// generated building default, as the legacy editor does.
 			const capacity =
 				(interior?.$type === "StardewValley.AnimalHouse"
 					? interior.animalLimit
 					: undefined) ??
-				upgradeTiers(building.buildingType).find(
-					(tier) => tier.name === building.buildingType,
-				)?.maxOccupants ??
+				tiers.find((tier) => tier.name === building.buildingType)
+					?.maxOccupants ??
 				building.maxOccupants;
-			const tiers = upgradeTiers(building.buildingType);
 			const supported = locatedBuilding.supported && home.supported;
 			const animals = [...new Set(home.ids)].map((id) => {
 				housed.add(id);
@@ -391,13 +379,6 @@ export function readBuildings(
 			return {
 				id: locatedBuilding.id,
 				name: building.buildingType ?? "Unknown building",
-				// Descriptive game metadata belongs in the domain view alongside prices,
-				// without exposing the generated building DTO to the component.
-				description: tiers.find((tier) => tier.name === building.buildingType)
-					?.description,
-				constructionCost: catalog
-					? buildingConstructionCost(building.buildingType ?? "", catalog)
-					: undefined,
 				location: locatedBuilding.location,
 				supported,
 				reason: supported

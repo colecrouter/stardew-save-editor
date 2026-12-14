@@ -30,6 +30,7 @@ internal static class CatalogTests
                     "achievementRequirements" => ProgressCatalog.AchievementRequirements((JObject)args[0], (JObject)args[1]),
                     "getBuildingUpgradeData" => BuildingUpgrade((JObject)args[0]),
                     "getBuildMaterials" => BuildMaterials(args[0] as JArray, ((JObject)args[1]).Properties().ToDictionary(p => p.Name, p => Text(p.Value))),
+                    "qiOrders" => SpecialOrders((JObject)args[0], (JObject)args[1]).ToList(),
                     "parseQuest" => ParseQuest(Text(args[0]), Text(args[1])),
                     "getQuests" => Entries((JObject)args[0]).Select(p => ParseQuest(p.Key, Text(p.Value))).OfType<JObject>(),
                     "craftingOutputs" => CraftingOutputs((JObject)args[0]),

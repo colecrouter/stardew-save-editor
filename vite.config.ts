@@ -147,6 +147,10 @@ export default defineConfig(({ mode }) => ({
 					(process.env["VITEST"] ?? "").length > 0
 						? "./tests/fixtures/farm-map-rules.json"
 						: "./generated/farm-map-rules.json",
+				"$resources/qiquests":
+					(process.env["VITEST"] ?? "").length > 0
+						? "./tests/fixtures/qiquests.json"
+						: "./generated/qiquests.json",
 				"$resources/quests":
 					(process.env["VITEST"] ?? "").length > 0
 						? "./tests/fixtures/quests.json"

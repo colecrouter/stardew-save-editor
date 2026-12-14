@@ -1,20 +1,24 @@
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
-import { describe, expect } from "vitest";
+import { describe, expect, vi } from "vitest";
 
 import type { EditorGame } from "$lib/editor/session/domain.ts";
 
-import templates from "../../generated/qiquests.json";
 import {
-	readQiOrders,
+	readQiOrders as readBoard,
 	setQiOrder,
 } from "../../src/lib/editor/quests/qi-order-operations.ts";
+import { qiOrderTemplatesResource } from "../../src/lib/editor/quests/qi-order-templates.svelte.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	exportDocument,
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+
+const definitions = await qiOrderTemplatesResource.promise;
+const readQiOrders = (document: Parameters<typeof readBoard>[0]) =>
+	readBoard(document, definitions);
 
 function fixture(
 	board: EditorGame["availableSpecialOrders"] = [],
@@ -71,6 +75,34 @@ describe("Qi order transactions", () => {
 			expect(document).toEqual(before);
 		}
 	});
+	it.effect(
+		"rejects a catalog load failure without changing the saved board",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* makeHistorySession(
+					fixture([offered("QiChallenge3")]),
+				);
+				const before = yield* session.snapshot;
+				const resource = vi
+					.spyOn(qiOrderTemplatesResource, "promise", "get")
+					.mockImplementation(() =>
+						Promise.reject(new Error("Sample Qi order templates unavailable")),
+					);
+				try {
+					const result = yield* Effect.result(
+						session.transact(
+							setQiOrder({ kind: "accept", key: "QiChallenge3" }),
+						),
+					);
+					expect(result._tag === "Failure" && result.failure.message).toBe(
+						"Could not load Qi order templates.",
+					);
+					expect(yield* session.snapshot).toEqual(before);
+				} finally {
+					resource.mockRestore();
+				}
+			}),
+	);
 	it.effect(
 		"offers two challenges, rejects a third, and restores exact board containers with Undo/Redo",
 		() =>
@@ -140,10 +172,10 @@ describe("Qi order transactions", () => {
 			}),
 	);
 	it.effect(
-		"uses game-aligned weekly/monthly deadlines and serializes every supported template",
+		"uses game-aligned weekly/monthly deadlines and serializes the supported fixture templates",
 		() =>
 			Effect.gen(function* () {
-				for (const template of templates) {
+				for (const template of definitions.values()) {
 					const document = fixture();
 					const row = readQiOrders(document).rows.find(
 						(candidateRow) => candidateRow.key === template.questKey,

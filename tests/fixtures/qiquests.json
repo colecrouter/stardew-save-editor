@@ -1,0 +1,169 @@
+[
+	{
+		"questKey": "QiChallenge3",
+		"name": "Let's Play A Game",
+		"description": "A sample Junimo Kart challenge.",
+		"nameToken": "[QiChallenge3_Name]",
+		"descriptionToken": "[QiChallenge3_Text]",
+		"duration": "Week",
+		"durationDays": 7,
+		"specialRule": "",
+		"objectives": [
+			{
+				"type": "JKScore",
+				"description": "Sample JKScore objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item"
+			}
+		],
+		"rewardGems": 10
+	},
+	{
+		"questKey": "QiChallenge4",
+		"name": "Four Precious Stones",
+		"description": "A sample collection and donation challenge.",
+		"nameToken": "[QiChallenge4_Name]",
+		"descriptionToken": "[QiChallenge4_Text]",
+		"duration": "Month",
+		"durationDays": 28,
+		"specialRule": "",
+		"objectives": [
+			{
+				"type": "Collect",
+				"description": "Sample Collect objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item"
+			},
+			{
+				"type": "Donate",
+				"description": "Sample Donate objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item",
+				"dropBox": "SampleBox",
+				"dropBoxGameLocation": "SampleRoom",
+				"dropBoxTileLocation": "1 3"
+			}
+		],
+		"rewardGems": 10
+	},
+	{
+		"questKey": "QiChallenge5",
+		"name": "Qi's Hungry Challenge",
+		"description": "A sample Skull Cavern challenge.",
+		"nameToken": "[QiChallenge5_Name]",
+		"descriptionToken": "[QiChallenge5_Text]",
+		"duration": "Week",
+		"durationDays": 7,
+		"specialRule": "SC_NO_FOOD",
+		"objectives": [
+			{
+				"type": "ReachMineFloor",
+				"description": "Sample ReachMineFloor objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item",
+				"skullCave": true
+			}
+		],
+		"rewardGems": 10
+	},
+	{
+		"questKey": "QiChallenge6",
+		"name": "Sample mixed objectives",
+		"description": "Exercise shipment, gift, delivery and slay serialization.",
+		"nameToken": "[QiChallenge6_Name]",
+		"descriptionToken": "[QiChallenge6_Text]",
+		"duration": "TwoWeeks",
+		"durationDays": 14,
+		"specialRule": "",
+		"objectives": [
+			{
+				"type": "Ship",
+				"description": "Sample Ship objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item",
+				"useShipmentValue": true
+			},
+			{
+				"type": "Gift",
+				"description": "Sample Gift objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item"
+			},
+			{
+				"type": "Deliver",
+				"description": "Sample Deliver objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item",
+				"dropBox": "SampleBox",
+				"dropBoxGameLocation": "SampleRoom",
+				"dropBoxTileLocation": "1 3"
+			},
+			{
+				"type": "Slay",
+				"description": "Sample Slay objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item"
+			}
+		],
+		"rewardGems": 10
+	},
+	{
+		"questKey": "QiChallenge8",
+		"name": "Sample fishing challenge",
+		"description": "Exercise a duration that starts on the current day.",
+		"nameToken": "[QiChallenge8_Name]",
+		"descriptionToken": "[QiChallenge8_Text]",
+		"duration": "ThreeDays",
+		"durationDays": 3,
+		"specialRule": "",
+		"objectives": [
+			{
+				"type": "Fish",
+				"description": "Sample Fish objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item",
+				"minimumCapacity": 2
+			}
+		],
+		"rewardGems": 10
+	},
+	{
+		"questKey": "QiChallenge9",
+		"name": "Sample mine challenge",
+		"description": "Exercise cancellation with an applied mine rule.",
+		"nameToken": "[QiChallenge9_Name]",
+		"descriptionToken": "[QiChallenge9_Text]",
+		"duration": "Week",
+		"durationDays": 7,
+		"specialRule": "MINE_HARD",
+		"objectives": [
+			{
+				"type": "ReachMineFloor",
+				"description": "Sample ReachMineFloor objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item",
+				"skullCave": false
+			}
+		],
+		"rewardGems": 10
+	},
+	{
+		"questKey": "QiChallenge11",
+		"name": "Sample unsupported challenge",
+		"description": "Exercise a template with an unknown objective class.",
+		"nameToken": "[QiChallenge11_Name]",
+		"descriptionToken": "[QiChallenge11_Text]",
+		"duration": "OneDay",
+		"durationDays": 1,
+		"specialRule": "",
+		"objectives": [
+			{
+				"type": "Custom",
+				"description": "Sample Custom objective.",
+				"maxCount": 3,
+				"acceptableContextTagSets": "sample_item"
+			}
+		],
+		"rewardGems": 10
+	}
+]

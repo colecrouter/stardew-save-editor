@@ -95,7 +95,7 @@ internal sealed partial class CatalogGenerator
         return count;
     }
 
-    private static IEnumerable<JObject> SpecialOrders(JObject orders, JObject strings)
+    internal static IEnumerable<JObject> SpecialOrders(JObject orders, JObject strings)
     {
         var days = new Dictionary<string, int> { ["OneDay"] = 1, ["ThreeDays"] = 3, ["Week"] = 7, ["TwoWeeks"] = 14, ["Month"] = 28 };
         string Token(JToken? token)
@@ -111,6 +111,15 @@ internal sealed partial class CatalogGenerator
             var objectives = ((JArray)order["Objectives"]!).Select(o =>
             {
                 var data = o["Data"] as JObject;
+                // The editor writes these coordinates into saved objective records.
+                // Validate each export while the source objective is still available.
+                if (data?["DropBox"] is not null)
+                {
+                    var tile = Text(data["DropBoxIndicatorLocation"])
+                        .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                    if (tile.Length != 2 || tile.Any(part => !int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)))
+                        throw new InvalidDataException($"{p.Key}: invalid Qi dropbox tile.");
+                }
                 return Object(("type", o["Type"]), ("description", resolve(Text(o["Text"]))),
                     ("maxCount", RequiredCount(resolve(Text(o["RequiredCount"])))),
                     ("acceptableContextTagSets", resolve(Text(data?["AcceptedContextTags"]))), ("dropBox", data?["DropBox"]),

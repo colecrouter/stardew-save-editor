@@ -83,8 +83,8 @@ import {
 	type RecipeFarmerView,
 } from "../progress/recipe-operations.ts";
 import {
-	type QiOrdersView,
-	readQiOrders,
+	type QiOrderSnapshot,
+	readQiOrderSnapshot,
 } from "../quests/qi-order-operations.ts";
 import {
 	type QuestFarmerView,
@@ -154,7 +154,7 @@ interface EditorViewData {
 	readonly locations: ReturnType<typeof readLocations>;
 	readonly events: EventFarmerView[];
 	readonly questJournals: QuestFarmerView[];
-	readonly qiOrders: QiOrdersView;
+	readonly qiOrders: QiOrderSnapshot;
 	readonly appearances: AppearanceView[];
 	readonly relationships: RelationshipFarmerView[];
 	readonly children: ChildView[];
@@ -279,7 +279,7 @@ function project(
 		locations,
 		events: readEvents(state.document),
 		questJournals: readQuestJournals(state.document),
-		qiOrders: readQiOrders(state.document),
+		qiOrders: readQiOrderSnapshot(state.document),
 		appearances: readAppearances(state.document, catalog),
 		relationships: readRelationships(state.document),
 		children: readChildren(state.document, catalog),

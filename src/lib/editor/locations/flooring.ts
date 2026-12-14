@@ -3,7 +3,7 @@ import { Result } from "effect";
 import type { SaveDocument } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
+import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	type FarmOccupancy,
@@ -245,7 +245,7 @@ export function planFlooringPlacement(
 export function applyFarmFlooringPlacement(
 	document: SaveDocument,
 	action: PlaceFarmFlooring,
-	map = rulesForSavedFarm(document, action.locationIndex),
+	map?: FarmMapRules,
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")

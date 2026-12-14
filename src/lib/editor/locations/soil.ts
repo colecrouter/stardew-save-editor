@@ -10,7 +10,7 @@ import type { SaveDocument } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
 import { placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
+import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	type FarmOccupancy,
@@ -542,7 +542,7 @@ export interface EditFarmSoil {
 export function applyFarmSoilEdit(
 	document: SaveDocument,
 	edit: EditFarmSoil,
-	map = rulesForSavedFarm(document, edit.locationIndex),
+	map?: FarmMapRules,
 ) {
 	const farm = document.SaveGame.locations?.[edit.locationIndex];
 	if (

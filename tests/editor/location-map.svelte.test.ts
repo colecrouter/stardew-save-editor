@@ -1,13 +1,49 @@
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, type MockInstance, vi } from "vitest";
 
 import { readLocations } from "../../src/lib/editor/locations/inspection.ts";
-import { rulesForSavedFarm } from "../../src/lib/editor/locations/map-rules.ts";
 import { loadFarmMap } from "../../src/lib/editor/locations/map.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { rulesForMap, rulesForSavedFarm } from "../helpers/farm-map-rules.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 
+// The sample raster exercises the real TMX loader and sheet batching without
+// requiring extracted game artwork. Dimensions match the sample rule table.
+let fetchAsset: MockInstance<typeof window.fetch>;
+let fixtureFetch: typeof window.fetch;
+beforeEach(() => {
+	const sheet = document.createElement("canvas");
+	sheet.width = 16;
+	sheet.height = 16;
+	const png = sheet.toDataURL();
+	const originalFetch = window.fetch.bind(window);
+	fixtureFetch = (input, init) => {
+		if (typeof input !== "string") return originalFetch(input, init);
+		if (input.endsWith(".png")) return originalFetch(png, init);
+		if (!input.endsWith(".tmx")) return originalFetch(input, init);
+		const name = input.slice(input.lastIndexOf("/") + 1, -4);
+		const { width, height } = rulesForMap(name);
+		const tiles = Array.from({ length: width * height }, (_, i) =>
+			i < 5 ? i + 1 : 0,
+		);
+		const sheets = ["one", "two", "one", "three", "four"].map(
+			(file, i) =>
+				`<tileset firstgid="${i + 1}" tilecount="1" columns="1"><image source="${file}.png"/></tileset>`,
+		);
+		return Promise.resolve(
+			new Response(
+				`<map orientation="orthogonal" width="${width}" height="${height}" tilewidth="16" tileheight="16">
+				${sheets.join("")}
+				<layer name="Back"><data encoding="csv">${tiles.join(",")}</data></layer>
+			</map>`,
+			),
+		);
+	};
+	fetchAsset = vi.spyOn(window, "fetch").mockImplementation(fixtureFetch);
+});
+afterEach(() => fetchAsset.mockRestore());
+
 it.each(["0", "1", "2", "3", "4", "5", "6", "MeadowlandsFarm"])(
-	"loads the published map and placement rules for farm layout %s",
+	"loads the sample map and placement rules for farm layout %s",
 	async (layout) => {
 		const save = tinyEditorFixture();
 		save.SaveGame.whichFarm = layout;
@@ -15,8 +51,7 @@ it.each(["0", "1", "2", "3", "4", "5", "6", "MeadowlandsFarm"])(
 		const name = readLocations(save, testItemMetadata)[0]?.farmMap;
 		if (name === undefined) throw new Error(`Missing farm map for ${layout}`);
 
-		// Fetch the real static assets so an omitted sheet or layout fails
-		// here. Both the raster and placement masks must be usable.
+		// Both the sample raster and placement masks must be usable.
 		// Emulate selector parsing on supported browsers before :has() support.
 		// oxlint-disable-next-line typescript/unbound-method -- The mock calls the original with the same receiver.
 		const selectAll = Element.prototype.querySelectorAll;
@@ -64,19 +99,17 @@ it.each([
 
 it("starts distinct tilesheet requests together for a composed map", async () => {
 	// Hold every PNG response until the loader has requested the whole batch.
-	// The composed map references paths and the outdoor sheet twice.
+	// The sample references one sheet twice to check request deduplication.
 	const release = Promise.withResolvers<void>();
 	const requested: string[] = [];
-	const realFetch = window.fetch.bind(window);
-	const fetchSpy = vi
-		.spyOn(window, "fetch")
-		.mockImplementation(async (input, init) => {
-			if (typeof input === "string" && input.endsWith(".png")) {
-				requested.push(input);
-				await release.promise;
-			}
-			return realFetch(input, init);
-		});
+	const realFetch = fixtureFetch;
+	fetchAsset.mockImplementation(async (input, init) => {
+		if (typeof input === "string" && input.endsWith(".png")) {
+			requested.push(input);
+			await release.promise;
+		}
+		return realFetch(input, init);
+	});
 	const controller = new AbortController();
 	const result = loadFarmMap("Farm_GreenhouseMoved", controller.signal);
 
@@ -90,6 +123,5 @@ it("starts distinct tilesheet requests together for a composed map", async () =>
 		controller.abort();
 		release.resolve();
 		await result.catch(() => {});
-		fetchSpy.mockRestore();
 	}
 });

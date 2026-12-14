@@ -9,7 +9,6 @@ import {
 	readFarmMoveMembers,
 } from "../../src/lib/editor/locations/group-move.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
-import { applyResult } from "../../src/lib/editor/session/domain.ts";
 import {
 	barnXml,
 	coopXml,
@@ -21,6 +20,7 @@ import {
 	tinyFixture,
 } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
+import { applyWithFarmRules } from "../helpers/farm-map-rules.ts";
 import { fixtureXml } from "./fixtures";
 
 it("uses exterior claims only for building records, regardless of object names", () => {
@@ -1225,7 +1225,7 @@ it("moves a shared chest with an attachment but rejects copying it", () => {
 	const before = structuredClone(document);
 	expect(
 		Result.isFailure(
-			applyResult(document, {
+			applyWithFarmRules(document, {
 				...transfer,
 				type: "farm-group-copy",
 			}),
@@ -1234,7 +1234,7 @@ it("moves a shared chest with an attachment but rejects copying it", () => {
 	expect(document).toEqual(before);
 	expect(
 		Result.isSuccess(
-			applyResult(document, {
+			applyWithFarmRules(document, {
 				...transfer,
 				type: "farm-group-move",
 			}),
@@ -1297,7 +1297,7 @@ it("rejects Copy for wallet-specific chest contents on the farm and inside a coo
 	expect(copyable()).toEqual([false, false]);
 	const before = structuredClone(document);
 	for (const source of sources) {
-		const result = applyResult(document, {
+		const result = applyWithFarmRules(document, {
 			type: "farm-group-copy",
 			locationIndex,
 			sources: [source],

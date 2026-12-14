@@ -1,5 +1,6 @@
 import { farmAsset } from "./assets.ts";
-import { type FarmMap, type FarmMapRules, rulesForMap } from "./map-rules.ts";
+import { farmMapRulesResource } from "./farm-map-rules.svelte.ts";
+import type { FarmMap, FarmMapRules } from "./map-rules.ts";
 
 /** Rendered map artwork paired with the authoritative layout rules. */
 export interface LocationMap extends FarmMapRules {
@@ -22,7 +23,13 @@ export async function loadFarmMap(
 		return response;
 	}
 
-	const mapFile = await readAsset(`${name}.tmx`);
+	// The artwork and masks can load together. The viewport may abandon its
+	// artwork request while commands and other maps still use the shared masks.
+	const [mapFile, rules] = await Promise.all([
+		readAsset(`${name}.tmx`),
+		farmMapRulesResource.promise.then((rulesForMap) => rulesForMap(name)),
+	]);
+	if (signal.aborted) throw new DOMException("Map load aborted.", "AbortError");
 	const document = new DOMParser().parseFromString(
 		await mapFile.text(),
 		"text/xml",
@@ -33,7 +40,6 @@ export async function loadFarmMap(
 	const width = Number(map.getAttribute("width"));
 	const height = Number(map.getAttribute("height"));
 	const tileSize = 16;
-	const rules = rulesForMap(name);
 	if (
 		map.tagName !== "map" ||
 		map.getAttribute("orientation") !== "orthogonal" ||

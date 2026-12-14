@@ -24,6 +24,7 @@ import {
 	buildingPlacementNeedsDefaults,
 	type PlaceFarmBuilding,
 } from "../locations/building-move.ts";
+import { farmMapRulesResource } from "../locations/farm-map-rules.svelte.ts";
 import {
 	applyFarmFlooringPlacement,
 	type PlaceFarmFlooring,
@@ -36,7 +37,10 @@ import {
 	applyFarmGroupEdit,
 	type EditFarmGroup,
 } from "../locations/group-move.ts";
-import type { FarmMapRules } from "../locations/map-rules.ts";
+import {
+	farmMapForSavedFarm,
+	type FarmMapRules,
+} from "../locations/map-rules.ts";
 import {
 	applyFarmObjectPlacement,
 	type PlaceFarmObjects,
@@ -354,8 +358,26 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 					),
 				)
 			: undefined;
+	// Select rules from the current transaction snapshot. Removal follows
+	// saved records only, and unrelated commands never start the map request.
+	const name =
+		map === undefined &&
+		"locationIndex" in input &&
+		input.type !== "farm-obstacles-remove"
+			? farmMapForSavedFarm(state.document, input.locationIndex)
+			: undefined;
+	const rules =
+		name === undefined
+			? map
+			: yield* farmMapRulesResource
+					.load(name)
+					.pipe(
+						Effect.mapError(
+							() => new MutationError("Could not load farm map rules."),
+						),
+					);
 	return yield* Effect.fromResult(
-		prepareResult(state, input, undefined, map, construction),
+		prepareResult(state, input, undefined, rules, construction),
 	);
 });
 

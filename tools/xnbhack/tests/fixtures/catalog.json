@@ -2906,5 +2906,7 @@
       [["Personal gift", {}]]
     ],
     "error": "Gift recommendation for Villager references missing item 'Shared gift'."
-  }
+  },
+  {"name": "farm preview masks match streamed TMX tiles", "op": "farmMapRules", "args": ["<map orientation=\"orthogonal\" width=\"2\" height=\"1\" tilewidth=\"16\" tileheight=\"16\"><tileset firstgid=\"1\" tilecount=\"1\" columns=\"1\"><image source=\"sample.png\"/><tile id=\"0\"><properties><property name=\"Diggable\"/></properties></tile></tileset><layer name=\"Back\"><data encoding=\"csv\">1,0</data></layer></map>"], "expected": {"width": 2, "height": 1, "placement": [0, 0], "buildable": [0, 0], "diggable": [0, 0], "water": [], "noCrabPots": [], "noTrees": [], "noGrass": [], "noSprinklers": []}},
+  {"name": "farm export rejects tile IDs outside the inline sheets", "op": "farmMapRules", "args": ["<map orientation=\"orthogonal\" width=\"2\" height=\"1\" tilewidth=\"16\" tileheight=\"16\"><tileset firstgid=\"1\" tilecount=\"1\" columns=\"1\"><image source=\"sample.png\"/><tile id=\"0\"><properties><property name=\"Diggable\"/></properties></tile></tileset><layer name=\"Back\"><data encoding=\"csv\">1,2</data></layer></map>"], "error": "Farm map tile 2 is outside the exported tilesheets."}
 ]

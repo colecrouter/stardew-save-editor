@@ -8,7 +8,7 @@ import { MutationError } from "../session/mutation-error.ts";
 import { buildingDestinationTiles } from "./building-move.ts";
 import { flooringOccupancy } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
-import { rulesForSavedFarm } from "./map-rules.ts";
+import type { FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import { isFarmTapper } from "./object-transfer.ts";
 import { hasIndependentOwnedState } from "./owned-state.ts";
@@ -747,7 +747,7 @@ export function applyFarmGroupEdit(
 	document: SaveDocument,
 	action: EditFarmGroup,
 	inventory?: InventoryIdentityState,
-	map = rulesForSavedFarm(document, action.locationIndex),
+	map?: FarmMapRules,
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (

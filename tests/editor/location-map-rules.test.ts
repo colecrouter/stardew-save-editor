@@ -1,8 +1,9 @@
-import { Result } from "effect";
-import { expect, it } from "vitest";
+import { Effect, Result } from "effect";
+import { expect, it, vi } from "vitest";
 
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason.ts";
 import { previewFarmBuilding } from "../../src/lib/editor/locations/building-move.ts";
+import { farmMapRulesResource } from "../../src/lib/editor/locations/farm-map-rules.svelte.ts";
 import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
 import {
 	farmFurnitureChoices,
@@ -12,16 +13,17 @@ import {
 	previewFarmGroupMove,
 	readFarmMoveMembers,
 } from "../../src/lib/editor/locations/group-move.ts";
-import { rulesForMap } from "../../src/lib/editor/locations/map-rules.ts";
 import { planFarmObjectPlacement } from "../../src/lib/editor/locations/object-placement.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { planFarmSoilEdit } from "../../src/lib/editor/locations/soil.ts";
 import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
 import {
 	applyResult,
+	prepareEffect,
 	type ResolvedMutation,
 } from "../../src/lib/editor/session/domain.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
+import { applyWithFarmRules, rulesForMap } from "../helpers/farm-map-rules.ts";
 
 it("reserves the farmhouse mailbox outside the saved building rectangle", () => {
 	const document = tinyFixture();
@@ -71,13 +73,13 @@ it("reserves the farmhouse mailbox outside the saved building rectangle", () => 
 		previewFarmGroupMove(members, anchor, mailbox, occupancy, map).problem,
 	).toContain("Farmhouse exterior fixture");
 	const before = structuredClone(document);
-	const placement = applyResult(document, {
+	const placement = applyWithFarmRules(document, {
 		type: "farm-objects-place",
 		locationIndex: 0,
 		itemId: "130",
 		tiles: [mailbox],
 	});
-	const move = applyResult(document, {
+	const move = applyWithFarmRules(document, {
 		type: "farm-group-move",
 		locationIndex: 0,
 		sources: members,
@@ -235,7 +237,7 @@ it("validates direct farm commands against the saved layout before writing", () 
 	for (const type of ["farm-group-move", "farm-group-copy"] as const)
 		expect(
 			Result.isFailure(
-				applyResult(document, {
+				applyWithFarmRules(document, {
 					type,
 					locationIndex: 0,
 					anchor,
@@ -249,7 +251,7 @@ it("validates direct farm commands against the saved layout before writing", () 
 	if (dry === undefined) throw new Error("Missing dry farm tile");
 	expect(
 		Result.isFailure(
-			applyResult(document, {
+			applyWithFarmRules(document, {
 				type: "farm-objects-place",
 				locationIndex: 0,
 				itemId: "710",
@@ -264,12 +266,12 @@ it("honors the Meadowlands tree override without allowing grass", () => {
 	const document = tinyFixture();
 	document.SaveGame.whichFarm = "MeadowlandsFarm";
 	document.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
-	// The Back tile at this coordinate declares both CanPlantTrees and NoSpawn.
+	// The sample mask blocks grass here while leaving tree placement valid.
 	const tiles = [{ x: 63, y: 5 }];
 	const command = { type: "farm-soil-edit", locationIndex: 0, tiles } as const;
 	expect(
 		Result.isFailure(
-			applyResult(document, {
+			applyWithFarmRules(document, {
 				...command,
 				action: "plant-grass",
 				vegetationId: "1",
@@ -278,7 +280,7 @@ it("honors the Meadowlands tree override without allowing grass", () => {
 	).toBe(true);
 	expect(
 		Result.isSuccess(
-			applyResult(document, {
+			applyWithFarmRules(document, {
 				...command,
 				action: "plant-tree-seed",
 				vegetationId: "1",
@@ -287,7 +289,7 @@ it("honors the Meadowlands tree override without allowing grass", () => {
 	).toBe(true);
 });
 
-it("uses the relocated greenhouse's dirt for direct soil commands", () => {
+it("loads the matching rules for direct soil commands after greenhouse relocation", async () => {
 	const document = tinyFixture();
 	document.SaveGame.whichFarm = "0";
 	const farm = {
@@ -302,7 +304,47 @@ it("uses the relocated greenhouse's dirt for direct soil commands", () => {
 		locationIndex: 0,
 		tiles: [{ x: 29, y: 12 }],
 	} as const;
-	expect(Result.isFailure(applyResult(document, command))).toBe(true);
+	const state = { document, history: [] };
+	const prepare = () =>
+		Effect.runPromise(Effect.result(prepareEffect(state, command)));
+	expect(Result.isFailure(await prepare())).toBe(true);
 	document.SaveGame.locations = [{ ...farm, greenhouseMoved: true }];
-	expect(Result.isSuccess(applyResult(document, command))).toBe(true);
+	expect(Result.isSuccess(await prepare())).toBe(true);
+});
+
+it("keeps unrelated edits independent of rules and rejects placement before drafting on load failure", async () => {
+	const document = tinyFixture();
+	document.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
+	const state = { document, history: [] };
+	const before = structuredClone(document);
+	const promise = vi
+		.spyOn(farmMapRulesResource, "promise", "get")
+		.mockImplementation(() =>
+			Promise.reject(new Error("Sample map rules unavailable")),
+		);
+	try {
+		const renamed = await Effect.runPromise(
+			prepareEffect(state, { type: "farm-name", value: "New farm" }),
+		);
+		expect(renamed.document.SaveGame.player.farmName).toBe("New farm");
+		expect(promise).not.toHaveBeenCalled();
+
+		const placement = await Effect.runPromise(
+			Effect.result(
+				prepareEffect(state, {
+					type: "farm-soil-edit",
+					action: "till",
+					locationIndex: 0,
+					tiles: [{ x: 30, y: 20 }],
+				}),
+			),
+		);
+		expect(Result.isFailure(placement) && placement.failure.message).toBe(
+			"Could not load farm map rules.",
+		);
+		expect(document).toEqual(before);
+		expect(state.history).toEqual([]);
+	} finally {
+		promise.mockRestore();
+	}
 });

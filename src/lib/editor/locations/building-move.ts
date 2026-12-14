@@ -5,7 +5,7 @@ import type { IndoorItemConstruction } from "../inventory/item-construction.svel
 import type { SaveDocument } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
-import { rulesForSavedFarm } from "./map-rules.ts";
+import type { FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	buildingDoorApproaches,
@@ -299,7 +299,7 @@ export function buildingPlacementNeedsDefaults(name: string) {
 export function applyFarmBuildingPlacement(
 	document: SaveDocument,
 	action: PlaceFarmBuilding,
-	map = rulesForSavedFarm(document, action.locationIndex),
+	map?: FarmMapRules,
 	construction?: IndoorItemConstruction,
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];

@@ -95,6 +95,14 @@ internal static class FarmMapCatalog
         int height = RequiredInt(map, "height");
         if (width < 1 || width > 110 || height < 1 || height > 110)
             throw new InvalidDataException("Unsupported farm map dimensions.");
+        // The viewport draws orthogonal 16-pixel tiles from inline sheets.
+        // Reject maps it cannot render before publishing their matching masks.
+        if ((string?)map.Attribute("orientation") != "orthogonal" ||
+            RequiredInt(map, "tilewidth") != 16 || RequiredInt(map, "tileheight") != 16)
+            throw new InvalidDataException("Unsupported farm map projection.");
+        var layers = map.Elements("layer").Where(layer => (string?)layer.Attribute("name") != "Paths").ToArray();
+        if (!layers.Any(layer => (string?)layer.Attribute("name") == "Back"))
+            throw new InvalidDataException("Missing farm map ground layer.");
         var masks = new Dictionary<string, HashSet<int>>
         {
             ["placement"] = [], ["buildable"] = [], ["diggable"] = [], ["water"] = [],
@@ -104,22 +112,29 @@ internal static class FarmMapCatalog
         // Translate indexed properties once. The CSV layers refer to global
         // tile IDs, which include each sheet's first GID.
         var properties = new Dictionary<int, Dictionary<string, string>>();
+        var sheetRanges = new List<(int First, int Count)>();
         foreach (var sheet in map.Elements("tileset"))
         {
             int first = RequiredInt(sheet, "firstgid");
+            int count = RequiredInt(sheet, "tilecount");
+            if (first < 1 || count < 1 || RequiredInt(sheet, "columns") < 1)
+                throw new InvalidDataException("Unsupported farm tilesheet dimensions.");
+            sheetRanges.Add((first, count));
             foreach (var tile in sheet.Elements("tile"))
                 properties[first + RequiredInt(tile, "id")] = tile.Descendants("property")
                     .ToDictionary(p => (string)p.Attribute("name")!, p => (string?)p.Attribute("value") ?? "");
         }
-        foreach (var layer in map.Elements("layer"))
+        // Paths contains spawn hints. The save owns actual spawned obstacles.
+        foreach (var layer in layers)
         {
             string? name = (string?)layer.Attribute("name");
-            if (name == "Paths") continue; // The save owns actual spawned obstacles.
             var gids = ReadLayer(layer, width, height);
             for (int index = 0; index < gids.Length; index++)
             {
                 int gid = gids[index];
                 if (gid == 0) continue;
+                if (!sheetRanges.Any(sheet => gid >= sheet.First && gid - sheet.First < sheet.Count))
+                    throw new InvalidDataException($"Farm map tile {gid} is outside the exported tilesheets.");
                 properties.TryGetValue(gid, out var tile);
                 bool Has(string key) => tile?.ContainsKey(key) == true;
                 string? Value(string key) => tile?.GetValueOrDefault(key);
@@ -162,7 +177,7 @@ internal static class FarmMapCatalog
 
         var result = new JObject { ["width"] = width, ["height"] = height };
         // Adjacent indices usually share a rule. Store inclusive run pairs to
-        // keep the synchronous catalog small enough for the editor bundle.
+        // keep the streamed catalog compact and decode one layout at a time.
         foreach (var (key, mask) in masks)
         {
             var runs = new List<int>();

@@ -1,0 +1,44 @@
+// Each migrated JSON input has one runtime owner. Names match the resource
+// alias, production export and optional synthetic fixture.
+/** @type {[string, { readonly owner: string, readonly fixture?: true }][]} */
+const inputs = [
+	[
+		"farm-map-rules",
+		{
+			owner: "src/lib/editor/locations/farm-map-rules.svelte.ts",
+			fixture: true,
+		},
+	],
+	[
+		"gifttastes",
+		{
+			owner: "src/lib/editor/relationships/gift-tastes.svelte.ts",
+			fixture: true,
+		},
+	],
+	[
+		"item-construction",
+		{ owner: "src/lib/editor/inventory/item-construction.svelte.ts" },
+	],
+	[
+		"item-descriptions",
+		{
+			owner: "src/lib/editor/inventory/item-descriptions.svelte.ts",
+			fixture: true,
+		},
+	],
+	["iteminfo", { owner: "src/lib/editor/inventory/item-metadata.svelte.ts" }],
+	[
+		"qiquests",
+		{
+			owner: "src/lib/editor/quests/qi-order-templates.svelte.ts",
+			fixture: true,
+		},
+	],
+	[
+		"quests",
+		{ owner: "src/lib/editor/quests/story-quests.svelte.ts", fixture: true },
+	],
+];
+
+export const resourceInputs = new Map(inputs);

@@ -1,27 +1,12 @@
 // Keep the restriction at module boundaries, including re-exports and literal
 // dynamic imports. Oxlint's native restricted-import rule skips template literals.
 
+import { resourceInputs } from "./resource-inputs.mjs";
+
 /** @type {import("eslint").Rule.RuleModule} */
 const generatedInputs = {
 	create(context) {
 		const filename = context.filename.replaceAll("\\", "/");
-		// Each migrated build input has exactly one runtime owner. Keep the
-		// list explicit while the remaining generated resources are migrated.
-		const owners = new Map([
-			["qiquests", "src/lib/editor/quests/qi-order-templates.svelte.ts"],
-			["quests", "src/lib/editor/quests/story-quests.svelte.ts"],
-			["farm-map-rules", "src/lib/editor/locations/farm-map-rules.svelte.ts"],
-			["gifttastes", "src/lib/editor/relationships/gift-tastes.svelte.ts"],
-			[
-				"item-descriptions",
-				"src/lib/editor/inventory/item-descriptions.svelte.ts",
-			],
-			[
-				"item-construction",
-				"src/lib/editor/inventory/item-construction.svelte.ts",
-			],
-			["iteminfo", "src/lib/editor/inventory/item-metadata.svelte.ts"],
-		]);
 
 		/** @param {import("estree").Node | null | undefined} source */
 		function check(source) {
@@ -42,10 +27,13 @@ const generatedInputs = {
 					path,
 				)?.[1];
 			const resource = /^\$resources\/([^/]+)$/.exec(path)?.[1];
-			const owner = resource === undefined ? undefined : owners.get(resource);
+			const owner =
+				resource === undefined
+					? undefined
+					: resourceInputs.get(resource)?.owner;
 			// CLI linting and editor integrations can report absolute paths or
 			// paths relative to the workspace. Both identify the same owner.
-			if (backingFile !== undefined && owners.has(backingFile)) {
+			if (backingFile !== undefined && resourceInputs.has(backingFile)) {
 				context.report({
 					node: source,
 					message:

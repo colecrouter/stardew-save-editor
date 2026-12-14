@@ -177,16 +177,20 @@ export interface QiOrdersView {
 	offeredCount: number;
 	rows: QiOrderRow[];
 }
-interface SavedQiOrder {
-	readonly questKey: string | undefined;
-	readonly orderType: string | undefined;
-	readonly questState: string | undefined;
-	readonly dueDate: number | undefined;
-	readonly specialRule: string | undefined;
-	readonly appliedSpecialRules: boolean | undefined;
-	readonly questName: string | undefined;
-	readonly questDescription: string | undefined;
-}
+// Retain only the saved fields the board reads. Their types come from the
+// save codec; the snapshot records an explicit undefined for omitted fields.
+type SavedQiOrderField =
+	| "questKey"
+	| "orderType"
+	| "questState"
+	| "dueDate"
+	| "specialRule"
+	| "appliedSpecialRules"
+	| "questName"
+	| "questDescription";
+type SavedQiOrder = {
+	readonly [Field in SavedQiOrderField]: SpecialOrder[Field];
+};
 interface SavedQiOrders {
 	readonly supported: boolean;
 	readonly entries: readonly (Readonly<SavedQiOrder> | null)[];

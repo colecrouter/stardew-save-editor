@@ -76,8 +76,12 @@ Event names aren't in the game files: they're kept by hand in `src/lib/editor/ev
 
 When migrating a streamed resource, keep a small synthetic fixture for tests that
 need its runtime data. Keep checks that compare complete exported tables in the
-exporter. Gift guidance uses `tests/fixtures/gift-tastes.json`, and the asset
+exporter. Gift guidance uses `tests/fixtures/gifttastes.json`, and the asset
 dump validates every recommendation against its exported item metadata keys.
+
+Resource declarations in `src/types` describe the JSON shape. In TypeScript,
+derive resource types from those declarations and keep decoded or UI types with
+their consumers.
 
 ### Progress diagnostics
 

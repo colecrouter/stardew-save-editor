@@ -154,11 +154,11 @@ const specializedCraftables = new Set([
 	"221",
 ]);
 // The picker module uses the same defaults that building commands load.
-type ConstructionDefaults = ReturnType<ItemConstructionData["get"]>;
+type ItemConstructionLookupResult = ReturnType<ItemConstructionData["get"]>;
 
 export function supportsConstruction(
 	data: ItemInformation,
-	defaults: ConstructionDefaults,
+	defaults: ItemConstructionLookupResult,
 ) {
 	if (data._type === "Object") return !specializedObjects.has(data._key);
 	if (data._type === "BigCraftable")
@@ -186,7 +186,7 @@ export function supportsConstruction(
 /** Materialize a new save record only after a command has selected an item. */
 export function constructCatalogItem(
 	data: ItemInformation,
-	defaults: ConstructionDefaults,
+	defaults: ItemConstructionLookupResult,
 ): Item | undefined {
 	if (!supportsConstruction(data, defaults)) return;
 	const type = saveTypes[data._type];

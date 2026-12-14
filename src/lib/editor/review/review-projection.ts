@@ -44,6 +44,8 @@ interface ReviewRecord {
 	readonly subject: string;
 	readonly label: string;
 	readonly fields: Readonly<Record<string, ReviewValue | undefined>>;
+	/** Saved identity lets the Qi section resolve its own catalog label. */
+	readonly qiOrderKey?: string;
 	/** Only explicit serialized leaves are claimed; derived and opaque side effects remain visible. */
 	readonly paths?:
 		| Readonly<Record<string, readonly string[] | undefined>>
@@ -347,6 +349,7 @@ const definitions = {
 				.rows.filter((row) => row.state !== undefined || row.offered)
 				.map((row) => ({
 					key: row.key,
+					qiOrderKey: row.key,
 					subject: "Farm",
 					label: row.name,
 					fields: {
@@ -636,6 +639,9 @@ function compareRecords(
 				_tag: b ? "EntityAdded" : "EntityRemoved",
 				subject: target.subject,
 				label: target.label,
+				...(target.qiOrderKey === undefined
+					? {}
+					: { qiOrder: { key: target.qiOrderKey } }),
 				value: target.fields["Status"] ?? target.fields["Kind"] ?? target.label,
 			});
 			continue;
@@ -657,6 +663,9 @@ function compareRecords(
 					b.label === "Date and weather"
 						? label
 						: `${b.label} · ${label}`,
+				...(b.qiOrderKey === undefined
+					? {}
+					: { qiOrder: { key: b.qiOrderKey, field: label } }),
 				before: previous,
 				after: current,
 			});

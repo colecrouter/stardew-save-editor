@@ -44,25 +44,18 @@ export function farmMapForLayout(
 	return name;
 }
 
-/** Static rules shared by preview and Apply without loading any artwork. */
-export interface FarmMapRules {
-	readonly width: number;
-	readonly height: number;
-	/** Tiles cleared by the base map. Saved records are checked separately. */
-	readonly placement: ReadonlySet<number>;
-	readonly buildable: ReadonlySet<number>;
-	/** Passable Back-layer tiles marked Diggable and clear of static scenery. */
-	readonly diggable: ReadonlySet<number>;
-	readonly water: ReadonlySet<number>;
-	/** Buildings-layer Passable tiles prevent crab-pot placement on water. */
-	readonly noCrabPots: ReadonlySet<number>;
-	/** Back-layer NoSpawn restrictions for wild vegetation. */
-	readonly noTrees: ReadonlySet<number>;
-	readonly noGrass: ReadonlySet<number>;
-	readonly noSprinklers: ReadonlySet<number>;
-}
+type RuleSource = FarmMapRuleSources[string];
 
-function unpackRules(source: FarmMapRuleSources[string]): FarmMapRules {
+/** The preview and commands share the exported dimensions and decoded masks. */
+export type FarmMapRules = {
+	readonly [
+		Field in keyof RuleSource
+	]: RuleSource[Field] extends readonly (infer Index)[]
+		? ReadonlySet<Index>
+		: RuleSource[Field];
+};
+
+function unpackRules(source: RuleSource): FarmMapRules {
 	// Expand inclusive ranges once per layout. Most edits only need one map.
 	const unpack = (ranges: readonly number[]) => {
 		const mask = new Set<number>();

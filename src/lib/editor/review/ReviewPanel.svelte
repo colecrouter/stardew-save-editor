@@ -7,9 +7,17 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
+	import {
+		type QiOrderTemplates,
+		qiOrderTemplatesResource,
+	} from "../quests/qi-order-templates.svelte.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
-	import type { ReviewFeature, ReviewView } from "./review-contract.ts";
+	import type {
+		ReviewChange,
+		ReviewFeature,
+		ReviewView,
+	} from "./review-contract.ts";
 	import { presentReviewChange } from "./review-presentation.ts";
 	import ReviewRawChange from "./ReviewRawChange.svelte";
 
@@ -141,29 +149,19 @@
 						{group.label}
 					</h3>
 
-					<table>
-						<thead>
-							<tr>
-								<th scope="col">Change</th>
-								<th scope="col">Before</th>
-								<th scope="col">After</th>
-							</tr>
-						</thead>
-
-						<tbody>
-							{#each group.changes as change, index (index)}
-								{@const row = presentReviewChange(change)}
-								<tr>
-									<th scope="row">
-										{row.label}
-										<span class="context">{row.context}</span>
-									</th>
-									<td class="before">{row.before}</td>
-									<td class="after">{row.after}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
+					{#if group.feature === "qi"}
+						<!-- Keep the comparison available while this section resolves
+						     known challenge names. Imported names remain the fallback. -->
+						{#await qiOrderTemplatesResource.promise}
+							{@render reviewTable(group.changes, undefined)}
+						{:then templates}
+							{@render reviewTable(group.changes, templates)}
+						{:catch}
+							{@render reviewTable(group.changes, undefined)}
+						{/await}
+					{:else}
+						{@render reviewTable(group.changes, undefined)}
+					{/if}
 				</section>
 			{/each}
 
@@ -278,6 +276,35 @@
 		</StudyAlert>
 	{/if}
 {/if}
+
+{#snippet reviewTable(
+	changes: readonly ReviewChange[],
+	templates: QiOrderTemplates | undefined,
+)}
+	<table>
+		<thead>
+			<tr>
+				<th scope="col">Change</th>
+				<th scope="col">Before</th>
+				<th scope="col">After</th>
+			</tr>
+		</thead>
+
+		<tbody>
+			{#each changes as change, index (index)}
+				{@const row = presentReviewChange(change, templates)}
+				<tr>
+					<th scope="row">
+						{row.label}
+						<span class="context">{row.context}</span>
+					</th>
+					<td class="before">{row.before}</td>
+					<td class="after">{row.after}</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{/snippet}
 
 <style>
 	.review-heading {

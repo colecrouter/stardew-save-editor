@@ -9,7 +9,9 @@ import { configDefaults, type UserWorkspaceConfig } from "vitest/config";
 import { lintPolicy } from "./lint-policy.ts";
 import { checkEditorRouting } from "./tests/helpers/editor-routing-command.ts";
 import { testTimeouts } from "./tests/helpers/timeouts.ts";
+import { resourceInputs } from "./tools/resource-inputs.mjs";
 
+const runningTests = (process.env["VITEST"] ?? "").length > 0;
 const routedNavigationTest = "tests/editor/routed-navigation.svelte.test.ts";
 
 // Keep component rendering and real routing on the same browser harness.
@@ -42,10 +44,9 @@ export default defineConfig(({ mode }) => ({
 	// Parallel browser runs must not replace each other's optimized dependency
 	// URLs. Keep test caches with their process-owned Kit output; app caching stays
 	// conventional for development and builds.
-	cacheDir:
-		(process.env["VITEST"] ?? "").length > 0
-			? `.svelte-kit/vitest/${process.pid}/cache`
-			: "node_modules/.vite",
+	cacheDir: runningTests
+		? `.svelte-kit/vitest/${process.pid}/cache`
+		: "node_modules/.vite",
 	// Share formatting and linting with the same versioned toolchain as builds/tests.
 	fmt: {
 		// Svelte formatting is opt-in in Oxfmt; preserve the existing component policy.
@@ -126,10 +127,9 @@ export default defineConfig(({ mode }) => ({
 			// checks or dev servers cannot make a browser cache that empty manifest.
 			// Kit resolves its runtime aliases from this directory; normal tooling
 			// keeps the conventional output and generated type locations.
-			outDir:
-				(process.env["VITEST"] ?? "").length > 0
-					? `.svelte-kit/vitest/${process.pid}`
-					: ".svelte-kit",
+			outDir: runningTests
+				? `.svelte-kit/vitest/${process.pid}`
+				: ".svelte-kit",
 			// Preserve the static GitHub Pages deployment while Kit owns its Vite configuration.
 			adapter: adapter(),
 			alias: {
@@ -139,32 +139,16 @@ export default defineConfig(({ mode }) => ({
 				$generated: "./generated",
 				// Tests use synthetic crop coordinates even when a local game dump
 				// exists. Production resolves the same module to extracted data.
-				"$floor-swatches":
-					(process.env["VITEST"] ?? "").length > 0
-						? "./tests/fixtures/floor-swatches.json"
-						: "./generated/floor-swatches.json",
-				"$resources/farm-map-rules":
-					(process.env["VITEST"] ?? "").length > 0
-						? "./tests/fixtures/farm-map-rules.json"
-						: "./generated/farm-map-rules.json",
-				"$resources/qiquests":
-					(process.env["VITEST"] ?? "").length > 0
-						? "./tests/fixtures/qiquests.json"
-						: "./generated/qiquests.json",
-				"$resources/quests":
-					(process.env["VITEST"] ?? "").length > 0
-						? "./tests/fixtures/quests.json"
-						: "./generated/quests.json",
-				"$resources/gifttastes":
-					(process.env["VITEST"] ?? "").length > 0
-						? "./tests/fixtures/gift-tastes.json"
-						: "./generated/gifttastes.json",
-				"$resources/iteminfo": "./generated/iteminfo.json",
-				"$resources/item-construction": "./generated/item-construction.json",
-				"$resources/item-descriptions":
-					(process.env["VITEST"] ?? "").length > 0
-						? "./tests/fixtures/item-descriptions.json"
-						: "./generated/item-descriptions.json",
+				"$floor-swatches": runningTests
+					? "./tests/fixtures/floor-swatches.json"
+					: "./generated/floor-swatches.json",
+				// Lint uses the same names to enforce the resource owners.
+				...Object.fromEntries(
+					[...resourceInputs].map(([name, input]) => [
+						`$resources/${name}`,
+						`${runningTests && input.fixture ? "./tests/fixtures" : "./generated"}/${name}.json`,
+					]),
+				),
 			},
 			paths: {
 				base:
@@ -189,7 +173,7 @@ export default defineConfig(({ mode }) => ({
 			// Rendering tests use the normal CSS pipeline, including asset URLs.
 			// The inspector injects an application mount, which is unrelated to test
 			// rendering and must not enter isolated Browser Mode module graphs.
-			inspector: (process.env["VITEST"] ?? "").length === 0,
+			inspector: !runningTests,
 		}),
 		legacy({
 			// Native structuredClone is part of the supported browser baseline.

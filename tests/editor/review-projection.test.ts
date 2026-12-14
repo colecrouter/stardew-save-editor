@@ -2,6 +2,9 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
+import { setQiOrder } from "../../src/lib/editor/quests/qi-order-operations.ts";
+import { qiOrderTemplatesResource } from "../../src/lib/editor/quests/qi-order-templates.svelte.ts";
+import { presentReviewChange } from "../../src/lib/editor/review/review-presentation.ts";
 import {
 	isReviewPathCovered,
 	projectReview,
@@ -220,5 +223,32 @@ it.effect(
 				before: 100,
 				after: 200,
 			});
+		}),
+);
+
+it.effect(
+	"can resolve a Qi order name without changing the saved comparison",
+	() =>
+		Effect.gen(function* () {
+			const document = fixture();
+			Object.assign(document.SaveGame, {
+				availableSpecialOrders: [{ questKey: "QiChallenge3", orderType: "Qi" }],
+				specialOrders: [],
+			});
+			const session = yield* makeHistorySession(document);
+			yield* session.transact(
+				setQiOrder({ kind: "accept", key: "QiChallenge3" }),
+			);
+
+			const review = projectReview(yield* session.snapshot);
+			const changes =
+				review.groups.find((group) => group.feature === "qi")?.changes ?? [];
+			const templates = yield* qiOrderTemplatesResource.load;
+			expect(
+				changes.map((change) => presentReviewChange(change).label),
+			).toContain("QiChallenge3 · Status");
+			expect(
+				changes.map((change) => presentReviewChange(change, templates).label),
+			).toContain("Let's Play A Game · Status");
 		}),
 );

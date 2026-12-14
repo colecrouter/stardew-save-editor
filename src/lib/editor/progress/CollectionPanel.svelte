@@ -10,7 +10,7 @@
 	import type { CollectionEntry } from "./collection-fields.ts";
 	import { collectionPresentation } from "./collection-presentation.ts";
 	import CollectionRow from "./CollectionRow.svelte";
-	import type { ProgressFarmer } from "./progress-data.ts";
+	import type { ProgressCollectionsFarmer } from "./progress-collections.ts";
 	import ProgressMeter from "./ProgressMeter.svelte";
 
 	let {
@@ -19,7 +19,7 @@
 		kind,
 	}: {
 		model: EditorModel;
-		farmer: ImmutableView<ProgressFarmer> | undefined;
+		farmer: ImmutableView<ProgressCollectionsFarmer> | undefined;
 		kind: "shipping" | "fishing";
 	} = $props();
 	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);

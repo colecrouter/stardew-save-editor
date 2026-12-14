@@ -229,6 +229,7 @@ describe("full-save calendar session", () => {
 			expect(get(opened.model.view)).toBeUndefined();
 			expect(get(opened.model.pending)).toBe(0);
 			await expect(opened.model.export()).rejects.toThrow(/closed/);
+			await expect(opened.model.loadProgress(0)).rejects.toThrow(/closed/);
 			expect(editorResources()).toEqual({
 				models: 0,
 				registries: 0,

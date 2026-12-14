@@ -2927,5 +2927,23 @@
       "buildCost": 150,
       "buildMaterials": [{ "item": "Wood", "amount": 5 }]
     }
+  },
+  {
+    "name": "collection membership and diagnostic metadata export independently",
+    "op": "progressExports",
+    "args": [
+      { "1": { "Name": "Sample crop", "Category": -75 }, "2": { "Name": "Sample fish", "Type": "Fish", "Category": -4 } },
+      { "Sample friend": { "PerfectionScore": true, "CanBeRomanced": true } },
+      {},
+      { "0": "Sample award^Sample description^true" }
+    ],
+    "expected": {
+      "collections": { "shipping": [{ "id": "1", "name": "Sample crop" }], "fish": [{ "id": "2", "name": "Sample fish" }] },
+      "diagnostics": {
+        "friends": [{ "name": "Sample friend", "points": 2000 }],
+        "monsters": [],
+        "achievements": [{ "id": 0, "name": "Sample award", "description": "Sample description", "hidden": false }]
+      }
+    }
   }
 ]

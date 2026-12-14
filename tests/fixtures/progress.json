@@ -1,0 +1,93 @@
+{
+	"friends": [
+		{
+			"name": "Abigail",
+			"points": 2000
+		},
+		{
+			"name": "Lewis",
+			"points": 2500
+		}
+	],
+	"monsters": [
+		{
+			"name": "Sample slimes",
+			"targets": ["Green Slime", "Blue Slime"],
+			"count": 10
+		}
+	],
+	"achievements": [
+		{
+			"id": 0,
+			"name": "Greenhorn",
+			"description": "Sample achievement.",
+			"hidden": false
+		},
+		{
+			"id": 4,
+			"name": "Legend",
+			"description": "Sample achievement.",
+			"hidden": true
+		},
+		{
+			"id": 7,
+			"name": "Best Friends",
+			"description": "Sample achievement.",
+			"hidden": false
+		},
+		{
+			"id": 15,
+			"name": "Cook",
+			"description": "Cook 10 recipes.",
+			"hidden": false
+		},
+		{
+			"id": 17,
+			"name": "Gourmet Chef",
+			"description": "Cook every recipe.",
+			"hidden": false
+		},
+		{
+			"id": 27,
+			"name": "Mother Catch",
+			"description": "Sample achievement.",
+			"hidden": false
+		},
+		{
+			"id": 31,
+			"name": "Polyculture",
+			"description": "Sample achievement.",
+			"hidden": false
+		},
+		{
+			"id": 40,
+			"name": "A Distant Shore",
+			"description": "Visit Ginger Island.",
+			"hidden": true
+		},
+		{
+			"id": 36,
+			"name": "Two Thumbs Up",
+			"description": "Sample achievement.",
+			"hidden": true
+		},
+		{
+			"id": 37,
+			"name": "Blue Ribbon",
+			"description": "Sample achievement.",
+			"hidden": false
+		},
+		{
+			"id": 41,
+			"name": "Danger In The Deep",
+			"description": "Sample achievement.",
+			"hidden": true
+		},
+		{
+			"id": 44,
+			"name": "Perfection",
+			"description": "Sample achievement.",
+			"hidden": true
+		}
+	]
+}

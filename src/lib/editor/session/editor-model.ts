@@ -77,7 +77,9 @@ import {
 } from "../inventory/item-metadata.svelte.ts";
 import { readLocations } from "../locations/inspection.ts";
 import { type PetView, readPets } from "../pets/pet-data.ts";
-import { type ProgressView, readProgress } from "../progress/progress-data.ts";
+import { readProgressCollections } from "../progress/progress-collections.ts";
+import type { ProgressView } from "../progress/progress-data.ts";
+import { progressDiagnosticsResource } from "../progress/progress-diagnostics.svelte.ts";
 import {
 	readRecipes,
 	type RecipeFarmerView,
@@ -150,7 +152,7 @@ interface EditorViewData {
 	readonly characters: CharacterView[];
 	readonly farmerChoices: ReturnType<typeof readFarmerChoices>;
 	readonly recipes: RecipeFarmerView[];
-	readonly progress: ProgressView;
+	readonly progressCollections: ReturnType<typeof readProgressCollections>;
 	readonly locations: ReturnType<typeof readLocations>;
 	readonly events: EventFarmerView[];
 	readonly questJournals: QuestFarmerView[];
@@ -275,7 +277,7 @@ function project(
 		characters: readCharacters(state.document),
 		farmerChoices: readFarmerChoices(state.document),
 		recipes,
-		progress: readProgress(state.document, recipes),
+		progressCollections: readProgressCollections(state.document, recipes),
 		locations,
 		events: readEvents(state.document),
 		questJournals: readQuestJournals(state.document),
@@ -379,6 +381,14 @@ export const makeEditorModel = (
 		let chestCache:
 			| { revision: number; projection: ChestProjection }
 			| undefined;
+		// Initialize cached reads before registering cleanup, so a failed
+		// initial projection can release the same resources as normal closure.
+		let progressRequest:
+			| {
+					revision: number;
+					promise: Promise<ImmutableView<ProgressView>>;
+			  }
+			| undefined;
 		yield* Effect.acquireRelease(
 			Effect.sync(() => {
 				resources.models++;
@@ -402,6 +412,7 @@ export const makeEditorModel = (
 						value.dispose();
 						registry = undefined;
 						chestCache = undefined;
+						progressRequest = undefined;
 						resources.registries--;
 					}),
 			);
@@ -668,6 +679,28 @@ export const makeEditorModel = (
 					}
 				}),
 			));
+		};
+		// The diagnostic tabs share one projection per published revision.
+		// Wait for the resource outside the file queue so unrelated edits can run.
+		const loadProgress = (revision: number) => {
+			if (closed || !acceptingCommands)
+				return Promise.reject(new Error("This save session is closed."));
+			if (progressRequest?.revision === revision)
+				return progressRequest.promise;
+			const promise = Promise.all([
+				progressDiagnosticsResource.promise,
+				import("../progress/progress-data.ts"),
+			]).then(([diagnostics, { readProgress }]) =>
+				command(() =>
+					run(
+						Effect.map(live().snapshot, ({ document }) =>
+							immutableView(readProgress(document, diagnostics)),
+						),
+					),
+				),
+			);
+			progressRequest = { revision, promise };
+			return promise;
 		};
 		const execute = async (
 			actions: readonly MutationRequest[],
@@ -954,6 +987,7 @@ export const makeEditorModel = (
 				notice: noticeAtom,
 			},
 			loadItemMetadata,
+			loadProgress,
 			loadValidation,
 			commands,
 			edits,

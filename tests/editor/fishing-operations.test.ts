@@ -6,7 +6,6 @@ import {
 	readFishing,
 	setFishCount,
 } from "../../src/lib/editor/progress/fishing-operations.ts";
-import { readProgress } from "../../src/lib/editor/progress/progress-data.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import {
@@ -14,6 +13,7 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { readProgress } from "../helpers/progress-diagnostics.ts";
 
 it.effect(
 	"changes a farmhand count while preserving sizes, opaque records and rewards through history and XML",

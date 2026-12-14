@@ -26,6 +26,7 @@ internal static class CatalogTests
                     "floorSwatches" => FloorSwatches((JObject)args[0]),
                     "legacyItems" => LegacyItems((JObject)args[0], Text(args[1])),
                     "petAppearances" => PetAppearances((JObject)args[0]),
+                    "progressExports" => ProgressExports(args),
                     "progress" => ProgressCatalog.Build((JObject)args[0], (JObject)args[1], (JObject)args[2], (JObject)args[3]),
                     "achievementRequirements" => ProgressCatalog.AchievementRequirements((JObject)args[0], (JObject)args[1]),
                     "getBuildingUpgradeData" => BuildingUpgrade((JObject)args[0]),
@@ -60,6 +61,12 @@ internal static class CatalogTests
                 throw new Exception($"{test["name"]} ({test["op"]}): expected {test["expected"]}, got {actual}. {failure}");
         }
         Console.WriteLine($"Passed: {cases.Count} catalog regression cases");
+    }
+
+    private static JObject ProgressExports(JArray args)
+    {
+        var (collections, diagnostics) = ProgressCatalog.BuildExports((JObject)args[0], (JObject)args[1], (JObject)args[2], (JObject)args[3]);
+        return Object(("collections", collections), ("diagnostics", diagnostics));
     }
 
     private static object? ValidateFactory(JArray args)

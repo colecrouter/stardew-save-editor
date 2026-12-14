@@ -87,8 +87,10 @@ their consumers.
 
 ### Progress diagnostics
 
-`generated/progress.json` supplies vanilla shipping/fishing collection membership,
-Perfection friendship thresholds, monster goals and saved achievement metadata.
+`generated/progress-collections.json` supplies the vanilla shipping and fishing
+membership and labels shared by collection views and count edits.
+`generated/progress.json` supplies Perfection friendship thresholds, monster
+goals, and achievement metadata. The Progress diagnostic tabs load it on demand.
 The normal asset dump regenerates it through `tools/xnbhack/ProgressCatalog.cs`.
 Its synthetic generator cases run with `npm run test:asset-dump`.
 
@@ -147,7 +149,7 @@ Other editor sections can still expose spoilers.
 ### Collection editing
 
 Progress's Shipping collection and Fishing tabs edit the selected farmer's vanilla collection
-records. The committed `generated/progress.json` catalog bounds both projections
+records. The committed `generated/progress-collections.json` catalog bounds both projections
 and commands. Shipping covers the complete vanilla shipping collection, including
 forage and animal products as well as the crop achievement lists. Unknown entries
 and unrelated saved data remain intact. Missing dictionaries and ambiguous farmer

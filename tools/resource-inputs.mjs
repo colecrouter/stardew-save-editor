@@ -3,6 +3,20 @@
 /** @type {[string, { readonly owner: string, readonly fixture?: true }][]} */
 const inputs = [
 	[
+		"progress",
+		{
+			owner: "src/lib/editor/progress/progress-diagnostics.svelte.ts",
+			fixture: true,
+		},
+	],
+	[
+		"achievement-requirements",
+		{
+			owner: "src/lib/editor/progress/progress-diagnostics.svelte.ts",
+			fixture: true,
+		},
+	],
+	[
 		"building-guidance",
 		{ owner: "src/lib/editor/farm/building-guidance.svelte.ts", fixture: true },
 	],

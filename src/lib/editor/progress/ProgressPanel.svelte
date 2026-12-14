@@ -17,7 +17,7 @@
 	import EditorPanelLink from "../workspace/EditorPanelLink.svelte";
 	import AchievementIcon from "./AchievementIcon.svelte";
 	import CollectionPanel from "./CollectionPanel.svelte";
-	import type { ProgressCategory } from "./progress-data.ts";
+	import type { ProgressCategory, ProgressView } from "./progress-data.ts";
 	import {
 		concealedAchievement,
 		presentProgressCategory,
@@ -39,14 +39,12 @@
 			model,
 		),
 	);
-	const progress = $derived(view.current?.progress);
+	const revision = $derived(view.current?.revision);
 	const selected = $derived(
-		progress?.farmers.find((farmer) => farmer.farmerId === selection.current),
+		view.current?.progressCollections.find(
+			(farmer) => farmer.farmerId === selection.current,
+		),
 	);
-	const categories = $derived([
-		...(selected?.categories ?? []),
-		...(progress?.shared ?? []),
-	]);
 
 	const spoilerPreferenceKey = "stardew-editor:hide-progress-spoilers";
 	// Only an explicit opt-out reveals spoilers. Read before creating markup;
@@ -69,27 +67,11 @@
 	let tab = $state("perfection");
 	let search = $state("");
 	let filter = $state("all");
-	// Conceal identities and requirements, not the existence of awards. Placeholder
-	// searches and counts intentionally stay available under the Progress policy.
-	const awards = $derived(
-		(selected?.achievements ?? []).filter(
-			(award) =>
-				(concealedAchievement(award, hideSpoilers)
-					? "Hidden achievement"
-					: `${award.name} ${award.description}`
-				)
-					.toLowerCase()
-					.includes(search.trim().toLowerCase()) &&
-				(filter === "all" ||
-					(filter === "recorded"
-						? award.recorded === true
-						: award.recorded !== true)),
-		),
-	);
-
-	const recordedCount = $derived(
-		selected?.achievements.every((award) => award.recorded !== undefined)
-			? selected.achievements.filter((award) => award.recorded).length
+	// StudyTabs retains inactive panels. A collection tab can keep its fields
+	// while the two diagnostic tabs share the current revision's request.
+	const diagnostics = $derived(
+		revision !== undefined && (tab === "perfection" || tab === "achievements")
+			? model.loadProgress(revision)
 			: undefined,
 	);
 
@@ -218,79 +200,94 @@
 		{@render spoilerToggle()}
 	</div>
 
-	{#if progress}
-		<section
-			aria-label="Farm Perfection score"
-			class="score"
-		>
-			<div class="score-heading">
-				<div>
-					<h2>Farm Perfection</h2>
-				</div>
-
-				<p class="total">
-					{percent(progress.lower)}%{progress.lower !== progress.upper
-						? `–${percent(progress.upper)}%`
-						: ""}
-				</p>
-			</div>
-
-			<ProgressMeter
-				label="Farm Perfection"
-				value={progress.lower}
-				possible={progress.upper}
-				max={100}
-				valueText={progress.lower === progress.upper
-					? `${percent(progress.lower)}% complete`
-					: `${percent(progress.lower)}% to ${percent(progress.upper)}%; some progress is uncertain`}
-			/>
-
-			<div class="score-footer">
-				<span>
-					{hideSpoilers ? "Additional score credit" : "Perfection waivers"}: {progress.waivers ??
-						"Unable to determine"}
-				</span>
-
-				<span>
-					{progress.lower === progress.upper
-						? "100% goal"
-						: "Hatched progress is uncertain"}
-				</span>
-			</div>
-
-			<details class="guide">
-				<summary>How the farm score is calculated</summary>
-
-				<p>
-					Each category uses the best result from one customized farmer. Partial
-					lists are not combined across players. Some categories are shared.
-					Additional score credit contributes percentage points, up to 100%.
-				</p>
-
-				<ul class="contributions">
-					{#each progress.leaders as leader (leader.category.id)}
-						<li>
-							<span>
-								{presentProgressCategory(leader.category, hideSpoilers).label} · {leader.farmer ??
-									"Shared"}
-							</span>
-
-							<span>
-								{percent(leader.category.lower * leader.category.weight)} / {leader
-									.category.weight} points{leader.category.lower !==
-								leader.category.upper
-									? " (uncertain)"
-									: ""}
-							</span>
-						</li>
-					{/each}
-				</ul>
-			</details>
-		</section>
+	{#if diagnostics}
+		{#await diagnostics}
+			<p role="status">Loading Perfection requirements…</p>
+		{:then progress}
+			{@render perfectionDetails(progress)}
+		{:catch}
+			<p role="alert">Perfection requirements could not be loaded.</p>
+		{/await}
 	{/if}
+{/snippet}
+
+{#snippet perfectionDetails(progress: ImmutableView<ProgressView>)}
+	{@const farmer = progress.farmers.find(
+		(row) => row.farmerId === selection.current,
+	)}
+	{@const categories = [...(farmer?.categories ?? []), ...progress.shared]}
+
+	<section
+		aria-label="Farm Perfection score"
+		class="score"
+	>
+		<div class="score-heading">
+			<div>
+				<h2>Farm Perfection</h2>
+			</div>
+
+			<p class="total">
+				{percent(progress.lower)}%{progress.lower !== progress.upper
+					? `–${percent(progress.upper)}%`
+					: ""}
+			</p>
+		</div>
+
+		<ProgressMeter
+			label="Farm Perfection"
+			value={progress.lower}
+			possible={progress.upper}
+			max={100}
+			valueText={progress.lower === progress.upper
+				? `${percent(progress.lower)}% complete`
+				: `${percent(progress.lower)}% to ${percent(progress.upper)}%; some progress is uncertain`}
+		/>
+
+		<div class="score-footer">
+			<span>
+				{hideSpoilers ? "Additional score credit" : "Perfection waivers"}: {progress.waivers ??
+					"Unable to determine"}
+			</span>
+
+			<span>
+				{progress.lower === progress.upper
+					? "100% goal"
+					: "Hatched progress is uncertain"}
+			</span>
+		</div>
+
+		<details class="guide">
+			<summary>How the farm score is calculated</summary>
+
+			<p>
+				Each category uses the best result from one customized farmer. Partial
+				lists are not combined across players. Some categories are shared.
+				Additional score credit contributes percentage points, up to 100%.
+			</p>
+
+			<ul class="contributions">
+				{#each progress.leaders as leader (leader.category.id)}
+					<li>
+						<span>
+							{presentProgressCategory(leader.category, hideSpoilers).label} · {leader.farmer ??
+								"Shared"}
+						</span>
+
+						<span>
+							{percent(leader.category.lower * leader.category.weight)} / {leader
+								.category.weight} points{leader.category.lower !==
+							leader.category.upper
+								? " (uncertain)"
+								: ""}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</details>
+	</section>
 
 	<div class="checklist-heading">
-		<h2>Requirements for {selected?.name ?? "the selected farmer"}</h2>
+		<h2>Requirements for {farmer?.name ?? "the selected farmer"}</h2>
 
 		<p class="muted">Open a category to see what remains.</p>
 	</div>
@@ -451,17 +448,54 @@
 {/snippet}
 
 {#snippet achievements()}
+	{#if diagnostics}
+		{#await diagnostics}
+			<p role="status">Loading achievement requirements…</p>
+		{:then progress}
+			{@const farmer = progress.farmers.find(
+				(row) => row.farmerId === selection.current,
+			)}
+			{@render achievementDetails(farmer?.achievements ?? [])}
+		{:catch}
+			<p role="alert">Achievement requirements could not be loaded.</p>
+		{/await}
+	{/if}
+{/snippet}
+
+{#snippet achievementDetails(
+	achievements: ImmutableView<ProgressView["farmers"][number]["achievements"]>,
+)}
+	<!-- Conceal identities and requirements while preserving totals and searches. -->
+	{@const awards = achievements.filter(
+		(award) =>
+			(concealedAchievement(award, hideSpoilers)
+				? "Hidden achievement"
+				: `${award.name} ${award.description}`
+			)
+				.toLowerCase()
+				.includes(search.trim().toLowerCase()) &&
+			(filter === "all" ||
+				(filter === "recorded"
+					? award.recorded === true
+					: award.recorded !== true)),
+	)}
+	{@const recordedCount = achievements.every(
+		(award) => award.recorded !== undefined,
+	)
+		? achievements.filter((award) => award.recorded).length
+		: undefined}
+
 	<div class="achievement-overview">
 		{#if recordedCount !== undefined}
 			<p>
-				<strong>{recordedCount} / {selected?.achievements.length ?? 0}</strong>
+				<strong>{recordedCount} / {achievements.length}</strong>
 				recorded in this save
 			</p>
 
 			<ProgressMeter
 				label="Recorded achievements"
 				value={recordedCount}
-				max={selected?.achievements.length ?? 0}
+				max={achievements.length}
 			/>
 		{:else}
 			<p>Saved award status unavailable</p>

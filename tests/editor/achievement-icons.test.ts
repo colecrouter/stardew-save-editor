@@ -3,25 +3,28 @@ import { readFileSync } from "node:fs";
 
 import { expect, it } from "vitest";
 
-import catalog from "../../generated/progress.json";
 import sources from "../../static/assets/achievements/sources.json";
+import { catalog } from "../helpers/progress-diagnostics.ts";
 
 it("ships original Steam artwork for both states of every supported saved achievement", () => {
 	const mapping = new Map(Object.entries(sources.achievements));
-	expect(mapping.size).toBe(catalog.achievements.length);
+	// Cross-check the synthetic catalog's IDs and names. Independently verify
+	// every maintained artwork pair so the small fixture cannot hide omissions.
 	for (const award of catalog.achievements) {
 		const entry = mapping.get(String(award.id));
 		if (!entry) throw new Error(`Missing Steam artwork for ${award.name}`);
 		expect(entry.name).toBe(award.name);
+	}
+	for (const [id, entry] of mapping) {
 		// Greenhorn has a prefixed Steam API key; filenames consistently retain
 		// the game's saved ID so artwork cannot shift with Steam's display order.
-		expect(entry.steamApiName).toBe(award.id === 0 ? "a0" : String(award.id));
+		expect(entry.steamApiName).toBe(id === "0" ? "a0" : id);
 		for (const [state, suffix] of [
 			["unlocked", ""],
 			["locked", "-locked"],
 		] as const) {
 			const image = entry[state];
-			expect(image.file).toBe(`${award.id}${suffix}.jpg`);
+			expect(image.file).toBe(`${id}${suffix}.jpg`);
 			expect(new URL(image.url).hostname).toBe("shared.fastly.steamstatic.com");
 			const bytes = readFileSync(
 				new URL(

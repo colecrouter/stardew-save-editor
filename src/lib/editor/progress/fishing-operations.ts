@@ -1,6 +1,6 @@
 import { Data, Effect, Result, Schema } from "effect";
 
-import catalog from "../../../../generated/progress.json";
+import catalog from "../../../../generated/progress-collections.json";
 import { type Farmer, farmers } from "../session/domain.ts";
 import {
 	recordAnnotatedOperation,

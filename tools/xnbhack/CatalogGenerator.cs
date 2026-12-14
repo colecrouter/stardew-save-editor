@@ -78,7 +78,11 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         Write("character-names", Entries(Read("Data/Characters")).Select(p => p.Key).Order(StringComparer.Ordinal));
         // Completion uses collection membership flags which are intentionally
         // absent from the inventory catalog; retain them in a small dedicated lookup.
-        Write("progress", ProgressCatalog.Build(Read("Data/Objects"), Read("Data/Characters"), Read("Data/MonsterSlayerQuests"), Read("Data/Achievements")));
+        // Collection membership also drives count writes. Keep it separate
+        // from the diagnostic catalog used only by the Progress panel.
+        var (collections, diagnostics) = ProgressCatalog.BuildExports(Read("Data/Objects"), Read("Data/Characters"), Read("Data/MonsterSlayerQuests"), Read("Data/Achievements"));
+        Write("progress-collections", collections);
+        Write("progress", diagnostics);
         var cropData = Read("Data/Crops");
         Write("achievement-requirements", ProgressCatalog.AchievementRequirements(Read("Data/Objects"), cropData));
         var seedObjects = Read("Data/Objects");

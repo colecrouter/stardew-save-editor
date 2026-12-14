@@ -29,6 +29,17 @@ internal static class ProgressCatalog
         };
     }
 
+    internal static (JObject Collections, JObject Diagnostics) BuildExports(JObject objects, JObject characters, JObject monsters, JObject achievements)
+    {
+        // Move entries out of the diagnostic output so it never duplicates the
+        // collection membership that count edits need on the ordinary path.
+        var diagnostics = Build(objects, characters, monsters, achievements);
+        var collections = CatalogGenerator.Object(("shipping", diagnostics["shipping"]), ("fish", diagnostics["fish"]));
+        diagnostics.Remove("shipping");
+        diagnostics.Remove("fish");
+        return (collections, diagnostics);
+    }
+
     internal static JObject Build(JObject objects, JObject characters, JObject monsters, JObject achievements)
     {
         // Utility.getFarmerItemsShippedPercent delegates to Object.isPotentialBasicShipped.

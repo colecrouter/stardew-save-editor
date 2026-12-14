@@ -35,11 +35,13 @@ rollback if publication fails. Existing sibling output such as the typed save
 codec under `generated/save-format` is preserved. The temporary `Content` link in
 the host's build output is removed afterward; no files are installed into the game.
 
-The dump publishes the supported vanilla farm TMX layouts and their referenced
-tilesheets, world sprites, and flooring swatches under `static/assets/farm-maps`.
-The dump also generates `generated/farm-map-rules.json` from the same layouts.
-The viewport and save commands share those rules for placement in development
-and production. The dump also projects the standard flooring atlas corners
+The dump compiles each supported vanilla farm layout, including the four
+composed greenhouse variants, into `generated/farm-map-art-<layout>.json`.
+The viewport loads one layout module and requests its PNG tilesheets from
+`static/assets/farm-maps`, which also holds the world sprites. The TMX inputs
+stay in the unpacked workspace. The dump generates `generated/farm-map-rules.json`
+from the same layouts for placement checks in the viewport and save commands.
+The dump also projects the standard flooring atlas corners
 into `generated/floor-swatches.json`, which the Locations view loads with its
 code. The source `Data/FloorsAndPaths.json` stays in the unpacked workspace. The
 `$floor-swatches` import resolves to that output in the app and to a synthetic

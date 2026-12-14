@@ -146,7 +146,9 @@ export default defineConfig(({ mode }) => ({
 				...Object.fromEntries(
 					[...resourceInputs].map(([name, input]) => [
 						`$resources/${name}`,
-						`${runningTests && input.fixture ? "./tests/fixtures" : "./generated"}/${name}.json`,
+						runningTests && input.fixture !== undefined
+							? `./tests/fixtures/${input.fixture === true ? `${name}.json` : input.fixture}`
+							: `./generated/${name}.json`,
 					]),
 				),
 			},

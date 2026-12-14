@@ -57,6 +57,11 @@ and map-level `LocationContext` properties. XnbHack writes maps as TMX files und
 `content/Maps`. The normal dump regenerates this lookup as well. App
 checks and tests use the committed lookup and do not require unpacked maps.
 
+Farm previews load a per-layout `generated/farm-map-art-<layout>.json` module
+and shared PNG tilesheets. The exporter compiles artwork and placement masks
+from the same TMX input, including composed greenhouse variants. Browser tests
+use synthetic artwork modules.
+
 `generated/pets.json` contains supported pet appearances and icon rectangles from
 `Data/Pets`. The normal asset dump generates it and copies both cursor sheets.
 See [asset extraction](tools/xnbhack/README.md) for provenance and generator tests.

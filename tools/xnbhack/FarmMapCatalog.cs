@@ -89,7 +89,7 @@ internal static class FarmMapCatalog
         return gids.Select(gid => int.Parse(gid, CultureInfo.InvariantCulture)).ToArray();
     }
 
-    internal static JObject Rules(XElement map)
+    internal static (JObject Rules, JObject Art, string[] Sheets) Export(XElement map)
     {
         int width = RequiredInt(map, "width");
         int height = RequiredInt(map, "height");
@@ -100,8 +100,13 @@ internal static class FarmMapCatalog
         if ((string?)map.Attribute("orientation") != "orthogonal" ||
             RequiredInt(map, "tilewidth") != 16 || RequiredInt(map, "tileheight") != 16)
             throw new InvalidDataException("Unsupported farm map projection.");
-        var layers = map.Elements("layer").Where(layer => (string?)layer.Attribute("name") != "Paths").ToArray();
-        if (!layers.Any(layer => (string?)layer.Attribute("name") == "Back"))
+        // Paths contains spawn hints. The save owns actual spawned obstacles.
+        // Read the remaining layers once, in the order used by the renderer.
+        var layers = map.Elements("layer")
+            .Where(layer => (string?)layer.Attribute("name") != "Paths")
+            .Select(layer => (Name: (string?)layer.Attribute("name"), Gids: ReadLayer(layer, width, height)))
+            .ToArray();
+        if (!layers.Any(layer => layer.Name == "Back"))
             throw new InvalidDataException("Missing farm map ground layer.");
         var masks = new Dictionary<string, HashSet<int>>
         {
@@ -112,28 +117,34 @@ internal static class FarmMapCatalog
         // Translate indexed properties once. The CSV layers refer to global
         // tile IDs, which include each sheet's first GID.
         var properties = new Dictionary<int, Dictionary<string, string>>();
-        var sheetRanges = new List<(int First, int Count)>();
+        var tilesets = new List<(int First, int Count, int Columns, string Filename)>();
         foreach (var sheet in map.Elements("tileset"))
         {
             int first = RequiredInt(sheet, "firstgid");
             int count = RequiredInt(sheet, "tilecount");
-            if (first < 1 || count < 1 || RequiredInt(sheet, "columns") < 1)
+            int columns = RequiredInt(sheet, "columns");
+            if (first < 1 || count < 1 || columns < 1 || first > int.MaxValue - count)
                 throw new InvalidDataException("Unsupported farm tilesheet dimensions.");
-            sheetRanges.Add((first, count));
+            string? source = (string?)sheet.Element("image")?.Attribute("source");
+            if (source == null || !System.Text.RegularExpressions.Regex.IsMatch(source, @"\A[a-zA-Z0-9_]+(?:\.png)?\z"))
+                throw new InvalidDataException($"Unsupported farm tilesheet: {source ?? "unknown"}.");
+            string filename = source.EndsWith(".png", StringComparison.Ordinal) ? source : source + ".png";
+            // Greenhouse overrides can reference the same PNG with a second
+            // range. A GID must still resolve to exactly one range.
+            if (tilesets.Any(set => first < set.First + set.Count && set.First < first + count))
+                throw new InvalidDataException("Overlapping farm tilesheet ranges.");
+            tilesets.Add((first, count, columns, filename));
             foreach (var tile in sheet.Elements("tile"))
                 properties[first + RequiredInt(tile, "id")] = tile.Descendants("property")
                     .ToDictionary(p => (string)p.Attribute("name")!, p => (string?)p.Attribute("value") ?? "");
         }
-        // Paths contains spawn hints. The save owns actual spawned obstacles.
-        foreach (var layer in layers)
+        foreach (var (name, gids) in layers)
         {
-            string? name = (string?)layer.Attribute("name");
-            var gids = ReadLayer(layer, width, height);
             for (int index = 0; index < gids.Length; index++)
             {
                 int gid = gids[index];
                 if (gid == 0) continue;
-                if (!sheetRanges.Any(sheet => gid >= sheet.First && gid - sheet.First < sheet.Count))
+                if (!tilesets.Any(sheet => gid >= sheet.First && gid - sheet.First < sheet.Count))
                     throw new InvalidDataException($"Farm map tile {gid} is outside the exported tilesheets.");
                 properties.TryGetValue(gid, out var tile);
                 bool Has(string key) => tile?.ContainsKey(key) == true;
@@ -186,7 +197,21 @@ internal static class FarmMapCatalog
                 else { runs.Add(index); runs.Add(index); }
             result[key] = new JArray(runs);
         }
-        return result;
+        // Publish art and masks separately from the same validated tile data.
+        // Commands can load masks without bringing in any scenery layers.
+        var art = new JObject
+        {
+            ["width"] = width,
+            ["height"] = height,
+            ["tileSize"] = 16,
+            ["tilesets"] = new JArray(tilesets.Select(set => new JObject
+            {
+                ["first"] = set.First, ["count"] = set.Count,
+                ["columns"] = set.Columns, ["filename"] = set.Filename,
+            })),
+            ["layers"] = new JArray(layers.Select(layer => new JArray(layer.Gids))),
+        };
+        return (result, art, tilesets.Select(set => set.Filename).Distinct(StringComparer.Ordinal).ToArray());
     }
 
     private static int RequiredInt(XElement element, string name) =>

@@ -47,7 +47,8 @@ internal static class CatalogTests
                     "weather" => LocationWeather((JObject)args[0], new JObject(((JArray)args[1]).Select(t => new JProperty(Text(t), new JObject()))), key => Text(args[2][key])),
                     "giftTaste" => GiftCatalog.Evaluate((JObject)args[0], Text(args[1]), (JObject)args[2]),
                     "gifts" => Gifts(args),
-                    "farmMapRules" => FarmMapCatalog.Rules(XElement.Parse(Text(args[0]))),
+                    "farmMapRules" => FarmMapCatalog.Export(XElement.Parse(Text(args[0]))).Rules,
+                    "farmMapArt" => FarmMapCatalog.Export(XElement.Parse(Text(args[0]))).Art,
                     "giftReferences" => ValidateGiftReferences(args),
                     _ => throw new InvalidOperationException($"Unknown test {test["op"]}")
                 };

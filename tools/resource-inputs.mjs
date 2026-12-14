@@ -1,6 +1,6 @@
 // Each migrated JSON input has one runtime owner. Names match the resource
 // alias, production export and optional synthetic fixture.
-/** @type {[string, { readonly owner: string, readonly fixture?: true }][]} */
+/** @type {[string, { readonly owner: string, readonly fixture?: true | string }][]} */
 const inputs = [
 	[
 		"building-sprites",
@@ -81,5 +81,29 @@ const inputs = [
 		{ owner: "src/lib/editor/quests/story-quests.svelte.ts", fixture: true },
 	],
 ];
+
+// Synthetic scenery shares four fixture modules matching the mask dimensions.
+const farmArtFixtures = {
+	Farm: "standard",
+	Farm_Combat: "standard",
+	Farm_Combat_GreenhouseMoved: "standard",
+	Farm_Fishing: "standard",
+	Farm_Foraging: "standard",
+	Farm_FourCorners: "corners",
+	Farm_FourCorners_GreenhouseMoved: "corners",
+	Farm_GreenhouseMoved: "standard",
+	Farm_Island: "island",
+	Farm_Mining: "standard",
+	Farm_Mining_GreenhouseMoved: "standard",
+	Farm_Ranching: "ranching",
+};
+for (const [layout, fixture] of Object.entries(farmArtFixtures))
+	inputs.push([
+		`farm-map-art-${layout}`,
+		{
+			owner: "src/lib/editor/locations/farm-map-art.ts",
+			fixture: `farm-map-art-${fixture}.ts`,
+		},
+	]);
 
 export const resourceInputs = new Map(inputs);

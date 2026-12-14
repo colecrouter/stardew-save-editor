@@ -100,9 +100,8 @@ internal sealed partial class CatalogGenerator
         Directory.CreateDirectory(destination);
         var sheets = new HashSet<string>(StringComparer.Ordinal);
         var rules = new JObject();
-        // Publish only the supported layouts and their shared sheets. Keep the
-        // TMX tile properties with the artwork so preview and placement use
-        // the same map data, including Diggable, water, and buildable tiles.
+        // Compile the supported layouts and copy their shared sheets. Preview
+        // art and placement masks come from the same base or composed TMX.
         foreach (string name in FarmMaps)
         {
             string filename = name + ".tmx";
@@ -111,7 +110,6 @@ internal sealed partial class CatalogGenerator
             if (map?.Name != "map")
                 throw new InvalidDataException($"Expected a TMX map: {filename}");
             CollectMap(name, map);
-            File.Copy(mapPath, Path.Combine(destination, filename), overwrite: true);
 
             // Export the composed map and derive its masks from those same
             // layers so the viewport and commands agree on the cleared site.
@@ -120,19 +118,14 @@ internal sealed partial class CatalogGenerator
             {
                 string variant = name + "_GreenhouseMoved";
                 CollectMap(variant, relocated);
-                relocated.Save(Path.Combine(destination, variant + ".tmx"));
             }
         }
         void CollectMap(string name, XElement map)
         {
-            rules[name] = FarmMapCatalog.Rules(map);
-            foreach (var tileset in map.Elements("tileset"))
-            {
-                string? image = (string?)tileset.Element("image")?.Attribute("source");
-                if (image == null || !System.Text.RegularExpressions.Regex.IsMatch(image, @"\A[a-zA-Z0-9_]+(?:\.png)?\z"))
-                    throw new InvalidDataException($"Unsupported tilesheet in {name}: {image}");
-                sheets.Add(image.EndsWith(".png", StringComparison.Ordinal) ? image : image + ".png");
-            }
+            var (mapRules, art, referencedSheets) = FarmMapCatalog.Export(map);
+            rules[name] = mapRules;
+            Write("farm-map-art-" + name, art);
+            sheets.UnionWith(referencedSheets);
         }
         Write("farm-map-rules", rules);
         Write("floor-swatches", FloorSwatches(Read("Data/FloorsAndPaths")));

@@ -15,6 +15,7 @@ import { makeFixtureAssets } from "./tests/helpers/fixture-assets.ts";
 import { testTimeouts } from "./tests/helpers/timeouts.ts";
 import { loadLocalGameAssets } from "./tools/local-game-assets.mts";
 import { resourceInputs } from "./tools/resource-inputs.mjs";
+import { releaseStagedAssets } from "./tools/staged-assets.mts";
 
 const runningTests = (process.env["VITEST"] ?? "").length > 0;
 const routedNavigationTest = "tests/editor/routed-navigation.svelte.test.ts";
@@ -49,6 +50,7 @@ const editorConfig = (
 	mode: string,
 	useFixtures: boolean,
 	game?: ReturnType<typeof loadLocalGameAssets>,
+	stagedAssets = useFixtures ? makeFixtureAssets(".svelte-kit") : game?.assets,
 ): ViteUserConfig => ({
 	// Parallel browser runs must not replace each other's optimized dependency
 	// URLs. Keep test caches with their process-owned Kit output; app caching stays
@@ -212,11 +214,22 @@ const editorConfig = (
 		: {}),
 
 	plugins: [
+		stagedAssets === undefined
+			? undefined
+			: {
+					name: "release-staged-dev-assets",
+					apply: "serve",
+					// A dev restart creates a new tree before closing the old
+					// server. The old config owns its own copy and can release it.
+					closeBundle() {
+						releaseStagedAssets(stagedAssets);
+					},
+				},
 		mode === "production" || mode === "fixtures" || mode === "game-release"
 			? sentrySvelteKit({
 					// The fixture build still needs the plugin's Kit 3 client
-					// transform. Test artifacts do not need a Sentry release or upload.
-					...(mode === "fixtures"
+					// transform. A build without credentials still needs that transform.
+					...(mode === "fixtures" || process.env["SENTRY_AUTH_TOKEN"] === ""
 						? { authToken: "", telemetry: false, sourcemaps: { disable: true } }
 						: process.env["SENTRY_AUTH_TOKEN"] === undefined
 							? {}
@@ -231,7 +244,8 @@ const editorConfig = (
 				})
 			: undefined,
 		sveltekit({
-			// Let resource consumers await inside the part of the UI that needs them.
+			// Async Svelte is a compiler-wide mode, including its effect timing.
+			// Keep the same mode in dev, release builds and component tests.
 			compilerOptions: { experimental: { async: true } },
 			// Kit briefly writes an empty asset manifest while resolving config.
 			// Give each test process its own generated modules so concurrent tests,
@@ -242,9 +256,7 @@ const editorConfig = (
 				? `.svelte-kit/vitest/${process.pid}`
 				: ".svelte-kit",
 			// Fixtures and real exports each supply Kit a complete asset manifest.
-			...(useFixtures
-				? { files: { assets: makeFixtureAssets(".svelte-kit") } }
-				: game && { files: { assets: game.assets } }),
+			...(stagedAssets !== undefined && { files: { assets: stagedAssets } }),
 			// Preserve the static GitHub Pages deployment while Kit owns its Vite configuration.
 			adapter: adapter(),
 			alias: {
@@ -422,7 +434,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
 		// Svelte's language tools also resolve the serve config. Give them a
 		// complete fixture config and report the missing export when a dev
 		// server actually starts.
-		const config = editorConfig(mode, true);
+		const assets = makeFixtureAssets(".svelte-kit");
+		const config = editorConfig(mode, true, undefined, assets);
 		const error =
 			cause instanceof Error
 				? cause
@@ -434,6 +447,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
 				{
 					name: "require-local-game-export",
 					configureServer() {
+						// A failed restart never reaches the replacement’s close hook.
+						releaseStagedAssets(assets);
 						throw error;
 					},
 				},

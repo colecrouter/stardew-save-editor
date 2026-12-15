@@ -1,5 +1,6 @@
 import { Data, Effect } from "effect";
 
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
 import type questList from "$resources/quests";
 
 export type QuestDefinition = (typeof questList)[number];
@@ -12,17 +13,15 @@ class StoryQuestsLoadError extends Data.TaggedError("StoryQuestsLoadError")<{
 class StoryQuestsResource {
 	// Read the export only when a card or a completion needs to resolve saved
 	// follow-up IDs. Both paths share the same request and indexed definitions.
-	#request: Promise<QuestDefinitions> | undefined;
-	#promise = $derived.by(
-		() =>
-			(this.#request ??= import("$resources/quests").then(
-				({ default: quests }) =>
-					new Map(quests.map((quest) => [quest.id, quest])),
-			)),
+	#request = new ResourceRequest<QuestDefinitions>(() =>
+		import("$resources/quests").then(
+			({ default: quests }) =>
+				new Map(quests.map((quest) => [quest.id, quest])),
+		),
 	);
 
 	get promise() {
-		return this.#promise;
+		return this.#request.promise;
 	}
 
 	readonly load = Effect.tryPromise({

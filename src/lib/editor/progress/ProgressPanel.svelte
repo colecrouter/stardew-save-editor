@@ -67,12 +67,10 @@
 	let tab = $state("perfection");
 	let search = $state("");
 	let filter = $state("all");
-	// StudyTabs retains inactive panels. A collection tab can keep its fields
-	// while the two diagnostic tabs share the current revision's request.
+	// Progress opens on Perfection, so the diagnostic request starts here.
+	// Keep the same request when switching tabs so disclosures stay mounted.
 	const diagnostics = $derived(
-		revision !== undefined && (tab === "perfection" || tab === "achievements")
-			? model.loadProgress(revision)
-			: undefined,
+		revision === undefined ? undefined : model.loadProgress(revision),
 	);
 
 	const categoryIcons = {

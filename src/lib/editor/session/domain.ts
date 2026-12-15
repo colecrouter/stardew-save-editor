@@ -367,7 +367,11 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 		buildingPlacementNeedsDefaults(input.buildingType)
 			? yield* itemConstructionResource.loadIndoorItems.pipe(
 					Effect.mapError(
-						() => new MutationError("Could not load building item defaults."),
+						(cause) =>
+							new MutationError(
+								"Could not load building item defaults.",
+								cause,
+							),
 					),
 				)
 			: undefined;
@@ -388,7 +392,8 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 					.load(name)
 					.pipe(
 						Effect.mapError(
-							() => new MutationError("Could not load farm map rules."),
+							(cause) =>
+								new MutationError("Could not load farm map rules.", cause),
 						),
 					);
 	if (input.type === "farm-soil-edit" && input.action === "plant") {
@@ -397,7 +402,7 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 				loadRules,
 				farmSeedsResource.load.pipe(
 					Effect.mapError(
-						() => new MutationError("Could not load farm seeds."),
+						(cause) => new MutationError("Could not load farm seeds.", cause),
 					),
 				),
 			],

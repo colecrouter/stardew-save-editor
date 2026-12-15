@@ -110,7 +110,9 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         // Pet selection uses the same staged publication as its preview sheets.
         Write("pets", PetAppearances(Read("Data/Pets"), sheet => PngSize(Path.Combine(assets, sheet))));
         Write("farmanimals", Entries(Read("Data/FarmAnimals")).Select(p => Object(
-            ("name", p.Key), ("displayName", p.Value!["DisplayName"]), ("requiredBuilding", p.Value["RequiredBuilding"]),
+            // The save and editor use the animal type key. DisplayName can be an
+            // unresolved localization token and has no resource consumer.
+            ("name", p.Key), ("requiredBuilding", p.Value!["RequiredBuilding"]),
             ("house", p.Value["House"]), ("canReproduce", p.Value["CanGetPregnant"]),
             ("canEatGoldenCrackers", p.Value["CanEatGoldenCrackers"]?.Type is not (null or JTokenType.Null) ? p.Value["CanEatGoldenCrackers"] : true))));
         var names = objects.ToDictionary(o => Text(o["_key"]), o => Text(o["name"]));

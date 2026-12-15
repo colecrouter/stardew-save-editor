@@ -34,6 +34,22 @@ jobs:
       - run: vpr test:game-data:compiler
       - run: dotnet format tools/game-data --verify-no-changes --no-restore
 
+  # The exporter tests use synthetic inputs and require no game installation.
+  asset-dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          node-version: 24
+          cache: true
+          run-install: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "8.0.x"
+      - run: npm ci
+      - run: vpr test:asset-dump
+
   tests:
     runs-on: ubuntu-latest
 

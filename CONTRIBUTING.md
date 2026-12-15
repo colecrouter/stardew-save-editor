@@ -8,23 +8,25 @@ This project is built in NodeJS, with [Svelte 5](https://svelte.dev/) and [Svelt
 
 Use [NodeJS 24](https://nodejs.org/en/download/) (24.11 or later). CI uses the same
 major version. npm installs the local [Vite+](https://viteplus.dev/) toolchain; a
-global Vite+ installation is not required. If `vp` or `vpr` is absent from your shell,
-prefix the commands below with `npm exec --`.
+global Vite+ installation is optional. For a real game export, install the
+.NET 8 SDK and set the game path as shown below.
 
 ```bash
 # Clone repository
 git clone https://github.com/colecrouter/stardew-save-editor.git
+cd stardew-save-editor
 
 # Install dependencies
-vp install
+npm ci
 
 # Export from your local Stardew installation, then start dev
-vpr dump
-vp dev
+git submodule update --init --recursive tools/xnbhack/upstream
+export STARDEW_GAME_PATH="/path/to/Stardew Valley"
+npm exec -- vpr dump
+npm exec -- vp dev
 ```
 
-Set `STARDEW_GAME_PATH` and initialize the exporter before the first dump. The
-setup is described under [Updating Game Assets](#updating-game-assets).
+For platform-specific exporter setup, see [Updating Game Assets](#updating-game-assets).
 
 Both commands use `.cache/xnbhack/resources` by default. Set
 `STARDEW_RESOURCE_PATH` for both commands to use a different directory,

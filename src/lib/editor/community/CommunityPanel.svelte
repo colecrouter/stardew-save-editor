@@ -300,8 +300,6 @@
 					<div>
 						<h2>{room?.name}</h2>
 
-						<ItemMetadataStatus {model} />
-
 						<p>{room?.unlock}</p>
 					</div>
 

@@ -309,7 +309,7 @@
 		viewport.focus();
 	}
 
-	async function tapTile(tile: MapTile) {
+	function tapTile(tile: MapTile) {
 		cursor = tile;
 		if (pickingArea) {
 			pickAreaTile(tile);
@@ -332,17 +332,14 @@
 				tile.y >= building.y &&
 				tile.y < building.y + building.height,
 		);
-		// Roofs participate only when their artwork is already available. Race
-		// against a ready fallback so an empty-tile click never waits on art.
+		// Roofs participate only when their artwork is already available. A
+		// synchronous peek keeps tile selection independent of asset timing.
 		const catalog =
 			matches.length === 0 &&
 			!furnitureHit &&
 			buildingMatches.length === 0 &&
 			buildings.length > 0
-				? await Promise.race([
-						buildingSpritesResource.promise,
-						undefined,
-					]).catch(() => undefined)
+				? buildingSpritesResource.ready
 				: undefined;
 		const roofMatches =
 			catalog === undefined
@@ -421,7 +418,7 @@
 		} else if (event.key === "Enter") {
 			event.preventDefault();
 			// Holding Enter must not pick both corners or repeat an activation.
-			if (!event.repeat) void tapTile(cursor ?? viewport.centerTile());
+			if (!event.repeat) tapTile(cursor ?? viewport.centerTile());
 		}
 	}
 

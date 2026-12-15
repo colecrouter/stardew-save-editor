@@ -75,7 +75,7 @@ export const resolveInventorySlotChange = Effect.fn(
 	// catalog ID selects trusted defaults; raw imported records never enter its factory.
 	const catalog = yield* itemConstructionResource.loadCatalog.pipe(
 		Effect.mapError(
-			() => new MutationError("Could not load the item catalog."),
+			(cause) => new MutationError("Could not load the item catalog.", cause),
 		),
 	);
 	const item = catalog.createCatalogItem(request.catalogId);

@@ -13,6 +13,7 @@ import { characterNames } from "./reserved-character-names.ts";
 
 export class ChildRenameInvalid extends Data.TaggedError("ChildRenameInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 const renameSchema = Schema.Struct({
 	key: Schema.String,
@@ -137,9 +138,10 @@ export const editChild = Effect.fn("Children.edit")(function* (
 		// catalog construction errors below still remain programming defects.
 		const catalog = yield* itemConstructionResource.loadCatalog.pipe(
 			Effect.mapError(
-				() =>
+				(cause) =>
 					new ChildRenameInvalid({
 						message: "The hat catalog could not be loaded. Please try again.",
+						cause,
 					}),
 			),
 		);

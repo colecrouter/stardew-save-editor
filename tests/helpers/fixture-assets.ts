@@ -1,16 +1,11 @@
-import {
-	copyFileSync,
-	cpSync,
-	mkdirSync,
-	mkdtempSync,
-	writeFileSync,
-} from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 
 import { characters } from "../../src/lib/editor/relationships/NPCs.ts";
 import atlasSizes from "../../src/lib/ui/art/ui-atlas-sizes.json";
 import achievementSources from "../../static/assets/achievements/sources.json";
+import { stageAssets } from "../../tools/staged-assets.mts";
 // This setup pairs fixture images with fixture catalogs before the app runs.
 // oxlint-disable-next-line resource-imports/generated-inputs
 import buildingSprites from "../fixtures/building-sprites.json";
@@ -63,9 +58,10 @@ export function makeFixtureAssets(outDir: string): string {
 	// Kit reads this directory for both AssetPath generation and runtime lookup.
 	// Each process starts with its own tree so parallel checks and browser tests
 	// never share a partially written manifest or see old fixture filenames.
-	const parent = join(outDir, "fixture-assets");
-	mkdirSync(parent, { recursive: true });
-	const root = mkdtempSync(join(parent, `${process.pid}-`));
+	return stageAssets(join(outDir, "fixture-assets"), writeFixtureAssets);
+}
+
+function writeFixtureAssets(root: string) {
 	const destination = (path: string) => {
 		const file = join(root, path);
 		mkdirSync(dirname(file), { recursive: true });
@@ -161,5 +157,4 @@ export function makeFixtureAssets(outDir: string): string {
 		jpeg(`assets/achievements/${locked.file}`);
 		jpeg(`assets/achievements/${unlocked.file}`);
 	}
-	return root;
 }

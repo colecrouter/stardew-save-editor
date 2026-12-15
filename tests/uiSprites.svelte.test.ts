@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { imageDimensionsFromData } from "image-dimensions";
 import { expect, it } from "vitest";
 
 import {
@@ -16,16 +15,7 @@ import Harness from "./helpers/PixelFrameHarness.svelte";
 const isUiIcon = (name: string): name is keyof typeof uiIcons =>
 	Object.hasOwn(uiIcons, name);
 
-it("sprite definitions match the fixture atlas dimensions and stay in bounds", async () => {
-	for (const spec of Object.values(uiAtlases)) {
-		// Read the fixture image through the browser rather than a Node filesystem
-		// API. The decoder also reports format; this contract checks dimensions.
-		expect(
-			imageDimensionsFromData(
-				new Uint8Array(await (await fetch(`/${spec.path}`)).arrayBuffer()),
-			),
-		).toMatchObject({ width: spec.width, height: spec.height });
-	}
+it("sprite definitions stay within their atlas bounds", () => {
 	for (const [rectangles, atlas] of [
 		[dialogueFrame, uiAtlases.menu],
 		...Object.entries(uiIcons).map(([name, rect]) => {

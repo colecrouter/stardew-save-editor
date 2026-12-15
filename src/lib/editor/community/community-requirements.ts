@@ -113,9 +113,10 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 			? undefined
 			: (yield* itemMetadataResource.load.pipe(
 					Effect.mapError(
-						() =>
+						(cause) =>
 							new CommunityInvalid({
 								message: "Could not load bundle item data.",
+								cause,
 							}),
 					),
 				)).objects;

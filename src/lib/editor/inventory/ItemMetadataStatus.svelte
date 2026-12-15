@@ -14,7 +14,8 @@
 		<p role="status">Loading game item data…</p>
 	{:catch}
 		<p role="alert">
-			Game item data could not be loaded. Reload the editor to try again.
+			Game item data could not be loaded. Export any edits before reloading the
+			editor.
 		</p>
 	{/await}
 {/if}

@@ -59,15 +59,16 @@ export function relationshipMatches(
 	query: string,
 	tastes?: GiftTastes,
 ) {
-	const needle = query.trim().toLocaleLowerCase();
-	if (name.toLocaleLowerCase().includes(needle)) return true;
+	// Gift names are English regardless of the browser locale.
+	const needle = query.trim().toLowerCase();
+	if (name.toLowerCase().includes(needle)) return true;
 	// Searching recommendations needs only the generated names, without artwork.
 	const gifts =
 		tastes && Object.hasOwn(tastes, name) ? tastes[name] : undefined;
 	return [...(gifts?.loves ?? []), ...(gifts?.universalLoves ?? [])].some(
 		(gift) =>
 			[gift.name, ...(gift.items ?? [gift.name])].some((item) =>
-				item.toLocaleLowerCase().includes(needle),
+				item.toLowerCase().includes(needle),
 			),
 	);
 }

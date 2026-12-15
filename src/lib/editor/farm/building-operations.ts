@@ -33,12 +33,17 @@ import { farmAnimalsResource } from "./farm-animals.svelte.ts";
 
 export class BuildingInvalid extends Data.TaggedError("BuildingInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 const invalid = (message: string) =>
 	Effect.fail(new BuildingInvalid({ message }));
 const loadFarmAnimals = farmAnimalsResource.load.pipe(
 	Effect.mapError(
-		() => new BuildingInvalid({ message: "Could not load farm animal data." }),
+		(cause) =>
+			new BuildingInvalid({
+				message: "Could not load farm animal data.",
+				cause,
+			}),
 	),
 );
 const bounded = (max: number) =>
@@ -263,9 +268,10 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 		const construction = option.needsItemConstruction
 			? yield* itemConstructionResource.loadIndoorItems.pipe(
 					Effect.mapError(
-						() =>
+						(cause) =>
 							new BuildingInvalid({
 								message: "Could not load building item defaults.",
+								cause,
 							}),
 					),
 				)

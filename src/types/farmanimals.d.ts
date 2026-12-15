@@ -2,7 +2,6 @@
 declare module "$resources/farmanimals" {
 	const animals: readonly {
 		readonly name: string;
-		readonly displayName: string;
 		readonly requiredBuilding?: string | null | undefined;
 		readonly house: string;
 		readonly canReproduce: boolean;

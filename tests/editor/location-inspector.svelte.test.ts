@@ -160,6 +160,9 @@ it("reaches overlapping records by keyboard and returns focus from storage", asy
 it("selects saved footprints before building art loads and roof tiles after", async () => {
 	const catalog = await buildingSpritesResource.promise;
 	const pending = Promise.withResolvers<typeof catalog>();
+	const ready = vi
+		.spyOn(buildingSpritesResource, "ready", "get")
+		.mockReturnValue(undefined);
 	const request = vi
 		.spyOn(buildingSpritesResource, "promise", "get")
 		.mockReturnValue(pending.promise);
@@ -200,8 +203,13 @@ it("selects saved footprints before building art loads and roof tiles after", as
 			),
 		).toBeNull();
 
-		// The center is a saved footprint tile. The tile one row up only
-		// becomes a building target once the rendered roof extends there.
+		// Pressing Enter above the footprint selects the tile while the roof
+		// is unavailable, then selects the building once art arrives.
+		map.focus();
+		await fireEvent.keyDown(map, { key: "ArrowUp" });
+		await fireEvent.keyDown(map, { key: "Enter" });
+		expect(page.queryByRole("region", { name: "Coop" })).toBeNull();
+		ready.mockReturnValue(catalog);
 		pending.resolve(catalog);
 		await waitFor(() =>
 			expect(
@@ -211,7 +219,6 @@ it("selects saved footprints before building art loads and roof tiles after", as
 			).toBeTruthy(),
 		);
 		map.focus();
-		await fireEvent.keyDown(map, { key: "ArrowUp" });
 		await fireEvent.keyDown(map, { key: "Enter" });
 		const tools = within(page.getByRole("group", { name: "Map edit tools" }));
 		expect(page.getByRole("region", { name: "Coop" })).toBeTruthy();
@@ -226,6 +233,7 @@ it("selects saved footprints before building art loads and roof tiles after", as
 		).toBe(false);
 	} finally {
 		request.mockRestore();
+		ready.mockRestore();
 		page.unmount();
 		await opened.close();
 	}

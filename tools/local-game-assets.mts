@@ -1,7 +1,8 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, statSync } from "node:fs";
+import { cpSync, existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { resourceInputs } from "./resource-inputs.mjs";
+import { stageAssets } from "./staged-assets.mts";
 
 export function loadLocalGameAssets(path: string | undefined) {
 	// Match the exporter's default destination. Check the catalog list up front
@@ -28,22 +29,21 @@ export function loadLocalGameAssets(path: string | undefined) {
 	// Kit uses a single directory for asset URLs and manifest membership. Keep
 	// checkout-only images and site files, and source the entire texture tree
 	// from the export so older checkout textures cannot mask missing art.
-	const parent = ".svelte-kit/game-assets";
-	mkdirSync(parent, { recursive: true });
-	const assets = mkdtempSync(join(parent, `${process.pid}-`));
-	const checkoutTextures = resolve("static/assets");
-	cpSync("static", assets, {
-		recursive: true,
-		filter: (source) => resolve(source) !== checkoutTextures,
-	});
-	cpSync(textures, join(assets, "assets"), { recursive: true });
-
-	// Achievement JPEGs are still maintained independently of the game dump.
-	const achievements = join(checkoutTextures, "achievements");
-	if (existsSync(achievements)) {
-		cpSync(achievements, join(assets, "assets/achievements"), {
+	const assets = stageAssets(".svelte-kit/game-assets", (directory) => {
+		const checkoutTextures = resolve("static/assets");
+		cpSync("static", directory, {
 			recursive: true,
+			filter: (source) => resolve(source) !== checkoutTextures,
 		});
-	}
+		cpSync(textures, join(directory, "assets"), { recursive: true });
+
+		// Achievement JPEGs are still maintained independently of the game dump.
+		const achievements = join(checkoutTextures, "achievements");
+		if (existsSync(achievements)) {
+			cpSync(achievements, join(directory, "assets/achievements"), {
+				recursive: true,
+			});
+		}
+	});
 	return { generated, assets };
 }

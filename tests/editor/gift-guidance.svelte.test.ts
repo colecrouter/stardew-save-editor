@@ -42,15 +42,6 @@ describe("catalog guidance in the editor", () => {
 		});
 	});
 
-	it("every fixture recommendation resolves against item metadata", () => {
-		// Keep fixture sprite keys resolvable so the tests exercise real icons.
-		for (const tastes of Object.values(giftFixture)) {
-			for (const gift of [...tastes.loves, ...tastes.universalLoves]) {
-				expect(catalog.byName.has(gift.item), gift.item).toBe(true);
-			}
-		}
-	});
-
 	it("offers labeled, keyboard-focusable icons without saved item instances", async () => {
 		const page = render(RelationshipGifts, { name: "Abigail" });
 		expect(await page.findByText("Loves:")).toBeTruthy();

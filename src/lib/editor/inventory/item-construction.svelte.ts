@@ -1,5 +1,6 @@
 import { Data, Effect } from "effect";
 
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
 import type constructionData from "$resources/item-construction";
 import type { ItemInformation } from "$types/items";
 
@@ -100,33 +101,35 @@ export type ItemCatalog = ReturnType<typeof buildItemCatalog>;
 
 class ItemConstructionLoadError extends Data.TaggedError(
 	"ItemConstructionLoadError",
-)<{ cause: unknown }> {}
+)<{
+	cause: unknown;
+}> {}
 
 class ItemConstructionResource {
 	// Defaults are shared independently so construction commands can load them
 	// without pulling in the picker factory.
-	#defaultsPromise = $derived(
+	#defaults = new ResourceRequest(() =>
 		import("$resources/item-construction").then(
 			({ default: defaults }) => new Map(Object.entries(defaults)),
 		),
 	);
-	// Each read shares the same lazy request until an explicit retry invalidates it.
+	// A rejection clears the shared request for the next read. The counter
+	// also makes explicit retries visible to mounted pickers.
 	#catalogAttempt = $state(0);
-	#catalogPromise = $derived.by(() => {
-		void this.#catalogAttempt;
+	#catalog = new ResourceRequest(() => {
 		// Request the picker factory and its two inputs together. Preview and
 		// creation share the resolved metadata for this catalog generation.
 		return Promise.all([
 			itemMetadataResource.promise,
-			this.#defaultsPromise,
+			this.#defaults.promise,
 			import("./item-factory.ts"),
 		]).then(([metadata, defaults, factory]) =>
 			buildItemCatalog(metadata, defaults, factory),
 		);
 	});
 	// Building changes use the same inputs without loading the picker factory.
-	#indoorItemsPromise = $derived(
-		Promise.all([itemMetadataResource.promise, this.#defaultsPromise]).then(
+	#indoorItems = new ResourceRequest(() =>
+		Promise.all([itemMetadataResource.promise, this.#defaults.promise]).then(
 			([metadata, defaults]): IndoorItemConstruction => ({
 				bigCraftables: metadata.bigCraftables,
 				defaults,
@@ -135,11 +138,18 @@ class ItemConstructionResource {
 	);
 
 	get indoorItemsPromise() {
-		return this.#indoorItemsPromise;
+		return this.#indoorItems.promise;
 	}
 
 	get catalogPromise() {
-		return this.#catalogPromise;
+		// The UI reacts to explicit retries while commands share the same request.
+		void this.#catalogAttempt;
+		return this.#catalog.promise;
+	}
+
+	// Selection events refer to choices already rendered from this catalog.
+	get readyCatalog() {
+		return this.#catalog.ready;
 	}
 
 	// Read the active promise when the command runs so a retry can replace
@@ -155,6 +165,7 @@ class ItemConstructionResource {
 	});
 
 	retryCatalog() {
+		this.#catalog.reset();
 		this.#catalogAttempt += 1;
 	}
 }

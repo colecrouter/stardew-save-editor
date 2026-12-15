@@ -13,6 +13,7 @@ import { inspectPets, supportsPetRecord } from "./pet-data.ts";
 
 export class PetInvalid extends Data.TaggedError("PetInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 
 const changeSchema = Schema.Union([
@@ -76,9 +77,10 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 		// the game's missing-breed fallback. A typo must not silently select breed 0.
 		const catalog = yield* petAppearanceResource.load.pipe(
 			Effect.mapError(
-				() =>
+				(cause) =>
 					new PetInvalid({
 						message: "Pet appearance data could not be loaded.",
+						cause,
 					}),
 			),
 		);

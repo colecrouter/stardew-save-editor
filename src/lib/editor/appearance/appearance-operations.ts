@@ -47,6 +47,7 @@ function styleMaximum(
 
 export class AppearanceInvalid extends Data.TaggedError("AppearanceInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 const changeSchema = Schema.Union([
 	Schema.Struct({
@@ -297,9 +298,10 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 		// edit, and reject before assigning a field if the catalog failed.
 		const catalog = yield* farmerAppearanceResource.load.pipe(
 			Effect.mapError(
-				() =>
+				(cause) =>
 					new AppearanceInvalid({
 						message: "Farmer appearance data could not be loaded.",
+						cause,
 					}),
 			),
 		);

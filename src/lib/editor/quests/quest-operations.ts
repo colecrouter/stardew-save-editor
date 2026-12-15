@@ -20,6 +20,7 @@ import {
 /** A rejected journal action leaves its entire quest/reward transaction unpublished. */
 export class QuestInvalid extends Data.TaggedError("QuestInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 const target = { farmerId: Schema.String, questKey: Schema.String };
 const schema = Schema.Union([
@@ -591,9 +592,10 @@ export const setQuest = Effect.fn("Quest.set")(function* (input: QuestChange) {
 				row.followUpIds.length > 0
 					? yield* storyQuestsResource.load.pipe(
 							Effect.mapError(
-								() =>
+								(cause) =>
 									new QuestInvalid({
 										message: "Could not load quest follow-up definitions.",
+										cause,
 									}),
 							),
 						)

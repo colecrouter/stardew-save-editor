@@ -1,5 +1,6 @@
 import { Data, Effect } from "effect";
 
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
 import type seeds from "$resources/farm-seeds";
 
 export type FarmSeed = (typeof seeds)[number];
@@ -47,16 +48,14 @@ class FarmSeedsLoadError extends Data.TaggedError("FarmSeedsLoadError")<{
 class FarmSeedsResource {
 	// The two palettes and planting commands share the same loaded choices
 	// and crop definitions. Other soil actions do not need this request.
-	#request: Promise<FarmSeedCatalog> | undefined;
-	#promise = $derived.by(
-		() =>
-			(this.#request ??= import("$resources/farm-seeds").then(
-				({ default: entries }) => indexFarmSeeds(entries),
-			)),
+	#request = new ResourceRequest<FarmSeedCatalog>(() =>
+		import("$resources/farm-seeds").then(({ default: entries }) =>
+			indexFarmSeeds(entries),
+		),
 	);
 
 	get promise() {
-		return this.#promise;
+		return this.#request.promise;
 	}
 
 	readonly load = Effect.tryPromise({

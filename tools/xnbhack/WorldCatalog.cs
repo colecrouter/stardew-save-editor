@@ -78,7 +78,8 @@ internal sealed partial class CatalogGenerator
             File.Copy(Path.Combine(content, "Portraits", (villager == "Leo" ? "ParrotBoy" : villager) + ".png"), Path.Combine(assets, "portraits", villager + ".png"), overwrite: true);
         CopyFarmMaps();
         Directory.CreateDirectory(Path.Combine(assets, "buildings"));
-        foreach (string path in Directory.EnumerateFiles(Path.Combine(content, "Buildings")))
+        // Building art is exported as PNG, including fallback and variant sheets.
+        foreach (string path in Directory.EnumerateFiles(Path.Combine(content, "Buildings"), "*.png"))
             File.Copy(path, Path.Combine(assets, "buildings", Path.GetFileName(path)), overwrite: true);
         ValidateUiAtlases(assets);
     }

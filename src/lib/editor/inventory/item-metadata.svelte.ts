@@ -1,5 +1,6 @@
 import { Data, Effect } from "effect";
 
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
 import type itemEntries from "$resources/iteminfo";
 import type { BigCraftable, Pants, RegularObject, Shirt } from "$types/items";
 
@@ -32,21 +33,25 @@ export type ItemMetadata = ReturnType<typeof indexItemMetadata>;
 
 export class ItemMetadataLoadError extends Data.TaggedError(
 	"ItemMetadataLoadError",
-)<{ cause: unknown }> {
+)<{
+	cause: unknown;
+}> {
 	override get message() {
-		return "Could not load game item data. Reload the editor and try again.";
+		return "Could not load game item data. Export any edits before reloading the editor.";
 	}
 }
 
 class ItemMetadataResource {
-	#promise: Promise<ItemMetadata> | undefined;
+	#request = new ResourceRequest(() =>
+		import("$resources/iteminfo").then(({ default: entries }) =>
+			indexItemMetadata(entries),
+		),
+	);
 
 	get promise() {
 		// The first UI region or command that needs metadata starts the request.
 		// Later consumers share the same indexes, including across save sessions.
-		return (this.#promise ??= import("$resources/iteminfo").then(
-			({ default: entries }) => indexItemMetadata(entries),
-		));
+		return this.#request.promise;
 	}
 
 	// Capture the same request that a Svelte consumer awaits, when the Effect runs.

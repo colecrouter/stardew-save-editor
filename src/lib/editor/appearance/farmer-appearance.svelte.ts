@@ -1,5 +1,6 @@
 import { Data, Effect } from "effect";
 
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
 import type appearance from "$resources/farmer-appearance";
 
 function indexAppearance(data: typeof appearance) {
@@ -38,16 +39,14 @@ class FarmerAppearanceLoadError extends Data.TaggedError(
 
 class FarmerAppearanceResource {
 	// Style controls, portraits and numeric edits share the import and index.
-	#request: Promise<FarmerAppearance> | undefined;
-	#promise = $derived.by(
-		() =>
-			(this.#request ??= import("$resources/farmer-appearance").then(
-				({ default: data }) => indexAppearance(data),
-			)),
+	#request = new ResourceRequest<FarmerAppearance>(() =>
+		import("$resources/farmer-appearance").then(({ default: data }) =>
+			indexAppearance(data),
+		),
 	);
 
 	get promise() {
-		return this.#promise;
+		return this.#request.promise;
 	}
 
 	readonly load = Effect.tryPromise({

@@ -19,6 +19,7 @@ import { CCRoom, communityRooms } from "./communityCenterData.ts";
 
 export class CommunityInvalid extends Data.TaggedError("CommunityInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 const invalid = (message: string) =>
 	Effect.fail(new CommunityInvalid({ message }));

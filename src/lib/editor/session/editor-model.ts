@@ -667,18 +667,24 @@ export const makeEditorModel = (
 				return Promise.resolve();
 			// Wait outside the command queue so an outstanding request never
 			// delays Calendar edits. Refresh the latest revision inside the queue.
-			return (metadataReady ??= itemMetadataResource.promise.then((resolved) =>
-				command(async () => {
-					const previous = catalog;
-					catalog = resolved;
-					try {
-						publish(await run(publication().snapshot));
-					} catch (error) {
-						catalog = previous;
-						throw error;
-					}
-				}),
-			));
+			return (metadataReady ??= itemMetadataResource.promise
+				.then((resolved) =>
+					command(async () => {
+						const previous = catalog;
+						catalog = resolved;
+						try {
+							publish(await run(publication().snapshot));
+						} catch (error) {
+							catalog = previous;
+							throw error;
+						}
+					}),
+				)
+				.catch((error: unknown) => {
+					// A future region can retry without recreating the save session.
+					metadataReady = undefined;
+					throw error;
+				}));
 		};
 		// The diagnostic tabs share one projection per published revision.
 		// Wait for the resource outside the file queue so unrelated edits can run.
@@ -700,6 +706,10 @@ export const makeEditorModel = (
 				),
 			);
 			progressRequest = { revision, promise };
+			// Old rejections must leave a newer revision’s request in place.
+			void promise.catch(() => {
+				if (progressRequest?.promise === promise) progressRequest = undefined;
+			});
 			return promise;
 		};
 		const execute = async (
@@ -1093,7 +1103,9 @@ async function openEditorInput(
 		// file's explicit scope so returning the model does not close its worker.
 		const services = await Effect.runPromise(
 			Layer.buildWithScope(processingLayer, scope),
-			{ signal: options.signal },
+			{
+				signal: options.signal,
+			},
 		);
 		const model = await Effect.runPromise(
 			Effect.gen(function* () {

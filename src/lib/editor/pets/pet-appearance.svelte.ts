@@ -1,5 +1,6 @@
 import { Data, Effect } from "effect";
 
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
 import type data from "$resources/pets";
 
 export type PetAppearanceData = (typeof data)[number];
@@ -36,16 +37,14 @@ class PetAppearanceLoadError extends Data.TaggedError(
 
 class PetAppearanceResource {
 	// Icons, pickers and appearance commands share the import and lookup.
-	#request: Promise<PetAppearances> | undefined;
-	#promise = $derived.by(
-		() =>
-			(this.#request ??= import("$resources/pets").then(
-				({ default: entries }) => indexPetAppearances(entries),
-			)),
+	#request = new ResourceRequest<PetAppearances>(() =>
+		import("$resources/pets").then(({ default: entries }) =>
+			indexPetAppearances(entries),
+		),
 	);
 
 	get promise() {
-		return this.#promise;
+		return this.#request.promise;
 	}
 
 	readonly load = Effect.tryPromise({

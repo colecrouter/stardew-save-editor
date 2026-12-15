@@ -235,7 +235,13 @@
 			: slotLabel(item)}
 		disabled={moving}
 		draggable={!item.empty && !moving}
-		onclick={(event) => drag.click(event, item)}
+		onclick={(event) => {
+			// Safari does not focus clicked buttons. Establish the slot as the
+			// focus owner so the picker can hand off without stealing focus later.
+			if (item.empty && !isEquipment(item))
+				event.currentTarget.focus({ preventScroll: true });
+			drag.click(event, item);
+		}}
 		onpointerdown={(event) => drag.pointerDown(event, item)}
 		onpointermove={drag.pointerMove}
 		onpointerup={drag.pointerUp}
@@ -483,6 +489,10 @@
 					{:catch}
 						<div class="empty-detail">
 							<p role="status">Could not load the item picker.</p>
+
+							<p>
+								If retrying fails, export any edits before reloading the editor.
+							</p>
 
 							<button
 								type="button"

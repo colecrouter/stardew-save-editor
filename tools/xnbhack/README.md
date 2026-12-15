@@ -90,7 +90,13 @@ or `--pin <file>` to select another pin.
 Pages uses this task when the checkout contains a pin. Configure `AGE_IDENTITY`
 as a secret on the `github-pages` environment. The restore tooling uses .NET 8
 and the cached age download. Pages builds from a fresh runner directory so
-a partial restore cannot be mistaken for a completed export. [Pages workflow](../../.github/workflows/pages.yml)
+a partial restore cannot be mistaken for a completed export. Dispatch the Pages
+workflow against a trusted branch with **Verify the pinned bundle without
+publishing to Pages** enabled to exercise the same restore and build without
+uploading a site. The Pages environment currently allows only `main`. Testing
+a feature branch with the real bundle requires granting that branch access to
+the environment first.
+[Pages workflow](../../.github/workflows/pages.yml)
 
 ## Exporter setup and internals
 

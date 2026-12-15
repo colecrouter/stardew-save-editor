@@ -1,30 +1,13 @@
 import { expect, it, vi } from "vitest";
 
 import { readChildren } from "../../src/lib/editor/family/children-data.ts";
-import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
-import { supportsConstruction } from "../../src/lib/editor/inventory/item-factory.ts";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture } from "./children-fixture.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";
 
-vi.mock(
-	import("../../src/lib/editor/inventory/item-factory.ts"),
-	async (original) => {
-		const actual = await original();
-		return {
-			...actual,
-			supportsConstruction: vi.fn<typeof actual.supportsConstruction>(
-				actual.supportsConstruction,
-			),
-		};
-	},
-);
-
-it("observes a catalog retry, previews a hat privately and restores focus on Cancel", async () => {
-	vi.mocked(supportsConstruction).mockImplementationOnce(() => {
-		throw new Error("Catalog unavailable");
-	});
+it("retries a failed dependency without losing the hat search or child draft", async () => {
 	const opened = await renderBrowserWorkspace(
 		childrenFixture(),
 		"Relationships",
@@ -34,48 +17,41 @@ it("observes a catalog retry, previews a hat privately and restores focus on Can
 		await page.getByRole("tab", { name: "Children (2)" }).click();
 		const card = page.getByRole("region", { name: "Juniper child" });
 		const trigger = card.getByRole("button", { name: "Edit child" });
+		// Delay just the picker’s first dependency read. Later readers and
+		// the retry use the real shared metadata resource.
+		const metadata =
+			Promise.withResolvers<Awaited<typeof itemMetadataResource.promise>>();
+		vi.spyOn(itemMetadataResource, "promise", "get").mockReturnValueOnce(
+			metadata.promise,
+		);
 		await trigger.click();
 		await expect
 			.element(card.getByRole("textbox", { name: "New name for Juniper" }))
 			.toHaveFocus();
+		const hats = card.getByRole("combobox", { name: "Hat", exact: true });
+		await expect.element(card.getByText("Loading hats…")).toBeVisible();
+		const days = card.getByRole("spinbutton", { name: "Days old" });
+		await days.fill("120");
+		await hats.fill("Straw");
+		metadata.reject(new Error("Item metadata unavailable"));
 		await expect
 			.element(card.getByText("The hat catalog could not be loaded."))
 			.toBeVisible();
-		// Retry the failed boundary while the same child editor stays mounted.
+		await expect.element(hats).toHaveValue("Straw");
+		// Retry the dependency while the same child editor stays mounted.
 		await card.getByRole("button", { name: "Try again" }).click();
 		await expect
 			.element(card.getByText("The hat catalog could not be loaded."))
 			.not.toBeInTheDocument();
-		const hats = card.getByRole("combobox", { name: "Hat", exact: true });
-		await hats.click();
-		// Establish catalog readiness before filtering. Each locator assertion retries
-		// the expected outcome under the shared assertion deadline.
-		await expect
-			.element(page.getByRole("option", { name: /Straw Hat/ }))
-			.toBeVisible();
-		await hats.fill("no matching hats");
-		await expect.element(page.getByText("No hats found.")).toBeVisible();
-		await expect
-			.element(page.getByRole("option", { name: /Straw Hat/ }))
-			.not.toBeInTheDocument();
-		await hats.fill("Straw");
+		// Retry returns focus to the original, still-filtered input.
+		await expect.element(hats).toHaveFocus();
+		await expect.element(hats).toHaveValue("Straw");
+		await expect.element(days).toHaveValue(120);
 		const strawHat = page.getByRole("option", { name: /Straw Hat/ });
 		await expect.element(strawHat).toBeVisible();
-
-		// Replacing a fulfilled promise updates the open menu without losing
-		// the search text or requiring the user to reopen the picker.
-		const supports = vi.mocked(supportsConstruction);
-		const original = supports.getMockImplementation();
-		if (!original)
-			throw Error("Expected the original catalog eligibility check");
-		supports.mockImplementation(
-			(item, defaults) => item.name !== "Straw Hat" && original(item, defaults),
-		);
-		itemConstructionResource.retryCatalog();
-		await expect.element(strawHat).not.toBeInTheDocument();
-		await expect.element(hats).toHaveValue("Straw");
-		supports.mockImplementation(original);
-		itemConstructionResource.retryCatalog();
+		await hats.fill("no matching hats");
+		await expect.element(page.getByText("No hats found.")).toBeVisible();
+		await hats.fill("Straw");
 		await expect.element(strawHat).toBeVisible();
 		await strawHat.click();
 		await expect.element(hats).toHaveValue("Straw Hat");
@@ -110,6 +86,7 @@ it("observes a catalog retry, previews a hat privately and restores focus on Can
 				.name,
 		).not.toBe("Straw Hat");
 	} finally {
+		vi.restoreAllMocks();
 		await opened.dispose();
 	}
 });

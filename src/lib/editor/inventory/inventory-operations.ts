@@ -69,7 +69,10 @@ import {
 /** Expected unsupported, invalid or stale backpack request. */
 export class BackpackItemInvalid extends Data.TaggedError(
 	"BackpackItemInvalid",
-)<{ readonly message: string }> {}
+)<{
+	readonly message: string;
+	readonly cause?: unknown;
+}> {}
 // Each branch owns its value rules, so UI feedback and command enforcement
 // cannot disagree about integer quantities or the game's sparse quality values.
 export const InventoryItemChangeSchema = Schema.Union([
@@ -665,7 +668,7 @@ export function makeInventoryEdits(
 	// Read the snapshot before applying an edit. A batch below shares its
 	// resolved catalog across all checked targets in the transaction.
 	const loadMetadata = itemMetadataResource.load.pipe(
-		Effect.mapError((error) => new MutationError(error.message)),
+		Effect.mapError((error) => new MutationError(error.message, error)),
 	);
 	const metadataFor = Effect.fn("Inventory.metadata")(function* (
 		item: KnownItem,
@@ -873,9 +876,10 @@ export function makeInventoryEdits(
 			const slot = destination.slot;
 			const catalog = yield* itemConstructionResource.loadCatalog.pipe(
 				Effect.mapError(
-					() =>
+					(cause) =>
 						new BackpackItemInvalid({
 							message: "Could not load the item catalog.",
+							cause,
 						}),
 				),
 			);

@@ -25,6 +25,7 @@ import {
 export const MAX_QI_OFFERS = 2;
 export class QiOrderInvalid extends Data.TaggedError("QiOrderInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 const requestSchema = Schema.Union([
 	Schema.Struct({
@@ -499,8 +500,11 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 	// Validate against the same catalog as the UI before staging any changes.
 	const definitions = yield* qiOrderTemplatesResource.load.pipe(
 		Effect.mapError(
-			() =>
-				new QiOrderInvalid({ message: "Could not load Qi order templates." }),
+			(cause) =>
+				new QiOrderInvalid({
+					message: "Could not load Qi order templates.",
+					cause,
+				}),
 		),
 	);
 	const saved = readQiOrderSnapshot(snapshot.state.document);

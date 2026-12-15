@@ -321,6 +321,28 @@
 		);
 	}
 
+	// Palette filtering can redraw the same building. Keep the promise identity
+	// stable until the source request changes so thumbnails stay mounted.
+	let thumbnailSource: typeof buildingSpritesResource.promise | undefined;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- The cache preserves promise identity without notifying the view.
+	const buildingThumbnails = new Map<
+		string,
+		Promise<ReturnType<typeof readBuildingSprite>>
+	>();
+	function buildingThumbnail(name: string) {
+		const source = buildingSpritesResource.promise;
+		if (source !== thumbnailSource) {
+			thumbnailSource = source;
+			buildingThumbnails.clear();
+		}
+		const existing = buildingThumbnails.get(name);
+		if (existing) return existing;
+		const thumbnail = source.then((catalog) =>
+			readBuildingSprite(catalog, name),
+		);
+		buildingThumbnails.set(name, thumbnail);
+		return thumbnail;
+	}
 	function placementEntrySprite(entry: PlacementEntry) {
 		if (entry.kind === "building") return undefined;
 
@@ -1700,9 +1722,7 @@
 				pressed={placementEntrySelected(entry)}
 				sprite={placementEntrySprite(entry)}
 				spritePromise={entry.kind === "building"
-					? buildingSpritesResource.promise.then((catalog) =>
-							readBuildingSprite(catalog, entry.name),
-						)
+					? buildingThumbnail(entry.name)
 					: undefined}
 				fallback={entry.name}
 				choose={() => choosePlacement(entry)}

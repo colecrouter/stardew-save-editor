@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { Combobox } from "bits-ui";
 
+	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import type { ItemCatalog } from "../inventory/item-construction.svelte.ts";
+	import {
+		type CatalogChoice,
+		itemConstructionResource,
+	} from "../inventory/item-construction.svelte.ts";
 	import type { ChildView } from "./children-data.ts";
 
 	let {
@@ -12,32 +16,55 @@
 		stage,
 		disabled,
 		onchange,
-		onpreview,
-		catalog,
 	}: {
-		catalog?: ItemCatalog | undefined;
 		hat: ChildView["hat"];
 		value: string;
 		// Unknown saved development stages intentionally disable stage-dependent choices.
 		stage?: number | undefined;
 		disabled: boolean;
-		onchange: (value: string) => void;
-		onpreview: (value: string, hat: ChildView["hat"]) => void;
+		onchange: (value: string, replacement?: ChildView["hat"]) => void;
 	} = $props();
 	let query = $state("");
 	let open = $state(false);
+	let input = $state<HTMLInputElement | null>(null);
 
-	// Saved-hat choices remain available while the boundary waits for replacements.
-	const choices = $derived(
-		catalog?.catalogChoices.filter((choice) => choice.kind === "Hat") ?? [],
-	);
-
+	// Store only the selected draft preview. The catalog can refresh while
+	// the input and its current search stay mounted.
+	let replacement = $state.raw<CatalogChoice | undefined>();
 	const selected = $derived(
-		choices.find((choice) => `catalog:${choice.id}` === value),
+		replacement && value === `catalog:${replacement.id}`
+			? replacement
+			: undefined,
 	);
-	// Match the inventory catalog's names and IDs, and show results immediately
-	// below the input rather than hiding a filtered list inside a native select.
-	const shown = $derived(catalog?.searchCatalog(query, "Hat", choices) ?? []);
+	const catalogPromise = $derived(
+		stage === 3 ? itemConstructionResource.catalogPromise : undefined,
+	);
+
+	function select(next: string) {
+		query = "";
+		replacement = next.startsWith("catalog:")
+			? itemConstructionResource.readyCatalog?.catalogChoices.find(
+					(choice) => choice.kind === "Hat" && next === `catalog:${choice.id}`,
+				)
+			: undefined;
+		onchange(
+			next,
+			replacement && {
+				present: true,
+				name: replacement.name,
+				visual: replacement.visual,
+				hideHair: replacement.hideHair === true,
+			},
+		);
+	}
+	function retry() {
+		// The retry button disappears on success. Return focus to the same
+		// input and reopen its existing search while replacements reload.
+		itemConstructionResource.retryCatalog();
+		open = true;
+		input?.focus();
+	}
+
 	// Saved/empty choices participate in text filtering too, so keyboard search
 	// lands on the first matching hat rather than an unrelated preservation action.
 	const showKeep = $derived(
@@ -52,21 +79,6 @@
 	const visual = $derived(
 		value === "remove" ? undefined : (selected?.visual ?? hat.visual),
 	);
-	$effect(() => {
-		onpreview(
-			value,
-			value === "remove"
-				? { present: false, name: "No hat" }
-				: selected
-					? {
-							present: true,
-							name: selected.name,
-							visual: selected.visual,
-							hideHair: selected.hideHair === true,
-						}
-					: hat,
-		);
-	});
 </script>
 
 <div class="hat-picker">
@@ -95,18 +107,15 @@
 				inputValue={open ? query : label}
 				allowDeselect={false}
 				{disabled}
-				onOpenChange={(opened) => {
-					if (!opened) query = "";
-				}}
-				onValueChange={onchange}
+				onValueChange={select}
 			>
 				<div class="control">
 					<Combobox.Input
 						{...attributes}
 						class="study-input"
+						bind:ref={input}
 						placeholder="Hat name or ID"
 						onclick={() => {
-							if (!open) query = "";
 							open = true;
 						}}
 						oninput={(event) => {
@@ -147,25 +156,33 @@
 								</Combobox.Item>
 							{/if}
 
-							{#if stage === 3}
-								{#each shown as choice (choice.id)}
-									<Combobox.Item
-										value={`catalog:${choice.id}`}
-										label={choice.name}
-										class="hat-option"
-									>
-										<BackpackItemVisual visual={choice.visual} />
+							{#if catalogPromise}
+								{#await catalogPromise then catalog}
+									{@const choices = catalog.catalogChoices.filter(
+										(choice) => choice.kind === "Hat",
+									)}
+									{@const shown = catalog.searchCatalog(query, "Hat", choices)}
+									{#each shown as choice (choice.id)}
+										<Combobox.Item
+											value={`catalog:${choice.id}`}
+											label={choice.name}
+											class="hat-option"
+										>
+											<BackpackItemVisual visual={choice.visual} />
 
-										<span>
-											{choice.name}
-											<small>{choice.qualifiedId}</small>
-										</span>
-									</Combobox.Item>
-								{/each}
+											<span>
+												{choice.name}
+												<small>{choice.qualifiedId}</small>
+											</span>
+										</Combobox.Item>
+									{/each}
 
-								{#if catalog && shown.length === 0 && !showKeep && !showRemove}
-									<p role="status">No hats found.</p>
-								{/if}
+									{#if shown.length === 0 && !showKeep && !showRemove}
+										<p role="status">No hats found.</p>
+									{/if}
+								{:catch}
+									<!-- The status below the input owns the retry action. -->
+								{/await}
 							{/if}
 						</Combobox.Viewport>
 					</Combobox.Content>
@@ -173,6 +190,20 @@
 			</Combobox.Root>
 		{/snippet}
 	</StudyField>
+
+	<!-- Only the choices await the catalog. Saved-hat actions, focus and
+		search text remain available while it loads or retries. -->
+	{#if catalogPromise}
+		{#await catalogPromise}
+			<p role="status">Loading hats…</p>
+		{:catch}
+			<p role="status">The hat catalog could not be loaded.</p>
+
+			<p>If retrying fails, export any edits before reloading the editor.</p>
+
+			<StudyButton onclick={retry}>Try again</StudyButton>
+		{/await}
+	{/if}
 </div>
 
 <style>

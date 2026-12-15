@@ -123,6 +123,10 @@ const editorConfig = (
 				dependsOn: ["sync"],
 			},
 			dump: "dotnet run --project tools/xnbhack/AssetDump.csproj",
+			"assets:restore": {
+				command: "node tools/restore-game-assets.mts",
+				cache: false,
+			},
 			"assets:publish": {
 				command: "node tools/publish-game-assets.mts",
 				cache: false,
@@ -208,7 +212,7 @@ const editorConfig = (
 		: {}),
 
 	plugins: [
-		mode === "production" || mode === "fixtures"
+		mode === "production" || mode === "fixtures" || mode === "game-release"
 			? sentrySvelteKit({
 					// The fixture build still needs the plugin's Kit 3 client
 					// transform. Test artifacts do not need a Sentry release or upload.
@@ -395,6 +399,14 @@ const editorConfig = (
 
 export default defineConfig(({ command, mode, isPreview }) => {
 	const useFixtures = runningTests || mode === "fixtures";
+	// Pages selects the restored export explicitly after verifying the pin.
+	if (command === "build" && mode === "game-release" && !useFixtures) {
+		return editorConfig(
+			mode,
+			false,
+			loadLocalGameAssets(process.env["STARDEW_RESOURCE_PATH"]),
+		);
+	}
 	// The dev server reads the same directory that the exporter writes.
 	// Fixture and test runs supply their own catalogs and asset manifest.
 	const localGame = command === "serve" && isPreview !== true && !useFixtures;

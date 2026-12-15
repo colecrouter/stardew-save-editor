@@ -68,6 +68,26 @@ and game version and pass `--archive <path>` from the error. This reuses the loc
 encrypted file. A release asset with the same hash can be reused for a retry.
 Use a new release tag for changed archive contents.
 
+## Restoring a resource bundle
+
+With `AGE_IDENTITY` set to the private age identity text, run:
+
+```bash
+vpr assets:restore
+vp dev
+```
+
+The task reads `game-resources.lock.json`, downloads the exact release asset
+with `gh`, verifies its SHA-256, and restores it to `.cache/xnbhack/resources`.
+Use `--output <new-directory>` or set `STARDEW_RESOURCE_PATH` to choose another
+destination. Use `--archive <file>` to verify and restore an existing download,
+or `--pin <file>` to select another pin.
+
+Pages uses this task when the checkout contains a pin. Configure `AGE_IDENTITY`
+as a secret on the `github-pages` environment. The restore tooling uses .NET 8
+and the cached age download. Pages builds from a fresh runner directory so
+a partial restore cannot be mistaken for a completed export. [Pages workflow](../../.github/workflows/pages.yml)
+
 ## Exporter setup and internals
 
 The tool calls XnbHack directly and performs all catalog
@@ -106,8 +126,8 @@ into `generated/floor-swatches.json`, which the Locations view loads with its
 code. The source `Data/FloorsAndPaths.json` stays in the unpacked workspace. The
 `$resources/floor-swatches` import resolves to that output in the app and to a synthetic
 catalog in Vitest and fixture builds. Type checking uses the shared declaration
-when the generated file is absent. The Pages workflow still builds from the
-committed catalog.
+when the generated file is absent. Pages uses the pinned export when a lock file
+is present and the checkout catalogs otherwise.
 
 The [upstream submodule](https://github.com/Pathoschild/StardewXnbHack) is pinned to
 `e0b5d500bb8cb058c05325d1c6994765f7571256` (1.1.2). Its MIT license is in

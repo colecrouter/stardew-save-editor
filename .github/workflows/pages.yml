@@ -37,7 +37,24 @@ jobs:
           run-install: false
       - run: npm ci
       - run: node tools/verify-steam-artwork.mts
-      - run: vp build
+      - uses: actions/setup-dotnet@v6
+        if: ${{ hashFiles('game-resources.lock.json') != '' }}
+        with:
+          dotnet-version: "8.0.x"
+      - name: Restore pinned game resources
+        if: ${{ hashFiles('game-resources.lock.json') != '' }}
+        env:
+          AGE_IDENTITY: ${{ secrets.AGE_IDENTITY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: vpr assets:restore --output "${{ runner.temp }}/game-resources"
+      - name: Build with pinned game resources
+        if: ${{ hashFiles('game-resources.lock.json') != '' }}
+        env:
+          STARDEW_RESOURCE_PATH: ${{ runner.temp }}/game-resources
+        run: vp build --mode game-release
+      - name: Build from checkout assets
+        if: ${{ hashFiles('game-resources.lock.json') == '' }}
+        run: vp build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

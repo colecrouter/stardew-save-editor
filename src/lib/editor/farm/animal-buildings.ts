@@ -1,5 +1,6 @@
-import type { IndoorItem, IndoorItemMove } from "$types/buildingUpgrade";
-import { type BigCraftable, Fragility } from "$types/items";
+import { Fragility } from "$lib/game/item-constants.ts";
+import type { IndoorItem, IndoorItemMove } from "$types/building-upgrade";
+import type { BigCraftable } from "$types/items";
 
 import type {
 	T_StardewValley_Buildings_Building as SavedBuilding,

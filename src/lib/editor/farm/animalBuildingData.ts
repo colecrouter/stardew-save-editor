@@ -1,6 +1,6 @@
 /** Catalog-only rules for animal homes and building tiers. Importing these does not load the item factory. */
 import buildings from "$resources/buildings";
-import type { BuildingUpgradeData } from "$types/buildingUpgrade";
+import type { BuildingUpgradeData } from "$types/building-upgrade";
 
 import type { FarmAnimals } from "./farm-animals.svelte.ts";
 

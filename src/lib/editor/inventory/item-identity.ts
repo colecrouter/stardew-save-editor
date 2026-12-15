@@ -157,7 +157,7 @@ function getDirectMetadataMatch(item: CatalogItem, catalog: ItemMetadata) {
 		for (const [, metadata] of catalog.entries) {
 			if (metadata._key === lookupKey && metadata._type === expectedType) {
 				// Generated flavored items share a product ID. Prefer the stable base;
-				// if it was omitted from codegen (e.g. smoked fish), match the ingredient.
+				// if it was omitted from the export (e.g. smoked fish), match the ingredient.
 				if (
 					!("unpreservedItemId" in metadata) ||
 					!(

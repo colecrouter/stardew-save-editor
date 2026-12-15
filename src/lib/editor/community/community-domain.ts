@@ -1,4 +1,4 @@
-import { ObjectCategory } from "$types/items";
+import { objectCategoryName } from "$lib/game/item-constants.ts";
 
 import type { DomainEditPort } from "../fields/field-binding.ts";
 import { inventoryQualities } from "../inventory/inventory-policy.ts";
@@ -49,7 +49,7 @@ function presentItem(
 			quality,
 		};
 	if (/^-\d+$/.test(itemId)) {
-		const category = ObjectCategory[Number(itemId)];
+		const category = objectCategoryName(Number(itemId));
 		return {
 			name:
 				category != null && category !== ""

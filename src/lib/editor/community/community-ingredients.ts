@@ -1,7 +1,10 @@
 import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 // Adapted from adam110th’s bundle ingredient policy in PR #160. Keep metadata
 // pure: these choices never construct mutable saved items or proxies.
-import { ObjectCategory } from "$types/items";
+import {
+	ObjectCategory,
+	objectCategoryName,
+} from "$lib/game/item-constants.ts";
 
 import { CategoriesWithQuality } from "../inventory/item-quality.ts";
 
@@ -74,7 +77,7 @@ export function ingredientName(id: string, objects: ItemMetadata["objects"]) {
 	if (category !== undefined) {
 		const known = BUNDLE_CATEGORIES.get(category);
 		if (known != null && known !== "") return known;
-		const name = ObjectCategory[category];
+		const name = objectCategoryName(category);
 		return name != null && name !== ""
 			? `Any ${name.replace(/(?<=[a-z])(?=[A-Z])/g, " ")}`
 			: id;

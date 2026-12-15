@@ -515,8 +515,11 @@ generated production polyfills.
   `workspace` (the editor shell).
 - `src/lib/save-format`: XML runtime for the generated save codec.
 - `src/lib/ui`: reusable controls, artwork, frames, and viewport primitives.
+- `src/lib/game`: game-domain constants and helpers shared across features,
+  such as the item catalog's coded values.
+- `src/types`: type declarations for generated resources and the item catalog
+  (`$types/`).
 - `tools/xnbhack`: game-data extraction and catalog generation.
-- `codegen`: application-facing catalog types.
 - `generated`: committed game-data output.
 
 Use UI-friendly immutable domain views rather than exposing raw save records to

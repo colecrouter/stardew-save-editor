@@ -1,10 +1,6 @@
+import { FurnitureType } from "$lib/game/item-constants.ts";
 import dimensions from "$resources/dimensions";
-import {
-	type Coordinates,
-	FurnitureType,
-	type ItemInformation,
-	type Size,
-} from "$types/items";
+import type { Coordinates, ItemInformation, Size } from "$types/items";
 
 const defaultSize = { width: 16, height: 16 } satisfies Size;
 

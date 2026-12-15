@@ -45,7 +45,7 @@ declare module "$resources/craftingrecipes" {
 }
 
 declare module "$resources/buildings" {
-	import type { BuildingUpgradeData, Point } from "$types/buildingUpgrade";
+	import type { BuildingUpgradeData, Point } from "$types/building-upgrade";
 
 	interface BuildingRules extends BuildingUpgradeData {
 		readonly name: string;

@@ -262,7 +262,7 @@ const editorConfig = (
 			alias: {
 				// Kit 3 no longer supplies $lib; keep existing imports stable in this tooling migration.
 				$lib: "./src/lib",
-				$types: "./codegen",
+				$types: "./src/types",
 				$generated: "./generated",
 				// Lint uses the same names to enforce the resource owners.
 				...Object.fromEntries(

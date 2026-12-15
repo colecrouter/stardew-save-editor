@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
-import { FurnitureType, type ItemInformation } from "$types/items";
+import { FurnitureType } from "$lib/game/item-constants.ts";
+import type { ItemInformation } from "$types/items";
 
 import {
 	type T_StardewValley_Object,

@@ -33,10 +33,7 @@ const optional = (name: string, description: string) =>
 const flags = {
 	releaseTag: required("tag", "Existing GitHub Release tag."),
 	gameVersion: required("game-version", "Stardew Valley version exported."),
-	recipient: optional(
-		"recipient",
-		"Public age key. Defaults to AGE_RECIPIENT.",
-	),
+	recipient: optional("recipient", "Override the repository age recipient."),
 	archive: optional("archive", "Reuse an existing encrypted archive."),
 	repo: optional("repo", "Repository in owner/repo form. Defaults to gh's."),
 };
@@ -91,14 +88,18 @@ const publish = Effect.fnUntraced(function* (
 				`Release ${releaseTag} already contains ${filename}. Use a new release tag or resume with --archive.`,
 			);
 		}
-		const recipient =
+		// Release bundles use the checked-in public recipient by default.
+		// Explicit overrides support testing and key rotation.
+		const recipient = (
 			Option.getOrUndefined(publicKey) ??
 			Option.getOrUndefined(
 				yield* Config.option(Config.String("AGE_RECIPIENT")),
-			);
-		if (recipient === undefined || recipient.trim() === "") {
+			) ??
+			(yield* fs.readFileString("game-resources.age-recipient"))
+		).trim();
+		if (!recipient.startsWith("age1")) {
 			return yield* fail(
-				"Pass --recipient or set AGE_RECIPIENT to the public age key.",
+				"Expected a public age recipient beginning with age1.",
 			);
 		}
 

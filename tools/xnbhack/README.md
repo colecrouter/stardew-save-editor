@@ -54,8 +54,12 @@ upload its assets. Use a release tag specific to the bundle revision, for
 example `game-assets-1.6.15-r1`.
 
 ```bash
-vpr assets:publish --tag game-assets-1.6.15-r1 --game-version 1.6.15 --recipient "$AGE_RECIPIENT"
+vpr assets:publish --tag game-assets-1.6.15-r1 --game-version 1.6.15
 ```
+
+The task reads the public key from `game-resources.age-recipient`. For a key
+override, use `--recipient` or set `AGE_RECIPIENT`. The matching private identity
+is stored as `AGE_IDENTITY` in the `github-pages` environment.
 
 The task exports and encrypts the bundle, uploads it, and checks the SHA-256
 reported by GitHub. It writes `game-resources.lock.json` locally for review after

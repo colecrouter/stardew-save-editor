@@ -26,8 +26,12 @@ npm run dev
 Run `npm run check` and `npm test` with the checked-in save codec and test
 fixtures. The Vite resource aliases select synthetic catalogs in Vitest and
 when building with `npm run build -- --mode fixtures`. CI uses that build for
-its browser smoke test. The standard app build uses the real exports. Some
-sprite tests still use the PNGs in the checkout.
+its browser smoke test. Checks and fixture builds use a separate asset tree with
+synthetic PNGs and JPEGs at the paths the editor expects. The bundled forecast
+icons also use a stand-in in fixture mode. Keep new asset fixtures
+small and match the dimensions when tests exercise sprite crops. The standard
+app build uses real artwork, and the dump checks the UI atlas sizes against the
+editor's crop geometry.
 
 ### Updating Game Assets
 

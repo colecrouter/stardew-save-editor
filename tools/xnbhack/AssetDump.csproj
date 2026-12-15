@@ -12,6 +12,7 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../src/lib/ui/art/ui-atlas-sizes.json" LogicalName="UiAtlasSizes.json" />
     <!-- Compile only the pinned unpacker sources. Do not pick up upstream test
          programs or build outputs, or import its SMAPI-dependent project file. -->
     <Compile Remove="tests/**/*.cs;upstream/**/*.cs" />

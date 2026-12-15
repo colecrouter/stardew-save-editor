@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { sentrySvelteKit } from "@sentry/sveltekit/vite";
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
@@ -8,6 +10,7 @@ import { configDefaults, type UserWorkspaceConfig } from "vitest/config";
 
 import { lintPolicy } from "./lint-policy.ts";
 import { checkEditorRouting } from "./tests/helpers/editor-routing-command.ts";
+import { makeFixtureAssets } from "./tests/helpers/fixture-assets.ts";
 import { testTimeouts } from "./tests/helpers/timeouts.ts";
 import { resourceInputs } from "./tools/resource-inputs.mjs";
 
@@ -100,6 +103,22 @@ export default defineConfig(({ mode }) => ({
 		],
 	},
 	lint: lintPolicy,
+	// Forecast icons are bundled imports, so they need a stand-in at import
+	// time. The fixture public tree handles the images served by URL.
+	...(runningTests || mode === "fixtures"
+		? {
+				resolve: {
+					alias: [
+						{
+							find: /^\.\/weather\/[^/]+\.png$/,
+							replacement: fileURLToPath(
+								new URL("./tests/fixtures/weather.png", import.meta.url),
+							),
+						},
+					],
+				},
+			}
+		: {}),
 
 	plugins: [
 		mode === "production" || mode === "fixtures"
@@ -131,6 +150,10 @@ export default defineConfig(({ mode }) => ({
 			outDir: runningTests
 				? `.svelte-kit/vitest/${process.pid}`
 				: ".svelte-kit",
+			// Fixture builds and browser tests share a stand-in asset manifest.
+			...(runningTests || mode === "fixtures"
+				? { files: { assets: makeFixtureAssets(".svelte-kit") } }
+				: {}),
 			// Preserve the static GitHub Pages deployment while Kit owns its Vite configuration.
 			adapter: adapter(),
 			alias: {

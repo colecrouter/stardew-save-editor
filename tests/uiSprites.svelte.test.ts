@@ -16,9 +16,9 @@ import Harness from "./helpers/PixelFrameHarness.svelte";
 const isUiIcon = (name: string): name is keyof typeof uiIcons =>
 	Object.hasOwn(uiIcons, name);
 
-it("sprite definitions match the shipped atlas dimensions and stay in bounds", async () => {
+it("sprite definitions match the fixture atlas dimensions and stay in bounds", async () => {
 	for (const spec of Object.values(uiAtlases)) {
-		// Read the shipped image through the browser rather than a Node filesystem
+		// Read the fixture image through the browser rather than a Node filesystem
 		// API. The decoder also reports format; this contract checks dimensions.
 		expect(
 			imageDimensionsFromData(

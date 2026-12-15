@@ -35,6 +35,7 @@ jobs:
           node-version: 24
           cache: "npm"
       - run: npm ci
+      - run: node tools/verify-steam-artwork.mts
       - run: npm run build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

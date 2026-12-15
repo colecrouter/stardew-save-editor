@@ -1,5 +1,7 @@
 import { getContext, setContext } from "svelte";
 
+import atlasSizes from "./ui-atlas-sizes.json";
+
 export interface Atlas {
 	url: string;
 	width: number;
@@ -21,12 +23,21 @@ export interface UiAssets {
 }
 // Asset-relative literals retain compile-time membership in Kit's shipped asset union.
 export const uiAtlases = {
-	menu: { path: "assets/MenuTiles.png", width: 256, height: 1152 },
-	cursors: { path: "assets/Cursors.png", width: 704, height: 2256 },
-	objects: { path: "assets/springobjects.png", width: 384, height: 624 },
-	craftables: { path: "assets/Craftables.png", width: 128, height: 1472 },
-	barn: { path: "assets/buildings/Barn.png", width: 112, height: 128 },
-	shirts: { path: "assets/shirts.png", width: 256, height: 608 },
+	menu: { path: "assets/MenuTiles.png", ...atlasSizes["assets/MenuTiles.png"] },
+	cursors: { path: "assets/Cursors.png", ...atlasSizes["assets/Cursors.png"] },
+	objects: {
+		path: "assets/springobjects.png",
+		...atlasSizes["assets/springobjects.png"],
+	},
+	craftables: {
+		path: "assets/Craftables.png",
+		...atlasSizes["assets/Craftables.png"],
+	},
+	barn: {
+		path: "assets/buildings/Barn.png",
+		...atlasSizes["assets/buildings/Barn.png"],
+	},
+	shirts: { path: "assets/shirts.png", ...atlasSizes["assets/shirts.png"] },
 } as const;
 export type UiAtlasName = keyof typeof uiAtlases;
 export type UiAtlasPath = (typeof uiAtlases)[UiAtlasName]["path"];

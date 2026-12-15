@@ -21,4 +21,5 @@ images do not come from extracted game content. To refresh, retrieve Steam's
 English achievement metadata, verify names and API IDs against
 `generated/progress.json`, and download the original `icon_achieved` and
 `icon_unachieved` files. Update `sources.json` with the URLs and hashes, then run
-`tests/editor/achievement-icons.test.ts` and the asset-workspace tests.
+`node tools/verify-steam-artwork.mts`, the achievement mapping tests, and the
+asset-workspace tests. The Pages deployment also verifies the downloaded bytes.

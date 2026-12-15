@@ -16,13 +16,13 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("runtime asset references", () => {
 	it.each([
-		"/assets/buildings/Big Barn.png",
-		"assets/buildings/Big%20Barn.png",
+		"/assets/buildings/Shipping Bin.png",
+		"assets/buildings/Shipping%20Bin.png",
 	])("resolves an installed sheet from %s", (reference) => {
 		expect(resolveShippedAsset(reference)).toBe(
-			"/stardew-save-editor/assets/buildings/Big Barn.png",
+			"/stardew-save-editor/assets/buildings/Shipping Bin.png",
 		);
-		expect(asset).toHaveBeenCalledWith("assets/buildings/Big Barn.png");
+		expect(asset).toHaveBeenCalledWith("assets/buildings/Shipping Bin.png");
 	});
 
 	it.each([

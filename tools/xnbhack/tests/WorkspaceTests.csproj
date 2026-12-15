@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../../src/lib/ui/art/ui-atlas-sizes.json" LogicalName="UiAtlasSizes.json" />
     <Compile Include="../ContentWorkspace.cs" Link="ContentWorkspace.cs" />
     <Compile Include="../*Catalog.cs" />
     <Compile Include="../CatalogGenerator.cs" />

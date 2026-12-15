@@ -214,7 +214,7 @@ it("loads a shipped custom shoe palette and clears it when the portrait changes"
 		).at(-1);
 		return layer?.style.getPropertyValue("--tint");
 	};
-	await waitFor(() => expect(primary()).toBe("rgba(133,54,5,1)"));
+	await waitFor(() => expect(primary()).toBe("rgba(35,103,171,1)"));
 	await page.rerender({ preview: appearanceLayers({ ...farmer, shoes: "7" }) });
 	const fallback = farmerAppearance.shoeColors[7]?.[3]?.slice(0, 3).join(",");
 	await waitFor(() => expect(primary()).toBe(`rgba(${fallback},1)`));

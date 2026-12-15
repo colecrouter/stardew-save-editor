@@ -29,6 +29,22 @@ internal sealed partial class CatalogGenerator
         return (BinaryPrimitives.ReadInt32BigEndian(header[16..20]), BinaryPrimitives.ReadInt32BigEndian(header[20..24]));
     }
 
+    internal static void ValidateUiAtlases(string assets)
+    {
+        // The UI uses fixed coordinates for these crops. Check the actual export
+        // against the same dimensions used by the renderer before publication.
+        using var stream = typeof(CatalogGenerator).Assembly.GetManifestResourceStream("UiAtlasSizes.json")!;
+        using var reader = new StreamReader(stream);
+        foreach (var entry in JObject.Parse(reader.ReadToEnd()).Properties())
+        {
+            var relativePath = entry.Name["assets/".Length..];
+            var expected = (Width: (int)entry.Value["width"]!, Height: (int)entry.Value["height"]!);
+            var actual = PngSize(Path.Combine(assets, relativePath));
+            if (actual != expected)
+                throw new InvalidDataException($"UI atlas {relativePath} is {actual.Width}×{actual.Height}; expected {expected.Width}×{expected.Height}. Review the editor's sprite crops.");
+        }
+    }
+
     private void CopyAssets(JObject appearance)
     {
         // Keep the editor's maintained asset selection. Unpacked source files
@@ -64,6 +80,7 @@ internal sealed partial class CatalogGenerator
         Directory.CreateDirectory(Path.Combine(assets, "buildings"));
         foreach (string path in Directory.EnumerateFiles(Path.Combine(content, "Buildings")))
             File.Copy(path, Path.Combine(assets, "buildings", Path.GetFileName(path)), overwrite: true);
+        ValidateUiAtlases(assets);
     }
 
     private static readonly string[] FarmMaps = [

@@ -47,6 +47,27 @@ age --decrypt --identity /path/to/identity.txt .cache/xnbhack/game-resources.tar
   | tar -xz -C restored-resources
 ```
 
+## Publishing a resource bundle
+
+Use an existing GitHub Release and authenticate the GitHub CLI with access to
+upload its assets. Use a release tag specific to the bundle revision, for
+example `game-assets-1.6.15-r1`.
+
+```bash
+vpr assets:publish --tag game-assets-1.6.15-r1 --game-version 1.6.15 --recipient "$AGE_RECIPIENT"
+```
+
+The task exports and encrypts the bundle, uploads it, and checks the SHA-256
+reported by GitHub. It writes `game-resources.lock.json` locally for review after
+the checksum matches. The game version records the installation used for the
+export. The pin also records the repository, release tag, filename, and hash.
+
+The repository defaults to the one selected by `gh`. Use `--repo <owner/repo>`
+to select it explicitly. If upload is interrupted, retry with the same tag
+and game version and pass `--archive <path>` from the error. This reuses the local
+encrypted file. A release asset with the same hash can be reused for a retry.
+Use a new release tag for changed archive contents.
+
 ## Exporter setup and internals
 
 The tool calls XnbHack directly and performs all catalog

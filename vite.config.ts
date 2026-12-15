@@ -123,6 +123,10 @@ const editorConfig = (
 				dependsOn: ["sync"],
 			},
 			dump: "dotnet run --project tools/xnbhack/AssetDump.csproj",
+			"assets:publish": {
+				command: "node tools/publish-game-assets.mts",
+				cache: false,
+			},
 			"dump:checkout":
 				"dotnet run --project tools/xnbhack/AssetDump.csproj --checkout",
 			"test:asset-dump":

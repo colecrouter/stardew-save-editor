@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import collectionsCatalog from "../../generated/progress-collections.json";
+import { collectionsCatalog } from "../../src/lib/editor/progress/collection-catalog.ts";
 import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
 import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { requireDefined } from "../helpers/assertions.ts";
@@ -225,10 +225,10 @@ it("chooses whole player category leaders and excludes uncustomized cabins", () 
 		(row) => row.name !== "Wedding Ring",
 	);
 	host.craftingRecipes = names
-		.slice(0, 20)
+		.slice(0, 2)
 		.map((row) => ({ key: row.name, value: 1 }));
 	guest.craftingRecipes = names
-		.slice(20, 50)
+		.slice(2, 5)
 		.map((row) => ({ key: row.name, value: 1 }));
 	document.SaveGame.farmhands = [guest];
 	const leader = requireDefined(
@@ -237,12 +237,12 @@ it("chooses whole player category leaders and excludes uncustomized cabins", () 
 		),
 	);
 	expect(leader.farmer).toBe("Guest");
-	expect(leader.category.completed).toBe(30);
+	expect(leader.category.completed).toBe(3);
 	guest.isCustomized = false;
 	expect(
 		readProgress(document).leaders.find((row) => row.category.id === "crafting")
 			?.category.completed,
-	).toBe(20);
+	).toBe(2);
 	delete guest.isCustomized;
 	expect(readProgress(document).upper).toBeGreaterThan(
 		readProgress(document).lower,

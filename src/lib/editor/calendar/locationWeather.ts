@@ -1,7 +1,4 @@
-import generated from "../../../../generated/location-weather.json" with { type: "json" };
-
-const metadata: Readonly<Record<string, { context: string; type: string }>> =
-	generated;
+import metadata from "$resources/location-weather";
 
 /** Unknown names or changed location classes have no safe vanilla context inference. */
 export function locationWeatherContext(location: {

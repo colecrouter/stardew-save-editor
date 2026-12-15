@@ -21,6 +21,14 @@ npm install
 npm run dev
 ```
 
+### Validation without a game dump
+
+Run `npm run check` and `npm test` with the checked-in save codec and test
+fixtures. The Vite resource aliases select synthetic catalogs in Vitest and
+when building with `npm run build -- --mode fixtures`. CI uses that build for
+its browser smoke test. The standard app build uses the real exports. Some
+sprite tests still use the PNGs in the checkout.
+
 ### Updating Game Assets
 
 Install the .NET 8 SDK (or a newer SDK plus the .NET 8 runtime) and a

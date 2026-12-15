@@ -1,4 +1,3 @@
-import collectionsCatalog from "../../../../generated/progress-collections.json";
 import { skillDefinitions } from "../character/character-data.ts";
 import {
 	type Farmer,
@@ -8,6 +7,7 @@ import {
 } from "../session/domain.ts";
 import { isKnownLocation } from "../session/saved-types.ts";
 import { extraAchievementDiagnostics } from "./achievement-diagnostics.ts";
+import { collectionsCatalog } from "./collection-catalog.ts";
 import {
 	type ProgressCollectionsFarmer,
 	readProgressCollections,

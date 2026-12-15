@@ -5,7 +5,6 @@
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
-	import flooringCorners from "$floor-swatches";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
 	import { buildingSpritesResource } from "$lib/ui/art/building-sprites.svelte.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
@@ -30,6 +29,7 @@
 		flooringMaterialName,
 		flooringMaterials,
 		flooringSourceChoices,
+		floorSwatches,
 		placementPatternTiles,
 		planFlooringPlacement,
 	} from "./flooring.ts";
@@ -85,7 +85,6 @@
 
 	// The build projects the shared spring atlas corners. Missing IDs still
 	// show the named control or the viewport fallback without a separate request.
-	const floorSwatches = new Map(Object.entries(flooringCorners));
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);

@@ -1,0 +1,525 @@
+[
+	{
+		"name": "Coop",
+		"footprint": {
+			"X": 6,
+			"Y": 3
+		},
+		"maxOccupants": 4,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"validOccupantTypes": ["Coop"],
+		"humanDoor": {
+			"X": 1,
+			"Y": 2
+		},
+		"animalDoor": {
+			"X": 2,
+			"Y": 2
+		},
+		"indoorItems": [
+			{
+				"id": "Default_FeedHopper",
+				"itemId": "(BC)99",
+				"tile": {
+					"X": 3,
+					"Y": 3
+				},
+				"indestructible": true
+			}
+		]
+	},
+	{
+		"name": "Barn",
+		"footprint": {
+			"X": 7,
+			"Y": 4
+		},
+		"maxOccupants": 4,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"validOccupantTypes": ["Barn"],
+		"humanDoor": {
+			"X": 1,
+			"Y": 3
+		},
+		"animalDoor": {
+			"X": 3,
+			"Y": 3
+		},
+		"indoorItems": [
+			{
+				"id": "Default_FeedHopper",
+				"itemId": "(BC)99",
+				"tile": {
+					"X": 6,
+					"Y": 3
+				},
+				"indestructible": true
+			}
+		]
+	},
+	{
+		"name": "Well",
+		"footprint": {
+			"X": 3,
+			"Y": 3
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": false
+	},
+	{
+		"name": "Silo",
+		"footprint": {
+			"X": 3,
+			"Y": 3
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 240,
+		"allowsFlooringUnderneath": true
+	},
+	{
+		"name": "Mill",
+		"footprint": {
+			"X": 4,
+			"Y": 2
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true
+	},
+	{
+		"name": "Shed",
+		"footprint": {
+			"X": 7,
+			"Y": 3
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"humanDoor": {
+			"X": 3,
+			"Y": 2
+		}
+	},
+	{
+		"name": "Cabin",
+		"footprint": {
+			"X": 5,
+			"Y": 3
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"humanDoor": {
+			"X": 2,
+			"Y": 1
+		}
+	},
+	{
+		"name": "Pet Bowl",
+		"footprint": {
+			"X": 2,
+			"Y": 2
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true
+	},
+	{
+		"name": "Big Coop",
+		"footprint": {
+			"X": 6,
+			"Y": 3
+		},
+		"maxOccupants": 8,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"buildingToUpgrade": "Coop",
+		"validOccupantTypes": ["Coop"],
+		"humanDoor": {
+			"X": 1,
+			"Y": 2
+		},
+		"animalDoor": {
+			"X": 2,
+			"Y": 2
+		},
+		"indoorItems": [
+			{
+				"id": "Default_FeedHopper",
+				"itemId": "(BC)99",
+				"tile": {
+					"X": 3,
+					"Y": 3
+				},
+				"indestructible": true
+			},
+			{
+				"id": "Default_Incubator",
+				"itemId": "(BC)101",
+				"tile": {
+					"X": 2,
+					"Y": 3
+				},
+				"indestructible": true
+			}
+		],
+		"indoorItemMoves": [
+			{
+				"source": {
+					"X": 2,
+					"Y": 3
+				},
+				"destination": {
+					"X": 14,
+					"Y": 8
+				},
+				"unlessItemId": "(BC)101"
+			},
+			{
+				"source": {
+					"X": 1,
+					"Y": 3
+				},
+				"destination": {
+					"X": 14,
+					"Y": 7
+				}
+			},
+			{
+				"source": {
+					"X": 10,
+					"Y": 4
+				},
+				"destination": {
+					"X": 14,
+					"Y": 4
+				}
+			}
+		],
+		"addMailOnBuild": ["incubator"]
+	},
+	{
+		"name": "Deluxe Coop",
+		"footprint": {
+			"X": 6,
+			"Y": 3
+		},
+		"maxOccupants": 12,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"buildingToUpgrade": "Big Coop",
+		"validOccupantTypes": ["Coop"],
+		"humanDoor": {
+			"X": 1,
+			"Y": 2
+		},
+		"animalDoor": {
+			"X": 2,
+			"Y": 2
+		},
+		"indoorItems": [
+			{
+				"id": "Default_FeedHopper",
+				"itemId": "(BC)99",
+				"tile": {
+					"X": 3,
+					"Y": 3
+				},
+				"indestructible": true
+			},
+			{
+				"id": "Default_Incubator",
+				"itemId": "(BC)101",
+				"tile": {
+					"X": 2,
+					"Y": 3
+				},
+				"indestructible": true
+			}
+		],
+		"indoorItemMoves": [
+			{
+				"source": {
+					"X": 14,
+					"Y": 4
+				},
+				"destination": {
+					"X": 20,
+					"Y": 4
+				}
+			},
+			{
+				"source": {
+					"X": 14,
+					"Y": 7
+				},
+				"destination": {
+					"X": 21,
+					"Y": 7
+				}
+			},
+			{
+				"source": {
+					"X": 14,
+					"Y": 8
+				},
+				"destination": {
+					"X": 21,
+					"Y": 8
+				}
+			}
+		],
+		"addMailOnBuild": ["incubator"]
+	},
+	{
+		"name": "Big Barn",
+		"footprint": {
+			"X": 7,
+			"Y": 4
+		},
+		"maxOccupants": 8,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"buildingToUpgrade": "Barn",
+		"validOccupantTypes": ["Barn"],
+		"humanDoor": {
+			"X": 1,
+			"Y": 3
+		},
+		"animalDoor": {
+			"X": 4,
+			"Y": 3
+		},
+		"indoorItems": [
+			{
+				"id": "Default_FeedHopper",
+				"itemId": "(BC)99",
+				"tile": {
+					"X": 6,
+					"Y": 3
+				},
+				"indestructible": true
+			}
+		],
+		"indoorItemMoves": [
+			{
+				"source": {
+					"X": 15,
+					"Y": 3
+				},
+				"destination": {
+					"X": 18,
+					"Y": 13
+				}
+			},
+			{
+				"source": {
+					"X": 16,
+					"Y": 3
+				},
+				"destination": {
+					"X": 19,
+					"Y": 13
+				}
+			},
+			{
+				"source": {
+					"X": 1,
+					"Y": 4
+				},
+				"destination": {
+					"X": 20,
+					"Y": 3
+				}
+			},
+			{
+				"source": {
+					"X": 16,
+					"Y": 4
+				},
+				"destination": {
+					"X": 20,
+					"Y": 4
+				},
+				"size": {
+					"X": 1,
+					"Y": 9
+				}
+			}
+		]
+	},
+	{
+		"name": "Deluxe Barn",
+		"footprint": {
+			"X": 7,
+			"Y": 4
+		},
+		"maxOccupants": 12,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"buildingToUpgrade": "Big Barn",
+		"validOccupantTypes": ["Barn"],
+		"humanDoor": {
+			"X": 1,
+			"Y": 3
+		},
+		"animalDoor": {
+			"X": 4,
+			"Y": 3
+		},
+		"indoorItems": [
+			{
+				"id": "Default_FeedHopper",
+				"itemId": "(BC)99",
+				"tile": {
+					"X": 6,
+					"Y": 3
+				},
+				"indestructible": true
+			}
+		],
+		"indoorItemMoves": [
+			{
+				"source": {
+					"X": 20,
+					"Y": 3
+				},
+				"destination": {
+					"X": 1,
+					"Y": 4
+				}
+			},
+			{
+				"source": {
+					"X": 20,
+					"Y": 5
+				},
+				"destination": {
+					"X": 21,
+					"Y": 13
+				}
+			},
+			{
+				"source": {
+					"X": 20,
+					"Y": 6
+				},
+				"destination": {
+					"X": 23,
+					"Y": 6
+				},
+				"size": {
+					"X": 1,
+					"Y": 6
+				}
+			},
+			{
+				"source": {
+					"X": 20,
+					"Y": 4
+				},
+				"destination": {
+					"X": 20,
+					"Y": 13
+				}
+			},
+			{
+				"source": {
+					"X": 20,
+					"Y": 12
+				},
+				"destination": {
+					"X": 22,
+					"Y": 13
+				}
+			}
+		]
+	},
+	{
+		"name": "Big Shed",
+		"footprint": {
+			"X": 7,
+			"Y": 3
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"buildingToUpgrade": "Shed",
+		"humanDoor": {
+			"X": 3,
+			"Y": 2
+		}
+	},
+	{
+		"name": "Shipping Bin",
+		"footprint": {
+			"X": 2,
+			"Y": 1
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true
+	},
+	{
+		"name": "Farmhouse",
+		"footprint": {
+			"X": 9,
+			"Y": 5
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"additionalPlacementTiles": [
+			{
+				"area": {
+					"X": 9,
+					"Y": 4,
+					"Width": 1,
+					"Height": 1
+				},
+				"passable": false
+			},
+			{
+				"area": {
+					"X": 5,
+					"Y": 5,
+					"Width": 1,
+					"Height": 1
+				},
+				"passable": true
+			}
+		],
+		"humanDoor": {
+			"X": 5,
+			"Y": 2
+		}
+	},
+	{
+		"name": "Greenhouse",
+		"footprint": {
+			"X": 7,
+			"Y": 6
+		},
+		"maxOccupants": 20,
+		"hayCapacity": 0,
+		"allowsFlooringUnderneath": true,
+		"additionalPlacementTiles": [
+			{
+				"area": {
+					"X": 2,
+					"Y": 6,
+					"Width": 3,
+					"Height": 2
+				},
+				"passable": true
+			}
+		],
+		"humanDoor": {
+			"X": 3,
+			"Y": 5
+		}
+	}
+]

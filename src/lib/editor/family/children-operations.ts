@@ -1,6 +1,5 @@
 import { Data, Effect, Result, Schema } from "effect";
 
-import characterNames from "../../../../generated/character-names.json";
 import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
 import { farmers } from "../session/domain.ts";
 import { nonemptyText, record } from "../session/plain-data.ts";
@@ -10,6 +9,7 @@ import {
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
 import { childStage, inspectResidents, readChildren } from "./children-data.ts";
+import { characterNames } from "./reserved-character-names.ts";
 
 export class ChildRenameInvalid extends Data.TaggedError("ChildRenameInvalid")<{
 	readonly message: string;
@@ -244,7 +244,7 @@ export const renameChild = Effect.fn("Children.rename")(function* (
 	// Name-keyed progress belongs to all farmers, including offline farmhands.
 	// Reject destination collisions instead of merging unrelated relationships.
 	if (
-		characterNames.includes(request.newName) ||
+		characterNames.has(request.newName) ||
 		residents.some(({ resident }) => resident.name === request.newName) ||
 		owners.some((owner) =>
 			[owner.friendshipData, owner.giftedItems].some(

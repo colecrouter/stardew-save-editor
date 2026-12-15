@@ -64,20 +64,25 @@ async function verifyRouting(
 	// Keep real document and history navigation outside the runner iframe.
 	const page = await context.newPage();
 	const errors: string[] = [];
-	// Track the real app tab, which has no test fixture preloading metadata.
+	// The real app tab gets its catalog through the test server's fixture alias.
+	// Count requests there to verify the app has not preloaded the catalog.
+	const itemMetadataPath = "/tests/fixtures/iteminfo.json";
 	let itemMetadataRequests = 0;
 	const releaseMetadata = Promise.withResolvers<void>();
 	page.on("request", (request) => {
-		if (new URL(request.url()).pathname === "/generated/iteminfo.json")
+		if (new URL(request.url()).pathname === itemMetadataPath)
 			itemMetadataRequests += 1;
 	});
 	try {
 		page.setDefaultTimeout(testTimeouts.assertion);
 		await page.setViewportSize({ width: 390, height: 900 });
-		await page.route(/\/generated\/iteminfo\.json(?:\?|$)/, async (route) => {
-			await releaseMetadata.promise;
-			await route.abort();
-		});
+		await page.route(
+			(url) => url.pathname === itemMetadataPath,
+			async (route) => {
+				await releaseMetadata.promise;
+				await route.abort();
+			},
+		);
 		await page.route(/sentry\.io/, (route) => route.abort());
 		page.on("pageerror", (error) => errors.push(error.message));
 		// One listener answers every dialog for the page's whole life. Per-step

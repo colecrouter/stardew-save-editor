@@ -26,7 +26,7 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npm run format:check
-      - run: npm run build
+      - run: npm run build -- --mode fixtures
       - name: Check code and types
         run: npm run check
 

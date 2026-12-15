@@ -9,7 +9,7 @@ declare module "$resources/iteminfo" {
 }
 
 // Texture sizes use the same entry encoding and are generated with the catalog.
-declare module "$generated/dimensions.json" {
+declare module "$resources/dimensions" {
 	import type { Size } from "$types/items";
 
 	const entries: [string, Size][];

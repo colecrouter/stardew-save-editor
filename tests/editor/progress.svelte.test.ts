@@ -5,6 +5,7 @@ import {
 	type ProgressDiagnosticData,
 	progressDiagnosticsResource,
 } from "../../src/lib/editor/progress/progress-diagnostics.svelte.ts";
+import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
@@ -95,7 +96,9 @@ it("updates completion after an edit and Undo while retaining saved award status
 			within(
 				page.getByRole("region", { name: "Cooking recipes made requirements" }),
 			);
-		expect(cooking().getByText(/0 \/ 81 complete/)).toBeTruthy();
+		// The progress total comes from the fixture catalog for this build.
+		const recipeCount = recipeDefinitions("cooking").length;
+		expect(cooking().getByText(`0 / ${recipeCount} complete`)).toBeTruthy();
 		await fireEvent.click(page.getByRole("button", { name: "Edit recipes" }));
 		await fireEvent.input(
 			page.getByRole("spinbutton", { name: "Fried Egg cooked" }),
@@ -104,14 +107,14 @@ it("updates completion after an edit and Undo while retaining saved award status
 		await fireEvent.click(page.getByRole("link", { name: /^Progress$/ }));
 		await model.snapshot();
 		await waitFor(() =>
-			expect(cooking().getByText(/1 \/ 81 complete/)).toBeTruthy(),
+			expect(cooking().getByText(`1 / ${recipeCount} complete`)).toBeTruthy(),
 		);
 		expect(
 			cooking().getByRole("progressbar").getAttribute("aria-valuenow"),
 		).toBe("1");
 		await model.commands.undo();
 		await waitFor(() =>
-			expect(cooking().getByText(/0 \/ 81 complete/)).toBeTruthy(),
+			expect(cooking().getByText(`0 / ${recipeCount} complete`)).toBeTruthy(),
 		);
 		expect(
 			cooking().getByRole("progressbar").getAttribute("aria-valuenow"),

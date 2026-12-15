@@ -362,8 +362,8 @@ export function applyFarmBuildingPlacement(
 		tileY: action.anchor.y,
 		tilesWide: marker.width,
 		tilesHigh: marker.height,
-		humanDoor: data.humanDoor ?? { X: -1, Y: -1 },
-		animalDoor: data.animalDoor ?? { X: -1, Y: -1 },
+		humanDoor: { ...(data.humanDoor ?? { X: -1, Y: -1 }) },
+		animalDoor: { ...(data.animalDoor ?? { X: -1, Y: -1 }) },
 		hayCapacity: data.hayCapacity,
 		...(data.maxOccupants === undefined
 			? {}

@@ -1,7 +1,7 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import catalog from "../../generated/progress-collections.json";
+import { collectionsCatalog as catalog } from "../../src/lib/editor/progress/collection-catalog.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
@@ -120,7 +120,10 @@ it("searches beyond mounted rows and restores search and filters across tabs", a
 			page.getByRole("button", { name: /^Show more items/ }),
 		);
 		expect(page.getAllByRole("spinbutton")).toHaveLength(48);
-		// A search must reach the full catalog, even when its card was not mounted.
+		// The synthetic rows push Powdermelon past both pages of mounted cards.
+		expect(
+			page.queryByRole("spinbutton", { name: "Powdermelon shipped count" }),
+		).toBeNull();
 		await fireEvent.input(
 			page.getByRole("searchbox", { name: "Find a shipping item" }),
 			{ target: { value: "Powdermelon" } },

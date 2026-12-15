@@ -69,7 +69,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
+      - run: npm run build -- --mode fixtures
       - name: Verify save processing in a real browser
         shell: bash
         run: |

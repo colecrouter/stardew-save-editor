@@ -1,11 +1,10 @@
 /** Catalog-only rules for animal homes and building tiers. Importing these does not load the item factory. */
-import buildings from "$generated/buildings.json";
+import buildings from "$resources/buildings";
 import type { BuildingUpgradeData } from "$types/buildingUpgrade";
 
 import type { FarmAnimals } from "./farm-animals.svelte.ts";
 
 export type BuildingInfo = (typeof buildings)[number] & BuildingUpgradeData;
-const allBuildings: readonly BuildingInfo[] = buildings;
 const buildingsByName = new Map(buildings.map((row) => [row.name, row]));
 
 /** Placement, housing and upgrade checks use the same synchronous building geometry. */
@@ -26,7 +25,7 @@ export function upgradeTiers(type: string | undefined): BuildingInfo[] {
 	while (base.buildingToUpgrade != null && base.buildingToUpgrade !== "") {
 		// Capture this tier before the next loop iteration changes the cursor.
 		const predecessor: string = base.buildingToUpgrade;
-		const previous: BuildingInfo | undefined = allBuildings.find(
+		const previous: BuildingInfo | undefined = buildings.find(
 			(building) => building.name === predecessor,
 		);
 		if (!previous || tiers.includes(previous)) break;
@@ -35,7 +34,7 @@ export function upgradeTiers(type: string | undefined): BuildingInfo[] {
 	}
 	for (;;) {
 		const top = tiers.at(-1);
-		const next = allBuildings.find((b) => b.buildingToUpgrade === top?.name);
+		const next = buildings.find((b) => b.buildingToUpgrade === top?.name);
 		if (!next || tiers.includes(next)) break;
 		tiers.push(next);
 	}

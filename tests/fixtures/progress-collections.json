@@ -1,0 +1,254 @@
+{
+	"shipping": [
+		{
+			"id": "16",
+			"name": "Wild Horseradish"
+		},
+		{
+			"id": "18",
+			"name": "Daffodil"
+		},
+		{
+			"id": "20",
+			"name": "Leek"
+		},
+		{
+			"id": "24",
+			"name": "Parsnip"
+		},
+		{
+			"id": "78",
+			"name": "Cave Carrot"
+		},
+		{
+			"id": "90",
+			"name": "Cactus Fruit"
+		},
+		{
+			"id": "176",
+			"name": "Egg"
+		},
+		{
+			"id": "180",
+			"name": "Egg"
+		},
+		{
+			"id": "184",
+			"name": "Milk"
+		},
+		{
+			"id": "192",
+			"name": "Potato"
+		},
+		{
+			"id": "248",
+			"name": "Garlic"
+		},
+		{
+			"id": "250",
+			"name": "Kale"
+		},
+		{
+			"id": "254",
+			"name": "Melon"
+		},
+		{
+			"id": "256",
+			"name": "Tomato"
+		},
+		{
+			"id": "258",
+			"name": "Blueberry"
+		},
+		{
+			"id": "276",
+			"name": "Pumpkin"
+		},
+		{
+			"id": "334",
+			"name": "Copper Bar"
+		},
+		{
+			"id": "348",
+			"name": "Wine"
+		},
+		{
+			"id": "380",
+			"name": "Iron Ore"
+		},
+		{
+			"id": "388",
+			"name": "Wood"
+		},
+		{
+			"id": "390",
+			"name": "Stone"
+		},
+		{
+			"id": "400",
+			"name": "Strawberry"
+		},
+		{
+			"id": "404",
+			"name": "Common Mushroom"
+		},
+		{
+			"id": "376",
+			"name": "Poppy"
+		},
+		{
+			"id": "613",
+			"name": "Apple"
+		},
+		{
+			"id": "638",
+			"name": "Cherry"
+		},
+		{
+			"id": "709",
+			"name": "Hardwood"
+		},
+		{
+			"id": "725",
+			"name": "Oak Resin"
+		},
+		{
+			"id": "812",
+			"name": "Roe"
+		},
+		{
+			"id": "91",
+			"name": "Banana"
+		},
+		{
+			"id": "FixtureShipment0",
+			"name": "Sample shipment 0"
+		},
+		{
+			"id": "FixtureShipment1",
+			"name": "Sample shipment 1"
+		},
+		{
+			"id": "FixtureShipment2",
+			"name": "Sample shipment 2"
+		},
+		{
+			"id": "FixtureShipment3",
+			"name": "Sample shipment 3"
+		},
+		{
+			"id": "FixtureShipment4",
+			"name": "Sample shipment 4"
+		},
+		{
+			"id": "FixtureShipment5",
+			"name": "Sample shipment 5"
+		},
+		{
+			"id": "FixtureShipment6",
+			"name": "Sample shipment 6"
+		},
+		{
+			"id": "FixtureShipment7",
+			"name": "Sample shipment 7"
+		},
+		{
+			"id": "FixtureShipment8",
+			"name": "Sample shipment 8"
+		},
+		{
+			"id": "FixtureShipment9",
+			"name": "Sample shipment 9"
+		},
+		{
+			"id": "FixtureShipment10",
+			"name": "Sample shipment 10"
+		},
+		{
+			"id": "FixtureShipment11",
+			"name": "Sample shipment 11"
+		},
+		{
+			"id": "FixtureShipment12",
+			"name": "Sample shipment 12"
+		},
+		{
+			"id": "FixtureShipment13",
+			"name": "Sample shipment 13"
+		},
+		{
+			"id": "FixtureShipment14",
+			"name": "Sample shipment 14"
+		},
+		{
+			"id": "FixtureShipment15",
+			"name": "Sample shipment 15"
+		},
+		{
+			"id": "FixtureShipment16",
+			"name": "Sample shipment 16"
+		},
+		{
+			"id": "FixtureShipment17",
+			"name": "Sample shipment 17"
+		},
+		{
+			"id": "FixtureShipment18",
+			"name": "Sample shipment 18"
+		},
+		{
+			"id": "FixtureShipment19",
+			"name": "Sample shipment 19"
+		},
+		{
+			"id": "FixtureShipment20",
+			"name": "Sample shipment 20"
+		},
+		{
+			"id": "FixtureShipment21",
+			"name": "Sample shipment 21"
+		},
+		{
+			"id": "FixtureShipment22",
+			"name": "Sample shipment 22"
+		},
+		{
+			"id": "FixtureShipment23",
+			"name": "Sample shipment 23"
+		},
+		{
+			"id": "Powdermelon",
+			"name": "Powdermelon"
+		},
+		{
+			"id": "SmokedFish",
+			"name": "Smoked"
+		}
+	],
+	"fish": [
+		{
+			"id": "128",
+			"name": "Pufferfish"
+		},
+		{
+			"id": "130",
+			"name": "Tuna"
+		},
+		{
+			"id": "145",
+			"name": "Sunfish"
+		},
+		{
+			"id": "163",
+			"name": "Legend"
+		},
+		{
+			"id": "700",
+			"name": "Bullhead"
+		},
+		{
+			"id": "Goby",
+			"name": "Goby"
+		}
+	]
+}

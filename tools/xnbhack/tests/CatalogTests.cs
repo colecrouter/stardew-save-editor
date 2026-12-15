@@ -22,6 +22,7 @@ internal static class CatalogTests
                 {
                     "editorItemConstruction" => EditorItemConstruction(((JArray)args[0]).OfType<JObject>()),
                     "editorItemDescriptions" => EditorItemDescriptions(((JArray)args[0]).OfType<JObject>(), value => value),
+                    "validateEditorItemCatalog" => ValidateItemCatalog(args),
                     "editorItemEntry" => EditorItemEntry((JObject)args[0]),
                     "floorSwatches" => FloorSwatches((JObject)args[0]),
                     "legacyItems" => LegacyItems((JObject)args[0], Text(args[1])),
@@ -64,6 +65,12 @@ internal static class CatalogTests
                 throw new Exception($"{test["name"]} ({test["op"]}): expected {test["expected"]}, got {actual}. {failure}");
         }
         Console.WriteLine($"Passed: {cases.Count} catalog regression cases");
+    }
+
+    private static bool ValidateItemCatalog(JArray args)
+    {
+        ValidateEditorItemCatalog(((JArray)args[0]).OfType<JObject>().ToArray());
+        return true;
     }
 
     private static JObject ProgressExports(JArray args)

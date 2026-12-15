@@ -1,7 +1,7 @@
-import cookingOutputs from "../../../../generated/cookingrecipeoutputs.json";
-import cooking from "../../../../generated/cookingrecipes.json";
-import craftingOutputs from "../../../../generated/craftingrecipeoutputs.json";
-import crafting from "../../../../generated/craftingrecipes.json";
+import cookingOutputs from "$resources/cookingrecipeoutputs";
+import cooking from "$resources/cookingrecipes";
+import craftingOutputs from "$resources/craftingrecipeoutputs";
+import crafting from "$resources/craftingrecipes";
 
 const cookedIds = new Map<string, string>(Object.entries(cookingOutputs));
 const craftedIds = new Map<string, string>(Object.entries(craftingOutputs));

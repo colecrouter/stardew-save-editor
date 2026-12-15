@@ -1,4 +1,4 @@
-import dimensions from "$generated/dimensions.json";
+import dimensions from "$resources/dimensions";
 import {
 	type Coordinates,
 	FurnitureType,

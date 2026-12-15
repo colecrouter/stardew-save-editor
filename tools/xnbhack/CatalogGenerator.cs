@@ -57,6 +57,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         items.AddRange(ArtisanGoods(allObjects, objects));
         items.AddRange(Transform(Read("Data/Trinkets"), "Trinket"));
         items.AddRange(Transform(Read("Data/Mannequins"), "Mannequin"));
+        ValidateEditorItemCatalog(items);
         var itemEntries = items.Select(EditorItemEntry).ToList();
         Write("iteminfo", itemEntries);
         Write("item-construction", EditorItemConstruction(items));
@@ -130,6 +131,28 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         "defense", "immunity", "areaOfEffect", "knockback", "critChance", "critMultiplier",
         "boundingBoxSize", "rotations"
     };
+
+    internal static void ValidateEditorItemCatalog(IReadOnlyList<JObject> items)
+    {
+        // Every row crosses the runtime boundary, even if only a small sample
+        // is needed by the editor tests. Variants keep their ingredient IDs
+        // so the editor can reconstruct their sprite and save identity.
+        var objectIds = items
+            .Where(row => Text(row["_type"]) == "Object" && Text(row["unpreservedItemId"]) == "")
+            .Select(row => Text(row["_key"]))
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var row in items)
+        {
+            string name = Text(row["name"]);
+            if (row["name"]?.Type != JTokenType.String || row["_key"]?.Type != JTokenType.String ||
+                row["_type"]?.Type != JTokenType.String || name.Length == 0 ||
+                Text(row["_key"]).Length == 0 || Text(row["_type"]).Length == 0)
+                throw new InvalidDataException("An editor item is missing its name, type, or ID.");
+            string ingredient = Text(row["unpreservedItemId"]);
+            if (ingredient.Length > 0 && !objectIds.Contains(ingredient))
+                throw new InvalidDataException($"Item {name} refers to missing ingredient {ingredient}.");
+        }
+    }
 
     internal static JObject EditorItemConstruction(IEnumerable<JObject> items)
     {

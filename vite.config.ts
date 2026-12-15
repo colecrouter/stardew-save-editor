@@ -62,7 +62,6 @@ export default defineConfig(({ mode }) => ({
 				"$generated/",
 				"$resources/",
 				"$app/",
-				"$floor-swatches",
 			],
 			groups: [
 				"builtin",
@@ -103,13 +102,15 @@ export default defineConfig(({ mode }) => ({
 	lint: lintPolicy,
 
 	plugins: [
-		mode === "production"
+		mode === "production" || mode === "fixtures"
 			? sentrySvelteKit({
-					// Sentry 11 accepts bundler options directly; explicit credentials
-					// also let benchmarks suppress uploads despite a local dotenv file.
-					...(process.env["SENTRY_AUTH_TOKEN"] === undefined
-						? {}
-						: { authToken: process.env["SENTRY_AUTH_TOKEN"] }),
+					// The fixture build still needs the plugin's Kit 3 client
+					// transform. Test artifacts do not need a Sentry release or upload.
+					...(mode === "fixtures"
+						? { authToken: "", telemetry: false, sourcemaps: { disable: true } }
+						: process.env["SENTRY_AUTH_TOKEN"] === undefined
+							? {}
+							: { authToken: process.env["SENTRY_AUTH_TOKEN"] }),
 					org: "cole-crouter",
 					project: "stardew-save-editor",
 					bundleSizeOptimizations: {
@@ -137,16 +138,11 @@ export default defineConfig(({ mode }) => ({
 				$lib: "./src/lib",
 				$types: "./codegen",
 				$generated: "./generated",
-				// Tests use synthetic crop coordinates even when a local game dump
-				// exists. Production resolves the same module to extracted data.
-				"$floor-swatches": runningTests
-					? "./tests/fixtures/floor-swatches.json"
-					: "./generated/floor-swatches.json",
 				// Lint uses the same names to enforce the resource owners.
 				...Object.fromEntries(
 					[...resourceInputs].map(([name, input]) => [
 						`$resources/${name}`,
-						runningTests && input.fixture !== undefined
+						runningTests || mode === "fixtures"
 							? `./tests/fixtures/${input.fixture === true ? `${name}.json` : input.fixture}`
 							: `./generated/${name}.json`,
 					]),

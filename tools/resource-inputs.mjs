@@ -1,7 +1,48 @@
 // Each migrated JSON input has one runtime owner. Names match the resource
-// alias, production export and optional synthetic fixture.
-/** @type {[string, { readonly owner: string, readonly fixture?: true | string }][]} */
+// alias, production export and synthetic fixture. Use true for a matching
+// JSON filename or specify a fixture module when layouts share sample data.
+/** @type {[string, { readonly owner: string, readonly fixture: true | string }][]} */
 const inputs = [
+	[
+		"buildings",
+		{ owner: "src/lib/editor/farm/animalBuildingData.ts", fixture: true },
+	],
+	[
+		"character-names",
+		{
+			owner: "src/lib/editor/family/reserved-character-names.ts",
+			fixture: true,
+		},
+	],
+	["dimensions", { owner: "src/lib/ui/art/Sprite.svelte.ts", fixture: true }],
+	[
+		"floor-swatches",
+		{ owner: "src/lib/editor/locations/flooring.ts", fixture: true },
+	],
+	[
+		"location-weather",
+		{ owner: "src/lib/editor/calendar/locationWeather.ts", fixture: true },
+	],
+	[
+		"progress-collections",
+		{ owner: "src/lib/editor/progress/collection-catalog.ts", fixture: true },
+	],
+	[
+		"cookingrecipeoutputs",
+		{ owner: "src/lib/editor/progress/recipe-data.ts", fixture: true },
+	],
+	[
+		"cookingrecipes",
+		{ owner: "src/lib/editor/progress/recipe-data.ts", fixture: true },
+	],
+	[
+		"craftingrecipeoutputs",
+		{ owner: "src/lib/editor/progress/recipe-data.ts", fixture: true },
+	],
+	[
+		"craftingrecipes",
+		{ owner: "src/lib/editor/progress/recipe-data.ts", fixture: true },
+	],
 	[
 		"building-sprites",
 		{ owner: "src/lib/ui/art/building-sprites.svelte.ts", fixture: true },
@@ -59,7 +100,10 @@ const inputs = [
 	],
 	[
 		"item-construction",
-		{ owner: "src/lib/editor/inventory/item-construction.svelte.ts" },
+		{
+			owner: "src/lib/editor/inventory/item-construction.svelte.ts",
+			fixture: true,
+		},
 	],
 	[
 		"item-descriptions",
@@ -68,7 +112,13 @@ const inputs = [
 			fixture: true,
 		},
 	],
-	["iteminfo", { owner: "src/lib/editor/inventory/item-metadata.svelte.ts" }],
+	[
+		"iteminfo",
+		{
+			owner: "src/lib/editor/inventory/item-metadata.svelte.ts",
+			fixture: true,
+		},
+	],
 	[
 		"qiquests",
 		{

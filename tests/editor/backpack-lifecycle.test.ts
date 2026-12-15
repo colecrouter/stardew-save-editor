@@ -34,7 +34,6 @@ function required<A>(value: A | undefined): A {
 // counterparts should be normalized to the same fields or catalog values.
 describe("proxy-free item catalog", () => {
 	it("constructs plain records for every listed family without sharing mutable preview authority", () => {
-		expect(catalogChoices.length).toBeGreaterThan(1000);
 		expect(new Set(catalogChoices.map((entry) => entry.id)).size).toBe(
 			catalogChoices.length,
 		);
@@ -174,7 +173,7 @@ describe("proxy-free item catalog", () => {
 		expect(
 			searchCatalog("(BC)12").every((entry) => entry.qualifiedId === "(BC)12"),
 		).toBe(true);
-		expect(searchCatalog("ring").length).toBeGreaterThan(4);
+		expect(searchCatalog("ring").map(({ id }) => id)).toContain("Glow Ring");
 		expect(
 			searchCatalog("", "Boots").every((entry) => entry.kind === "Boots"),
 		).toBe(true);

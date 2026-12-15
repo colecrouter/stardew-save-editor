@@ -1,4 +1,3 @@
-import characterNames from "../../../../generated/character-names.json";
 import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
 import {
 	type ItemVisual,
@@ -12,6 +11,7 @@ import {
 } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import { isKnownLocation, type KnownLocation } from "../session/saved-types.ts";
+import { characterNames } from "./reserved-character-names.ts";
 
 /** Child.dayUpdate increments daysOld, then selects these inclusive thresholds. */
 export const childStages = [
@@ -160,7 +160,7 @@ export function readChildren(
 				"Opaque or repeated home data prevents checking child identities safely.";
 		else if (
 			nonemptyText(name.trim()) === undefined ||
-			characterNames.includes(name) ||
+			characterNames.has(name) ||
 			all.filter(({ resident: other }) => other.name === name).length !== 1
 		)
 			reason = "This child has a missing or ambiguous saved name.";

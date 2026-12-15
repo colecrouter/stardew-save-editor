@@ -44,9 +44,9 @@ from the same layouts for placement checks in the viewport and save commands.
 The dump also projects the standard flooring atlas corners
 into `generated/floor-swatches.json`, which the Locations view loads with its
 code. The source `Data/FloorsAndPaths.json` stays in the unpacked workspace. The
-`$floor-swatches` import resolves to that output in the app and to a synthetic
-catalog in Vitest. Type checking uses the shared declaration when the generated
-file is absent. The Pages workflow still builds from the currently committed
+`$resources/floor-swatches` import resolves to that output in the app and to a synthetic
+catalog in Vitest and fixture builds. Type checking uses the shared declaration
+when the generated file is absent. The Pages workflow still builds from the currently committed
 catalog until the deploy runner is provisioned with a game installation.
 
 The [upstream submodule](https://github.com/Pathoschild/StardewXnbHack) is pinned to
@@ -89,9 +89,9 @@ picker factory and building commands. Buildings and
 Locations start loading it for choices that install interior items. Commands
 require it before applying those edits, and upgrade replay uses the same
 resolved lookup. Existing equipment, sprites, item properties and shared
-placement rules use the ordinary metadata and saved values. Catalog regression
-tests still use the checked-in production defaults to exercise the entire
-vanilla catalog.
+placement rules use the ordinary metadata and saved values. The extractor
+checks every published item identity and preserved ingredient reference.
+Editor tests exercise construction and presentation with synthetic catalog rows.
 
 ## Pet appearance assets
 

@@ -1,12 +1,12 @@
 import { Data, Effect, Result, Schema } from "effect";
 
-import catalog from "../../../../generated/progress-collections.json";
 import { type Farmer, farmers } from "../session/domain.ts";
 import {
 	recordAnnotatedOperation,
 	withReviewMetadata,
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
+import { collectionsCatalog as catalog } from "./collection-catalog.ts";
 
 export class ShipmentInvalid extends Data.TaggedError("ShipmentInvalid")<{
 	readonly message: string;

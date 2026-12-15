@@ -1,0 +1,50 @@
+{
+	"ArchaeologyHouse": {
+		"context": "Default",
+		"type": "LibraryMuseum"
+	},
+	"Backwoods": {
+		"context": "Default",
+		"type": "GameLocation"
+	},
+	"Beach": {
+		"context": "Default",
+		"type": "Beach"
+	},
+	"CommunityCenter": {
+		"context": "Default",
+		"type": "CommunityCenter"
+	},
+	"Desert": {
+		"context": "Desert",
+		"type": "Desert"
+	},
+	"FarmHouse": {
+		"context": "Default",
+		"type": "FarmHouse"
+	},
+	"Forest": {
+		"context": "Default",
+		"type": "Forest"
+	},
+	"Greenhouse": {
+		"context": "Default",
+		"type": "GameLocation"
+	},
+	"IslandWest": {
+		"context": "Island",
+		"type": "IslandWest"
+	},
+	"Town": {
+		"context": "Default",
+		"type": "Town"
+	},
+	"Trailer": {
+		"context": "Default",
+		"type": "GameLocation"
+	},
+	"Farm": {
+		"context": "Default",
+		"type": "Farm"
+	}
+}

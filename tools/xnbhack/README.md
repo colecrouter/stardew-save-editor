@@ -21,6 +21,34 @@ publishes the directory after both generated trees are complete.
 `vpr build:game-resources` runs `vpr dump:checkout` before the standard static
 build. On a headless Linux host, run the combined command under `xvfb-run -a`.
 
+## Encrypted resource archives
+
+Pass a public [age](https://github.com/FiloSottile/age) recipient and a fresh
+archive path:
+
+```bash
+vpr dump --archive .cache/xnbhack/game-resources.tar.gz.age --recipient age1…
+```
+
+The first encrypted export downloads a pinned age release for the host platform
+and verifies its SHA-256. Later exports reuse the verified download under
+`.cache/xnbhack/tools/age`. The exporter streams the standalone payload through
+tar and gzip into that executable.
+It publishes the archive after encryption succeeds and prints the ciphertext
+SHA-256 for the release pin. The archive opens to `generated/` and
+`static/assets/` at its root. The private identity belongs with whoever
+decrypts the archive. For a local round trip, use an age-compatible CLI to
+decrypt and extract into a new directory, then point `STARDEW_RESOURCE_PATH`
+at it.
+
+```bash
+mkdir restored-resources
+age --decrypt --identity /path/to/identity.txt .cache/xnbhack/game-resources.tar.gz.age \
+  | tar -xz -C restored-resources
+```
+
+## Exporter setup and internals
+
 The tool calls XnbHack directly and performs all catalog
 transformations in C#. There is no Node launcher or second generation process.
 

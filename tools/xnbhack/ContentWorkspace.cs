@@ -6,29 +6,29 @@ internal sealed class ContentWorkspace : IDisposable
     public string WorkingDirectory { get; }
     public string OutputDirectory => Path.Combine(WorkingDirectory, "unpacked");
     public string GeneratedDirectory => Path.Combine(PayloadDirectory, "generated");
-    public string AssetsDirectory => exportDirectory is null
+    public string AssetsDirectory => exportPath is null
         ? Path.Combine(PayloadDirectory, "assets")
         : Path.Combine(PayloadDirectory, "static", "assets");
-    private string PayloadDirectory => exportDirectory is null
+    private string PayloadDirectory => exportPath is null
         ? WorkingDirectory
         : Path.Combine(WorkingDirectory, "payload");
     private readonly string projectRoot;
-    private readonly string? exportDirectory;
+    private readonly string? exportPath;
     private readonly string contentLink;
     private bool preserveBackup;
 
-    public ContentWorkspace(string projectRoot, string hostDirectory, string gamePath, string? exportDirectory = null)
+    public ContentWorkspace(string projectRoot, string hostDirectory, string gamePath, string? exportPath = null)
     {
         this.projectRoot = projectRoot;
-        this.exportDirectory = exportDirectory;
+        this.exportPath = exportPath;
         // A new destination gives each export a clean set of files and protects
-        // any previous export. Stage beside it so publication is a directory
-        // rename even when the destination is on a different filesystem.
-        if (exportDirectory is not null && Path.Exists(exportDirectory))
-            throw new IOException($"Export destination already exists: {exportDirectory}");
-        string stagingRoot = exportDirectory is null
+        // any previous export. Stage beside it so publishing a directory or
+        // archive only requires a rename on the destination filesystem.
+        if (exportPath is not null && Path.Exists(exportPath))
+            throw new IOException($"Export destination already exists: {exportPath}");
+        string stagingRoot = exportPath is null
             ? Path.Combine(projectRoot, ".cache", "xnbhack")
-            : Path.GetDirectoryName(exportDirectory)!;
+            : Path.GetDirectoryName(exportPath)!;
         WorkingDirectory = Path.Combine(stagingRoot, $".xnbhack-{Guid.NewGuid():N}");
         contentLink = Path.Combine(hostDirectory, "Content");
         string source = new[] { "Content", "../Resources/Content", "../../Resources/Content" }
@@ -54,7 +54,7 @@ internal sealed class ContentWorkspace : IDisposable
     {
         // Only the checkout update needs to carry forward files owned by other tools.
         // A directory export contains just the catalogs and textures from this run.
-        if (exportDirectory is not null) return;
+        if (exportPath is not null) return;
 
         // The schema generator also owns files beneath generated/. Seed the
         // staged tree from existing output so rewriting asset catalogs does not
@@ -79,14 +79,13 @@ internal sealed class ContentWorkspace : IDisposable
 
     public void Publish()
     {
-        if (exportDirectory is not null)
+        if (exportPath is not null)
         {
             // Keep the raw unpack in the disposable workspace. Release both
             // generated trees together, and let Move reject a destination that
             // appeared while the game was being unpacked.
-            if (!Directory.Exists(GeneratedDirectory) || !Directory.Exists(AssetsDirectory))
-                throw new DirectoryNotFoundException("Expected both generated catalogs and selected textures before publication.");
-            Directory.Move(PayloadDirectory, exportDirectory);
+            RequirePayload();
+            Directory.Move(PayloadDirectory, exportPath);
             return;
         }
 
@@ -130,6 +129,22 @@ internal sealed class ContentWorkspace : IDisposable
             }
             throw;
         }
+    }
+
+    public string PublishEncrypted(string executable, string recipient)
+    {
+        // Archive output uses the standalone payload layout and leaves the
+        // checkout trees outside the archive and outside publication.
+        if (exportPath is null)
+            throw new InvalidOperationException("Encrypted export requires a destination.");
+        RequirePayload();
+        return GameResourceArchive.Publish(PayloadDirectory, WorkingDirectory, exportPath, executable, recipient);
+    }
+
+    private void RequirePayload()
+    {
+        if (!Directory.Exists(GeneratedDirectory) || !Directory.Exists(AssetsDirectory))
+            throw new DirectoryNotFoundException("Expected both generated catalogs and selected textures before publication.");
     }
 
     public void Dispose()

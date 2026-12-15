@@ -7,6 +7,7 @@
   <ItemGroup>
     <EmbeddedResource Include="../../../src/lib/ui/art/ui-atlas-sizes.json" LogicalName="UiAtlasSizes.json" />
     <Compile Include="../ContentWorkspace.cs" Link="ContentWorkspace.cs" />
+    <Compile Include="../GameResourceArchive.cs" />
     <Compile Include="../*Catalog.cs" />
     <Compile Include="../CatalogGenerator.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />

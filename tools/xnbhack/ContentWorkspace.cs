@@ -1,19 +1,35 @@
 namespace AssetDump;
 
-/// <summary>Keep unpacking isolated until a complete export can replace the inputs.</summary>
+/// <summary>Keep unpacking isolated until the editor resources are ready to publish.</summary>
 internal sealed class ContentWorkspace : IDisposable
 {
     public string WorkingDirectory { get; }
     public string OutputDirectory => Path.Combine(WorkingDirectory, "unpacked");
-    public string GeneratedDirectory => Path.Combine(WorkingDirectory, "generated");
-    public string AssetsDirectory => Path.Combine(WorkingDirectory, "assets");
+    public string GeneratedDirectory => Path.Combine(PayloadDirectory, "generated");
+    public string AssetsDirectory => exportDirectory is null
+        ? Path.Combine(PayloadDirectory, "assets")
+        : Path.Combine(PayloadDirectory, "static", "assets");
+    private string PayloadDirectory => exportDirectory is null
+        ? WorkingDirectory
+        : Path.Combine(WorkingDirectory, "payload");
     private readonly string projectRoot;
+    private readonly string? exportDirectory;
     private readonly string contentLink;
     private bool preserveBackup;
 
-    public ContentWorkspace(string projectRoot, string hostDirectory, string gamePath)
+    public ContentWorkspace(string projectRoot, string hostDirectory, string gamePath, string? exportDirectory = null)
     {
         this.projectRoot = projectRoot;
+        this.exportDirectory = exportDirectory;
+        // A new destination gives each export a clean set of files and protects
+        // any previous export. Stage beside it so publication is a directory
+        // rename even when the destination is on a different filesystem.
+        if (exportDirectory is not null && Path.Exists(exportDirectory))
+            throw new IOException($"Export destination already exists: {exportDirectory}");
+        string stagingRoot = exportDirectory is null
+            ? Path.Combine(projectRoot, ".cache", "xnbhack")
+            : Path.GetDirectoryName(exportDirectory)!;
+        WorkingDirectory = Path.Combine(stagingRoot, $".xnbhack-{Guid.NewGuid():N}");
         contentLink = Path.Combine(hostDirectory, "Content");
         string source = new[] { "Content", "../Resources/Content", "../../Resources/Content" }
             .Select(relative => Path.GetFullPath(Path.Combine(gamePath, relative)))
@@ -23,7 +39,6 @@ internal sealed class ContentWorkspace : IDisposable
         // An existing directory may belong to a previous interrupted run or the
         // developer. Refuse to replace it rather than deleting an unknown tree.
         Directory.CreateSymbolicLink(contentLink, source);
-        WorkingDirectory = Path.Combine(projectRoot, ".cache", "xnbhack", Guid.NewGuid().ToString("N"));
         try
         {
             Directory.CreateDirectory(WorkingDirectory);
@@ -37,6 +52,10 @@ internal sealed class ContentWorkspace : IDisposable
 
     public void PrepareGeneratedOutput()
     {
+        // Only the checkout update needs to carry forward files owned by other tools.
+        // A directory export contains just the catalogs and textures from this run.
+        if (exportDirectory is not null) return;
+
         // The schema generator also owns files beneath generated/. Seed the
         // staged tree from existing output so rewriting asset catalogs does not
         // delete sibling artifacts such as generated/save-format/save.ts.
@@ -60,6 +79,17 @@ internal sealed class ContentWorkspace : IDisposable
 
     public void Publish()
     {
+        if (exportDirectory is not null)
+        {
+            // Keep the raw unpack in the disposable workspace. Release both
+            // generated trees together, and let Move reject a destination that
+            // appeared while the game was being unpacked.
+            if (!Directory.Exists(GeneratedDirectory) || !Directory.Exists(AssetsDirectory))
+                throw new DirectoryNotFoundException("Expected both generated catalogs and selected textures before publication.");
+            Directory.Move(PayloadDirectory, exportDirectory);
+            return;
+        }
+
         // Publish the inputs and both derived trees as one recoverable operation.
         // A failed later move restores earlier directories too, so the editor
         // never keeps catalogs from one run paired with assets from another.

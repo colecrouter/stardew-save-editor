@@ -10,6 +10,18 @@ Set `STARDEW_GAME_PATH` to a vanilla installation containing `Stardew Valley.dll
 then run `vpr dump`. On a machine provisioned for extraction,
 `vpr build:game-resources` runs the dump before the normal static build.
 Run that combined command under `xvfb-run -a` on a headless Linux host.
+For a separate directory export, pass a path that does not yet exist:
+
+```bash
+vpr dump --output .cache/xnbhack/resources
+```
+
+The destination contains `generated/` catalogs and `static/assets/` textures
+from the game installation. Raw unpacked files are temporary. The checkout’s
+save codec, Steam artwork, and other separately maintained files stay in the
+checkout. Use a new path for each run. The exporter publishes the directory
+only after both generated trees are complete.
+
 The tool calls XnbHack directly and performs all catalog
 transformations in C#. There is no Node launcher or second generation process.
 
@@ -30,8 +42,8 @@ XnbHack's progress callback redirects output into a temporary workspace and
 detects failures. Unsupported shader assets are copied as XNB; other failures
 stop generation. `--clean` is deliberately not used: code generation expects all
 JSON fields, including defaults. Complete exports are transformed in the workspace
-before `content`, `generated` and `static/assets` are replaced together, with
-rollback if publication fails. Existing sibling output such as the typed save
+before publication. Without `--output`, the dump replaces the checkout’s
+`content`, `generated` and `static/assets` together and rolls back if publication fails. Existing sibling output such as the typed save
 codec under `generated/save-format` is preserved. The temporary `Content` link in
 the host's build output is removed afterward; no files are installed into the game.
 
@@ -46,8 +58,8 @@ into `generated/floor-swatches.json`, which the Locations view loads with its
 code. The source `Data/FloorsAndPaths.json` stays in the unpacked workspace. The
 `$resources/floor-swatches` import resolves to that output in the app and to a synthetic
 catalog in Vitest and fixture builds. Type checking uses the shared declaration
-when the generated file is absent. The Pages workflow still builds from the currently committed
-catalog until the deploy runner is provisioned with a game installation.
+when the generated file is absent. The Pages workflow still builds from the
+committed catalog.
 
 The [upstream submodule](https://github.com/Pathoschild/StardewXnbHack) is pinned to
 `e0b5d500bb8cb058c05325d1c6994765f7571256` (1.1.2). Its MIT license is in

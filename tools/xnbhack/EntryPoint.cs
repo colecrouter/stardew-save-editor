@@ -9,12 +9,21 @@ namespace AssetDump;
 
 internal static class EntryPoint
 {
-    public static int Main()
+    public static int Main(string[] args)
     {
         try
         {
-            // Use the same explicit installation for compilation and runtime;
-            // the npm command adds no second argument parser or launcher.
+            // Resolve the destination before switching to the unpacker's
+            // temporary working directory. With no flag, update the checkout.
+            string? exportDirectory = args switch
+            {
+                [] => null,
+                ["--output", var path] when !string.IsNullOrWhiteSpace(path)
+                    => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)),
+                _ => throw new ArgumentException("Usage: vpr dump [--output <new-directory>]")
+            };
+
+            // Use the same explicit installation for compilation and runtime.
             string gamePath = Path.GetFullPath(Environment.GetEnvironmentVariable("STARDEW_GAME_PATH")
                 ?? throw new InvalidOperationException("Set STARDEW_GAME_PATH to the directory containing Stardew Valley.dll."));
             // Resolve game dependencies in place before any game types are JIT-compiled.
@@ -40,7 +49,7 @@ internal static class EntryPoint
             // our build output; unpacked files and game-created scratch files live
             // in a disposable workspace, never in the installed game directory.
             string projectRoot = Directory.GetCurrentDirectory();
-            using var workspace = new ContentWorkspace(projectRoot, AppContext.BaseDirectory, gamePath);
+            using var workspace = new ContentWorkspace(projectRoot, AppContext.BaseDirectory, gamePath, exportDirectory);
             Directory.SetCurrentDirectory(workspace.WorkingDirectory);
             try
             {
@@ -52,7 +61,7 @@ internal static class EntryPoint
                 workspace.PrepareGeneratedOutput();
                 new CatalogGenerator(workspace.OutputDirectory, workspace.GeneratedDirectory, workspace.AssetsDirectory).Generate(appearance);
                 workspace.Publish();
-                Console.WriteLine($"Updated catalogs and assets in {projectRoot}.");
+                Console.WriteLine($"Wrote catalogs and assets to {exportDirectory ?? projectRoot}.");
                 return 0;
             }
             finally

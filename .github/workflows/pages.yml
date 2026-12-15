@@ -30,13 +30,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
         id: pages
-      - uses: actions/setup-node@v7
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
           node-version: 24
-          cache: "npm"
+          cache: true
+          run-install: false
       - run: npm ci
       - run: node tools/verify-steam-artwork.mts
-      - run: npm run build
+      - run: vp build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

@@ -20,17 +20,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
           node-version: 24
-          cache: "npm"
+          cache: true
+          run-install: false
       - run: npm ci
-      - run: npm run format:check
-      - run: npm run build -- --mode fixtures
+      - run: vp fmt --check .
+      - run: vp build --mode fixtures
       - name: Check code and types
-        run: npm run check
+        run: vpr check
 
       - name: Check application Effect diagnostics
-        run: npm run effect:diagnostics
+        run: vpr effect:diagnostics
       - name: Check component-test Effect diagnostics
-        run: npm run effect:diagnostics:tests
+        run: vpr effect:diagnostics:tests

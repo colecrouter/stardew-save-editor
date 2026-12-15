@@ -7,8 +7,8 @@ git submodule update --init --recursive tools/xnbhack/upstream
 ```
 
 Set `STARDEW_GAME_PATH` to a vanilla installation containing `Stardew Valley.dll`,
-then run `npm run dump`. On a machine provisioned for extraction,
-`npm run build:game-resources` runs the dump before the normal static build.
+then run `vpr dump`. On a machine provisioned for extraction,
+`vpr build:game-resources` runs the dump before the normal static build.
 Run that combined command under `xvfb-run -a` on a headless Linux host.
 The tool calls XnbHack directly and performs all catalog
 transformations in C#. There is no Node launcher or second generation process.
@@ -65,7 +65,7 @@ The generator is split by domain: `CatalogGenerator` coordinates item catalogs,
 `ArtisanCatalog` derives preserved goods, `GiftCatalog` applies gift precedence,
 `QuestCatalog` resolves recipes and quest tokens, and `WorldCatalog` handles
 buildings, textures and map weather contexts. `PetCatalog` extracts pet appearance
-pairs and their icon rectangles. `npm run test:asset-dump` tests the
+pairs and their icon rectangles. `vpr test:asset-dump` tests the
 production code using language-neutral regression fixtures and filesystem
 publication scenarios without a game installation.
 

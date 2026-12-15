@@ -56,7 +56,7 @@ Prefer versioned input snapshots outside the repository:
 The tool does not move, update, or download games. Point `STARDEW_GAME_PATH` at
 `game/`. Input/output paths remain explicit; there is no implicit latest-version
 selection. Asset extraction and editor catalogs are handled by the
-[direct XnbHack integration](../xnbhack/README.md), through `npm run dump`.
+[direct XnbHack integration](../xnbhack/README.md), through `vpr dump`.
 Don't commit game binaries or unpacked inputs.
 
 ## Inspect
@@ -150,7 +150,7 @@ dotnet run --project tools/game-data -- generate \
   --game-path "/path/to/Stardew Valley" \
   --output tools/game-data/workspace/save.generated.ts
 
-npm run game-data:generate -- --catalog tools/game-data/workspace/catalog.json \
+vpr game-data:generate --catalog tools/game-data/workspace/catalog.json \
   --type StardewValley.SaveGame \
   --output tools/game-data/workspace/save.generated.ts
 ```
@@ -188,8 +188,8 @@ linting migration.
 Runtime tests and type checks use committed codec fixtures and need only Node:
 
 ```bash
-npm run test:game-data
-npm run check:game-data
+vpr test:game-data
+vpr check:game-data
 ```
 
 Normal linting includes fixture consumers. Generated codec source is excluded from
@@ -197,9 +197,9 @@ linting and formatting, but remains type checked. To update fixtures after a
 compiler or catalog change, use the .NET 10 SDK:
 
 ```bash
-npm run game-data:fixtures
-npm run check:game-data:fixtures
-npm run test:game-data:compiler
+vpr game-data:fixtures
+vpr check:game-data:fixtures
+vpr test:game-data:compiler
 dotnet format tools/game-data --verify-no-changes --no-restore
 ```
 

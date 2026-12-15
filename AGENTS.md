@@ -26,7 +26,7 @@ of adjacent elements. Follow CONTRIBUTING.md for tooling and validation.
 # Test validation
 
 Run the full `npm test` suite before handing off changes to shared editor behavior,
-including routing, import/export, and shared controls. `npm run check` covers lint
+including routing, import/export, and shared controls. `vpr check` covers lint
 and type checking, including test types. `npm test` executes the tests.
 
 Report the commands you ran and their results. Use a pull request for changes to

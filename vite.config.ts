@@ -103,6 +103,81 @@ export default defineConfig(({ mode }) => ({
 		],
 	},
 	lint: lintPolicy,
+	run: {
+		// Keep validation and side-effecting commands fresh while these tasks
+		// depend on local installations, generated types and browser processes.
+		cache: { tasks: false },
+		tasks: {
+			"build:game-resources": {
+				command: "vp build",
+				dependsOn: ["dump"],
+			},
+			"check:watch": {
+				command: "svelte-check --tsgo --tsconfig ./tsconfig.app.json --watch",
+				dependsOn: ["sync"],
+			},
+			dump: "dotnet run --project tools/xnbhack/AssetDump.csproj",
+			"test:asset-dump":
+				"dotnet run --project tools/xnbhack/tests/WorkspaceTests.csproj",
+			check: {
+				command: [
+					"vpr lint",
+					"node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.tests.json",
+					"svelte-check --fail-on-warnings --tsgo --tsconfig ./tsconfig.tests.json",
+					"vpr check:tooling",
+					"svelte-check --fail-on-warnings --tsgo --tsconfig ./tsconfig.app.json",
+				],
+				dependsOn: ["check:types"],
+			},
+			"test:browser": "vp test run --project browser --project browser-routes",
+			"test:editor": {
+				command: "vp test run tests/editor",
+				dependsOn: ["sync"],
+			},
+			"emulate:webkit": "node tests/webkit.js",
+			"check:types": {
+				command:
+					"node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.app.json",
+				dependsOn: ["sync"],
+			},
+			"effect:diagnostics":
+				"effect-tsgo diagnostics --project tsconfig.app.json",
+			sync: "node tools/sync-fixtures.mts",
+			"check:asset-dump":
+				"dotnet build tools/xnbhack/tests/WorkspaceTests.csproj",
+			"game-data:generate": "dotnet run --project tools/game-data -- generate",
+			"test:game-data": {
+				command:
+					"node --test tools/game-data/tests/runtime.node.ts tools/game-data/tests/values.node.ts tools/game-data/tests/codecs.node.ts",
+				dependsOn: ["check:game-data"],
+			},
+			"check:game-data":
+				"node node_modules/@typescript/native/bin/tsc --noEmit -p tools/game-data/tsconfig.json",
+			"test:browser:save-processing":
+				"node --import tsx tools/verify-save-processing-browser.mjs",
+			lint: ["vpr lint:oxlint", "vpr lint:svelte"],
+			"check:tooling": {
+				command: [
+					"node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.node.json",
+					"node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.tools.json",
+				],
+				dependsOn: ["check:game-data"],
+			},
+			"effect:diagnostics:tests":
+				"effect-tsgo diagnostics --project tsconfig.tests.json",
+			"benchmark:toolchain": "node scripts/benchmark-toolchain.mjs",
+			"game-data:fixtures":
+				"node tools/game-data/tests/regenerate-fixtures.mjs",
+			"check:game-data:fixtures":
+				"node tools/game-data/tests/regenerate-fixtures.mjs --check",
+			"test:game-data:compiler": [
+				"dotnet build tools/game-data --nologo --verbosity quiet",
+				"node --test tools/game-data/tests/compiler.node.ts",
+			],
+			"lint:oxlint": "vp lint",
+			"lint:svelte": "eslint . --max-warnings 0",
+		},
+	},
 	// Forecast icons are bundled imports, so they need a stand-in at import
 	// time. The fixture public tree handles the images served by URL.
 	...(runningTests || mode === "fixtures"

@@ -10,11 +10,11 @@ From the repository root:
 
 ```bash
 # One step: inspect the selected installation and generate a root codec.
-npm run game-data:generate -- --game-path "/path/to/Stardew Valley" \
+vpr game-data:generate --game-path "/path/to/Stardew Valley" \
   --output generated/save-format/save.ts
 
 # Or compile a reproducible catalog snapshot.
-npm run game-data:generate -- --catalog tools/game-data/workspace/catalog.json \
+vpr game-data:generate --catalog tools/game-data/workspace/catalog.json \
   --type StardewValley.SaveGame \
   --output generated/save-format/save.ts
 ```
@@ -110,8 +110,8 @@ unknown XML and unsupported metadata; it does not validate scalar values or game
 ## Verification
 
 ```bash
-npm run test:game-data
-npm run check:game-data
+vpr test:game-data
+vpr check:game-data
 npx effect-tsgo diagnostics --project tools/game-data/tsconfig.json
 dotnet format tools/game-data --verify-no-changes --no-restore
 ```

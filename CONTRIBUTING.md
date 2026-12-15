@@ -8,24 +8,25 @@ This project is built in NodeJS, with [Svelte 5](https://svelte.dev/) and [Svelt
 
 Use [NodeJS 24](https://nodejs.org/en/download/) (24.11 or later). CI uses the same
 major version. npm installs the local [Vite+](https://viteplus.dev/) toolchain; a
-global Vite+ installation is not required.
+global Vite+ installation is not required. If `vp` or `vpr` is absent from your shell,
+prefix the commands below with `npm exec --`.
 
 ```bash
 # Clone repository
 git clone https://github.com/colecrouter/stardew-save-editor.git
 
 # Install dependencies
-npm install
+vp install
 
 # Start development server
-npm run dev
+vp dev
 ```
 
 ### Validation without a game dump
 
-Run `npm run check` and `npm test` with the checked-in save codec and test
+Run `vpr check` and `npm test` with the checked-in save codec and test
 fixtures. The Vite resource aliases select synthetic catalogs in Vitest and
-when building with `npm run build -- --mode fixtures`. CI uses that build for
+when building with `vp build --mode fixtures`. CI uses that build for
 its browser smoke test. Checks and fixture builds use a separate asset tree with
 synthetic PNGs and JPEGs at the paths the editor expects. The bundled forecast
 icons also use a stand-in in fixture mode. Keep new asset fixtures
@@ -41,7 +42,7 @@ vanilla PC copy of Stardew Valley. Then run:
 ```bash
 git submodule update --init --recursive tools/xnbhack/upstream
 export STARDEW_GAME_PATH="/path/to/Stardew Valley"
-npm run dump
+vpr dump
 ```
 
 On PowerShell, set `$env:STARDEW_GAME_PATH = "C:\path\to\Stardew Valley"`.
@@ -52,9 +53,8 @@ mods are not needed,
 and nothing is installed into the game directory. The first run restores pinned
 NuGet dependencies. On Windows, enable Developer Mode so the integration can
 create its temporary Content link. XnbHack creates a temporary game instance,
-so it needs a
-working graphics display; on headless Linux, run `xvfb-run -a npm run dump` with
-Mesa available.
+so it needs a working graphics display; on headless Linux, run
+`xvfb-run -a vpr dump` with Mesa available.
 
 Unpacked inputs, generated catalogs and selected textures are staged together.
 They replace `content`, `generated` and `static/assets` only after extraction and
@@ -119,7 +119,7 @@ membership and labels shared by collection views and count edits.
 `generated/progress.json` supplies Perfection friendship thresholds, monster
 goals, and achievement metadata. The Progress diagnostic tabs load it on demand.
 The normal asset dump regenerates it through `tools/xnbhack/ProgressCatalog.cs`.
-Its synthetic generator cases run with `npm run test:asset-dump`.
+Its synthetic generator cases run with `vpr test:asset-dump`.
 
 `src/lib/editor/progress/progress-data.ts` reads committed saves without granting awards,
 delivering mail or triggering endgame events. Perfection takes each customized
@@ -300,7 +300,7 @@ as described above.
 
 The production editor imports the committed codec in `generated/save-format/save.ts`,
 an entry module over one module per CLR namespace in `generated/save-format/save/`.
-Regenerate it with `npm run game-data:generate -- --output generated/save-format/save.ts`.
+Regenerate it with `vpr game-data:generate --output generated/save-format/save.ts`.
 Its browser runtime lives in `src/lib/save-format`; game assemblies are needed only
 for regeneration, not ordinary builds. Editor models use plain arrays, dictionary
 entries, null slots, and exact 64-bit integer values rather than XML wrappers.
@@ -324,9 +324,9 @@ and their elements on separate lines; use explicit spaces where inline whitespac
 is meaningful.
 
 Vite+ supplies the development server, production build, Vitest, Oxlint, and
-Oxfmt through its local `vp` command. Keep using the npm scripts: `npm run dev`,
-`npm run build`, `npm test`, and `npm run lint`. Run `npm run format` to format
-TypeScript, Svelte, styles, and documentation, or `npm run format:check` to verify
+Oxfmt through its local `vp` command. Use `vp dev` and `vp build` directly,
+`npm test` for the default suite, and `vpr lint` for both lint passes. Run `vp fmt --write .` to format
+TypeScript, Svelte, styles, and documentation, or `vp fmt --check .` to verify
 formatting. Generated game data and assets are excluded. Linting and formatting
 configuration live in `vite.config.ts` and `lint-policy.ts`. `eslint.config.mjs` adds Svelte template
 rules that Oxlint's script parser cannot check. Oxfmt remains the sole formatter.
@@ -371,10 +371,10 @@ The generated item and texture catalogs have explicit ambient entry contracts in
 validation of arbitrary user input. Family-specific consumers still narrow the
 item discriminator before accessing subtype fields.
 
-`npm run check` runs linting, native TypeScript checks for the app, tests, and
+`vpr check` runs linting, native TypeScript checks for the app, tests, and
 tooling, and native Svelte checks for application and test components. Run
-`npm test` to execute the test suite. Use `npm run check:types` or
-`npm run check:tooling` for the individual app and tooling scopes.
+`npm test` to execute the test suite. Use `vpr check:types` or
+`vpr check:tooling` for the individual app and tooling scopes.
 `check:tooling` also checks `tsconfig.tools.json`, which owns Node
 browser-automation scripts and their explicitly typed page callbacks.
 The separate TypeScript configurations keep browser globals
@@ -383,7 +383,7 @@ from silently acquiring Node declarations from test or build code. The root
 and tooling projects. CLI checks target `tsconfig.app.json`,
 `tsconfig.tests.json` and `tsconfig.node.json` directly; both Svelte configurations
 stay at the repository root so native checking preserves component prop types. Run
-`npm run check:asset-dump` and `npm run test:asset-dump` for the .NET generator;
+`vpr check:asset-dump` and `vpr test:asset-dump` for the .NET generator;
 these use synthetic fixtures and require no game installation. The native
 TypeScript 7 compiler is installed as `@typescript/native`; the TypeScript 6 SDK
 remains installed for integrations that need its JavaScript compiler API. Scripts
@@ -391,11 +391,11 @@ use an explicit native compiler path to avoid ambiguous `tsc` executable names.
 
 Game-data codec fixtures are committed. Their maintained consumers participate in
 ordinary linting and tooling type checks without .NET or a generation step.
-`npm run test:game-data` exercises the codecs using Node alone. After changing the
-compiler or catalog fixtures, run `npm run game-data:fixtures` to refresh the codec
-fixtures; `npm run check:game-data:fixtures` verifies that they match the generator
+`vpr test:game-data` exercises the codecs using Node alone. After changing the
+compiler or catalog fixtures, run `vpr game-data:fixtures` to refresh the codec
+fixtures; `vpr check:game-data:fixtures` verifies that they match the generator
 without overwriting them. These maintenance commands and
-`npm run test:game-data:compiler` require the .NET 10 SDK. Generated fixture source
+`vpr test:game-data:compiler` require the .NET 10 SDK. Generated fixture source
 is excluded from linting and formatting, while its types are checked.
 
 Dependency installation configures Vite+ and patches the compiler integrations
@@ -405,8 +405,8 @@ and use the workspace TypeScript SDK; native TypeScript checking uses the separa
 Effect code, also inspect the complete diagnostic stream:
 
 ```bash
-npm run effect:diagnostics:tests
-npm run check
+vpr effect:diagnostics:tests
+vpr check
 npm test -- tests/engine
 ```
 
@@ -440,7 +440,7 @@ compiler SDK intentionally point to different installations.
 
 ### Toolchain timings
 
-Run `npm run benchmark:toolchain -- /tmp/stardew-toolchain-benchmark` to record
+Run `vpr benchmark:toolchain /tmp/stardew-toolchain-benchmark` to record
 sequential wall times and command logs. The test probe uses the same 34 tests and
 two workers on both revisions. A separate `test-full-save` probe exercises the
 public-save import/export preservation cases with one worker. It uses each

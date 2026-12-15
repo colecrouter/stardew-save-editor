@@ -18,9 +18,23 @@ git clone https://github.com/colecrouter/stardew-save-editor.git
 # Install dependencies
 vp install
 
-# Start development server
+# Export from your local Stardew installation, then start dev
+vpr dump
 vp dev
 ```
+
+Set `STARDEW_GAME_PATH` and initialize the exporter before the first dump. The
+setup is described under [Updating Game Assets](#updating-game-assets).
+
+Both commands use `.cache/xnbhack/resources` by default. Set
+`STARDEW_RESOURCE_PATH` for both commands to use a different directory,
+including one outside the checkout. On PowerShell, set
+`$env:STARDEW_RESOURCE_PATH`. Use a new directory when exporting another version,
+then restart the dev server with that path. Dev uses checkout copies of
+separately maintained artwork such as farmer layers, weather sprites, and
+achievement icons.
+
+Use `vp dev --mode fixtures` to run with synthetic resources from a clean checkout.
 
 ### Validation without a game dump
 
@@ -56,10 +70,12 @@ create its temporary Content link. XnbHack creates a temporary game instance,
 so it needs a working graphics display; on headless Linux, run
 `xvfb-run -a vpr dump` with Mesa available.
 
-Unpacked inputs, generated catalogs and selected textures are staged together.
-They replace `content`, `generated` and `static/assets` only after extraction and
-transformation succeed, with rollback if publication fails. Temporary exports use
-`.cache/xnbhack`; build outputs stay under `tools/xnbhack/bin` and `obj`.
+The dump stages unpacking and publishes the generated catalogs and selected
+textures to the local dev directory. It discards the raw unpack. Use
+`vpr dump:checkout` when updating the checkout inputs used by the current Pages
+build. That command replaces `content`, `generated`, and `static/assets` together
+and rolls back if publication fails. Build outputs stay under
+`tools/xnbhack/bin` and `obj`.
 The upstream source is pinned as the `tools/xnbhack/upstream` Git submodule; its
 MIT license is included there. Only running the asset dump requires initializing
 this submodule. Normal app builds and the fixture-based asset tests do not.

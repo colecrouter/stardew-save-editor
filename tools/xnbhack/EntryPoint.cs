@@ -14,14 +14,16 @@ internal static class EntryPoint
         try
         {
             // Resolve the destination before switching to the unpacker's
-            // temporary working directory. With no flag, update the checkout.
-            string? exportDirectory = args switch
+            // working directory. The default matches the local dev asset root.
+            string? configuredPath = Environment.GetEnvironmentVariable("STARDEW_RESOURCE_PATH");
+            string? output = args switch
             {
-                [] => null,
-                ["--output", var path] when !string.IsNullOrWhiteSpace(path)
-                    => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)),
-                _ => throw new ArgumentException("Usage: vpr dump [--output <new-directory>]")
+                [] => string.IsNullOrWhiteSpace(configuredPath) ? ".cache/xnbhack/resources" : configuredPath,
+                ["--output", var path] when !string.IsNullOrWhiteSpace(path) => path,
+                ["--checkout"] => null,
+                _ => throw new ArgumentException("Usage: vpr dump [--output <new-directory> | --checkout]")
             };
+            string? exportDirectory = output is null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(output));
 
             // Use the same explicit installation for compilation and runtime.
             string gamePath = Path.GetFullPath(Environment.GetEnvironmentVariable("STARDEW_GAME_PATH")

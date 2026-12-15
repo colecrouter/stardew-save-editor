@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { sentrySvelteKit } from "@sentry/sveltekit/vite";
@@ -5,13 +6,14 @@ import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { playwright } from "@vitest/browser-playwright";
 import legacy from "vite-plugin-sveltekit-legacy";
-import { defineConfig } from "vite-plus";
+import { defineConfig, type ViteUserConfig } from "vite-plus";
 import { configDefaults, type UserWorkspaceConfig } from "vitest/config";
 
 import { lintPolicy } from "./lint-policy.ts";
 import { checkEditorRouting } from "./tests/helpers/editor-routing-command.ts";
 import { makeFixtureAssets } from "./tests/helpers/fixture-assets.ts";
 import { testTimeouts } from "./tests/helpers/timeouts.ts";
+import { loadLocalGameAssets } from "./tools/local-game-assets.mts";
 import { resourceInputs } from "./tools/resource-inputs.mjs";
 
 const runningTests = (process.env["VITEST"] ?? "").length > 0;
@@ -43,7 +45,11 @@ const browserProject = (tests: NonNullable<UserWorkspaceConfig["test"]>) =>
 		},
 	}) satisfies UserWorkspaceConfig & { extends: true };
 
-export default defineConfig(({ mode }) => ({
+const editorConfig = (
+	mode: string,
+	useFixtures: boolean,
+	game?: ReturnType<typeof loadLocalGameAssets>,
+): ViteUserConfig => ({
 	// Parallel browser runs must not replace each other's optimized dependency
 	// URLs. Keep test caches with their process-owned Kit output; app caching stays
 	// conventional for development and builds.
@@ -110,25 +116,27 @@ export default defineConfig(({ mode }) => ({
 		tasks: {
 			"build:game-resources": {
 				command: "vp build",
-				dependsOn: ["dump"],
+				dependsOn: ["dump:checkout"],
 			},
 			"check:watch": {
 				command: "svelte-check --tsgo --tsconfig ./tsconfig.app.json --watch",
 				dependsOn: ["sync"],
 			},
 			dump: "dotnet run --project tools/xnbhack/AssetDump.csproj",
+			"dump:checkout":
+				"dotnet run --project tools/xnbhack/AssetDump.csproj --checkout",
 			"test:asset-dump":
 				"dotnet run --project tools/xnbhack/tests/WorkspaceTests.csproj",
-			check: {
-				command: [
-					"vpr lint",
-					"node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.tests.json",
-					"svelte-check --fail-on-warnings --tsgo --tsconfig ./tsconfig.tests.json",
-					"vpr check:tooling",
-					"svelte-check --fail-on-warnings --tsgo --tsconfig ./tsconfig.app.json",
-				],
-				dependsOn: ["check:types"],
-			},
+			// Lint can load the production config and rewrite Kit's asset types.
+			// Run it before the type-check tasks restore the fixture types.
+			check: [
+				"vpr lint",
+				"vpr check:tooling",
+				"vpr check:types",
+				"node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.tests.json",
+				"svelte-check --fail-on-warnings --tsgo --tsconfig ./tsconfig.tests.json",
+				"svelte-check --fail-on-warnings --tsgo --tsconfig ./tsconfig.app.json",
+			],
 			"test:browser": "vp test run --project browser --project browser-routes",
 			"test:editor": {
 				command: "vp test run tests/editor",
@@ -161,7 +169,7 @@ export default defineConfig(({ mode }) => ({
 					"node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.node.json",
 					"node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.tools.json",
 				],
-				dependsOn: ["check:game-data"],
+				dependsOn: ["check:game-data", "sync"],
 			},
 			"effect:diagnostics:tests":
 				"effect-tsgo diagnostics --project tsconfig.tests.json",
@@ -180,7 +188,7 @@ export default defineConfig(({ mode }) => ({
 	},
 	// Forecast icons are bundled imports, so they need a stand-in at import
 	// time. The fixture public tree handles the images served by URL.
-	...(runningTests || mode === "fixtures"
+	...(useFixtures
 		? {
 				resolve: {
 					alias: [
@@ -225,10 +233,10 @@ export default defineConfig(({ mode }) => ({
 			outDir: runningTests
 				? `.svelte-kit/vitest/${process.pid}`
 				: ".svelte-kit",
-			// Fixture builds and browser tests share a stand-in asset manifest.
-			...(runningTests || mode === "fixtures"
+			// Fixtures and real exports each supply Kit a complete asset manifest.
+			...(useFixtures
 				? { files: { assets: makeFixtureAssets(".svelte-kit") } }
-				: {}),
+				: game && { files: { assets: game.assets } }),
 			// Preserve the static GitHub Pages deployment while Kit owns its Vite configuration.
 			adapter: adapter(),
 			alias: {
@@ -240,9 +248,11 @@ export default defineConfig(({ mode }) => ({
 				...Object.fromEntries(
 					[...resourceInputs].map(([name, input]) => [
 						`$resources/${name}`,
-						runningTests || mode === "fixtures"
+						useFixtures
 							? `./tests/fixtures/${input.fixture === true ? `${name}.json` : input.fixture}`
-							: `./generated/${name}.json`,
+							: game
+								? join(game.generated, `${name}.json`)
+								: `./generated/${name}.json`,
 					]),
 				),
 			},
@@ -284,9 +294,9 @@ export default defineConfig(({ mode }) => ({
 	],
 	server: {
 		fs: {
-			// The project root, for generated/ and codegen/ (outside src/). Not "..":
-			// that would let the dev server hand out any file next to the clone
-			allow: ["."],
+			// Allow external catalog imports from the selected export only. The
+			// public art is already staged inside the project for Kit's manifest.
+			allow: game ? [".", game.generated] : ["."],
 		},
 	},
 	optimizeDeps: {
@@ -377,4 +387,41 @@ export default defineConfig(({ mode }) => ({
 			},
 		},
 	},
-}));
+});
+
+export default defineConfig(({ command, mode, isPreview }) => {
+	const useFixtures = runningTests || mode === "fixtures";
+	// The dev server reads the same directory that the exporter writes.
+	// Fixture and test runs supply their own catalogs and asset manifest.
+	const localGame = command === "serve" && isPreview !== true && !useFixtures;
+	if (!localGame) return editorConfig(mode, useFixtures);
+
+	try {
+		return editorConfig(
+			mode,
+			false,
+			loadLocalGameAssets(process.env["STARDEW_RESOURCE_PATH"]),
+		);
+	} catch (cause) {
+		// Svelte's language tools also resolve the serve config. Give them a
+		// complete fixture config and report the missing export when a dev
+		// server actually starts.
+		const config = editorConfig(mode, true);
+		const error =
+			cause instanceof Error
+				? cause
+				: new Error("Could not load the local game export.", { cause });
+		return {
+			...config,
+			plugins: [
+				...(config.plugins ?? []),
+				{
+					name: "require-local-game-export",
+					configureServer() {
+						throw error;
+					},
+				},
+			],
+		};
+	}
+});

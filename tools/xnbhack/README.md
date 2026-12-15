@@ -7,20 +7,19 @@ git submodule update --init --recursive tools/xnbhack/upstream
 ```
 
 Set `STARDEW_GAME_PATH` to a vanilla installation containing `Stardew Valley.dll`,
-then run `vpr dump`. On a machine provisioned for extraction,
-`vpr build:game-resources` runs the dump before the normal static build.
-Run that combined command under `xvfb-run -a` on a headless Linux host.
-For a separate directory export, pass a path that does not yet exist:
-
-```bash
-vpr dump --output .cache/xnbhack/resources
-```
+then run `vpr dump`. The default destination is `.cache/xnbhack/resources`,
+which `vp dev` reads. Set `STARDEW_RESOURCE_PATH` for both commands to use another
+directory. `vpr dump --output <new-directory>` overrides the export destination
+for a single run.
 
 The destination contains `generated/` catalogs and `static/assets/` textures
 from the game installation. Raw unpacked files are temporary. The checkout’s
 save codec, Steam artwork, and other separately maintained files stay in the
-checkout. Use a new path for each run. The exporter publishes the directory
-only after both generated trees are complete.
+checkout. Use a new destination when exporting another version. The exporter
+publishes the directory after both generated trees are complete.
+
+`vpr build:game-resources` runs `vpr dump:checkout` before the standard static
+build. On a headless Linux host, run the combined command under `xvfb-run -a`.
 
 The tool calls XnbHack directly and performs all catalog
 transformations in C#. There is no Node launcher or second generation process.
@@ -42,7 +41,7 @@ XnbHack's progress callback redirects output into a temporary workspace and
 detects failures. Unsupported shader assets are copied as XNB; other failures
 stop generation. `--clean` is deliberately not used: code generation expects all
 JSON fields, including defaults. Complete exports are transformed in the workspace
-before publication. Without `--output`, the dump replaces the checkout’s
+before publication. With `--checkout`, the dump replaces the checkout’s
 `content`, `generated` and `static/assets` together and rolls back if publication fails. Existing sibling output such as the typed save
 codec under `generated/save-format` is preserved. The temporary `Content` link in
 the host's build output is removed afterward; no files are installed into the game.

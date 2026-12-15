@@ -16,7 +16,7 @@ files locally and does not request a Steam account or contact Steam at runtime.
 Artwork state follows the imported save's award records; it does not establish
 whether Steam has unlocked the corresponding platform achievement.
 
-The asset workspace preserves this directory during `vpr dump`, since these
+The asset workspace preserves this directory during `vpr dump:checkout`, since these
 images do not come from extracted game content. To refresh, retrieve Steam's
 English achievement metadata, verify names and API IDs against
 `generated/progress.json`, and download the original `icon_achieved` and

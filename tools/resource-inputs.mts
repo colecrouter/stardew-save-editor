@@ -1,8 +1,12 @@
 // Each migrated JSON input has one runtime owner. Names match the resource
 // alias, production export and synthetic fixture. Use true for a matching
 // JSON filename or specify a fixture module when layouts share sample data.
-/** @type {[string, { readonly owner: string, readonly fixture: true | string }][]} */
-const inputs = [
+type ResourceInput = readonly [
+	string,
+	{ readonly owner: string; readonly fixture: true | string },
+];
+
+const inputs: ResourceInput[] = [
 	[
 		"buildings",
 		{ owner: "src/lib/editor/farm/animalBuildingData.ts", fixture: true },
@@ -156,4 +160,4 @@ for (const [layout, fixture] of Object.entries(farmArtFixtures))
 		},
 	]);
 
-export const resourceInputs = new Map(inputs);
+export const resourceInputs = new Map<string, ResourceInput[1]>(inputs);

@@ -14,7 +14,7 @@ import { checkEditorRouting } from "./tests/helpers/editor-routing-command.ts";
 import { makeFixtureAssets } from "./tests/helpers/fixture-assets.ts";
 import { testTimeouts } from "./tests/helpers/timeouts.ts";
 import { loadLocalGameAssets } from "./tools/local-game-assets.mts";
-import { resourceInputs } from "./tools/resource-inputs.mjs";
+import { resourceInputs } from "./tools/resource-inputs.mts";
 import { releaseStagedAssets } from "./tools/staged-assets.mts";
 
 const runningTests = (process.env["VITEST"] ?? "").length > 0;

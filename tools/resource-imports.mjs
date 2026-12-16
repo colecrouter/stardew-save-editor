@@ -1,7 +1,7 @@
 // Keep the restriction at module boundaries, including re-exports and literal
 // dynamic imports. Oxlint's native restricted-import rule skips template literals.
 
-import { resourceInputs } from "./resource-inputs.mjs";
+import { resourceInputs } from "./resource-inputs.mts";
 
 /** @type {import("eslint").Rule.RuleModule} */
 const generatedInputs = {

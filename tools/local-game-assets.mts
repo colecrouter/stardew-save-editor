@@ -1,7 +1,7 @@
 import { cpSync, existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { resourceInputs } from "./resource-inputs.mjs";
+import { resourceInputs } from "./resource-inputs.mts";
 import { stageAssets } from "./staged-assets.mts";
 
 export function loadLocalGameAssets(path: string | undefined) {

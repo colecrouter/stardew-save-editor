@@ -172,7 +172,7 @@ const editorConfig = (
 			"check:game-data":
 				"node node_modules/@typescript/native/bin/tsc --noEmit -p tools/game-data/tsconfig.json",
 			"test:browser:save-processing":
-				"node --import tsx tools/verify-save-processing-browser.mjs",
+				"node tools/verify-save-processing-browser.mts",
 			lint: ["vpr lint:oxlint", "vpr lint:svelte"],
 			"check:tooling": {
 				command: [

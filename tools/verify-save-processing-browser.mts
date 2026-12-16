@@ -4,13 +4,16 @@ import { isDeepStrictEqual } from "node:util";
 import { deflateSync } from "node:zlib";
 
 import { Schema } from "effect";
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
 
 import { XmlSchema } from "../generated/save-format/save.ts";
+import type { TransferCheck } from "./browser-probes.d.ts";
 // Drive import and export against production preview with real browser workers. Keep this
 // separate from happy-dom tests: worker transfer and termination need a browser.
-/** @template {string | undefined} T @param {string} name @param {T} fallback @returns {string | T} */
-const argument = (name, fallback) => {
+const argument = <T extends string | undefined>(
+	name: string,
+	fallback: T,
+): string | T => {
 	const index = process.argv.indexOf(name);
 	return index < 0 ? fallback : (process.argv[index + 1] ?? fallback);
 };
@@ -29,16 +32,13 @@ const browser = await chromium.launch({
 const decodeSave = Schema.decodeUnknownSync(XmlSchema);
 const encodeSave = Schema.encodeSync(XmlSchema);
 const bytes = readFileSync(new URL("../tests/TestSave", import.meta.url));
-/** @type {Record<string, unknown>} */
-const evidence = {};
-/** @type {import("playwright").Page | undefined} */
-let page;
+const evidence: Record<string, unknown> = {};
+let page: Page | undefined;
 try {
 	const currentPage = await browser.newPage();
 	page = currentPage;
 	currentPage.setDefaultTimeout(30_000);
-	/** @type {string[]} */
-	const errors = [];
+	const errors: string[] = [];
 	currentPage.on("pageerror", (e) => errors.push(e.message));
 	await currentPage.route(/sentry\.io/, (route) => route.abort());
 	// Accept a destination without writing to disk. Every recorded write therefore
@@ -63,8 +63,9 @@ try {
 		// deterministic, then delegate to native postMessage for transfer proof.
 		const NativeWorker = window.Worker;
 		window.Worker = class extends NativeWorker {
-			/** @param {string | URL} script @param {WorkerOptions} [options] */
-			constructor(script, options) {
+			// Only save-processing endpoints get a lifetime record.
+			lifetime: { terminated: boolean } | undefined;
+			constructor(script: string | URL, options?: WorkerOptions) {
 				// SDKs can create their own workers. Inject faults and track ownership
 				// only for the application's save-processing endpoint.
 				const saveWorker = String(script).includes("save-processing");
@@ -89,15 +90,15 @@ try {
 					window.workerLifetimes.push(this.lifetime);
 				}
 			}
-			/** @override */
-			terminate() {
+			override terminate() {
 				if (this.lifetime) this.lifetime.terminated = true;
 				return super.terminate();
 			}
-			/** @override @param {unknown} message @param {StructuredSerializeOptions | Transferable[]} [options] */
-			postMessage(message, options) {
-				/** @type {unknown} */
-				const request =
+			override postMessage(
+				message: unknown,
+				options?: StructuredSerializeOptions | Transferable[],
+			) {
+				const request: unknown =
 					Array.isArray(message) && message[0] === 0 ? message[1] : undefined;
 				const tag =
 					request !== null && typeof request === "object" && "tag" in request
@@ -159,8 +160,7 @@ try {
 				return {
 					createWritable: () =>
 						Promise.resolve({
-							/** @param {Blob} b */
-							write: async (b) => {
+							write: async (b: Blob) => {
 								if (window.holdWrite) {
 									window.writeStarted = true;
 									await new Promise((resolve) => {
@@ -177,23 +177,20 @@ try {
 		});
 	});
 	await currentPage.goto(url);
-	/** @param {Buffer} buffer */
-	const choose = async (buffer) => {
+	const choose = async (buffer: Buffer) => {
 		await currentPage.getByLabel("Save file", { exact: true }).setInputFiles({
 			name: "ProbeFarm",
 			mimeType: "application/octet-stream",
 			buffer,
 		});
 	};
-	/** @param {Buffer} buffer */
-	const load = async (buffer) => {
+	const load = async (buffer: Buffer) => {
 		await choose(buffer);
 		await currentPage
 			.getByRole("button", { name: "Export save", exact: true })
 			.waitFor({ timeout: 120000 });
 	};
-	/** @param {string} name */
-	const checkCompactPhase = async (name) => {
+	const checkCompactPhase = async (name: string) => {
 		const originalViewport = currentPage.viewportSize();
 		await currentPage.setViewportSize({ width: 390, height: 900 });
 		assert(await currentPage.getByText(name, { exact: true }).isVisible());
@@ -211,8 +208,11 @@ try {
 	};
 	// Startup failures must release their partially acquired scopes, restore the
 	// upload screen, and allow a new worker/session on the very next attempt.
-	/** @type {Array<{ failure: string; retry: boolean; workersReleased: boolean }>} */
-	const startupFailures = [];
+	const startupFailures: Array<{
+		failure: string;
+		retry: boolean;
+		workersReleased: boolean;
+	}> = [];
 	evidence["startupFailures"] = startupFailures;
 	await currentPage.evaluate(() => {
 		window.holdImport = false;
@@ -234,20 +234,24 @@ try {
 				.count(),
 			0,
 		);
-		assert(
-			await currentPage.evaluate(() =>
-				window.workerLifetimes.every((worker) => worker.terminated),
-			),
+		// The error can render before scope finalizers finish, so wait for
+		// termination rather than sampling it at the moment the message appears.
+		await currentPage.waitForFunction(
+			() => window.workerLifetimes.every((worker) => worker.terminated),
+			{},
+			{ timeout: 10000 },
 		);
 		await load(bytes);
 		await currentPage
 			.getByRole("button", { name: "Exit", exact: true })
 			.click();
 		await currentPage.getByLabel("Save file", { exact: true }).waitFor();
-		assert(
-			await currentPage.evaluate(() =>
-				window.workerLifetimes.every((worker) => worker.terminated),
-			),
+		// Exit detaches the view first and closes the file scope afterward
+		// (EditorApp's detach), so the upload screen appears before terminate().
+		await currentPage.waitForFunction(
+			() => window.workerLifetimes.every((worker) => worker.terminated),
+			{},
+			{ timeout: 10000 },
 		);
 		startupFailures.push({
 			failure,
@@ -357,8 +361,7 @@ try {
 			const buffers = (
 				(typeof options === "object" ? options?.transfer : undefined) ?? []
 			).filter((x) => x instanceof ArrayBuffer);
-			/** @type {import("./browser-probes.d.ts").TransferCheck} */
-			const check = { before: buffers.map((x) => x.byteLength) };
+			const check: TransferCheck = { before: buffers.map((x) => x.byteLength) };
 			Reflect.apply(original, self, [message, options]);
 			if (buffers.length > 0) {
 				check.after = buffers.map((x) => x.byteLength);

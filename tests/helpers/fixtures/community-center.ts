@@ -37,7 +37,9 @@ export function communityCenterFixture() {
 	};
 	game.locations?.push(center);
 	// The room completion step expects both the current mail and pending queue.
-	game.player.mailReceived = [];
-	game.player.mailForTomorrow = [];
+	for (const farmer of [game.player, ...game.farmhands]) {
+		farmer.mailReceived = [];
+		farmer.mailForTomorrow = [];
+	}
 	return document;
 }

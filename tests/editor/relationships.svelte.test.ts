@@ -119,6 +119,12 @@ it("groups relationship typing and shares selection with Character without retar
 			await page.findByRole("spinbutton", { name: "Abigail points" }),
 		).toBeTruthy();
 		expect(page.queryByRole("spinbutton", { name: "Alex points" })).toBeNull();
+
+		// An empty result must explain why the list disappeared.
+		await fireEvent.input(search, { target: { value: "no-such-villager" } });
+		expect(
+			await page.findByText("No villagers match your search"),
+		).toBeTruthy();
 	} finally {
 		page.unmount();
 		await opened.close();

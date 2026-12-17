@@ -9,7 +9,7 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from "svelte";
+	import { type Snippet, untrack } from "svelte";
 
 	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import { giftTastesResource } from "./gift-tastes.ts";
@@ -19,17 +19,30 @@
 	// Keep the saved controls mounted while the shared request supplies
 	// optional gift art. One live region reports the result for the list.
 	let result = $state.raw<GiftGuidance | "loading" | "failed">("loading");
-	void Promise.all([
-		itemMetadataResource.promise,
-		giftTastesResource.promise,
-	]).then(
-		(guidance) => {
-			result = guidance;
-		},
-		() => {
-			result = "failed";
-		},
-	);
+	const metadataRetries = itemMetadataResource.retries;
+
+	$effect(() => {
+		void $metadataRetries;
+		// A successful list already has its catalog. Retry failed or pending
+		// loads in place, ignoring settlements from a replaced or closed list.
+		if (typeof untrack(() => result) !== "string") return;
+		result = "loading";
+		let current = true;
+		void Promise.all([
+			itemMetadataResource.promise,
+			giftTastesResource.promise,
+		]).then(
+			(guidance) => {
+				if (current) result = guidance;
+			},
+			() => {
+				if (current) result = "failed";
+			},
+		);
+		return () => {
+			current = false;
+		};
+	});
 </script>
 
 {#if result === "loading"}

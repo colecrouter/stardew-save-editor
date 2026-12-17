@@ -21,6 +21,9 @@ it("retries a failed dependency without losing the hat search or child draft", a
 			deferItemMetadata: true,
 		});
 		const { page, model } = opened;
+		await expect
+			.element(page.getByText("Loading gift recommendations…"))
+			.toBeVisible();
 		await page.getByRole("tab", { name: "Children (2)" }).click();
 		const card = page.getByRole("region", { name: "Juniper child" });
 		const trigger = card.getByRole("button", { name: "Edit child" });
@@ -102,6 +105,12 @@ it("retries a failed dependency without losing the hat search or child draft", a
 			readChildren((await model.snapshot()).document, testItemMetadata)[0]?.hat
 				.name,
 		).not.toBe("Straw Hat");
+		// Friendships stays mounted while editing children. Its gift art
+		// should recover from the same metadata retry without a remount.
+		await page.getByRole("tab", { name: "Friendships" }).click();
+		await expect
+			.element(page.getByRole("img", { name: "Amethyst" }).first())
+			.toBeVisible();
 	} finally {
 		metadata.resolve(testItemMetadata);
 		resource.mockRestore();

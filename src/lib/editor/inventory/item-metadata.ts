@@ -1,4 +1,5 @@
 import { Data, Effect } from "effect";
+import { readonly, writable } from "svelte/store";
 
 import { ResourceRequest } from "$lib/shared/resource-request.ts";
 import type itemEntries from "$resources/iteminfo";
@@ -47,6 +48,15 @@ class ItemMetadataResource {
 			indexItemMetadata(entries),
 		),
 	);
+
+	// Consumers with a failed view can observe an explicit retry without
+	// invalidating a successful catalog or restarting an in-flight request.
+	#retryVersion = writable(0);
+	readonly retries = readonly(this.#retryVersion);
+
+	retry() {
+		this.#retryVersion.update((version) => version + 1);
+	}
 
 	get promise() {
 		// The first UI region or command that needs metadata starts the request.

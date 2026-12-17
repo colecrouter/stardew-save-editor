@@ -144,13 +144,9 @@ class ItemConstructionResource {
 		return this.#indoorItems.promise;
 	}
 
-	get catalogAttempt() {
-		return this.#catalogAttempt;
-	}
-
 	get catalogPromise() {
 		// The UI reacts to explicit retries while commands share the same request.
-		void this.catalogAttempt;
+		void this.#catalogAttempt;
 		return this.#catalog.promise;
 	}
 
@@ -174,6 +170,7 @@ class ItemConstructionResource {
 	retryCatalog() {
 		this.#catalog.reset();
 		this.#catalogAttempt += 1;
+		itemMetadataResource.retry();
 	}
 }
 

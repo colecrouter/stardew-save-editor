@@ -2,15 +2,16 @@
 	import { useAtomValue } from "effect-atom-svelte";
 
 	import type { EditorModel } from "../session/editor-model.ts";
-	import { itemConstructionResource } from "./item-construction.svelte.ts";
+	import { itemMetadataResource } from "./item-metadata.ts";
 
 	let { model }: { model: EditorModel } = $props();
 	const metadata = useAtomValue(() => model.atomBindings.itemMetadata);
+	const metadataRetries = itemMetadataResource.retries;
 	// Picker retries also refresh the session view. Both readers share the
 	// metadata request, and the model publishes it for saved-item artwork.
 	const request = $derived.by(() => {
 		if (metadata.current) return undefined;
-		void itemConstructionResource.catalogAttempt;
+		void $metadataRetries;
 		return model.loadItemMetadata();
 	});
 </script>

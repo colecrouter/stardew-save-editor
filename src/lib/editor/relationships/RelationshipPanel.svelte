@@ -160,25 +160,28 @@
 				<PregnancyPanel pregnancy={domain.pregnancy} />
 			{/if}
 
-			<!-- Name matches stay visible while gift search waits. The toolbar and
-			     saved fields are usable even if the gift table fails to load. -->
-			{#if search.trim()}
-				{#await giftTastesResource.promise}
-					<p role="status">Loading gift search…</p>
+			<!-- Keep one gift loader mounted when the search changes. Name
+			     matches and the empty result remain available during loading. -->
+			<GiftRecommendationRows>
+				{#snippet children(guidance)}
+					{#if search.trim()}
+						{#await giftTastesResource.promise}
+							{@render villagerRows(matchingRows(), guidance)}
+						{:then tastes}
+							{@render villagerRows(matchingRows(tastes), guidance)}
+						{:catch}
+							<p role="status">
+								Gift search is unavailable. You can still search by villager
+								name.
+							</p>
 
-					{@render relationshipRows(matchingRows())}
-				{:then tastes}
-					{@render relationshipRows(matchingRows(tastes))}
-				{:catch}
-					<p role="status">
-						Gift search is unavailable. You can still search by villager name.
-					</p>
-
-					{@render relationshipRows(matchingRows())}
-				{/await}
-			{:else}
-				{@render relationshipRows(rows)}
-			{/if}
+							{@render villagerRows(matchingRows(), guidance)}
+						{/await}
+					{:else}
+						{@render villagerRows(rows, guidance)}
+					{/if}
+				{/snippet}
+			</GiftRecommendationRows>
 		{/key}
 
 		<small class="attribution">
@@ -198,16 +201,6 @@
 		>
 			<p>{domain?.reason ?? "No supported farmer is available."}</p>
 		</StudyAlert>
-	{/if}
-{/snippet}
-
-{#snippet relationshipRows(shown: typeof rows)}
-	{#if shown.length > 0}
-		<GiftRecommendationRows>
-			{#snippet children(guidance)}
-				{@render villagerRows(shown, guidance)}
-			{/snippet}
-		</GiftRecommendationRows>
 	{/if}
 {/snippet}
 

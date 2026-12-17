@@ -69,14 +69,17 @@ it.each([
 	["5", "Farm_FourCorners_GreenhouseMoved"],
 	["1", "Farm_Fishing"],
 	["MeadowlandsFarm", "Farm_Ranching"],
-])("loads the saved greenhouse map for farm layout %s", (layout, expected) => {
-	const save = tinyEditorFixture();
-	save.SaveGame.whichFarm = layout;
-	save.SaveGame.locations = [
-		{ $type: "StardewValley.Farm", name: "Farm", greenhouseMoved: true },
-	];
-	expect(readLocations(save, testItemMetadata)[0]?.farmMap).toBe(expected);
-});
+])(
+	"selects the saved greenhouse map key for farm layout %s",
+	(layout, expected) => {
+		const save = tinyEditorFixture();
+		save.SaveGame.whichFarm = layout;
+		save.SaveGame.locations = [
+			{ $type: "StardewValley.Farm", name: "Farm", greenhouseMoved: true },
+		];
+		expect(readLocations(save, testItemMetadata)[0]?.farmMap).toBe(expected);
+	},
+);
 
 it("starts distinct tilesheet requests together for a composed map", async () => {
 	// Hold every PNG response until the loader has requested the whole batch.

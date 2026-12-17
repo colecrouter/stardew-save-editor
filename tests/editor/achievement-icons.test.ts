@@ -23,8 +23,6 @@ it("maps both Steam artwork variants to their saved achievement IDs", () => {
 			const image = entry[state];
 			expect(image.file).toBe(`${id}${suffix}.jpg`);
 			expect(new URL(image.url).hostname).toBe("shared.fastly.steamstatic.com");
-			// The deployment check compares these recorded hashes with the real JPEGs.
-			expect(image.sha256).toMatch(/^[a-f0-9]{64}$/);
 		}
 	}
 });

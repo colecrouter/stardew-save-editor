@@ -102,16 +102,18 @@ static void Restore(string executable, string identity, Stream ciphertext, strin
     {
         // The child can exit between the check and Kill. Preserve the
         // original archive or pipe error if process cleanup also fails.
-        try
-        {
-            if (!age.HasExited) age.Kill();
-            age.WaitForExit();
-            // Once the child stops, observe any secondary stdin error.
-            feed.GetAwaiter().GetResult();
-        }
+        try { if (!age.HasExited) age.Kill(); }
         catch (InvalidOperationException) { }
         catch (Win32Exception) { }
+
+        // Even when Kill raced with exit, wait for the process handle to settle.
+        try { age.WaitForExit(); }
+        catch (InvalidOperationException) { }
+        catch (Win32Exception) { }
+        // Observe the feeder before the caller disposes its ciphertext stream.
+        try { feed.GetAwaiter().GetResult(); }
         catch (IOException) { }
+        catch (ObjectDisposedException) { }
         throw;
     }
 }

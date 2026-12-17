@@ -12,7 +12,7 @@ import {
 	type ProgressCollectionsFarmer,
 	readProgressCollections,
 } from "./progress-collections.ts";
-import type { ProgressDiagnosticData } from "./progress-diagnostics.svelte.ts";
+import type { ProgressDiagnosticData } from "./progress-diagnostics.ts";
 import { recipeProgress } from "./progress.ts";
 import { readRecipes, type RecipeFarmerView } from "./recipe-operations.ts";
 

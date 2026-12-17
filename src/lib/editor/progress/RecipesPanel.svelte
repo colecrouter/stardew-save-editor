@@ -8,8 +8,8 @@
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import NumberField from "../fields/NumberField.svelte";
-	import { itemDescriptionsResource } from "../inventory/item-descriptions.svelte.ts";
-	import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+	import { itemDescriptionsResource } from "../inventory/item-descriptions.ts";
+	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";

@@ -6,7 +6,7 @@
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
-	import { petAppearanceResource } from "./pet-appearance.svelte.ts";
+	import { petAppearanceResource } from "./pet-appearance.ts";
 	import { createPetAppearanceField, createPetFields } from "./pet-domain.ts";
 	import PetAppearanceIcon from "./PetAppearanceIcon.svelte";
 

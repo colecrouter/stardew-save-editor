@@ -1,5 +1,5 @@
 import type { SaveDocument } from "../session/domain.ts";
-import type { FarmMapRuleSources } from "./farm-map-rules.svelte.ts";
+import type { FarmMapRuleSources } from "./farm-map-rules.ts";
 
 // Match the vanilla farm IDs to their exported map names. Meadowlands uses
 // the named additional-farm ID in the save, alongside the older numeric IDs.

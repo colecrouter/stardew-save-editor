@@ -1,6 +1,6 @@
 import { asset } from "$app/paths";
 
-import type { BuildingSprites } from "./building-sprites.svelte.ts";
+import type { BuildingSprites } from "./building-sprites.ts";
 import { resolveShippedAsset } from "./resolveShippedAsset.ts";
 
 interface SourceRect {

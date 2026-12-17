@@ -8,7 +8,7 @@ import {
 	itemConstructionResource,
 } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import * as factory from "../../src/lib/editor/inventory/item-factory.ts";
-import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { requireRecord } from "../helpers/assertions.ts";
 import {

@@ -10,7 +10,7 @@
 	import {
 		type QiOrderTemplates,
 		qiOrderTemplatesResource,
-	} from "../quests/qi-order-templates.svelte.ts";
+	} from "../quests/qi-order-templates.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import type {

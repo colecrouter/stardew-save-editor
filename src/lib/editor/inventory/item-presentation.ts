@@ -11,7 +11,7 @@ import {
 	readCatalogItem,
 	resolveCatalogItem,
 } from "./item-identity.ts";
-import type { ItemMetadata } from "./item-metadata.svelte.ts";
+import type { ItemMetadata } from "./item-metadata.ts";
 import { getItemPropertyFields } from "./item-properties.ts";
 import type { TrinketRollContext } from "./TrinketStats.ts";
 

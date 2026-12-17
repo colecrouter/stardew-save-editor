@@ -1,4 +1,4 @@
-import { farmMapRulesResource } from "../../src/lib/editor/locations/farm-map-rules.svelte.ts";
+import { farmMapRulesResource } from "../../src/lib/editor/locations/farm-map-rules.ts";
 import { farmMapForSavedFarm } from "../../src/lib/editor/locations/map-rules.ts";
 import {
 	applyResult,

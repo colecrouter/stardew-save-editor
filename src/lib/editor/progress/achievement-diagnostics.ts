@@ -1,5 +1,5 @@
 import type { Farmer, SaveDocument } from "../session/domain.ts";
-import type { ProgressDiagnosticData } from "./progress-diagnostics.svelte.ts";
+import type { ProgressDiagnosticData } from "./progress-diagnostics.ts";
 
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.

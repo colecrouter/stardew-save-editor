@@ -1,8 +1,8 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
-import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.svelte.ts";
-import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.svelte.ts";
+import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.ts";
+import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import LocationHarness from "./LocationHarness.svelte";

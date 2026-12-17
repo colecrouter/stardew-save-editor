@@ -16,7 +16,7 @@
 	import {
 		type ItemMetadata,
 		itemMetadataResource,
-	} from "../inventory/item-metadata.svelte.ts";
+	} from "../inventory/item-metadata.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { describeUnplaced } from "./animal-buildings.ts";
 	import {
@@ -30,8 +30,8 @@
 	import {
 		type BuildingGuidance,
 		buildingGuidanceResource,
-	} from "./building-guidance.svelte.ts";
-	import { farmAnimalsResource } from "./farm-animals.svelte.ts";
+	} from "./building-guidance.ts";
+	import { farmAnimalsResource } from "./farm-animals.ts";
 
 	let {
 		building,

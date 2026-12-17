@@ -1,4 +1,4 @@
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 // Adapted from adam110th’s bundle ingredient policy in PR #160. Keep metadata
 // pure: these choices never construct mutable saved items or proxies.
 import {

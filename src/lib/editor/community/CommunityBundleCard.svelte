@@ -5,7 +5,7 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import QualityBadge from "../inventory/QualityBadge.svelte";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { CommunityBundleDomain } from "./community-domain.ts";

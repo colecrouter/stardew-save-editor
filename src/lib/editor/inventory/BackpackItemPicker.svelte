@@ -4,7 +4,7 @@
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import { searchCatalogChoices } from "./catalog-search.ts";
 	import type { CatalogChoice } from "./item-construction.svelte.ts";
-	import { itemDescriptionsResource } from "./item-descriptions.svelte.ts";
+	import { itemDescriptionsResource } from "./item-descriptions.ts";
 
 	interface Props {
 		slot: number;

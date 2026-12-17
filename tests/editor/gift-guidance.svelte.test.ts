@@ -1,11 +1,11 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 
-import { itemMetadataResource } from "$lib/editor/inventory/item-metadata.svelte.ts";
-import { giftTastesResource } from "$lib/editor/relationships/gift-tastes.svelte.ts";
+import { itemMetadataResource } from "$lib/editor/inventory/item-metadata.ts";
+import { giftTastesResource } from "$lib/editor/relationships/gift-tastes.ts";
 
 import { buildingConstructionCost } from "../../src/lib/editor/farm/building-costs";
-import { buildingGuidanceResource } from "../../src/lib/editor/farm/building-guidance.svelte.ts";
+import { buildingGuidanceResource } from "../../src/lib/editor/farm/building-guidance.ts";
 import {
 	relationshipGifts as projectGifts,
 	relationshipMatches,
@@ -29,7 +29,7 @@ describe("catalog guidance in the editor", () => {
 		expect(names("Penny")).not.toContain("Rabbit's Foot");
 		expect(names("Penny")).toContain("Stardrop Tea");
 		expect(
-			relationshipMatches("Penny", "  monster compendium  ", giftFixture),
+			relationshipMatches("Penny", "  book of mysteries  ", giftFixture),
 		).toBe(true);
 		expect(relationshipMatches("Abigail", "diamond", giftFixture)).toBe(false);
 		expect(relationshipMatches("Modded villager", "modded")).toBe(true);
@@ -43,7 +43,11 @@ describe("catalog guidance in the editor", () => {
 	});
 
 	it("offers labeled, keyboard-focusable icons without saved item instances", async () => {
-		const page = render(RelationshipGifts, { name: "Abigail" });
+		const page = render(RelationshipGifts, {
+			name: "Abigail",
+			catalog,
+			tastes: giftFixture,
+		});
 		expect(await page.findByText("Loves:")).toBeTruthy();
 		expect(page.getByText("Universal loves:")).toBeTruthy();
 		const amethyst = page.getByRole("img", {

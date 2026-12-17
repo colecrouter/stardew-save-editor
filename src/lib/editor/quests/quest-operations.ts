@@ -12,10 +12,7 @@ import {
 import { TransactionDraft } from "../session/transaction-draft.ts";
 import { questFromData, questLabel } from "./quest-data.ts";
 import { prizeTicketDestination } from "./quest-ticket.ts";
-import {
-	type QuestDefinitions,
-	storyQuestsResource,
-} from "./story-quests.svelte.ts";
+import { type QuestDefinitions, storyQuestsResource } from "./story-quests.ts";
 
 /** A rejected journal action leaves its entire quest/reward transaction unpublished. */
 export class QuestInvalid extends Data.TaggedError("QuestInvalid")<{

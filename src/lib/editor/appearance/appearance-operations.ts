@@ -20,7 +20,7 @@ import {
 import {
 	type FarmerAppearance,
 	farmerAppearanceResource,
-} from "./farmer-appearance.svelte.ts";
+} from "./farmer-appearance.ts";
 
 // The codec decodes Int64 IDs as bigint. Missing IDs cannot identify an owner;
 // present IDs become strings only for the editor's selection keys.

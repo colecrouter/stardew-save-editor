@@ -50,7 +50,7 @@ import {
 } from "./inventory-values.ts";
 import { itemConstructionResource } from "./item-construction.svelte.ts";
 import { resolveCatalogItem } from "./item-identity.ts";
-import { itemMetadataResource } from "./item-metadata.svelte.ts";
+import { itemMetadataResource } from "./item-metadata.ts";
 import {
 	decodeItemPropertyChange,
 	getItemPropertyFields,

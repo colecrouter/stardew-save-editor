@@ -5,9 +5,9 @@ import {
 	readCatalogItem,
 	resolveCatalogItem,
 } from "../inventory/item-identity.ts";
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import type { Farmer } from "../session/domain.ts";
-import type { FarmerAppearance } from "./farmer-appearance.svelte.ts";
+import type { FarmerAppearance } from "./farmer-appearance.ts";
 
 export interface AppearanceLayer {
 	readonly part: string;

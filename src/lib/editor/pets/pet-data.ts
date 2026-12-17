@@ -1,7 +1,7 @@
 import type { T_StardewValley_Characters_Pet } from "../../../../generated/save-format/save.ts";
 import type { Location, SaveDocument } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
-import { petAppearanceKey } from "./pet-appearance.svelte.ts";
+import { petAppearanceKey } from "./pet-appearance.ts";
 
 // Known pet subclasses share generated fields. The editor currently writes only
 // the concrete Pet class; opaque subclasses remain outside this representation.

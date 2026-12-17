@@ -12,7 +12,7 @@ import {
 	setAnimal,
 	upgradeBuilding,
 } from "../../src/lib/editor/farm/building-operations";
-import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.svelte.ts";
+import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.ts";
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";

@@ -5,10 +5,7 @@ import {
 	withReviewMetadata,
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
-import {
-	petAppearanceKey,
-	petAppearanceResource,
-} from "./pet-appearance.svelte.ts";
+import { petAppearanceKey, petAppearanceResource } from "./pet-appearance.ts";
 import { inspectPets, supportsPetRecord } from "./pet-data.ts";
 
 export class PetInvalid extends Data.TaggedError("PetInvalid")<{

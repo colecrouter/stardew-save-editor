@@ -8,7 +8,7 @@ import {
 	readQiOrders as readBoard,
 	setQiOrder,
 } from "../../src/lib/editor/quests/qi-order-operations.ts";
-import { qiOrderTemplatesResource } from "../../src/lib/editor/quests/qi-order-templates.svelte.ts";
+import { qiOrderTemplatesResource } from "../../src/lib/editor/quests/qi-order-templates.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
 	exportDocument,

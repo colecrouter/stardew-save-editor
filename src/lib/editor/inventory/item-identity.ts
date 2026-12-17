@@ -1,7 +1,7 @@
 import type { ItemInformation } from "$types/items";
 
 import { isRecord } from "../../shared/unknown.ts";
-import type { ItemMetadata } from "./item-metadata.svelte.ts";
+import type { ItemMetadata } from "./item-metadata.ts";
 
 // Catalog lookups need only semantic item identity, not an entire saved record.
 // Catalog inputs are transient checked projections; unavailable identity fields

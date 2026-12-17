@@ -74,12 +74,12 @@ import {
 import {
 	type ItemMetadata,
 	itemMetadataResource,
-} from "../inventory/item-metadata.svelte.ts";
+} from "../inventory/item-metadata.ts";
 import { readLocations } from "../locations/inspection.ts";
 import { type PetView, readPets } from "../pets/pet-data.ts";
 import { readProgressCollections } from "../progress/progress-collections.ts";
 import type { ProgressView } from "../progress/progress-data.ts";
-import { progressDiagnosticsResource } from "../progress/progress-diagnostics.svelte.ts";
+import { progressDiagnosticsResource } from "../progress/progress-diagnostics.ts";
 import {
 	readRecipes,
 	type RecipeFarmerView,
@@ -385,7 +385,7 @@ export const makeEditorModel = (
 		// initial projection can release the same resources as normal closure.
 		let progressRequest:
 			| {
-					revision: number;
+					revision: number | undefined;
 					promise: Promise<ImmutableView<ProgressView>>;
 			  }
 			| undefined;
@@ -691,21 +691,37 @@ export const makeEditorModel = (
 		const loadProgress = (revision: number) => {
 			if (closed || !acceptingCommands)
 				return Promise.reject(new Error("This save session is closed."));
-			if (progressRequest?.revision === revision)
+			// While the resource or queue is pending, newer views can join the
+			// same read. The snapshot taken inside the queue assigns its revision.
+			if (
+				progressRequest &&
+				(progressRequest.revision === undefined ||
+					progressRequest.revision === revision)
+			)
 				return progressRequest.promise;
-			const promise = Promise.all([
+			const promise: Promise<ImmutableView<ProgressView>> = Promise.all([
 				progressDiagnosticsResource.promise,
 				import("../progress/progress-data.ts"),
 			]).then(([diagnostics, { readProgress }]) =>
 				command(() =>
 					run(
-						Effect.map(live().snapshot, ({ document }) =>
-							immutableView(readProgress(document, diagnostics)),
+						Effect.map(
+							live().snapshot,
+							({ document, revision: snapshotRevision }) => {
+								const projection = immutableView(
+									readProgress(document, diagnostics),
+								);
+								// Cache the revision actually read so an edit made during
+								// loading does not cause a second history copy.
+								if (progressRequest?.promise === promise)
+									progressRequest.revision = snapshotRevision;
+								return projection;
+							},
 						),
 					),
 				),
 			);
-			progressRequest = { revision, promise };
+			progressRequest = { revision: undefined, promise };
 			// Old rejections must leave a newer revision’s request in place.
 			void promise.catch(() => {
 				if (progressRequest?.promise === promise) progressRequest = undefined;

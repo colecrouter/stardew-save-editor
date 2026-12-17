@@ -2,15 +2,23 @@
 	import { useAtomValue } from "effect-atom-svelte";
 
 	import type { EditorModel } from "../session/editor-model.ts";
+	import { itemConstructionResource } from "./item-construction.svelte.ts";
 
 	let { model }: { model: EditorModel } = $props();
 	const metadata = useAtomValue(() => model.atomBindings.itemMetadata);
+	// Picker retries also refresh the session view. Both readers share the
+	// metadata request, and the model publishes it for saved-item artwork.
+	const request = $derived.by(() => {
+		if (metadata.current) return undefined;
+		void itemConstructionResource.catalogAttempt;
+		return model.loadItemMetadata();
+	});
 </script>
 
 <!-- The owning UI keeps its save-backed controls mounted. The shared load
      updates the committed view when catalog names and artwork are available. -->
-{#if !metadata.current}
-	{#await model.loadItemMetadata()}
+{#if request}
+	{#await request}
 		<p role="status">Loading game item data…</p>
 	{:catch}
 		<p role="alert">

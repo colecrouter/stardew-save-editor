@@ -6,7 +6,7 @@ import {
 	QuestInvalid,
 	setQuest,
 } from "../../src/lib/editor/quests/quest-operations.ts";
-import { storyQuestsResource } from "../../src/lib/editor/quests/story-quests.svelte.ts";
+import { storyQuestsResource } from "../../src/lib/editor/quests/story-quests.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 

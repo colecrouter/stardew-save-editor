@@ -20,7 +20,7 @@ import {
 	type QiOrderTemplate,
 	type QiOrderTemplates,
 	qiOrderTemplatesResource,
-} from "./qi-order-templates.svelte.ts";
+} from "./qi-order-templates.ts";
 
 export const MAX_QI_OFFERS = 2;
 export class QiOrderInvalid extends Data.TaggedError("QiOrderInvalid")<{

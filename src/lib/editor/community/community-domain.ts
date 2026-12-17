@@ -2,7 +2,7 @@ import { objectCategoryName } from "$lib/game/item-constants.ts";
 
 import type { DomainEditPort } from "../fields/field-binding.ts";
 import { inventoryQualities } from "../inventory/inventory-policy.ts";
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
 	readItemPresentation,

@@ -1,4 +1,4 @@
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
 	readItemVisual,

@@ -2,7 +2,7 @@ import {
 	bindImmediateField,
 	type ImmediateEditPort,
 } from "../fields/field-binding.ts";
-import type { PetAppearances } from "./pet-appearance.svelte.ts";
+import type { PetAppearances } from "./pet-appearance.ts";
 import type { PetView } from "./pet-data.ts";
 import { setPet } from "./pet-operations.ts";
 

@@ -1,11 +1,13 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
+import { get } from "svelte/store";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import {
 	type ProgressDiagnosticData,
 	progressDiagnosticsResource,
-} from "../../src/lib/editor/progress/progress-diagnostics.svelte.ts";
+} from "../../src/lib/editor/progress/progress-diagnostics.ts";
 import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
+import { setShipment } from "../../src/lib/editor/progress/shipment-operations.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
@@ -29,8 +31,10 @@ it("keeps collection controls available while diagnostics are loading", async ()
 	let opened: Awaited<ReturnType<typeof renderTestWorkspace>> | undefined;
 	try {
 		opened = await renderTestWorkspace(document, "Progress");
-		const { page } = opened;
+		const { page, model } = opened;
 		await page.findByText("Loading Perfection requirements…");
+		const before = get(model.view)?.revision ?? -1;
+		const projection = model.loadProgress(before);
 		await fireEvent.click(
 			page.getByRole("tab", { name: "Shipping collection" }),
 		);
@@ -41,7 +45,21 @@ it("keeps collection controls available while diagnostics are loading", async ()
 			"disabled",
 			false,
 		);
+		// A committed edit can advance the revision without waiting for the
+		// diagnostics. Both revisions share the pending read of the latest save.
+		await model.commands.transact(
+			setShipment({
+				farmerId: String(document.SaveGame.player.UniqueMultiplayerID),
+				itemId: "24",
+				count: 1,
+			}),
+		);
+		const after = get(model.view)?.revision ?? -1;
+		expect(after).toBeGreaterThan(before);
+		expect(model.loadProgress(after)).toBe(projection);
 		request.resolve(diagnostics);
+		await projection;
+		expect(model.loadProgress(after)).toBe(projection);
 		await fireEvent.click(page.getByRole("tab", { name: "Perfection" }));
 		expect(
 			await page.findByRole("heading", { name: "Farm Perfection" }),

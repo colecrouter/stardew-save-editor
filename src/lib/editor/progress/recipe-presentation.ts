@@ -1,6 +1,6 @@
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
 import { itemDescriptionKey } from "../inventory/item-description-key.ts";
-import type { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+import type { itemMetadataResource } from "../inventory/item-metadata.ts";
 
 /** Display-only output metadata, independent of raw save records and legacy proxies. */
 // Optional presentation members may be omitted or explicitly unavailable.

@@ -17,7 +17,7 @@ import {
 } from "../farm/farm-operations.ts";
 import { readFarmerRoster } from "../farmers/farmer-roster-data.ts";
 import { inventoryQualities } from "../inventory/inventory-policy.ts";
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import { resolveItemMetadata } from "../inventory/item-presentation.ts";
 import { inspectPets, readPets } from "../pets/pet-data.ts";
 import { readRecipes } from "../progress/recipe-operations.ts";

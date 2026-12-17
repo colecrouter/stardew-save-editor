@@ -11,7 +11,7 @@ import { farmMapArtResource } from "../../src/lib/editor/locations/farm-map-art.
 import { readLocations } from "../../src/lib/editor/locations/inspection.ts";
 import { loadFarmMap } from "../../src/lib/editor/locations/map.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
-import { rulesForSavedFarm } from "../helpers/farm-map-rules.ts";
+import { rulesForMap } from "../helpers/farm-map-rules.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 // The synthetic layout modules exercise the same imports and renderer as
@@ -44,23 +44,23 @@ beforeEach(() => {
 });
 afterEach(() => fetchAsset.mockRestore());
 
-it.each(["0", "1", "2", "3", "4", "5", "6", "MeadowlandsFarm"])(
-	"loads the sample map and placement rules for farm layout %s",
-	async (layout) => {
-		const save = tinyEditorFixture();
-		save.SaveGame.whichFarm = layout;
-		save.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
-		const name = readLocations(save, testItemMetadata)[0]?.farmMap;
-		if (name === undefined) throw new Error(`Missing farm map for ${layout}`);
-
-		const map = await loadFarmMap(name, new AbortController().signal);
-		expect(map.canvas.width).toBe(map.width * map.tileSize);
-		expect(map.canvas.height).toBe(map.height * map.tileSize);
-		expect(map.diggable.size).toBeGreaterThan(0);
-		expect(map.buildable.size).toBeGreaterThan(0);
-		expect(map.placement.size).toBeLessThan(map.width * map.height);
-	},
-);
+// Verify the exact lookup for each saved ID. The raster cases below own
+// canvas behavior; layout IDs can share a synthetic image module.
+it.each([
+	["0", "Farm"],
+	["1", "Farm_Fishing"],
+	["2", "Farm_Foraging"],
+	["3", "Farm_Mining"],
+	["4", "Farm_Combat"],
+	["5", "Farm_FourCorners"],
+	["6", "Farm_Island"],
+	["MeadowlandsFarm", "Farm_Ranching"],
+])("selects the map key for farm layout %s", (layout, expected) => {
+	const save = tinyEditorFixture();
+	save.SaveGame.whichFarm = layout;
+	save.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
+	expect(readLocations(save, testItemMetadata)[0]?.farmMap).toBe(expected);
+});
 
 it.each([
 	["0", "Farm_GreenhouseMoved"],
@@ -69,23 +69,14 @@ it.each([
 	["5", "Farm_FourCorners_GreenhouseMoved"],
 	["1", "Farm_Fishing"],
 	["MeadowlandsFarm", "Farm_Ranching"],
-])(
-	"loads the saved greenhouse map for farm layout %s",
-	async (layout, expected) => {
-		const save = tinyEditorFixture();
-		save.SaveGame.whichFarm = layout;
-		save.SaveGame.locations = [
-			{ $type: "StardewValley.Farm", name: "Farm", greenhouseMoved: true },
-		];
-		const name = readLocations(save, testItemMetadata)[0]?.farmMap;
-		expect(name).toBe(expected);
-		if (name === undefined) throw new Error("Missing farm map");
-		const map = await loadFarmMap(name, new AbortController().signal);
-		// The raster should load with the exact same masks used by direct commands.
-		expect(map.diggable).toBe(rulesForSavedFarm(save, 0)?.diggable);
-		expect(map.canvas.width).toBe(map.width * map.tileSize);
-	},
-);
+])("loads the saved greenhouse map for farm layout %s", (layout, expected) => {
+	const save = tinyEditorFixture();
+	save.SaveGame.whichFarm = layout;
+	save.SaveGame.locations = [
+		{ $type: "StardewValley.Farm", name: "Farm", greenhouseMoved: true },
+	];
+	expect(readLocations(save, testItemMetadata)[0]?.farmMap).toBe(expected);
+});
 
 it("starts distinct tilesheet requests together for a composed map", async () => {
 	// Hold every PNG response until the loader has requested the whole batch.
@@ -120,6 +111,12 @@ it("draws the ordered layers from a compiled layout and requests only PNGs", asy
 	const map = await loadFarmMap("Farm", new AbortController().signal);
 	const context = map.canvas.getContext("2d");
 	if (context === null) throw new Error("Cannot read the sample raster");
+	// Rendering uses the same masks as direct editing commands.
+	expect(map.diggable).toBe(rulesForMap("Farm")?.diggable);
+	expect(map.buildable.size).toBeGreaterThan(0);
+	expect(map.placement.size).toBeLessThan(map.width * map.height);
+	expect(map.canvas.width).toBe(map.width * map.tileSize);
+	expect(map.canvas.height).toBe(map.height * map.tileSize);
 	// The overlay replaces the first ground tile. The adjacent one retains
 	// its ground sheet, and an empty column stays transparent.
 	expect([...context.getImageData(0, 0, 1, 1).data]).toEqual([

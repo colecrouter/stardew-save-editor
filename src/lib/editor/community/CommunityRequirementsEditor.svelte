@@ -7,7 +7,7 @@
 	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import { guidanceItem } from "../inventory/item-guidance.ts";
-	import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
+	import type { ItemMetadata } from "../inventory/item-metadata.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import type { CommunityBundleDomain } from "./community-domain.ts";
 	import {

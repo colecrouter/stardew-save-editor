@@ -10,7 +10,7 @@ import {
 	type AppearanceView,
 	setAppearance,
 } from "./appearance-operations.ts";
-import type { FarmerAppearance } from "./farmer-appearance.svelte.ts";
+import type { FarmerAppearance } from "./farmer-appearance.ts";
 
 /** Bind editor-owned fields to the farmer captured when this view was projected. */
 export function createAppearanceDomain(

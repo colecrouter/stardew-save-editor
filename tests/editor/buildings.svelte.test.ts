@@ -2,8 +2,8 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { inspectBuildings } from "../../src/lib/editor/farm/building-data";
-import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.svelte.ts";
-import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.svelte.ts";
+import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.ts";
+import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.ts";
 import {
 	COOP_ANIMALS,
 	COOP_ID,

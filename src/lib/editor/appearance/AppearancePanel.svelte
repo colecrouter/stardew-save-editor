@@ -9,7 +9,7 @@
 	import type { EditorModel } from "../session/editor-model.ts";
 	import EditorPanelLink from "../workspace/EditorPanelLink.svelte";
 	import { createAppearanceDomain } from "./appearance-domain.ts";
-	import { farmerAppearanceResource } from "./farmer-appearance.svelte.ts";
+	import { farmerAppearanceResource } from "./farmer-appearance.ts";
 	import FarmerPortrait from "./FarmerPortrait.svelte";
 
 	interface Props {

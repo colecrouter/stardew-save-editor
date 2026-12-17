@@ -11,7 +11,7 @@
 		presentQiOrders,
 		qiOfferCount,
 	} from "./qi-order-operations.ts";
-	import { qiOrderTemplatesResource } from "./qi-order-templates.svelte.ts";
+	import { qiOrderTemplatesResource } from "./qi-order-templates.ts";
 	import QuestNoticeBoard from "./QuestNoticeBoard.svelte";
 
 	interface Props {

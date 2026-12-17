@@ -9,8 +9,9 @@ import WorkspaceHarness from "./WorkspaceHarness.svelte";
 export async function renderBrowserWorkspace(
 	document: SaveDocument,
 	section?: string,
+	options?: Parameters<typeof openTestDocument>[2],
 ) {
-	const opened = await openTestDocument(document);
+	const opened = await openTestDocument(document, {}, options);
 	let unmount: (() => Promise<void>) | undefined;
 	const unmountView = async () => {
 		// A lifecycle test may unmount before inspecting the still-open model.

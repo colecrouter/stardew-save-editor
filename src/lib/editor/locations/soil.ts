@@ -10,7 +10,7 @@ import type {
 	FarmSeed,
 	FarmSeedCatalog,
 	FarmSeedChoice,
-} from "./farm-seeds.svelte.ts";
+} from "./farm-seeds.ts";
 import { placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
 import { farmMapContains, type FarmMapRules } from "./map-rules.ts";

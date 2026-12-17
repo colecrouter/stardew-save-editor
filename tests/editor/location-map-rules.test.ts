@@ -3,8 +3,8 @@ import { expect, it, vi } from "vitest";
 
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason.ts";
 import { previewFarmBuilding } from "../../src/lib/editor/locations/building-move.ts";
-import { farmMapRulesResource } from "../../src/lib/editor/locations/farm-map-rules.svelte.ts";
-import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.svelte.ts";
+import { farmMapRulesResource } from "../../src/lib/editor/locations/farm-map-rules.ts";
+import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.ts";
 import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
 import {
 	farmFurnitureChoices,

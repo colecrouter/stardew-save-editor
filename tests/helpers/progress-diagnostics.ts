@@ -1,6 +1,6 @@
 import { extraAchievementDiagnostics as diagnose } from "../../src/lib/editor/progress/achievement-diagnostics.ts";
 import { readProgress as project } from "../../src/lib/editor/progress/progress-data.ts";
-import { progressDiagnosticsResource } from "../../src/lib/editor/progress/progress-diagnostics.svelte.ts";
+import { progressDiagnosticsResource } from "../../src/lib/editor/progress/progress-diagnostics.ts";
 
 const diagnostics = await progressDiagnosticsResource.promise;
 export const { catalog, requirements: cropRequirements } = diagnostics;

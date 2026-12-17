@@ -24,11 +24,11 @@ import {
 	buildingPlacementNeedsDefaults,
 	type PlaceFarmBuilding,
 } from "../locations/building-move.ts";
-import { farmMapRulesResource } from "../locations/farm-map-rules.svelte.ts";
+import { farmMapRulesResource } from "../locations/farm-map-rules.ts";
 import {
 	type FarmSeedCatalog,
 	farmSeedsResource,
-} from "../locations/farm-seeds.svelte.ts";
+} from "../locations/farm-seeds.ts";
 import {
 	applyFarmFlooringPlacement,
 	type PlaceFarmFlooring,

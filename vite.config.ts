@@ -11,7 +11,6 @@ import { configDefaults, type UserWorkspaceConfig } from "vitest/config";
 
 import { lintPolicy } from "./lint-policy.ts";
 import { checkEditorRouting } from "./tests/helpers/editor-routing-command.ts";
-import { makeFixtureAssets } from "./tests/helpers/fixture-assets.ts";
 import { testTimeouts } from "./tests/helpers/timeouts.ts";
 import { loadLocalGameAssets } from "./tools/local-game-assets.mts";
 import { resourceInputs } from "./tools/resource-inputs.mts";
@@ -50,7 +49,7 @@ const editorConfig = (
 	mode: string,
 	useFixtures: boolean,
 	game?: ReturnType<typeof loadLocalGameAssets>,
-	stagedAssets = useFixtures ? makeFixtureAssets(".svelte-kit") : game?.assets,
+	stagedAssets = game?.assets,
 ): ViteUserConfig => ({
 	// Parallel browser runs must not replace each other's optimized dependency
 	// URLs. Keep test caches with their process-owned Kit output; app caching stays
@@ -244,9 +243,6 @@ const editorConfig = (
 				})
 			: undefined,
 		sveltekit({
-			// Async Svelte is a compiler-wide mode, including its effect timing.
-			// Keep the same mode in dev, release builds and component tests.
-			compilerOptions: { experimental: { async: true } },
 			// Kit briefly writes an empty asset manifest while resolving config.
 			// Give each test process its own generated modules so concurrent tests,
 			// checks or dev servers cannot make a browser cache that empty manifest.
@@ -409,7 +405,7 @@ const editorConfig = (
 	},
 });
 
-export default defineConfig(({ command, mode, isPreview }) => {
+export default defineConfig(async ({ command, mode, isPreview }) => {
 	const useFixtures = runningTests || mode === "fixtures";
 	// Pages selects the restored export explicitly after verifying the pin.
 	if (command === "build" && mode === "game-release" && !useFixtures) {
@@ -422,7 +418,18 @@ export default defineConfig(({ command, mode, isPreview }) => {
 	// The dev server reads the same directory that the exporter writes.
 	// Fixture and test runs supply their own catalogs and asset manifest.
 	const localGame = command === "serve" && isPreview !== true && !useFixtures;
-	if (!localGame) return editorConfig(mode, useFixtures);
+	if (!localGame) {
+		// Only fixture runs load the synthetic catalogs and image generator.
+		if (!useFixtures) return editorConfig(mode, false);
+		const { makeFixtureAssets } =
+			await import("./tests/helpers/fixture-assets.ts");
+		return editorConfig(
+			mode,
+			true,
+			undefined,
+			makeFixtureAssets(".svelte-kit"),
+		);
+	}
 
 	try {
 		return editorConfig(
@@ -434,6 +441,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
 		// Svelte's language tools also resolve the serve config. Give them a
 		// complete fixture config and report the missing export when a dev
 		// server actually starts.
+		const { makeFixtureAssets } =
+			await import("./tests/helpers/fixture-assets.ts");
 		const assets = makeFixtureAssets(".svelte-kit");
 		const config = editorConfig(mode, true, undefined, assets);
 		const error =

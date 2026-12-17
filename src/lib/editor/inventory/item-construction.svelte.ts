@@ -7,10 +7,7 @@ import type { ItemInformation } from "$types/items";
 import { immutableView } from "../session/immutable-view.ts";
 import { searchCatalogChoices } from "./catalog-search.ts";
 import { itemDescriptionKey } from "./item-description-key.ts";
-import {
-	type ItemMetadata,
-	itemMetadataResource,
-} from "./item-metadata.svelte.ts";
+import { type ItemMetadata, itemMetadataResource } from "./item-metadata.ts";
 import {
 	type ItemVisual,
 	readCatalogChoiceVisual,
@@ -63,8 +60,11 @@ export function buildItemCatalog(
 		),
 	);
 	const catalogChoices: readonly CatalogChoice[] = Object.freeze(
-		[...supported].map(([id, item]) =>
-			Object.freeze({
+		[...supported].map(([id, item]) => {
+			// Compute visuals only for displayed choices. Cache missing sprites
+			// too, so repeated searches can reuse each result.
+			let visual: { value: ItemVisual | undefined } | undefined;
+			return Object.freeze({
 				id,
 				name: id,
 				qualifiedId: `(${prefixes[item._type]})${item._key}`,
@@ -72,10 +72,13 @@ export function buildItemCatalog(
 				descriptionKey: itemDescriptionKey(item),
 				...(item._type === "Hat" ? { hideHair: !item.showRealHair } : {}),
 				get visual() {
-					return immutableView(readCatalogChoiceVisual(item, metadata));
+					visual ??= {
+						value: immutableView(readCatalogChoiceVisual(item, metadata)),
+					};
+					return visual.value;
 				},
-			}),
-		),
+			});
+		}),
 	);
 	return {
 		catalogChoices,
@@ -141,9 +144,13 @@ class ItemConstructionResource {
 		return this.#indoorItems.promise;
 	}
 
+	get catalogAttempt() {
+		return this.#catalogAttempt;
+	}
+
 	get catalogPromise() {
 		// The UI reacts to explicit retries while commands share the same request.
-		void this.#catalogAttempt;
+		void this.catalogAttempt;
 		return this.#catalog.promise;
 	}
 

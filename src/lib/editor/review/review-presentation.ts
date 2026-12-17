@@ -1,5 +1,5 @@
 import { inventoryQualities } from "../inventory/inventory-policy.ts";
-import type { QiOrderTemplates } from "../quests/qi-order-templates.svelte.ts";
+import type { QiOrderTemplates } from "../quests/qi-order-templates.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,

@@ -5,7 +5,7 @@ import { readQiOrders as readBoard } from "../../src/lib/editor/quests/qi-order-
 import {
 	type QiOrderTemplates,
 	qiOrderTemplatesResource,
-} from "../../src/lib/editor/quests/qi-order-templates.svelte.ts";
+} from "../../src/lib/editor/quests/qi-order-templates.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures.ts";

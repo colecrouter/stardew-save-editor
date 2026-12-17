@@ -2,7 +2,7 @@
 	import { asset } from "$app/paths";
 
 	import { readBuildingSprite } from "./building-sprite.ts";
-	import { buildingSpritesResource } from "./building-sprites.svelte.ts";
+	import { buildingSpritesResource } from "./building-sprites.ts";
 
 	interface Props {
 		/** The sprite only needs these display properties from a building. */

@@ -9,8 +9,8 @@ import {
 	setAppearance,
 } from "../../src/lib/editor/appearance/appearance-operations.ts";
 import { appearanceLayers as projectAppearance } from "../../src/lib/editor/appearance/appearance-preview.ts";
-import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.svelte.ts";
-import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
+import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.ts";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import type { Farmer } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { packRgba } from "../../src/lib/shared/color.ts";

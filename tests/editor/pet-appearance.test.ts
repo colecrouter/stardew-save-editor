@@ -5,7 +5,7 @@ import { describe, expect, vi } from "vitest";
 import {
 	petAppearanceKey,
 	petAppearanceResource,
-} from "../../src/lib/editor/pets/pet-appearance.svelte.ts";
+} from "../../src/lib/editor/pets/pet-appearance.ts";
 import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
 import {
 	type PetChange,
@@ -25,20 +25,11 @@ const appearance = (petType: string, breedId: string): PetChange => ({
 });
 
 describe("pet appearance operations", () => {
-	// Cover the exported species and breed combinations using synthetic icon
-	// rectangles. The exporter tests own the mapping from the game data.
+	// Exercise a same-species change and both cross-species paths. Exporter
+	// tests cover the full mapping; the XML round trip is shared across breeds.
 	it.effect.each([
-		["Cat", "0"],
-		["Cat", "1"],
 		["Cat", "2"],
-		["Cat", "3"],
-		["Cat", "4"],
-		["Dog", "0"],
-		["Dog", "1"],
-		["Dog", "2"],
-		["Dog", "3"],
 		["Dog", "4"],
-		["Turtle", "0"],
 		["Turtle", "1"],
 	] as const)(
 		"supports %s breed %s without changing linked state",

@@ -22,7 +22,9 @@ import { testItemMetadata } from "./item-metadata.ts";
 export async function openTestDocument(
 	document: SaveDocument,
 	limits: HistoryLimits = {},
-	options: Pick<OpenEditorOptions, "includeProofs" | "validateExport"> = {},
+	options: Pick<OpenEditorOptions, "includeProofs" | "validateExport"> & {
+		deferItemMetadata?: boolean;
+	} = {},
 ) {
 	const scope = Scope.makeUnsafe();
 	try {
@@ -33,7 +35,11 @@ export async function openTestDocument(
 				// Optional flags can arrive explicitly unavailable from an application callback.
 				// Forward only chosen values to the model's exact optional representation.
 				const modelOptions = {
-					initialItemMetadata: testItemMetadata,
+					// Most workspace tests start with the catalog. Streaming scenarios
+					// can leave it to the same mounted regions as a real import.
+					...(options.deferItemMetadata === true
+						? {}
+						: { initialItemMetadata: testItemMetadata }),
 					...(options.includeProofs === undefined
 						? {}
 						: { includeProofs: options.includeProofs }),

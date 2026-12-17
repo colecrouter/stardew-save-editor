@@ -1,5 +1,5 @@
 import type { T_StardewValley_FarmAnimal } from "../../../../generated/save-format/save.ts";
-import type { FarmAnimalData } from "./farm-animals.svelte.ts";
+import type { FarmAnimalData } from "./farm-animals.ts";
 
 type AnimalsKV = { key: bigint; value: T_StardewValley_FarmAnimal };
 

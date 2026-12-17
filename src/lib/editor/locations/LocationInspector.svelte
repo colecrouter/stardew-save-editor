@@ -6,7 +6,7 @@
 
 	import { asset } from "$app/paths";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
-	import { buildingSpritesResource } from "$lib/ui/art/building-sprites.svelte.ts";
+	import { buildingSpritesResource } from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
@@ -19,10 +19,7 @@
 		farmBuildingChoices,
 		previewFarmBuilding,
 	} from "./building-move.ts";
-	import {
-		type FarmSeedChoice,
-		farmSeedsResource,
-	} from "./farm-seeds.svelte.ts";
+	import { type FarmSeedChoice, farmSeedsResource } from "./farm-seeds.ts";
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,

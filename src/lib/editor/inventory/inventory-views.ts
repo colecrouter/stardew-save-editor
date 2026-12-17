@@ -25,7 +25,7 @@ import {
 	objectMetadataAllowsEdits,
 } from "./inventory-operations.ts";
 import { isSavedItem, type SavedItem } from "./inventory-values.ts";
-import type { ItemMetadata } from "./item-metadata.svelte.ts";
+import type { ItemMetadata } from "./item-metadata.ts";
 import {
 	type ItemPresentation,
 	readItemPresentation,

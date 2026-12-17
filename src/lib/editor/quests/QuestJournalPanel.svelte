@@ -13,7 +13,7 @@
 	import { previewQuestFollowUps } from "./quest-data.ts";
 	import { createQuestDomain } from "./quest-domain.ts";
 	import QuestNoticeBoard from "./QuestNoticeBoard.svelte";
-	import { storyQuestsResource } from "./story-quests.svelte.ts";
+	import { storyQuestsResource } from "./story-quests.ts";
 
 	interface Props {
 		model: EditorModel;

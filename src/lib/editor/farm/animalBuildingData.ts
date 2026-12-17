@@ -2,7 +2,7 @@
 import buildings from "$resources/buildings";
 import type { BuildingUpgradeData } from "$types/building-upgrade";
 
-import type { FarmAnimals } from "./farm-animals.svelte.ts";
+import type { FarmAnimals } from "./farm-animals.ts";
 
 export type BuildingInfo = (typeof buildings)[number] & BuildingUpgradeData;
 const buildingsByName = new Map(buildings.map((row) => [row.name, row]));

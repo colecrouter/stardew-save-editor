@@ -5,7 +5,7 @@ import { readQuestJournals } from "../../src/lib/editor/quests/quest-operations.
 import {
 	type QuestDefinitions,
 	storyQuestsResource,
-} from "../../src/lib/editor/quests/story-quests.svelte.ts";
+} from "../../src/lib/editor/quests/story-quests.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 import { renderTestWorkspace } from "./workspace.ts";

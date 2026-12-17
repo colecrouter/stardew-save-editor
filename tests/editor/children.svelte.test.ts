@@ -1,29 +1,29 @@
 import { expect, it, vi } from "vitest";
 
 import { readChildren } from "../../src/lib/editor/family/children-data.ts";
-import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture } from "./children-fixture.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";
 
 it("retries a failed dependency without losing the hat search or child draft", async () => {
-	const opened = await renderBrowserWorkspace(
-		childrenFixture(),
-		"Relationships",
-	);
+	// Hold the first shared request before mounting either metadata consumer.
+	// The model starts without its usual preloaded test catalog.
+	const metadata =
+		Promise.withResolvers<Awaited<typeof itemMetadataResource.promise>>();
+	const resource = vi
+		.spyOn(itemMetadataResource, "promise", "get")
+		.mockReturnValue(metadata.promise);
+	let opened: Awaited<ReturnType<typeof renderBrowserWorkspace>> | undefined;
 	try {
+		opened = await renderBrowserWorkspace(childrenFixture(), "Relationships", {
+			deferItemMetadata: true,
+		});
 		const { page, model } = opened;
 		await page.getByRole("tab", { name: "Children (2)" }).click();
 		const card = page.getByRole("region", { name: "Juniper child" });
 		const trigger = card.getByRole("button", { name: "Edit child" });
-		// Delay just the picker’s first dependency read. Later readers and
-		// the retry use the real shared metadata resource.
-		const metadata =
-			Promise.withResolvers<Awaited<typeof itemMetadataResource.promise>>();
-		vi.spyOn(itemMetadataResource, "promise", "get").mockReturnValueOnce(
-			metadata.promise,
-		);
 		await trigger.click();
 		await expect
 			.element(card.getByRole("textbox", { name: "New name for Juniper" }))
@@ -38,8 +38,25 @@ it("retries a failed dependency without losing the hat search or child draft", a
 			.element(card.getByText("The hat catalog could not be loaded."))
 			.toBeVisible();
 		await expect.element(hats).toHaveValue("Straw");
-		// Retry the dependency while the same child editor stays mounted.
+		await expect
+			.element(page.getByText(/Game item data could not be loaded/))
+			.toBeVisible();
+		expect(
+			model.atomBindings.registry.get(model.atomBindings.itemMetadata),
+		).toBeUndefined();
+
+		// Retry while the child editor stays mounted. Success must publish the
+		// metadata for existing items as well as populate the replacement list.
+		resource.mockRestore();
 		await card.getByRole("button", { name: "Try again" }).click();
+		await expect
+			.element(page.getByText(/Game item data could not be loaded/))
+			.not.toBeInTheDocument();
+		await expect
+			.poll(() =>
+				model.atomBindings.registry.get(model.atomBindings.itemMetadata),
+			)
+			.toBe(testItemMetadata);
 		await expect
 			.element(card.getByText("The hat catalog could not be loaded."))
 			.not.toBeInTheDocument();
@@ -86,8 +103,9 @@ it("retries a failed dependency without losing the hat search or child draft", a
 				.name,
 		).not.toBe("Straw Hat");
 	} finally {
-		vi.restoreAllMocks();
-		await opened.dispose();
+		metadata.resolve(testItemMetadata);
+		resource.mockRestore();
+		await opened?.dispose();
 	}
 });
 

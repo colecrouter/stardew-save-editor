@@ -7,7 +7,7 @@
 	import {
 		type BuildingSprites,
 		buildingSpritesResource,
-	} from "$lib/ui/art/building-sprites.svelte.ts";
+	} from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 	import TileViewport from "$lib/ui/viewport/TileViewport.svelte";
 

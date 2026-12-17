@@ -6,7 +6,7 @@ import {
 	readBackpacks,
 	readChests,
 } from "../inventory/inventory-views.ts";
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import type {
 	ItemPropertyChange,
 	ItemPropertyField,

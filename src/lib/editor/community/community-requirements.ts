@@ -1,6 +1,6 @@
 import { Effect, Result, Schema } from "effect";
 
-import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+import { itemMetadataResource } from "../inventory/item-metadata.ts";
 import { samePlainData } from "../session/plain-data.ts";
 import {
 	recordAnnotatedOperation,

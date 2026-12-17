@@ -1,21 +1,19 @@
 <script lang="ts">
-	import { itemMetadataResource } from "../inventory/item-metadata.svelte.ts";
+	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import {
 		appearanceLayers,
 		type PreviewFarmer,
 	} from "./appearance-preview.ts";
 	import AppearancePreview from "./AppearancePreview.svelte";
-	import { farmerAppearanceResource } from "./farmer-appearance.svelte.ts";
+	import { farmerAppearanceResource } from "./farmer-appearance.ts";
 
 	let { farmer }: { farmer: PreviewFarmer } = $props();
-	// Resolve both inputs in parallel. A new farmer reuses the same catalogs,
-	// and a replacement catalog promise re-renders the current farmer.
-	const catalogs = $derived(
-		Promise.all([
-			itemMetadataResource.promise,
-			farmerAppearanceResource.promise,
-		]),
-	);
+	// Start both catalogs together when the portrait mounts. Farmer changes
+	// reuse the resolved catalogs, and a new mount can retry a failed request.
+	const catalogs = Promise.all([
+		itemMetadataResource.promise,
+		farmerAppearanceResource.promise,
+	]);
 </script>
 
 {#await catalogs}

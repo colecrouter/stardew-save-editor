@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { itemDescriptionKey } from "$lib/editor/inventory/item-description-key.ts";
-import { itemDescriptionsResource } from "$lib/editor/inventory/item-descriptions.svelte.ts";
+import { itemDescriptionsResource } from "$lib/editor/inventory/item-descriptions.ts";
 
 import { testItemMetadata } from "./helpers/item-metadata.ts";
 

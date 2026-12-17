@@ -7,7 +7,7 @@
 	import { createInventoryQuantityFields } from "./inventory-domain.ts";
 	import { inventoryQualities } from "./inventory-policy.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
-	import { itemDescriptionsResource } from "./item-descriptions.svelte.ts";
+	import { itemDescriptionsResource } from "./item-descriptions.ts";
 	import ItemPropertyControls from "./ItemPropertyControls.svelte";
 	import QualityBadge from "./QualityBadge.svelte";
 

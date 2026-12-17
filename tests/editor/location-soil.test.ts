@@ -2,7 +2,7 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
-import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.svelte.ts";
+import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import {
 	farmPlantingSeason,

@@ -29,7 +29,7 @@ import {
 	tierRecord,
 } from "./building-data.ts";
 import { createFarmAnimal, newAnimalId } from "./farm-animal-data.ts";
-import { farmAnimalsResource } from "./farm-animals.svelte.ts";
+import { farmAnimalsResource } from "./farm-animals.ts";
 
 export class BuildingInvalid extends Data.TaggedError("BuildingInvalid")<{
 	readonly message: string;

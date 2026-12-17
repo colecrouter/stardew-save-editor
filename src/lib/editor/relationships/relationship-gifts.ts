@@ -1,7 +1,7 @@
 import { guidanceItem, type GuidanceItem } from "../inventory/item-guidance.ts";
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import { immutableView } from "../session/immutable-view.ts";
-import type { GiftTastes } from "./gift-tastes.svelte.ts";
+import type { GiftTastes } from "./gift-tastes.ts";
 
 type VillagerTastes = GiftTastes[string];
 export interface LovedGift extends GuidanceItem {

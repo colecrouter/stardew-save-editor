@@ -1,7 +1,7 @@
 import { guidanceItem } from "../inventory/item-guidance.ts";
-import type { ItemMetadata } from "../inventory/item-metadata.svelte.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import { immutableView } from "../session/immutable-view.ts";
-import type { BuildingGuidance } from "./building-guidance.svelte.ts";
+import type { BuildingGuidance } from "./building-guidance.ts";
 
 /** Prices are reference only. Material names and quantities work before art loads. */
 export function buildingConstructionCost(

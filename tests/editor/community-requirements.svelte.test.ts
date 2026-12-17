@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { readCommunity } from "../../src/lib/editor/community/community-data";
 import { ingredientName } from "../../src/lib/editor/community/community-ingredients";
 import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
-import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.svelte.ts";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";

@@ -6,10 +6,7 @@ import {
 	TypeIds,
 } from "../../../../generated/save-format/save.ts";
 import type { KnownFields } from "../session/domain.ts";
-import type {
-	QuestDefinition,
-	QuestDefinitions,
-} from "./story-quests.svelte.ts";
+import type { QuestDefinition, QuestDefinitions } from "./story-quests.ts";
 
 export const questLabel = (id: string, definitions?: QuestDefinitions) =>
 	definitions?.get(id)?.title ?? `Quest #${id}`;

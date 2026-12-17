@@ -5,7 +5,7 @@
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
 	import type { AnimalDomain } from "./building-domain.ts";
-	import { farmAnimalsResource } from "./farm-animals.svelte.ts";
+	import { farmAnimalsResource } from "./farm-animals.ts";
 
 	let { animal }: { animal: AnimalDomain } = $props();
 </script>

@@ -1,6 +1,6 @@
 import { farmAsset } from "./assets.ts";
 import { farmMapArtResource } from "./farm-map-art.ts";
-import { farmMapRulesResource } from "./farm-map-rules.svelte.ts";
+import { farmMapRulesResource } from "./farm-map-rules.ts";
 import type { FarmMap, FarmMapRules } from "./map-rules.ts";
 
 /** Rendered map artwork paired with the authoritative layout rules. */

@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import {
 	petAppearanceKey,
 	petAppearanceResource,
-} from "../../src/lib/editor/pets/pet-appearance.svelte.ts";
+} from "../../src/lib/editor/pets/pet-appearance.ts";
 import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
@@ -189,12 +189,14 @@ it("shows a missing appearance without implying the first vanilla choice is sele
 it("keeps saved pet fields available while breed choices and icons load", async () => {
 	const catalog = await petAppearanceResource.promise;
 	const pending = Promise.withResolvers<typeof catalog>();
-	const opened = await renderTestWorkspace(withPets(parser.parse(fixtureXml)));
 	const request = vi
 		.spyOn(petAppearanceResource, "promise", "get")
 		.mockReturnValue(pending.promise);
-	const { page } = opened;
+	let opened: Awaited<ReturnType<typeof renderTestWorkspace>> | undefined;
 	try {
+		// Observe requests from the initial mount as well as tab navigation.
+		opened = await renderTestWorkspace(withPets(parser.parse(fixtureXml)));
+		const { page } = opened;
 		expect(request).not.toHaveBeenCalled();
 		await fireEvent.click(page.getByRole("link", { name: "Pets" }));
 		const [card] = await page.findAllByRole("region", { name: "Miso" });
@@ -227,6 +229,6 @@ it("keeps saved pet fields available while breed choices and icons load", async 
 		).toBe("-16px -16px");
 	} finally {
 		request.mockRestore();
-		await opened.dispose();
+		await opened?.dispose();
 	}
 });

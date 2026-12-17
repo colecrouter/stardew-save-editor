@@ -49,56 +49,53 @@ const inputs: ResourceInput[] = [
 	],
 	[
 		"building-sprites",
-		{ owner: "src/lib/ui/art/building-sprites.svelte.ts", fixture: true },
+		{ owner: "src/lib/ui/art/building-sprites.ts", fixture: true },
 	],
 	[
 		"farmanimals",
-		{ owner: "src/lib/editor/farm/farm-animals.svelte.ts", fixture: true },
+		{ owner: "src/lib/editor/farm/farm-animals.ts", fixture: true },
 	],
-	[
-		"pets",
-		{ owner: "src/lib/editor/pets/pet-appearance.svelte.ts", fixture: true },
-	],
+	["pets", { owner: "src/lib/editor/pets/pet-appearance.ts", fixture: true }],
 	[
 		"farmer-appearance",
 		{
-			owner: "src/lib/editor/appearance/farmer-appearance.svelte.ts",
+			owner: "src/lib/editor/appearance/farmer-appearance.ts",
 			fixture: true,
 		},
 	],
 	[
 		"farm-seeds",
-		{ owner: "src/lib/editor/locations/farm-seeds.svelte.ts", fixture: true },
+		{ owner: "src/lib/editor/locations/farm-seeds.ts", fixture: true },
 	],
 	[
 		"progress",
 		{
-			owner: "src/lib/editor/progress/progress-diagnostics.svelte.ts",
+			owner: "src/lib/editor/progress/progress-diagnostics.ts",
 			fixture: true,
 		},
 	],
 	[
 		"achievement-requirements",
 		{
-			owner: "src/lib/editor/progress/progress-diagnostics.svelte.ts",
+			owner: "src/lib/editor/progress/progress-diagnostics.ts",
 			fixture: true,
 		},
 	],
 	[
 		"building-guidance",
-		{ owner: "src/lib/editor/farm/building-guidance.svelte.ts", fixture: true },
+		{ owner: "src/lib/editor/farm/building-guidance.ts", fixture: true },
 	],
 	[
 		"farm-map-rules",
 		{
-			owner: "src/lib/editor/locations/farm-map-rules.svelte.ts",
+			owner: "src/lib/editor/locations/farm-map-rules.ts",
 			fixture: true,
 		},
 	],
 	[
 		"gifttastes",
 		{
-			owner: "src/lib/editor/relationships/gift-tastes.svelte.ts",
+			owner: "src/lib/editor/relationships/gift-tastes.ts",
 			fixture: true,
 		},
 	],
@@ -112,28 +109,25 @@ const inputs: ResourceInput[] = [
 	[
 		"item-descriptions",
 		{
-			owner: "src/lib/editor/inventory/item-descriptions.svelte.ts",
+			owner: "src/lib/editor/inventory/item-descriptions.ts",
 			fixture: true,
 		},
 	],
 	[
 		"iteminfo",
 		{
-			owner: "src/lib/editor/inventory/item-metadata.svelte.ts",
+			owner: "src/lib/editor/inventory/item-metadata.ts",
 			fixture: true,
 		},
 	],
 	[
 		"qiquests",
 		{
-			owner: "src/lib/editor/quests/qi-order-templates.svelte.ts",
+			owner: "src/lib/editor/quests/qi-order-templates.ts",
 			fixture: true,
 		},
 	],
-	[
-		"quests",
-		{ owner: "src/lib/editor/quests/story-quests.svelte.ts", fixture: true },
-	],
+	["quests", { owner: "src/lib/editor/quests/story-quests.ts", fixture: true }],
 ];
 
 // Synthetic scenery shares four fixture modules matching the mask dimensions.

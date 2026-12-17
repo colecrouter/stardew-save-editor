@@ -1,5 +1,5 @@
 import { immutableView } from "../session/immutable-view.ts";
-import type { ItemMetadata } from "./item-metadata.svelte.ts";
+import type { ItemMetadata } from "./item-metadata.ts";
 import { type ItemVisual, readItemVisual } from "./item-presentation.ts";
 
 /** Static item guidance never creates a writable item or retains a save instance. */

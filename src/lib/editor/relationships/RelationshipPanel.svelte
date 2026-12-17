@@ -13,7 +13,10 @@
 	import NumberField from "../fields/NumberField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
-	import { type GiftTastes, giftTastesResource } from "./gift-tastes.svelte.ts";
+	import { type GiftTastes, giftTastesResource } from "./gift-tastes.ts";
+	import GiftRecommendationRows, {
+		type GiftGuidance,
+	} from "./GiftRecommendationRows.svelte";
 	import { createRelationshipDomain } from "./relationship-domain.ts";
 	import { relationshipMatches } from "./relationship-gifts.ts";
 	import RelationshipGifts from "./RelationshipGifts.svelte";
@@ -199,6 +202,16 @@
 {/snippet}
 
 {#snippet relationshipRows(shown: typeof rows)}
+	{#if shown.length > 0}
+		<GiftRecommendationRows>
+			{#snippet children(guidance)}
+				{@render villagerRows(shown, guidance)}
+			{/snippet}
+		</GiftRecommendationRows>
+	{/if}
+{/snippet}
+
+{#snippet villagerRows(shown: typeof rows, guidance?: GiftGuidance)}
 	<div class="relationships">
 		{#each shown as row (row.name)}
 			<section
@@ -258,7 +271,13 @@
 				<!-- Gifts share the action row rather than stretching the narrow
 			     identity column. About remains a separate disclosure below. -->
 				<div class="row-details">
-					<RelationshipGifts name={row.name} />
+					{#if guidance}
+						<RelationshipGifts
+							name={row.name}
+							catalog={guidance[0]}
+							tastes={guidance[1]}
+						/>
+					{/if}
 
 					<div class="membership">
 						{#if row.present}

@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
+import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures";
@@ -125,6 +126,30 @@ it("groups relationship typing and shares selection with Character without retar
 		expect(
 			await page.findByText("No villagers match your search"),
 		).toBeTruthy();
+
+		// Starting a fresh query picks up a failed table request. Switching
+		// farmers should recover the same query along with the new list's art.
+		await fireEvent.input(search, { target: { value: "" } });
+		const pending =
+			Promise.withResolvers<Awaited<typeof giftTastesResource.promise>>();
+		const resource = vi
+			.spyOn(giftTastesResource, "promise", "get")
+			.mockReturnValue(pending.promise);
+		try {
+			await fireEvent.input(search, { target: { value: "Amethyst" } });
+			pending.reject(new Error("Gift tastes unavailable"));
+			expect(await page.findByText(/Gift search is unavailable/)).toBeTruthy();
+		} finally {
+			resource.mockRestore();
+		}
+		await fireEvent.change(page.getByRole("combobox", { name: "Farmer" }), {
+			target: { value: "2" },
+		});
+		const recovered = await page.findByRole("spinbutton", {
+			name: "Abigail points",
+		});
+		expect(requireInstance(recovered, HTMLInputElement).value).toBe("700");
+		expect(requireInstance(search, HTMLInputElement).value).toBe("Amethyst");
 	} finally {
 		page.unmount();
 		await opened.close();

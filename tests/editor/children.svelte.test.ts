@@ -35,6 +35,9 @@ it("retries a failed dependency without losing the hat search or child draft", a
 			.getByRole("searchbox", { name: "Search villagers or gifts" })
 			.fill("Amethyst");
 		await expect
+			.element(page.getByRole("region", { name: "Abigail relationship" }))
+			.not.toBeInTheDocument();
+		await expect
 			.element(page.getByText("No villagers match your search"))
 			.not.toBeInTheDocument();
 		pendingTastes.reject(new Error("Gift tastes unavailable"));
@@ -137,6 +140,9 @@ it("retries a failed dependency without losing the hat search or child draft", a
 		await expect
 			.element(page.getByRole("img", { name: "Amethyst" }).first())
 			.toBeVisible();
+		await expect
+			.element(page.getByRole("region", { name: "Alex relationship" }))
+			.not.toBeInTheDocument();
 	} finally {
 		metadata.resolve(testItemMetadata);
 		pendingTastes.resolve(giftTastes);

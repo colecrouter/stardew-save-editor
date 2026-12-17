@@ -51,9 +51,10 @@
 	const metadataRetries = itemMetadataResource.retries;
 	const giftSearchRequest = $derived.by(() => {
 		if (!searching) return undefined;
-		// The list retries both catalogs together. Keep a live query on the
-		// same gift table request so it can recover along with the artwork.
+		// The list retries both catalogs together and remounts for each farmer.
+		// Follow the same gift table request on retry or farmer selection.
 		void $metadataRetries;
+		void selection.current;
 		return giftTastesResource.promise;
 	});
 	let tab = $state("friendships");
@@ -170,8 +171,8 @@
 				<PregnancyPanel pregnancy={domain.pregnancy} />
 			{/if}
 
-			<!-- Keep one gift loader mounted when the search changes. Name
-			     matches and the empty result remain available during loading. -->
+			<!-- Keep one gift loader mounted across searches. Show name matches
+			     immediately and wait for the table before showing an empty result. -->
 			<GiftRecommendationRows>
 				{#snippet children(guidance)}
 					{#if giftSearchRequest}

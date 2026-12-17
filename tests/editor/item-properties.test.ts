@@ -9,6 +9,9 @@ import {
 	setInventoryItem,
 	setInventoryItemProperty,
 } from "../../src/lib/editor/inventory/inventory-operations";
+import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte";
+import { supportsConstruction } from "../../src/lib/editor/inventory/item-factory";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata";
 import {
 	decodeItemPropertyChange,
 	getItemPropertyFields,
@@ -612,4 +615,20 @@ it("gives each new ring its own legacy uniqueID", () => {
 	const preview = catalogChoices.find((entry) => entry.id === "Glow Ring");
 	expect(preview).toBeDefined();
 	expect(preview).not.toHaveProperty("raw");
+});
+
+// Slingshots are saved as their own class, so the editor must not build any of
+// them as a melee weapon. A key list once caught the Slingshot (32) and Master
+// Slingshot (33) but missed the Galaxy Slingshot (34).
+it("never builds a slingshot as a melee weapon", async () => {
+	expect(createCatalogItem("Slingshot")).toBeUndefined();
+	// The test item data only lists the Slingshot, so the Galaxy Slingshot is
+	// built from it using the game's own key and name. Its weapon type is also 4.
+	const [metadata, { defaults }] = await Promise.all([
+		itemMetadataResource.promise,
+		itemConstructionResource.indoorItemsPromise,
+	]);
+	const slingshot = requireDefined(metadata.byName.get("Slingshot"));
+	const galaxy = { ...slingshot, _key: "34", name: "Galaxy Slingshot" };
+	expect(supportsConstruction(galaxy, defaults.get(galaxy.name))).toBe(false);
 });

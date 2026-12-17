@@ -153,9 +153,10 @@ export type PlacementRestriction = -1 | 0 | 1 | 2;
 
 /**
  * The game's melee weapon kinds: 0 stabbing sword, 1 dagger,
- * 2 club or hammer, 3 slashing sword. Catalog-only, so type-only.
+ * 2 club or hammer, 3 slashing sword. Weapon data also files slingshots
+ * under weapons, as type 4. Catalog-only, so type-only.
  */
-export type MeleeWeaponType = 0 | 1 | 2 | 3;
+export type MeleeWeaponType = 0 | 1 | 2 | 3 | 4;
 
 export type Size = { width: number; height: number };
 

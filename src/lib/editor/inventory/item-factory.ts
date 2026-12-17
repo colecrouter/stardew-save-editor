@@ -166,7 +166,11 @@ export function supportsConstruction(
 		return !specializedCraftables.has(data._key);
 	if (data._type === "Tool")
 		return data.class !== "GenericTool" && data.class !== "Lantern";
-	if (data._type === "Weapon") return data._key !== "32" && data._key !== "33"; // Slingshots require attachments.
+	// Slingshots are their own saved class with an ammunition slot, not melee
+	// weapons. Built here, one would be saved as a MeleeWeapon of type 4, which
+	// the game cannot use. Every slingshot is excluded by its type (4), so the
+	// Galaxy Slingshot is caught along with the Slingshot and Master Slingshot.
+	if (data._type === "Weapon") return data.type !== 4;
 	if (data._type === "Furniture") {
 		return (
 			![

@@ -93,7 +93,11 @@ read the public save from disk and share the same decoded baseline. The root
 runner decodes the public save once in global setup, writes a temporary devalue snapshot (preserving bigint and undefined), and gives
 each isolated file its own baseline. Every fixture request returns a fresh
 `structuredClone`; edited XML still goes through the real decoder. The snapshot lives under ignored `.svelte-kit/fixtures`, is removed at teardown
-and is never committed. Vitest chooses worker concurrency from the available CPUs.
+and is never committed. The default run uses two Node workers, then one Chromium page at a time.
+Routed navigation runs last with one page. To benchmark a different limit, run
+`STARDEW_TEST_NODE_WORKERS=1 STARDEW_TEST_BROWSER_WORKERS=1 npm test`.
+Both overrides accept positive integers. Keep unrelated heavyweight processes
+idle when comparing timings.
 
 `tests/editor/workspace.ts` owns common workspace setup and unmount-before-file-close cleanup. Keep feature assertions and
 special cancellation/lifetime setup explicit. Use `tinyFixture` for rule tests and

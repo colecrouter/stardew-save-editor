@@ -196,11 +196,16 @@ export function single<A>(codec: Codec<A>, itemName: string): Codec<A | null> {
 		(name, value, attributes) => {
 			// A present value is the wrapper's one child. A null value becomes a nil
 			// child when the child codec can express it, and otherwise no child.
-			if (value !== null) return nestedSequence.write(name, [value], attributes);
+			if (value !== null)
+				return nestedSequence.write(name, [value], attributes);
 			isChildValue ??= Schema.is(Schema.toType(codec));
 			// The guard narrows null to the child type, so the nil child needs no cast.
 			const nil = null;
-			return nestedSequence.write(name, isChildValue(nil) ? [nil] : [], attributes);
+			return nestedSequence.write(
+				name,
+				isChildValue(nil) ? [nil] : [],
+				attributes,
+			);
 		},
 	);
 }

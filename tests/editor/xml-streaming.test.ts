@@ -53,12 +53,14 @@ it("writes a null NetString as a nil child, as the game does", async () => {
 
 	// The game's own shape survives an import and export unchanged in meaning.
 	expect(
-		await roundTrip(`<root ${xsi}><skinId><string xsi:nil="true" /></skinId></root>`),
+		await roundTrip(
+			`<root ${xsi}><skinId><string xsi:nil="true" /></skinId></root>`,
+		),
 	).toContain(nilChild);
 	// An empty wrapper left by an older export is repaired on the next export.
-	expect(await roundTrip("<root><skinId></skinId><count></count></root>")).toContain(
-		nilChild,
-	);
+	expect(
+		await roundTrip("<root><skinId></skinId><count></count></root>"),
+	).toContain(nilChild);
 	// Present values and non-nullable empty wrappers are unaffected.
 	const written = await roundTrip(
 		"<root><skinId><string>Stone Cabin</string></skinId><count></count></root>",

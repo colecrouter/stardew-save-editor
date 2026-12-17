@@ -66,11 +66,6 @@ export const run = {
 			command: "vp test run tests/editor",
 			dependsOn: ["sync"],
 		},
-		"emulate:webkit": {
-			command: "node tests/webkit.js",
-			// Launch an interactive browser against the current dev server.
-			cache: false,
-		},
 		"check:types": {
 			command: checkAppTypes,
 			dependsOn: ["sync"],

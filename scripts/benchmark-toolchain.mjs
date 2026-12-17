@@ -25,7 +25,8 @@ if (
 const migrated = "vite-plus" in manifest.devDependencies;
 // Compare both npm-script and Vite Task checkouts without changing the measured scopes.
 const useTasks = migrated && !("check:types" in manifest.scripts);
-const vpr = "npm exec -- vpr";
+// Benchmark task invocations must execute the tools even when the checkout is unchanged.
+const vpr = "npm exec -- vpr --no-cache";
 // Older checkouts keep their full-save probe in the legacy suite. The
 // current checkout measures the shipped editor's full-save worker instead.
 const fullSaveProbe = existsSync("tests/e2e.import-export.svelte.test.ts")
@@ -130,7 +131,7 @@ const commands = [
 		"lint",
 		migrated
 			? useTasks
-				? `${vpr} lint`
+				? `${vpr} lint:oxlint && ${vpr} lint:svelte`
 				: "npm run lint"
 			: "npx --no-install biome lint .",
 	],

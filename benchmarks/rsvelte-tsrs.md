@@ -85,9 +85,8 @@ excludes untracked components.
   component when run with Svelte installed. An image without alt text caused
   the existing svelte-check warning gate to exit 1, while the rsvelte typecheck
   and default lint probes succeeded. The configured compiler rule above closes
-  that gap for the tested accessibility and CSS diagnostics. The dev command uses
-  svelte-check's watch mode. A migration needs equivalent warning and watch
-  behavior.
+  that gap for the tested accessibility and CSS diagnostics. The unused
+  `check:watch` task was removed after the probe.
 - **TypeScript 7.** Standalone tsrs passed the measured configurations.
   `@effect/tsgo@0.68.1` supports a patched tsrs beta and explicitly rejects
   `7.1.0-rc.5`. The published `@effect/tsgo@0.78.0` lists support through

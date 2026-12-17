@@ -111,29 +111,33 @@ const editorConfig = (
 	},
 	lint: lintPolicy,
 	run: {
-		// Keep validation and side-effecting commands fresh while these tasks
-		// depend on local installations, generated types and browser processes.
-		cache: { tasks: false },
 		tasks: {
 			"build:game-resources": {
 				command: "vp build",
 				dependsOn: ["dump:checkout"],
+				// A production build can upload Sentry source maps.
+				cache: false,
 			},
-			"check:watch": {
-				command: "svelte-check --tsgo --tsconfig ./tsconfig.app.json --watch",
-				dependsOn: ["sync"],
+			dump: {
+				command: "dotnet run --project tools/xnbhack/AssetDump.csproj",
+				// The exporter reads a local game installation and writes to a user-selected path.
+				cache: false,
 			},
-			dump: "dotnet run --project tools/xnbhack/AssetDump.csproj",
 			"assets:restore": {
 				command: "node tools/restore-game-assets.mts",
+				// Restore requires the decryption identity and an absent destination on every run.
 				cache: false,
 			},
 			"assets:publish": {
 				command: "node tools/publish-game-assets.mts",
 				cache: false,
 			},
-			"dump:checkout":
-				"dotnet run --project tools/xnbhack/AssetDump.csproj --checkout",
+			"dump:checkout": {
+				command:
+					"dotnet run --project tools/xnbhack/AssetDump.csproj --checkout",
+				// Refresh the checkout from the local game installation.
+				cache: false,
+			},
 			"test:asset-dump":
 				"dotnet run --project tools/xnbhack/tests/WorkspaceTests.csproj",
 			// Lint can load the production config and rewrite Kit's asset types.
@@ -151,7 +155,11 @@ const editorConfig = (
 				command: "vp test run tests/editor",
 				dependsOn: ["sync"],
 			},
-			"emulate:webkit": "node tests/webkit.js",
+			"emulate:webkit": {
+				command: "node tests/webkit.js",
+				// Launch an interactive browser against the current dev server.
+				cache: false,
+			},
 			"check:types": {
 				command:
 					"node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.app.json",
@@ -170,8 +178,11 @@ const editorConfig = (
 			},
 			"check:game-data":
 				"node node_modules/@typescript/native/bin/tsc --noEmit -p tools/game-data/tsconfig.json",
-			"test:browser:save-processing":
-				"node tools/verify-save-processing-browser.mts",
+			"test:browser:save-processing": {
+				command: "node tools/verify-save-processing-browser.mts",
+				// The target URL can serve a different build between invocations.
+				cache: false,
+			},
 			lint: ["vpr lint:oxlint", "vpr lint:svelte"],
 			"check:tooling": {
 				command: [
@@ -182,7 +193,11 @@ const editorConfig = (
 			},
 			"effect:diagnostics:tests":
 				"effect-tsgo diagnostics --project tsconfig.tests.json",
-			"benchmark:toolchain": "node scripts/benchmark-toolchain.mjs",
+			"benchmark:toolchain": {
+				command: "node scripts/benchmark-toolchain.mjs",
+				// Each invocation measures fresh compiler and test processes.
+				cache: false,
+			},
 			"game-data:fixtures":
 				"node tools/game-data/tests/regenerate-fixtures.mjs",
 			"check:game-data:fixtures":

@@ -1,7 +1,7 @@
 {
 	// Vite and maintenance scripts run in Node rather than in the browser. Keep them out
 	// of the app scope and do not supply DOM globals to configuration code.
-	"extends": "./tsconfig.base.json",
+	"extends": "../tsconfig.base.json",
 	"compilerOptions": {
 		"noEmit": true,
 		"allowImportingTsExtensions": true,
@@ -11,10 +11,5 @@
 		"moduleResolution": "Bundler",
 		"target": "ESNext"
 	},
-	"include": [
-		"vite.config.ts",
-		"lint-policy.ts",
-		"eslint.config.mjs",
-		"scripts/*.mjs"
-	]
+	"include": ["../vite.config.ts", "*.ts", "../scripts/*.mjs"]
 }

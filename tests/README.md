@@ -24,7 +24,7 @@ scopes. The root `tsconfig.json` lets editors discover the app, test and tooling
 projects while leaving file ownership to those scopes. `tsconfig.app.json` checks browser
 application code; `tsconfig.tests.json`
 adds the test environment without introducing Node globals into the app scope.
-`tsconfig.node.json` covers build and development tooling. Engine tests belong to
+`config/tsconfig.node.json` covers build and development tooling. Engine tests belong to
 `tsconfig.tests.json` alongside the application tests.
 
 The root runner uses `node` for domain and tooling tests, `browser` for

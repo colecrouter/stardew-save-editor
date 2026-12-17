@@ -3,7 +3,7 @@ import type { OxlintConfig } from "oxlint";
 
 // App and SDK-backed fixture checks share one policy. Separate command scopes
 // decide which maintained files exist and are ready for type-aware analysis.
-export const lintPolicy: OxlintConfig = {
+export const lintPolicy = {
 	// Effect's explicit diagnostics remain alongside the broader native rule categories.
 	extends: [effectRules],
 	plugins: [
@@ -240,7 +240,7 @@ export const lintPolicy: OxlintConfig = {
 				"tools/**/*.mts",
 				"tools/**/*.node.ts",
 				"vite.config.ts",
-				"eslint.config.mjs",
+				"config/*.ts",
 			],
 			plugins: [
 				"typescript",
@@ -306,4 +306,4 @@ export const lintPolicy: OxlintConfig = {
 			},
 		},
 	],
-};
+} satisfies OxlintConfig;

@@ -3,7 +3,16 @@
 
 import { resourceInputs } from "./resource-inputs.mts";
 
-/** @type {import("eslint").Rule.RuleModule} */
+/**
+ * Oxlint passes import and export nodes through the ESLint-compatible plugin API.
+ * Describe the fields this rule uses so it can run without an ESLint dependency.
+ * @type {{
+ *   create(context: {
+ *     filename: string,
+ *     report(diagnostic: { node: import("estree").Node, message: string }): void
+ *   }): Record<string, (node: { source?: import("estree").Node | null }) => void>
+ * }}
+ */
 const generatedInputs = {
 	create(context) {
 		const filename = context.filename.replaceAll("\\", "/");

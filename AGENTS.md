@@ -25,11 +25,45 @@ of adjacent elements. Follow CONTRIBUTING.md for tooling and validation.
 
 # Test validation
 
-Run the full `npm test` suite before handing off changes to shared editor behavior,
-including routing, import/export, and shared controls. `vpr check` covers lint
-and type checking, including test types. `npm test` executes the tests.
+Choose local validation by the behavior the change can affect. CI runs comprehensive
+validation on pull requests.
 
-Report the commands you ran and their results. Use a pull request for changes to
-`main` and wait for the required checks and review before merging. Follow CI after
-pushing a fix, resolve failures in scope, and report any outstanding checks or
-blockers before handoff.
+| Change                                            | Required local validation                                 |
+| ------------------------------------------------- | --------------------------------------------------------- |
+| Documentation or comments                         | Relevant formatting checks                                |
+| Formatting configuration                          | Formatting check                                          |
+| Lint rules                                        | Relevant lint checks                                      |
+| TypeScript configuration                          | Relevant type checks                                      |
+| CI configuration                                  | Workflow validation and affected commands where practical |
+| CSS or visual styling                             | Relevant component tests or visual verification           |
+| Isolated component behavior                       | Affected component tests                                  |
+| Feature-specific domain logic                     | Affected domain and component tests                       |
+| Individual tests                                  | Changed test files                                        |
+| Shared test helpers                               | Representative consumers and affected suites              |
+| Shared editor behavior, including shared controls | Full suite before handoff                                 |
+| Import/export, serialization, history, or routing | Full suite before handoff                                 |
+| Test runner or global setup                       | Full suite before handoff                                 |
+
+Run focused tests during development. Reuse passing results when subsequent edits
+cannot affect them. Run the full suite once at the end when the table calls for it.
+Documentation, formatting and unrelated lint fixes do not invalidate passing
+tests. Report the commands, results and why their scope fits the change. Avoid
+adding unrelated checks as requirements.
+
+- File: `npm test -- tests/editor/farm.test.ts`
+- Related files: `npm test -- tests/editor/farm`
+- Case: `npm test -- tests/editor/farm.test.ts -t "invalid farm"`
+- Domain: `npm test -- --project node`
+- Components: `vpr test:browser`
+- Static checks: `vpr check`
+
+Use fresh synthetic documents for domain, model and component arrangements.
+Use focused XML for codec semantics and the public save for real-world
+compatibility or preservation that requires its data. Exercise serialization
+when XML representation or preservation is part of the guarantee. See
+[fixture examples and coverage ownership](tests/README.md). Running comprehensive
+validation does not require writing an integration test for every feature.
+
+Use a pull request for changes to `main` and wait for required checks and review
+before merging. Follow CI after pushing a fix, resolve failures in scope, and
+report outstanding checks or blockers before handoff.

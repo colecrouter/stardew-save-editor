@@ -1,5 +1,37 @@
 # Tests
 
+Start with the smallest command that exercises the change. See the local
+[validation policy](../AGENTS.md#test-validation) for when to run the full suite.
+
+```sh
+npm test -- tests/editor/farm.test.ts
+npm test -- tests/editor/farm
+npm test -- tests/editor/farm.test.ts -t "invalid farm"
+npm test -- --project node
+vpr test:browser
+vpr check
+```
+
+## Fixture selection
+
+| Coverage                      | Arrangement and responsibility                                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain, history and model     | Start with a fresh synthetic document and populate the fields that drive the rule, command or history transition.                        |
+| Component                     | Open a synthetic editor document and assert the rendered state and interaction.                                                          |
+| Codec                         | Use focused XML to exercise the representation, validation or normalization under test.                                                  |
+| Preservation                  | Add opaque fields or unrelated records to a synthetic document. Compare the whole result when unintended mutation would be a regression. |
+| Full-save integration         | Use the public save when the guarantee depends on real-world compatibility or broad round-trip preservation.                             |
+| Worker and production browser | Exercise transport, cancellation, lifecycle and deployment behavior at the real boundary.                                                |
+
+For a money-rule test, set the starting balance on `tinyFixture().SaveGame.player`.
+For an editor interaction, pass `tinyEditorFixture()` to `openTestDocument`,
+then unmount the component before closing the editor. For a preservation test,
+include an unrelated record and compare it after the edit. Export and reimport
+when preservation through XML is the guarantee. A public-save compatibility
+test should use the real import and export boundaries with the bundled fixture.
+
+## Commands
+
 - `vpr test:asset-dump`: catalog extraction regressions and filesystem publication/rollback
   for the .NET generator; no game installation or graphics device required.
 - `npm test`: application/domain/component and shared regression tests (Vite+ Vitest 5,

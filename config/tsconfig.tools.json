@@ -2,12 +2,19 @@
 	// Browser automation and profiling run under Node while their evaluated
 	// callbacks use browser APIs. This scope intentionally permits both without
 	// supplying Node globals to production application components.
-	"extends": "./tsconfig.app.json",
+	"extends": "../tsconfig.app.json",
+	// Inherit Kit aliases without launching a component mapper for Node scripts.
+	"contentMappers": [],
 	"compilerOptions": {
 		"noEmit": true,
 		"types": ["$app/types", "node", "wicg-file-system-access"]
 	},
 	// Codec fixture tests have their own game-data scope, checked by check:tooling.
-	"include": ["src/**/*.d.ts", "tools/*.mjs", "tools/*.mts", "tools/*.d.ts"],
-	"exclude": ["node_modules/**"]
+	"include": [
+		"../src/**/*.d.ts",
+		"../tools/*.mjs",
+		"../tools/*.mts",
+		"../tools/*.d.ts"
+	],
+	"exclude": ["../node_modules/**"]
 }

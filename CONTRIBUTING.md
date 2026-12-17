@@ -347,8 +347,10 @@ Oxfmt through its local `vp` command. Use `vp dev` and `vp build` directly,
 `npm test` for the default suite, and `vpr lint` for both lint passes. Run `vp fmt --write .` to format
 TypeScript, Svelte, styles, and documentation, or `vp fmt --check .` to verify
 formatting. Generated game data and assets are excluded. Linting and formatting
-configuration live in `vite.config.ts` and `lint-policy.ts`. `eslint.config.mjs` adds Svelte template
-rules that Oxlint's script parser cannot check. Oxfmt remains the sole formatter.
+policies live in `config/lint.ts`, `config/rsvelte/lint.json` and `config/format.ts`.
+The root `vite.config.ts` combines them with the app and asset setup in
+`config/app.ts`, task definitions in `config/tasks.ts` and Vitest projects in
+`config/test.ts`.
 
 Correctness, suspicious-code and performance rules fail linting. Additional rules
 require explicit boolean intent, checked type boundaries, exhaustive switches,
@@ -390,23 +392,19 @@ The generated item and texture catalogs have explicit ambient entry contracts in
 validation of arbitrary user input. Family-specific consumers still narrow the
 item discriminator before accessing subtype fields.
 
-`vpr check` runs linting, native TypeScript checks for the app, tests, and
-tooling, and native Svelte checks for application and test components. Run
+`vpr check` runs linting and Effect-patched tsrs checks for the app, tests,
+and tooling, including Svelte components. Run
 `npm test` to execute the test suite. Use `vpr check:types` or
 `vpr check:tooling` for the individual app and tooling scopes.
-`check:tooling` also checks `tsconfig.tools.json`, which owns Node
+`check:tooling` also checks `config/tsconfig.tools.json`, which owns Node
 browser-automation scripts and their explicitly typed page callbacks.
 The separate TypeScript configurations keep browser globals
 from silently acquiring Node declarations from test or build code. The root
 `tsconfig.json` is an empty solution that lets editors discover the app, tests
-and tooling projects. CLI checks target `tsconfig.app.json`,
-`tsconfig.tests.json` and `tsconfig.node.json` directly; both Svelte configurations
-stay at the repository root so native checking preserves component prop types. Run
+and tooling projects. Keep `tsconfig.app.json` and `tsconfig.tests.json` at
+the repository root so both projects resolve the same component paths. Run
 `vpr check:asset-dump` and `vpr test:asset-dump` for the .NET generator;
-these use synthetic fixtures and require no game installation. The native
-TypeScript 7 compiler is installed as `@typescript/native`; the TypeScript 6 SDK
-remains installed for integrations that need its JavaScript compiler API. Scripts
-use an explicit native compiler path to avoid ambiguous `tsc` executable names.
+these use synthetic fixtures and require no game installation.
 
 Game-data codec fixtures are committed. Their maintained consumers participate in
 ordinary linting and tooling type checks without .NET or a generation step.
@@ -419,8 +417,9 @@ is excluded from linting and formatting, while its types are checked.
 
 Dependency installation configures Vite+ and patches the compiler integrations
 with Effect language service support. Install the recommended VS Code extensions
-and use the workspace TypeScript SDK; native TypeScript checking uses the separate
-`@typescript/native` installation. When changing
+and select the workspace TypeScript SDK in `node_modules/tsrs/tsdk`.
+The Svelte extension uses `@sveltejs/ts-content-mapper` to check components
+in the app and test projects with TypeScript 7.1. When changing
 Effect code, also inspect the complete diagnostic stream:
 
 ```bash
@@ -451,45 +450,17 @@ tests that use the Effect test adapter and real Node worker threads.
 
 ### Svelte checker compatibility
 
-`svelte-check --tsgo` checks application and test components with native
-TypeScript 7. The previous JavaScript-host symlink-cache backport is no longer
-needed on this path. Keep the TypeScript 6 SDK installed: SvelteKit and editor
-integrations still use its compiler API. The regular editor SDK and native
-compiler SDK intentionally point to different installations.
+The editor and Effect’s tsrs use the same Svelte content mapper. Only app and
+test checks pass `--runExternalCode` to launch it. Its file patterns limit
+checking to our components so dependencies keep their own compiler settings.
+rsvelte handles template linting and treats compiler warnings as errors.
 
-### Toolchain timings
-
-Run `vpr benchmark:toolchain /tmp/stardew-toolchain-benchmark` to record
-sequential wall times and command logs. The test probe uses the same 34 tests and
-two workers on both revisions. A separate `test-full-save` probe exercises the
-public-save import/export preservation cases with one worker. It uses each
-revision’s editor codec and is unsuitable for like-for-like toolchain comparisons
-across the legacy editor’s retirement. Fixed worker counts
-control these measurements only; regular test runs use Vitest's default concurrency.
-The native and Svelte probes check both app and test scopes, with Node tooling
-also included in the native probe.
-
-For a revision without the harness, copy `scripts/benchmark-toolchain.mjs` outside
-the checkout, install that revision with `npm ci`, and invoke the copy with Node
-from the repository root. Use clean checkouts without a local
-`.env.sentry-build-plugin`; the harness clears `SENTRY_AUTH_TOKEN` so authenticated
-uploads do not affect build timings. Filesystem caches are not cleared. Each
-command gets one local observation, not a statistical performance claim.
-Committed observations and the compared revisions are in
-[`benchmarks/toolchain.json`](benchmarks/toolchain.json). Those original observations
-predate the `test-full-save` probe and do not establish codec performance parity.
-The original artifact's `environment.node` records only the harness launcher's
-version; child runtimes were not captured, so it does not establish that both
-revisions ran every command on the same Node version. Vite+ can select a managed
-Node independently of the launcher.
-
-New harness results record `launcherNode`, actual per-command `nodeProcesses`,
-and deduplicated `selectedNodes`, alongside revision, dirty-tree state and
-CPU/memory metadata. A small Node startup preload writes each command's
-`*.nodes.jsonl` journal; timings include that instrumentation overhead, while
-journal parsing and log publication occur afterward. Existing `NODE_OPTIONS` are
-preserved. Missing or unreadable provenance is reported and makes the harness
-exit unsuccessfully; it never substitutes the launcher's version for a child.
+TypeScript 6 supplies SvelteKit's JavaScript API for route type generation.
+Effect's patch command uses the separate `@typescript/native` installation.
+Use `vpr lint:oxlint` to select Effect's type-aware backend. When updating
+Vite+, check that its Oxlint version is supported by `@effect/tsgo` and that
+npm resolves one copy of Vite and Vitest. The Oxfmt override keeps formatting
+on the 0.78 series because the 0.82 Linux x64 binary crashes on older CPUs.
 
 ### Native structured cloning
 

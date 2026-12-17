@@ -2,6 +2,14 @@
 	// The application shares strictness with scripts and tests, while Kit supplies
 	// generated route types and aliases from the Vite plugin configuration.
 	"extends": ["./tsconfig.base.json", "$app/tsconfig"],
+	// Editors and Effect’s tsrs share this mapper across app and test projects.
+	// Limit it to our components so dependency source stays outside our strict checks.
+	"contentMappers": [
+		{
+			"package": "@sveltejs/ts-content-mapper",
+			"include": ["src/**/*.svelte", "tests/**/*.svelte"]
+		}
+	],
 	"compilerOptions": {
 		"allowImportingTsExtensions": true,
 		// Keep Kit's generated ambient types when opting into browser APIs.

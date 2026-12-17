@@ -30,6 +30,41 @@ include an unrelated record and compare it after the edit. Export and reimport
 when preservation through XML is the guarantee. A public-save compatibility
 test should use the real import and export boundaries with the bundled fixture.
 
+### Preservation coverage
+
+Use these existing owners when deciding whether a feature-level round trip
+adds an independent guarantee.
+
+| Guarantee                                                  | Existing owner                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Public-save preservation through real worker transport     | [Worker save processing](engine/save-processing.test.ts)                 |
+| Compressed import, byte/stream parity and malformed inputs | [Blob import](engine/blob-import.test.ts)                                |
+| Export cleanup, cancellation and serialization failure     | [Save lifecycle](engine/save.test.ts)                                    |
+| Multiple domains in one export and rollback on failure     | [Domain transactions](engine/domain-transactions.test.ts)                |
+| Undo/redo, review and import retry through the editor      | [Editor workflow](editor/workflow.svelte.test.ts)                        |
+| Browser export failure and retry                           | [Export failure workflow](editor/export-failure-workflow.svelte.test.ts) |
+
+### Timing reference
+
+The [successful baseline CI run](https://github.com/colecrouter/stardew-save-editor/actions/runs/50182029235)
+on `d2f6e525` spent 4 minutes 7 seconds in `npm test`. A local focused run
+of the nine invalid-farm cases on that base with the bounded runner reported
+35.75 seconds in Vitest. Record the revision, worker limits, Node version and
+machine load when comparing runs. These observations are references and do not
+establish acceptance thresholds.
+
+For a local run with per-file timings, use both Vitest reporters:
+
+```sh
+STARDEW_TEST_NODE_WORKERS=2 STARDEW_TEST_BROWSER_WORKERS=1 \
+  npm test -- --reporter=default --reporter=json --outputFile.json=/tmp/stardew-tests.json
+```
+
+Run each configuration separately. Measure elapsed time and CPU over the full
+command. Sample memory across the whole process tree, including Chromium, and
+record swap-in and swap-out deltas. Compare the project output and JSON timings
+to see whether a small number of suites account for the difference.
+
 ## Commands
 
 - `vpr test:asset-dump`: catalog extraction regressions and filesystem publication/rollback

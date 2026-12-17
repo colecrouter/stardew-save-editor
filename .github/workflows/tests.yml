@@ -48,7 +48,11 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - run: npm ci
+      # Compile the restore entry point without needing the deployment identity.
+      - run: dotnet build tools/xnbhack/restore/ResourceRestore.csproj
       - run: vpr test:asset-dump
+      # Fixture browser tests use synthetic images. Verify the checked-in JPEGs here.
+      - run: node tools/verify-steam-artwork.mts
 
   tests:
     runs-on: ubuntu-latest

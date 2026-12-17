@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Formats.Tar;
 using System.IO.Compression;
@@ -99,11 +100,17 @@ static void Restore(string executable, string identity, Stream ciphertext, strin
     }
     catch
     {
-        if (!age.HasExited) age.Kill();
-        age.WaitForExit();
-        // Observe pipe errors after terminating the child, preserving the
-        // extraction or decryption error that caused us to stop.
-        try { feed.GetAwaiter().GetResult(); }
+        // The child can exit between the check and Kill. Preserve the
+        // original archive or pipe error if process cleanup also fails.
+        try
+        {
+            if (!age.HasExited) age.Kill();
+            age.WaitForExit();
+            // Once the child stops, observe any secondary stdin error.
+            feed.GetAwaiter().GetResult();
+        }
+        catch (InvalidOperationException) { }
+        catch (Win32Exception) { }
         catch (IOException) { }
         throw;
     }

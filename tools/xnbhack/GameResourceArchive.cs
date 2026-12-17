@@ -36,8 +36,15 @@ internal static class GameResourceArchive
         {
             // An interrupted write must not leave a child process holding the
             // staged archive open when the workspace tries to clean up.
-            if (!age.HasExited) age.Kill();
-            age.WaitForExit();
+            // The child can exit between the check and Kill. Preserve the
+            // original archive or pipe error if process cleanup also fails.
+            try
+            {
+                if (!age.HasExited) age.Kill();
+                age.WaitForExit();
+            }
+            catch (InvalidOperationException) { }
+            catch (Win32Exception) { }
             throw;
         }
         Complete(age);

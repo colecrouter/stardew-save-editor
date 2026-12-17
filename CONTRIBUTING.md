@@ -74,9 +74,10 @@ so it needs a working graphics display; on headless Linux, run
 
 The dump stages unpacking and publishes the generated catalogs and selected
 textures to the local dev directory. It discards the raw unpack. Use
-`vpr dump:checkout` when updating the checkout inputs used by the current Pages
-build. That command replaces `content`, `generated`, and `static/assets` together
-and rolls back if publication fails. Build outputs stay under
+`vpr dump:checkout` to refresh the inputs for a standard checkout build. That
+command replaces `content`, `generated`, and `static/assets` together and rolls
+back if publication fails. Pages restores the bundle selected by
+`game-resources.lock.json`. Build outputs stay under
 `tools/xnbhack/bin` and `obj`.
 The upstream source is pinned as the `tools/xnbhack/upstream` Git submodule; its
 MIT license is included there. Only running the asset dump requires initializing
@@ -85,7 +86,7 @@ this submodule. Normal app builds and the fixture-based asset tests do not.
 `generated/location-weather.json` joins `Data/Locations`, `Data/LocationContexts`
 and map-level `LocationContext` properties. XnbHack writes maps as TMX files under
 `content/Maps`. The normal dump regenerates this lookup as well. App
-checks and tests use the committed lookup and do not require unpacked maps.
+checks and tests use a synthetic lookup and do not require unpacked maps.
 
 Farm previews load a per-layout `generated/farm-map-art-<layout>.json` module
 and shared PNG tilesheets. The exporter compiles artwork and placement masks

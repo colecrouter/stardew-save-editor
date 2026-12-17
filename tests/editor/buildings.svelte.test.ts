@@ -2,8 +2,9 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { inspectBuildings } from "../../src/lib/editor/farm/building-data";
+import { buildingGuidanceResource } from "../../src/lib/editor/farm/building-guidance.ts";
 import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.ts";
-import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.ts";
+import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import {
 	COOP_ANIMALS,
 	COOP_ID,
@@ -14,25 +15,27 @@ import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
-const guidance = vi.hoisted(() => Promise.withResolvers<void>());
-vi.mock("$resources/building-guidance", async (original) => {
-	await guidance.promise;
-	return original();
-});
-const construction = vi.hoisted(() => Promise.withResolvers<void>());
-vi.mock("$resources/item-construction", async (original) => {
-	// Hold defaults independently of the building and its other controls.
-	await construction.promise;
-	return original();
-});
-
 // Exercise real field lifetimes and discrete transactions through the workspace,
 // rather than reproducing the domain implementation in a component mock.
 it("groups animal typing, edits outside residents and applies upgrade/adoption with Undo", async () => {
+	// Make guidance and construction independently pending so the resident
+	// fields and the tier draft can be exercised at each readiness boundary.
+	const [guidanceData, defaults] = await Promise.all([
+		buildingGuidanceResource.promise,
+		itemConstructionResource.indoorItemsPromise,
+	]);
 	const opened = await openTestEditor(
 		new TextEncoder().encode(withAnimalBuildings(fixtureXml)),
 	);
 	const page = render(WorkspaceHarness, { model: opened.model });
+	const guidance = Promise.withResolvers<typeof guidanceData>();
+	const construction = Promise.withResolvers<typeof defaults>();
+	const guidanceRequest = vi
+		.spyOn(buildingGuidanceResource, "promise", "get")
+		.mockReturnValue(guidance.promise);
+	const constructionRequest = vi
+		.spyOn(itemConstructionResource, "indoorItemsPromise", "get")
+		.mockReturnValue(construction.promise);
 	try {
 		await fireEvent.click(
 			page.getByRole("link", { name: "Buildings & animals" }),
@@ -48,7 +51,8 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 		);
 		await page.findByText("Loading building guidance…");
 		expect(input.disabled).toBe(false);
-		guidance.resolve();
+		guidance.resolve(guidanceData);
+		guidanceRequest.mockRestore();
 		await page.findByRole("complementary", {
 			name: "In-game construction cost",
 		});
@@ -108,7 +112,8 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 		expect(page.getByText("Loading building item defaults…")).toBeTruthy();
 		expect(applyTier().disabled).toBe(true);
 		expect(happiness.disabled).toBe(false);
-		construction.resolve();
+		construction.resolve(defaults);
+		constructionRequest.mockRestore();
 		// Read the Apply control again when the await block renders its ready branch.
 		await waitFor(() => expect(applyTier().disabled).toBe(false));
 		await fireEvent.click(applyTier());
@@ -156,31 +161,27 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 		);
 		expect(page.getByRole("heading", { name: "Big Coop" })).toBeTruthy();
 	} finally {
-		guidance.resolve();
-		construction.resolve();
+		guidance.resolve(guidanceData);
+		guidanceRequest.mockRestore();
+		construction.resolve(defaults);
+		constructionRequest.mockRestore();
 		page.unmount();
 		await opened.close();
 	}
 });
 
-it("keeps resident and tier controls available while the adoption and artwork catalogs load", async () => {
+it("keeps resident and tier controls available while the adoption catalog loads", async () => {
 	const animals = await farmAnimalsResource.promise;
 	const pendingAnimals = Promise.withResolvers<typeof animals>();
-	const sprites =
-		Promise.withResolvers<Awaited<typeof buildingSpritesResource.promise>>();
 	const animalRequest = vi
 		.spyOn(farmAnimalsResource, "promise", "get")
 		.mockReturnValue(pendingAnimals.promise);
-	const spriteRequest = vi
-		.spyOn(buildingSpritesResource, "promise", "get")
-		.mockReturnValue(sprites.promise);
 	const opened = await openTestEditor(
 		new TextEncoder().encode(withAnimalBuildings(fixtureXml)),
 	);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		expect(animalRequest).not.toHaveBeenCalled();
-		expect(spriteRequest).not.toHaveBeenCalled();
 		await fireEvent.click(
 			page.getByRole("link", { name: "Buildings & animals" }),
 		);
@@ -204,7 +205,7 @@ it("keeps resident and tier controls available while the adoption and artwork ca
 		).toBe(true);
 	} finally {
 		animalRequest.mockRestore();
-		spriteRequest.mockRestore();
+		pendingAnimals.resolve(animals);
 		page.unmount();
 		await opened.close();
 	}

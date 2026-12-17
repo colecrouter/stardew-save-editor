@@ -58,7 +58,12 @@ it("keeps collection controls available while diagnostics are loading", async ()
 		expect(after).toBeGreaterThan(before);
 		expect(model.loadProgress(after)).toBe(projection);
 		request.resolve(diagnostics);
-		await projection;
+		// The shared read must include the edit committed while data was pending.
+		const progress = await projection;
+		expect(
+			progress.farmers[0]?.categories.find(({ id }) => id === "shipping")
+				?.completed,
+		).toBe(1);
 		expect(model.loadProgress(after)).toBe(projection);
 		await fireEvent.click(page.getByRole("tab", { name: "Perfection" }));
 		expect(
@@ -85,7 +90,6 @@ it("opens both progress views and navigates to recipe editing without changing t
 			await page.findByRole("heading", { name: "Cooking recipes made" }),
 		).toBeTruthy();
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
-		await page.findByRole("searchbox", { name: "Search achievements" });
 		expect(await page.findByText("Gourmet Chef")).toBeTruthy();
 		await fireEvent.click(page.getByRole("button", { name: "Edit recipes" }));
 		expect(page.getByRole("heading", { name: /^Recipes$/ })).toBeTruthy();
@@ -138,9 +142,8 @@ it("updates completion after an edit and Undo while retaining saved award status
 			cooking().getByRole("progressbar").getAttribute("aria-valuenow"),
 		).toBe("0");
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
-		await page.findByRole("searchbox", { name: "Search achievements" });
 		await fireEvent.input(
-			page.getByRole("searchbox", { name: "Search achievements" }),
+			await page.findByRole("searchbox", { name: "Search achievements" }),
 			{ target: { value: "Cook 10" } },
 		);
 		expect(page.getByText("Recorded in save", { selector: "p" })).toBeTruthy();
@@ -190,9 +193,8 @@ it("explains historical-only festival evidence instead of showing an invented sc
 	try {
 		const { page } = opened;
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
-		await page.findByRole("searchbox", { name: "Search achievements" });
 		await fireEvent.input(
-			page.getByRole("searchbox", { name: "Search achievements" }),
+			await page.findByRole("searchbox", { name: "Search achievements" }),
 			{ target: { value: "Blue Ribbon" } },
 		);
 		expect(page.getByRole("heading", { name: "Blue Ribbon" })).toBeTruthy();

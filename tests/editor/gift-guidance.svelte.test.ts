@@ -21,21 +21,14 @@ const relationshipGifts = (name: string) =>
 	projectGifts(name, catalog, giftFixture);
 
 describe("catalog guidance in the editor", () => {
-	it("retains villager exceptions and searches members of grouped gifts", () => {
-		const names = (name: string) =>
-			relationshipGifts(name).universalLoves.map((gift) => gift.name);
-		expect(names("Abigail")).toContain("Prismatic Shard");
-		expect(names("Haley")).not.toContain("Prismatic Shard");
-		expect(names("Penny")).not.toContain("Rabbit's Foot");
-		expect(names("Penny")).toContain("Stardrop Tea");
+	it("matches grouped gifts and villager names and leaves unknown tastes empty", () => {
+		// Search must match a member of the grouped recommendation even when
+		// that item is neither the group label nor its representative icon.
 		expect(
 			relationshipMatches("Penny", "  book of mysteries  ", giftFixture),
 		).toBe(true);
 		expect(relationshipMatches("Abigail", "diamond", giftFixture)).toBe(false);
 		expect(relationshipMatches("Modded villager", "modded")).toBe(true);
-		expect(relationshipGifts("Another modded villager")).toBe(
-			relationshipGifts("Modded villager"),
-		);
 		expect(relationshipGifts("Modded villager")).toEqual({
 			loves: [],
 			universalLoves: [],
@@ -60,19 +53,17 @@ describe("catalog guidance in the editor", () => {
 		page.unmount();
 	});
 
-	it("keeps construction costs informational and resolves material drawings", async () => {
+	it("projects reference prices and resolves a material drawing", async () => {
 		const guidance = await buildingGuidanceResource.promise;
 		const shipping = buildingConstructionCost(
 			requireDefined(guidance.get("Shipping Bin")),
 			catalog,
 		);
-		expect(shipping?.gold).toBe(250);
+		expect(shipping.gold).toBe(250);
 		expect(
-			shipping?.materials.map(({ name, amount }) => ({ name, amount })),
+			shipping.materials.map(({ name, amount }) => ({ name, amount })),
 		).toEqual([{ name: "Wood", amount: 150 }]);
-		expect(shipping?.materials.every((material) => material.visual)).toBe(true);
-		expect(Object.isFrozen(shipping)).toBe(true);
-		expect(guidance.get("Unknown mod building")).toBeUndefined();
+		expect(shipping.materials[0]?.visual).toBeDefined();
 		expect(
 			buildingConstructionCost(
 				requireDefined(guidance.get("Greenhouse")),

@@ -7,21 +7,18 @@ import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
 import { fixtureXml, parser } from "./fixtures";
 
-const catalogLoad = vi.hoisted(() => ({ gate: Promise.withResolvers<void>() }));
-vi.mock(
-	import("../../src/lib/editor/inventory/item-factory.ts"),
-	async (original) => {
-		// Model a cold chunk request without relying on browser network timing.
-		await catalogLoad.gate.promise;
-		return original();
-	},
-);
-
 // Real full-save UI projections need a bounded integration budget on CI.
 describe("backpack catalog workflow", () => {
 	it("browses without writes, adds to the chosen empty slot, and follows add/remove through undo and redo", async () => {
+		// Hold the picker read in this scenario only. Commands use the real
+		// catalog once the picker is ready, and other tests can load it directly.
+		const catalog = await itemConstructionResource.catalogPromise;
+		const loading = Promise.withResolvers<typeof catalog>();
 		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
 		const page = render(BackpackHarness, { model: opened.model });
+		const request = vi
+			.spyOn(itemConstructionResource, "catalogPromise", "get")
+			.mockReturnValue(loading.promise);
 		try {
 			const original = parser.parse(fixtureXml);
 			await fireEvent.click(
@@ -32,7 +29,8 @@ describe("backpack catalog workflow", () => {
 				page.queryByRole("searchbox", { name: "Search items" }),
 			).toBeNull();
 			expect(page.getByRole("button", { name: "Slot 4: Empty" })).toBeTruthy();
-			catalogLoad.gate.resolve();
+			loading.resolve(catalog);
+			request.mockRestore();
 
 			await fireEvent.input(
 				await page.findByRole("searchbox", { name: "Search items" }),
@@ -53,7 +51,6 @@ describe("backpack catalog workflow", () => {
 				).toBeTruthy(),
 			);
 			const expected = structuredClone(original);
-			const catalog = await itemConstructionResource.catalogPromise;
 			const wood = catalog.createCatalogItem("Wood");
 			if (!wood) throw Error("Expected the Wood catalog entry");
 			expected.SaveGame.player.items[3] = malformedFixture<never>(wood);
@@ -88,7 +85,8 @@ describe("backpack catalog workflow", () => {
 			// Codec roundtrips for added items live in backpack-lifecycle.test.ts.
 			// This interaction owns selection lineage and exact Undo/Redo snapshots.
 		} finally {
-			catalogLoad.gate.resolve();
+			loading.resolve(catalog);
+			request.mockRestore();
 			page.unmount();
 			await opened.close();
 		}

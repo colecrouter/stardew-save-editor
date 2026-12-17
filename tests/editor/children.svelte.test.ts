@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 
 import { readChildren } from "../../src/lib/editor/family/children-data.ts";
+import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
@@ -8,7 +9,7 @@ import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture } from "./children-fixture.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";
 
-it("retries a failed dependency without losing the hat search or child draft", async () => {
+it("recovers hat and gift searches from a shared metadata retry and preserves the child draft", async () => {
 	// Hold the first shared request before mounting either metadata consumer.
 	// The model starts without its usual preloaded test catalog.
 	const metadata =
@@ -23,6 +24,9 @@ it("retries a failed dependency without losing the hat search or child draft", a
 		.mockReturnValue(pendingTastes.promise);
 	let opened: Awaited<ReturnType<typeof renderBrowserWorkspace>> | undefined;
 	try {
+		// Discard any picker catalog warmed by another child test, otherwise
+		// the hat picker can bypass the deliberately pending metadata request.
+		itemConstructionResource.retryCatalog();
 		opened = await renderBrowserWorkspace(childrenFixture(), "Relationships", {
 			deferItemMetadata: true,
 		});

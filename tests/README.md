@@ -8,9 +8,10 @@
 - `vpr test:browser`: Vitest Browser Mode component tests in headless Chromium.
   Run `npx playwright install chromium` once locally; CI installs the browser and
   its system dependencies before the default suite, which includes these tests.
-- `vpr test:game-data`: .NET 10 inspection/generation, generated-module
-  type checks, XML codec behavior, and synthetic XmlSerializer interoperability.
-  It rebuilds ignored test output; no game installation is required.
+- `vpr test:game-data`: checks generated-module types and runs the XML codec
+  tests in Node against committed fixtures.
+- `vpr test:game-data:compiler`: runs the synthetic compiler cases with the
+  .NET 10 SDK. Neither task requires a game installation.
 - `vpr check`: static checks, including native TypeScript and Svelte checks
   for application test files and component harnesses.
 - `npm test -- tests/engine`: engine contracts, codec preservation, and worker checks

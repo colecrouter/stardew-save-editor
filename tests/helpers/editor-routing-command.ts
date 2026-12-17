@@ -257,7 +257,7 @@ async function verifyRouting(
 			.getByRole("alert")
 			.filter({ hasText: "Game item data could not be loaded." });
 		await metadataFailure.waitFor();
-		const inventoryMetadataFailed = itemMetadataRequests === 1;
+		const inventoryRequestedMetadataOnce = itemMetadataRequests === 1;
 		const backpackReadyAfterFailure =
 			(await backpack.isEnabled()) && (await savedSlot.isVisible());
 		await summary.click();
@@ -269,7 +269,7 @@ async function verifyRouting(
 		return {
 			itemMetadataBeforeOpen,
 			itemMetadataAfterOpen,
-			inventoryMetadataFailed,
+			inventoryRequestedMetadataOnce,
 			backpackReadyWhileLoading,
 			backpackReadyAfterFailure,
 			warning,

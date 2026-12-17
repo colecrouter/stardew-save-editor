@@ -263,7 +263,7 @@ it("validates direct farm commands against the saved layout before writing", () 
 	expect(document).toEqual(before);
 });
 
-it("honors the Meadowlands tree override without allowing grass", () => {
+it("allows tree seeds and blocks grass when the placement masks differ", () => {
 	const document = tinyFixture();
 	document.SaveGame.whichFarm = "MeadowlandsFarm";
 	document.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];

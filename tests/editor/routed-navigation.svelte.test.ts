@@ -14,7 +14,7 @@ it("guards local drafts and preserves applied edits through panel history", asyn
 	);
 	expect(result.itemMetadataBeforeOpen).toBe(0);
 	expect(result.itemMetadataAfterOpen).toBe(0);
-	expect(result.inventoryMetadataFailed).toBe(true);
+	expect(result.inventoryRequestedMetadataOnce).toBe(true);
 	expect(result.backpackReadyWhileLoading).toBe(true);
 	expect(result.backpackReadyAfterFailure).toBe(true);
 	expect(result.warning).toMatch(/discard its unapplied changes/);

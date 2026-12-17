@@ -91,9 +91,8 @@ it("accounts for the full footprints of records touched by the selection", () =>
 	);
 });
 
-// Keep each recognized save class visible when the generated codec grows. These
-// are coverage notes. Runtime policies still decide eligibility from saved state
-// and the collection that owns the record.
+// Keep each recognized save class visible to the type checker as the codec
+// grows. Runtime eligibility depends on saved state and the owning collection.
 type LocationRecord =
 	| T_StardewValley_Buildings_Building
 	| T_StardewValley_Object
@@ -102,7 +101,7 @@ type LocationRecord =
 	| T_StardewValley_TerrainFeatures_ResourceClump
 	| T_StardewValley_TerrainFeatures_TerrainFeature;
 
-const reviewedClasses = {
+export const reviewedClasses = {
 	"StardewValley.Buildings.Barn": "Building definition selects capabilities",
 	"StardewValley.Buildings.Building":
 		"Building definition selects capabilities",
@@ -158,7 +157,3 @@ const reviewedClasses = {
 	"StardewValley.TerrainFeatures.Tree": "Transfers with tapper",
 	"StardewValley.Torch": "Supported placed subtype",
 } satisfies Record<Exclude<LocationRecord["$type"], "$unknown">, string>;
-
-it("keeps opaque saved classes outside the supported selection policy", () => {
-	expect(Object.keys(reviewedClasses)).not.toContain("$unknown");
-});

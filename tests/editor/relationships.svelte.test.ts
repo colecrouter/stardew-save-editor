@@ -128,7 +128,7 @@ it("groups relationship typing and shares selection with Character without retar
 		).toBeTruthy();
 
 		// Starting a fresh query picks up a failed table request. Switching
-		// farmers should recover the same query along with the new list's art.
+		// farmers should recover the same query and filter the new farmer's rows.
 		await fireEvent.input(search, { target: { value: "" } });
 		const pending =
 			Promise.withResolvers<Awaited<typeof giftTastesResource.promise>>();
@@ -138,7 +138,10 @@ it("groups relationship typing and shares selection with Character without retar
 		try {
 			await fireEvent.input(search, { target: { value: "Amethyst" } });
 			pending.reject(new Error("Gift tastes unavailable"));
-			expect(await page.findByText(/Gift search is unavailable/)).toBeTruthy();
+			await page.findByText(/Gift search is unavailable/);
+			expect(
+				page.queryByRole("spinbutton", { name: "Abigail points" }),
+			).toBeNull();
 		} finally {
 			resource.mockRestore();
 		}
@@ -150,6 +153,8 @@ it("groups relationship typing and shares selection with Character without retar
 		});
 		expect(requireInstance(recovered, HTMLInputElement).value).toBe("700");
 		expect(requireInstance(search, HTMLInputElement).value).toBe("Amethyst");
+		expect(page.queryByText(/Gift search is unavailable/)).toBeNull();
+		expect(page.queryByRole("spinbutton", { name: "Alex points" })).toBeNull();
 	} finally {
 		page.unmount();
 		await opened.close();

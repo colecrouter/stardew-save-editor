@@ -34,10 +34,12 @@ describe("item descriptions", () => {
 		const second = testItemMetadata.objects.get("180");
 		if (!first || !second) throw new Error("Expected both egg variants");
 		expect(first.name).toBe(second.name);
-		expect(descriptions.get(itemDescriptionKey(first))).toBeTruthy();
-		expect(descriptions.get(itemDescriptionKey(second))).toBeTruthy();
-		expect(descriptions.get(itemDescriptionKey(first))).not.toBe(
-			descriptions.get(itemDescriptionKey(second)),
+		// Match the text to its item ID so swapped descriptions also fail.
+		expect(descriptions.get(itemDescriptionKey(first))).toBe(
+			"Fixture white egg description.",
+		);
+		expect(descriptions.get(itemDescriptionKey(second))).toBe(
+			"Fixture brown egg description.",
 		);
 	});
 

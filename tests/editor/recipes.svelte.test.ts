@@ -1,17 +1,11 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
+import { itemDescriptionsResource } from "../../src/lib/editor/inventory/item-descriptions.ts";
 import { readRecipes } from "../../src/lib/editor/progress/recipe-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
-
-const descriptions = vi.hoisted(() => Promise.withResolvers<void>());
-vi.mock("$resources/item-descriptions", async (original) => {
-	// Hold the shared resource itself so real consumers observe its state.
-	await descriptions.promise;
-	return original();
-});
 
 async function openRecipes() {
 	// Recipe controls need two farmers and their dictionaries, not a full world.
@@ -36,9 +30,17 @@ async function openRecipes() {
 // Submit both keystrokes and selection before draining: queued edits must keep
 // their captured owner even while the shared selector moves to another farmer.
 it("groups cooked counts and preserves the edited farmer through selection", async () => {
-	const opened = await openRecipes();
-	const { page, model } = opened;
+	// Hold descriptions before mounting. Releasing them mid-edit checks that
+	// the same input survives the change from loading to ready.
+	const catalog = await itemDescriptionsResource.promise;
+	const descriptions = Promise.withResolvers<typeof catalog>();
+	const request = vi
+		.spyOn(itemDescriptionsResource, "promise", "get")
+		.mockReturnValue(descriptions.promise);
+	let opened: Awaited<ReturnType<typeof openRecipes>> | undefined;
 	try {
+		opened = await openRecipes();
+		const { page, model, hostId } = opened;
 		const count = page.getByRole("spinbutton", { name: "Fried Egg cooked" });
 		expect(requireInstance(count, HTMLInputElement).value).toBe("5");
 		await fireEvent.focus(count);
@@ -47,7 +49,8 @@ it("groups cooked counts and preserves the edited farmer through selection", asy
 		});
 		expect(description.textContent?.trim()).toBe("Loading description…");
 		await fireEvent.input(count, { target: { value: "6" } });
-		descriptions.resolve();
+		descriptions.resolve(catalog);
+		request.mockRestore();
 		expect(
 			await page.findByText("Fixture fried egg description."),
 		).toBeTruthy();
@@ -72,14 +75,14 @@ it("groups cooked counts and preserves the edited farmer through selection", asy
 		expect(snapshot.entries).toHaveLength(1);
 		expect(
 			readRecipes(snapshot.document)
-				.find((owner) => owner.farmerId === opened.hostId)
+				.find((owner) => owner.farmerId === hostId)
 				?.cooking.find((row) => row.name === "Fried Egg")?.count,
 		).toBe(66);
 		await model.commands.undo();
 		const after = readRecipes((await model.snapshot()).document);
 		expect(
 			after
-				.find((owner) => owner.farmerId === opened.hostId)
+				.find((owner) => owner.farmerId === hostId)
 				?.cooking.find((row) => row.name === "Fried Egg")?.count,
 		).toBe(5);
 		expect(
@@ -88,8 +91,9 @@ it("groups cooked counts and preserves the edited farmer through selection", asy
 				?.cooking.find((row) => row.name === "Fried Egg")?.count,
 		).toBe(17);
 	} finally {
-		descriptions.resolve();
-		await opened.dispose();
+		descriptions.resolve(catalog);
+		request.mockRestore();
+		await opened?.dispose();
 	}
 });
 

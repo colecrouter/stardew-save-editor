@@ -392,8 +392,8 @@ The generated item and texture catalogs have explicit ambient entry contracts in
 validation of arbitrary user input. Family-specific consumers still narrow the
 item discriminator before accessing subtype fields.
 
-`vpr check` runs linting, Effect-patched tsrs checks for the app, tests, and
-tooling, and rsvelte checks for application and test components. Run
+`vpr check` runs linting and Effect-patched tsrs checks for the app, tests,
+and tooling, including Svelte components. Run
 `npm test` to execute the test suite. Use `vpr check:types` or
 `vpr check:tooling` for the individual app and tooling scopes.
 `check:tooling` also checks `config/tsconfig.tools.json`, which owns Node
@@ -401,9 +401,8 @@ browser-automation scripts and their explicitly typed page callbacks.
 The separate TypeScript configurations keep browser globals
 from silently acquiring Node declarations from test or build code. The root
 `tsconfig.json` is an empty solution that lets editors discover the app, tests
-and tooling projects. CLI checks target `tsconfig.app.json`,
-`tsconfig.tests.json` and `config/tsconfig.node.json` directly; both app and test tsconfigs
-stay at the repository root so rsvelte resolves component prop types in each project. Run
+and tooling projects. Keep `tsconfig.app.json` and `tsconfig.tests.json` at
+the repository root so both projects resolve the same component paths. Run
 `vpr check:asset-dump` and `vpr test:asset-dump` for the .NET generator;
 these use synthetic fixtures and require no game installation.
 
@@ -418,8 +417,9 @@ is excluded from linting and formatting, while its types are checked.
 
 Dependency installation configures Vite+ and patches the compiler integrations
 with Effect language service support. Install the recommended VS Code extensions
-and use the workspace TypeScript SDK. The native editor integration uses
-the separate `@typescript/native` installation. When changing
+and select the workspace TypeScript SDK in `node_modules/tsrs/tsdk`.
+The Svelte extension uses `@sveltejs/ts-content-mapper` to check components
+in the app and test projects with TypeScript 7.1. When changing
 Effect code, also inspect the complete diagnostic stream:
 
 ```bash
@@ -450,11 +450,17 @@ tests that use the Effect test adapter and real Node worker threads.
 
 ### Svelte checker compatibility
 
-rsvelte checks components with the installed tsrs CLI. Its Svelte lint
-configuration enables compiler diagnostics as errors. TypeScript 6 provides the JavaScript compiler API SvelteKit uses
-to generate route types. The TypeScript 7 SDK remains an Effect and editor
-dependency. The current Effect patch command needs it even when the CLI
-project checks run through Effect's bundled tsrs build.
+The editor and Effect’s tsrs use the same Svelte content mapper. Only app and
+test checks pass `--runExternalCode` to launch it. Its file patterns limit
+checking to our components so dependencies keep their own compiler settings.
+rsvelte handles template linting and treats compiler warnings as errors.
+
+TypeScript 6 supplies SvelteKit's JavaScript API for route type generation.
+Effect's patch command uses the separate `@typescript/native` installation.
+Use `vpr lint:oxlint` to select Effect's type-aware backend. When updating
+Vite+, check that its Oxlint version is supported by `@effect/tsgo` and that
+npm resolves one copy of Vite and Vitest. The Oxfmt override keeps formatting
+on the 0.78 series because the 0.82 Linux x64 binary crashes on older CPUs.
 
 ### Toolchain timings
 

@@ -3,14 +3,19 @@ import type { ViteUserConfig } from "vite-plus";
 // Reuse the same commands in the aggregate check and standalone tasks. The
 // aggregate runs them directly to avoid reloading Kit's config after sync.
 const lintCommands = {
-	"lint:oxlint": "vp lint",
+	// Vite+ also ships an unpatched tsrs. Select Effect's type-aware linter
+	// explicitly so the configured Effect rules are available on every install.
+	"lint:oxlint": "effect-tsgo vp lint",
 	"lint:svelte":
 		"rsvelte lint -c config/rsvelte/lint.json --deny-warnings --ignore-pattern '**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,vue}' src tests",
 };
 const syncFixtureTypes = "node tools/sync-fixtures.mts";
 const checkGameData =
 	"effect-tsgo tsrs --noEmit -p tools/game-data/tsconfig.json";
-const checkAppTypes = "effect-tsgo tsrs --noEmit -p tsconfig.app.json";
+// The app and test projects launch the Svelte content mapper. Grant external
+// code execution only to those checks so Node tooling stays script-only.
+const checkAppTypes =
+	"effect-tsgo tsrs --runExternalCode --noEmit -p tsconfig.app.json";
 const checkToolingTypes = [
 	"effect-tsgo tsrs --noEmit -p config/tsconfig.node.json",
 	"effect-tsgo tsrs --noEmit -p config/tsconfig.tools.json",
@@ -54,9 +59,7 @@ export const run = {
 			checkGameData,
 			...checkToolingTypes,
 			checkAppTypes,
-			"effect-tsgo tsrs --noEmit -p tsconfig.tests.json",
-			"rsvelte typecheck --config ./config/rsvelte/tests.json",
-			"rsvelte typecheck --config ./config/rsvelte/app.json",
+			"effect-tsgo tsrs --runExternalCode --noEmit -p tsconfig.tests.json",
 		],
 		"test:browser": "vp test run --project browser --project browser-routes",
 		"test:editor": {

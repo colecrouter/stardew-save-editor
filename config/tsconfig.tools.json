@@ -3,6 +3,8 @@
 	// callbacks use browser APIs. This scope intentionally permits both without
 	// supplying Node globals to production application components.
 	"extends": "../tsconfig.app.json",
+	// Inherit Kit aliases without launching a component mapper for Node scripts.
+	"contentMappers": [],
 	"compilerOptions": {
 		"noEmit": true,
 		"types": ["$app/types", "node", "wicg-file-system-access"]

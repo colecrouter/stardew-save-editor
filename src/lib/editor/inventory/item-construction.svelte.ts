@@ -146,6 +146,7 @@ class ItemConstructionResource {
 
 	get catalogPromise() {
 		// The UI reacts to explicit retries while commands share the same request.
+		// oxlint-disable-next-line typescript/no-meaningless-void-operator -- Reading the rune registers the dependency even though the attempt count is discarded.
 		void this.#catalogAttempt;
 		return this.#catalog.promise;
 	}

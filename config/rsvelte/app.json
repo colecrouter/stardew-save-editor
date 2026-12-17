@@ -1,5 +1,0 @@
-{
-	"plugins": {
-		"typescript.check": { "tsconfig": "../../tsconfig.app.json" }
-	}
-}

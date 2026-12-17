@@ -11,6 +11,7 @@
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import NumberField from "../fields/NumberField.svelte";
+	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
 	import { type GiftTastes, giftTastesResource } from "./gift-tastes.ts";
@@ -46,6 +47,15 @@
 		selected ? createRelationshipDomain(selected, model) : undefined,
 	);
 	let search = $state("");
+	const searching = $derived(search.trim() !== "");
+	const metadataRetries = itemMetadataResource.retries;
+	const giftSearchRequest = $derived.by(() => {
+		if (!searching) return undefined;
+		// The list retries both catalogs together. Keep a live query on the
+		// same gift table request so it can recover along with the artwork.
+		void $metadataRetries;
+		return giftTastesResource.promise;
+	});
 	let tab = $state("friendships");
 	function selectTab(value: string) {
 		// Hidden panels keep their fields and drafts. End an immediate friendship
@@ -164,9 +174,9 @@
 			     matches and the empty result remain available during loading. -->
 			<GiftRecommendationRows>
 				{#snippet children(guidance)}
-					{#if search.trim()}
-						{#await giftTastesResource.promise}
-							{@render villagerRows(matchingRows(), guidance)}
+					{#if giftSearchRequest}
+						{#await giftSearchRequest}
+							{@render villagerRows(matchingRows(), guidance, false)}
 						{:then tastes}
 							{@render villagerRows(matchingRows(tastes), guidance)}
 						{:catch}
@@ -204,7 +214,11 @@
 	{/if}
 {/snippet}
 
-{#snippet villagerRows(shown: typeof rows, guidance?: GiftGuidance)}
+{#snippet villagerRows(
+	shown: typeof rows,
+	guidance?: GiftGuidance,
+	searchSettled = true,
+)}
 	<div class="relationships">
 		{#each shown as row (row.name)}
 			<section
@@ -307,9 +321,12 @@
 				{/if}
 			</section>
 		{:else}
-			<StudyAlert title="No villagers match your search">
-				<p>Try another name to find a relationship.</p>
-			</StudyAlert>
+			<!-- An empty name match can still become a gift match once the table arrives. -->
+			{#if searchSettled}
+				<StudyAlert title="No villagers match your search">
+					<p>Try another name to find a relationship.</p>
+				</StudyAlert>
+			{/if}
 		{/each}
 	</div>
 {/snippet}

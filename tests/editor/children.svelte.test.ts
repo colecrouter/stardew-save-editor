@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 
 import { readChildren } from "../../src/lib/editor/family/children-data.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
+import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture } from "./children-fixture.ts";
@@ -12,9 +13,14 @@ it("retries a failed dependency without losing the hat search or child draft", a
 	// The model starts without its usual preloaded test catalog.
 	const metadata =
 		Promise.withResolvers<Awaited<typeof itemMetadataResource.promise>>();
+	const giftTastes = await giftTastesResource.promise;
+	const pendingTastes = Promise.withResolvers<typeof giftTastes>();
 	const resource = vi
 		.spyOn(itemMetadataResource, "promise", "get")
 		.mockReturnValue(metadata.promise);
+	const tastesResource = vi
+		.spyOn(giftTastesResource, "promise", "get")
+		.mockReturnValue(pendingTastes.promise);
 	let opened: Awaited<ReturnType<typeof renderBrowserWorkspace>> | undefined;
 	try {
 		opened = await renderBrowserWorkspace(childrenFixture(), "Relationships", {
@@ -23,6 +29,17 @@ it("retries a failed dependency without losing the hat search or child draft", a
 		const { page, model } = opened;
 		await expect
 			.element(page.getByText("Loading gift recommendations…"))
+			.toBeVisible();
+		// A gift-only query has no name matches while its taste table is pending.
+		await page
+			.getByRole("searchbox", { name: "Search villagers or gifts" })
+			.fill("Amethyst");
+		await expect
+			.element(page.getByText("No villagers match your search"))
+			.not.toBeInTheDocument();
+		pendingTastes.reject(new Error("Gift tastes unavailable"));
+		await expect
+			.element(page.getByText(/Gift search is unavailable/))
 			.toBeVisible();
 		await page.getByRole("tab", { name: "Children (2)" }).click();
 		const card = page.getByRole("region", { name: "Juniper child" });
@@ -51,6 +68,7 @@ it("retries a failed dependency without losing the hat search or child draft", a
 		// Retry while the child editor stays mounted. Success must publish the
 		// metadata for existing items as well as populate the replacement list.
 		resource.mockRestore();
+		tastesResource.mockRestore();
 		await card.getByRole("button", { name: "Try again" }).click();
 		await expect
 			.element(page.getByText(/Game item data could not be loaded/))
@@ -109,11 +127,21 @@ it("retries a failed dependency without losing the hat search or child draft", a
 		// should recover from the same metadata retry without a remount.
 		await page.getByRole("tab", { name: "Friendships" }).click();
 		await expect
+			.element(
+				page.getByRole("searchbox", { name: "Search villagers or gifts" }),
+			)
+			.toHaveValue("Amethyst");
+		await expect
+			.element(page.getByText(/Gift search is unavailable/))
+			.not.toBeInTheDocument();
+		await expect
 			.element(page.getByRole("img", { name: "Amethyst" }).first())
 			.toBeVisible();
 	} finally {
 		metadata.resolve(testItemMetadata);
+		pendingTastes.resolve(giftTastes);
 		resource.mockRestore();
+		tastesResource.mockRestore();
 		await opened?.dispose();
 	}
 });

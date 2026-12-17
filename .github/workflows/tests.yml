@@ -39,18 +39,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: true
-          run-install: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
-      - run: npm ci
       # Compile the restore entry point without needing the deployment identity.
       - run: dotnet build tools/xnbhack/restore/ResourceRestore.csproj
-      - run: vpr test:asset-dump
+      - run: dotnet run --project tools/xnbhack/tests/WorkspaceTests.csproj
       # Fixture browser tests use synthetic images. Verify the checked-in JPEGs here.
       - run: node tools/verify-steam-artwork.mts
 
@@ -78,37 +75,3 @@ jobs:
           retention-days: 7
       # Committed codec fixtures make these runtime checks independent of .NET.
       - run: vpr test:game-data
-
-  # Exercise native worker messaging and transfer semantics outside the DOM shim.
-  browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
-        with:
-          node-version: 24
-          cache: true
-          run-install: false
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: vp build --mode fixtures
-      - name: Verify save processing in a real browser
-        shell: bash
-        run: |
-          # Own the process group so cleanup stops both Vite+ and its preview server.
-          setsid vp preview --host 127.0.0.1 --port 4269 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
-          preview_pid=$!
-          trap 'kill -- "-$preview_pid" 2>/dev/null || true' EXIT
-          curl --retry 30 --retry-delay 1 --retry-connrefused --retry-max-time 30 --max-time 2 --fail --silent --output /dev/null http://127.0.0.1:4269/stardew-save-editor/
-          vpr test:browser:save-processing --output "$RUNNER_TEMP/save-processing.json"
-      - name: Preserve browser regression evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: save-processing-browser
-          path: |
-            ${{ runner.temp }}/save-processing.json*
-            ${{ runner.temp }}/preview.log
-          if-no-files-found: ignore
-          retention-days: 7

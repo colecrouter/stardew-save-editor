@@ -28,6 +28,7 @@ import {
 	editorFixture,
 	malformedFixture,
 } from "../helpers/fixtures/document.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import { fixtureGame, loadFullSaveFixture } from "./fixture.ts";
 
@@ -237,9 +238,7 @@ it.effect(
 	"a failed calendar group preserves the document, metadata, identities and redo branch",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(
-				yield* Effect.promise(loadFullSaveFixture),
-			);
+			const session = yield* makeHistorySession(calendarFarmFixture());
 			yield* session.execute([today("Sun")]);
 			yield* session.undo;
 			const before = yield* session.snapshot;
@@ -322,7 +321,7 @@ it.effect(
 	"malformed calendar metadata and unsupported calendar documents fail before publication",
 	() =>
 		Effect.gen(function* () {
-			const fixture = yield* Effect.promise(loadFullSaveFixture);
+			const fixture = calendarFarmFixture();
 			const session = yield* makeHistorySession(
 				fixture,
 				{},
@@ -437,7 +436,7 @@ it.effect(
 	"calendar and inventory operations share one transaction while preserving other domain state",
 	() =>
 		Effect.gen(function* () {
-			const fixture = yield* Effect.promise(loadFullSaveFixture);
+			const fixture = calendarFarmFixture();
 			const initial: DomainState = { otherFeature: { retained: true } };
 			const session = yield* makeHistorySession(fixture, {}, initial);
 			const after = yield* session.execute(

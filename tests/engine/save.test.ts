@@ -20,7 +20,7 @@ import {
 	SaveReadError,
 } from "../../src/lib/editor/files/save-service.ts";
 import { farmers } from "../../src/lib/editor/session/domain.ts";
-import { scenarios } from "../helpers/fixtures/document.ts";
+import { editorFixture, scenarios } from "../helpers/fixtures/document.ts";
 import { makeEffectSession } from "./effect.ts";
 import { editFile } from "./platform.ts";
 import { workerCodecLayer } from "./worker-service.ts";
@@ -161,9 +161,10 @@ it.effect(
 				.decode(new Uint8Array([120, 1, 2]))
 				.pipe(Effect.flip);
 			expect(compressed.stage).toBe("decompress");
-			const fs = yield* FileSystem.FileSystem;
-			const wrongVersion = yield* codec.decode(yield* fs.readFile(fixturePath));
-			Object.assign(wrongVersion.SaveGame, { gameVersion: "1.7.0" });
+			// Keep the envelope valid so this exercises version rejection after
+			// decoding instead of an earlier missing-player or calendar failure.
+			const wrongVersion = editorFixture();
+			wrongVersion.SaveGame.gameVersion = "1.7.0";
 			const unsupported = yield* codec
 				.decode(yield* codec.encode(wrongVersion))
 				.pipe(Effect.flip);

@@ -1,36 +1,5 @@
 // These globals belong only to browser automation's isolated pages/workers.
 // Production tsconfigs do not include them: an application cannot rely on probes.
-export interface InputSample {
-	phase: string;
-	value: string;
-	started: number;
-	trusted: boolean;
-	sequence: number;
-}
-export interface CommitSample extends InputSample {
-	committed: number;
-	commitMs: number;
-	frameMs?: number;
-}
-export interface EditorProbe {
-	phase: string | undefined;
-	pending: InputSample[];
-	commits: CommitSample[];
-	inputs: InputSample[];
-	keys: Array<{
-		phase: string;
-		type: string;
-		key: string;
-		timestamp: number;
-		captureBoundMs: number;
-	}>;
-	timing: Array<{ type: string; timestamp: number; processingDelayMs: number }>;
-	mismatches: Array<{ expected: string; actual: string }>;
-	read: () => string;
-	field: HTMLInputElement;
-	node: Element;
-	dispose: () => void;
-}
 export interface ExportSample {
 	elapsedMs: number;
 	pickerMs: number;
@@ -50,9 +19,6 @@ export interface ImportSource {
 	mainReads: number;
 }
 declare global {
-	interface PerformanceObserverInit {
-		durationThreshold?: number;
-	}
 	interface Window {
 		exportBenchmark: {
 			samples: ExportSample[];
@@ -73,7 +39,6 @@ declare global {
 			started: number;
 		};
 		__ownedDownloadUrls: Set<string>;
-		__editorProbe: EditorProbe;
 		writes: string[];
 		holdImport: boolean;
 		holdExport: boolean;

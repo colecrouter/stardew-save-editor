@@ -581,6 +581,17 @@ it("keeps unknown namespaced item classes opaque", () => {
 	});
 });
 
+// A weapon saved without <type> loads as type 0, the stabbing sword. The game
+// cannot animate that type, so the farmer freezes on the first swing. The
+// game turns data type 0 into 3 (slashing sword) when it creates the weapon,
+// and saves made by the game show the converted value.
+it("saves each new weapon with the type the game itself would save", () => {
+	// Weapon data lists the Scythe as 0. The game saves it as slashing (3).
+	expect(requireRecord(item("Scythe"))["type"]).toBe(3);
+	// Weapons already listed as slashing swords are left unchanged.
+	expect(requireRecord(item("Rusty Sword"))["type"]).toBe(3);
+});
+
 // Before 1.6.9 the game keyed ring light sources on uniqueID. 1.6.15 no longer
 // saves it, but older 1.6 saves still need distinct IDs, so each new ring gets
 // its own, even when it is the same kind as another.

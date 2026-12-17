@@ -1,5 +1,5 @@
 {
-	// Vite and maintenance scripts run in Node rather than in the browser. Keep them out
+	// Vite and its configuration modules run in Node. Keep them out
 	// of the app scope and do not supply DOM globals to configuration code.
 	"extends": "../tsconfig.base.json",
 	"compilerOptions": {
@@ -11,5 +11,5 @@
 		"moduleResolution": "Bundler",
 		"target": "ESNext"
 	},
-	"include": ["../vite.config.ts", "*.ts", "../scripts/*.mjs"]
+	"include": ["../vite.config.ts", "*.ts"]
 }

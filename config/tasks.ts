@@ -98,11 +98,6 @@ export const run = {
 		},
 		"effect:diagnostics:tests":
 			"effect-tsgo diagnostics --project tsconfig.tests.json",
-		"benchmark:toolchain": {
-			command: "node scripts/benchmark-toolchain.mjs",
-			// Each invocation measures fresh compiler and test processes.
-			cache: false,
-		},
 		"game-data:fixtures": "node tools/game-data/tests/regenerate-fixtures.mjs",
 		"check:game-data:fixtures":
 			"node tools/game-data/tests/regenerate-fixtures.mjs --check",

@@ -235,7 +235,6 @@ export const lintPolicy = {
 		},
 		{
 			files: [
-				"scripts/**",
 				"tools/**/*.mjs",
 				"tools/**/*.mts",
 				"tools/**/*.node.ts",

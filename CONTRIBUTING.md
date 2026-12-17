@@ -462,40 +462,6 @@ Vite+, check that its Oxlint version is supported by `@effect/tsgo` and that
 npm resolves one copy of Vite and Vitest. The Oxfmt override keeps formatting
 on the 0.78 series because the 0.82 Linux x64 binary crashes on older CPUs.
 
-### Toolchain timings
-
-Run `vpr benchmark:toolchain /tmp/stardew-toolchain-benchmark` to record
-sequential wall times and command logs. The test probe uses the same 34 tests and
-two workers on both revisions. A separate `test-full-save` probe exercises the
-public-save import/export preservation cases with one worker. It uses each
-revision’s editor codec and is unsuitable for like-for-like toolchain comparisons
-across the legacy editor’s retirement. Fixed worker counts
-control these measurements only; regular test runs use Vitest's default concurrency.
-The native and Svelte probes check both app and test scopes, with Node tooling
-also included in the native probe.
-
-For a revision without the harness, copy `scripts/benchmark-toolchain.mjs` outside
-the checkout, install that revision with `npm ci`, and invoke the copy with Node
-from the repository root. Use clean checkouts without a local
-`.env.sentry-build-plugin`; the harness clears `SENTRY_AUTH_TOKEN` so authenticated
-uploads do not affect build timings. Filesystem caches are not cleared. Each
-command gets one local observation, not a statistical performance claim.
-Committed observations and the compared revisions are in
-[`benchmarks/toolchain.json`](benchmarks/toolchain.json). Those original observations
-predate the `test-full-save` probe and do not establish codec performance parity.
-The original artifact's `environment.node` records only the harness launcher's
-version; child runtimes were not captured, so it does not establish that both
-revisions ran every command on the same Node version. Vite+ can select a managed
-Node independently of the launcher.
-
-New harness results record `launcherNode`, actual per-command `nodeProcesses`,
-and deduplicated `selectedNodes`, alongside revision, dirty-tree state and
-CPU/memory metadata. A small Node startup preload writes each command's
-`*.nodes.jsonl` journal; timings include that instrumentation overhead, while
-journal parsing and log publication occur afterward. Existing `NODE_OPTIONS` are
-preserved. Missing or unreadable provenance is reported and makes the harness
-exit unsuccessfully; it never substitutes the launcher's version for a child.
-
 ### Native structured cloning
 
 The browser baseline includes Safari/iOS 15.4 and native `structuredClone`.

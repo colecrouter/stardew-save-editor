@@ -69,9 +69,7 @@ special cancellation/lifetime setup explicit. Use `tinyFixture` for rule tests a
 cases for preservation. All Vitest suites inherit the shared runner deadlines,
 including full import/export work with the event-based codec. Individual tests
 and async assertions do not override them. These budgets detect stuck
-correctness tests, not acceptable runtime latency. Use the
-separate full-save probe in `vpr benchmark:toolchain` to compare codec-heavy
-work across revisions; the small inventory probe does not exercise that boundary.
+correctness tests, not acceptable runtime latency.
 UI interaction suites can open decoded fixtures through
 `tests/helpers/open-editor.ts`. This uses the production model, history and export
 service while avoiding a full XML import for each interaction. Application/engine

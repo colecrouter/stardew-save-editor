@@ -1,11 +1,88 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
-import { readQiOrders } from "../../src/lib/editor/quests/qi-order-operations.ts";
+import { readQiOrders as readBoard } from "../../src/lib/editor/quests/qi-order-operations.ts";
+import {
+	type QiOrderTemplates,
+	qiOrderTemplatesResource,
+} from "../../src/lib/editor/quests/qi-order-templates.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
+
+const definitions = await qiOrderTemplatesResource.promise;
+const readQiOrders = (document: Parameters<typeof readBoard>[0]) =>
+	readBoard(document, definitions);
+
+it.each(["resolves", "fails"] as const)(
+	"keeps saved notices available when loading the catalog %s",
+	async (outcome) => {
+		const document = parser.parse(fixtureXml);
+		Object.assign(document.SaveGame, {
+			availableSpecialOrders: [
+				{
+					questKey: "QiChallenge3",
+					orderType: "Qi",
+					questName: "Saved kart offer",
+				},
+				{
+					questKey: "QiChallenge4",
+					orderType: "Qi",
+					questName: "Saved stone offer",
+				},
+			],
+			specialOrders: [
+				{ questKey: "Mod.Active", orderType: "Qi", questState: "InProgress" },
+			],
+		});
+		const request = Promise.withResolvers<QiOrderTemplates>();
+		const resource = vi
+			.spyOn(qiOrderTemplatesResource, "promise", "get")
+			.mockReturnValue(request.promise);
+		try {
+			const opened = await openTestDocument(document);
+			const page = render(WorkspaceHarness, { model: opened.model });
+			try {
+				expect(resource).not.toHaveBeenCalled();
+				await fireEvent.click(page.getByRole("link", { name: "Qi orders" }));
+				await page.findByText("Loading Qi order templates…");
+				expect(page.getByText("2/2 board offers")).toBeTruthy();
+				expect(page.getByRole("button", { name: /^Mod.Active/ })).toBeTruthy();
+				await fireEvent.click(
+					page.getByRole("button", { name: /^Saved stone offer/ }),
+				);
+				expect(
+					page.getByRole("checkbox", { name: "Offer Saved stone offer" }),
+				).toHaveProperty("disabled", true);
+
+				if (outcome === "resolves") {
+					request.resolve(definitions);
+					await page.findByRole("region", {
+						name: "Four Precious Stones order",
+					});
+				} else {
+					request.reject(new Error("Sample Qi order templates unavailable"));
+					await page.findByText(/Qi order templates could not be loaded/);
+				}
+				const label =
+					outcome === "resolves" ? "Four Precious Stones" : "Saved stone offer";
+				expect(
+					page.getByRole("region", { name: `${label} order` }),
+				).toBeTruthy();
+				expect(
+					page.getByRole("checkbox", { name: `Offer ${label}` }),
+				).toHaveProperty("disabled", outcome === "fails");
+			} finally {
+				page.unmount();
+				await opened.close();
+			}
+		} finally {
+			request.resolve(definitions);
+			resource.mockRestore();
+		}
+	},
+);
 
 // The real workspace exercises discrete offer fields, coordinated dialogs and
 // global Undo through one file queue; no domain transaction is stubbed out.

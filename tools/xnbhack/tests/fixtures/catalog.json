@@ -1,5 +1,232 @@
 [
 	{
+		"name": "catalog validates shared game IDs with different ingredient variants",
+		"op": "validateEditorItemCatalog",
+		"args": [
+			[
+				{ "name": "Sample fruit", "_type": "Object", "_key": "10" },
+				{
+					"name": "Sample wine",
+					"_type": "Object",
+					"_key": "348",
+					"unpreservedItemId": "10"
+				}
+			]
+		],
+		"expected": true
+	},
+	{
+		"name": "catalog rejects a variant whose ingredient will not be published",
+		"op": "validateEditorItemCatalog",
+		"args": [
+			[
+				{
+					"name": "Sample wine",
+					"_type": "Object",
+					"_key": "348",
+					"unpreservedItemId": "10"
+				}
+			]
+		],
+		"error": "Item Sample wine refers to missing ingredient 10."
+	},
+	{
+		"name": "catalog rejects rows without their saved identity",
+		"op": "validateEditorItemCatalog",
+		"args": [[{ "name": "Sample", "_type": "Object" }]],
+		"error": "An editor item is missing its name, type, or ID."
+	},
+	{
+		"name": "item construction exports only factory fields and follows the last metadata entry",
+		"op": "editorItemConstruction",
+		"args": [
+			[
+				{
+					"name": "Duplicated",
+					"edibility": 3
+				},
+				{
+					"name": "Duplicated",
+					"spriteIndex": 8
+				},
+				{
+					"name": "Fixture Pan",
+					"attachmentSlots": 1,
+					"price": 300,
+					"spriteIndex": 4
+				},
+				{
+					"name": "Fixture Table",
+					"boundingBoxSize": {
+						"width": 2,
+						"height": 1
+					},
+					"rotations": 2,
+					"tilesheetSize": {
+						"width": 3,
+						"height": 2
+					}
+				}
+			]
+		],
+		"expected": {
+			"Fixture Pan": {
+				"attachmentSlots": 1,
+				"price": 300
+			},
+			"Fixture Table": {
+				"boundingBoxSize": {
+					"width": 2,
+					"height": 1
+				},
+				"rotations": 2
+			}
+		}
+	},
+	{
+		"name": "editor item descriptions use type, game ID and variant name and omit unusable text",
+		"op": "editorItemDescriptions",
+		"args": [
+			[
+				{
+					"_type": "Object",
+					"_key": "10",
+					"name": "Same name",
+					"description": "First"
+				},
+				{
+					"_type": "Object",
+					"_key": "11",
+					"name": "Same name",
+					"description": "Second"
+				},
+				{
+					"_type": "Object",
+					"_key": "10",
+					"name": "Variant",
+					"description": "Variant text"
+				},
+				{
+					"_type": "Object",
+					"_key": "12",
+					"name": "Unresolved",
+					"description": "[LocalizedText Token]"
+				},
+				{
+					"_type": "Object",
+					"_key": "13",
+					"name": "Needs arguments",
+					"description": "A whole {0}."
+				},
+				{
+					"_type": "Object",
+					"_key": "14",
+					"name": "No text"
+				}
+			]
+		],
+		"expected": {
+			"Object\t10\tSame name": "First",
+			"Object\t11\tSame name": "Second",
+			"Object\t10\tVariant": "Variant text"
+		}
+	},
+	{
+		"name": "English editor item entries omit display text",
+		"op": "editorItemEntry",
+		"args": [
+			{
+				"_type": "Object",
+				"_key": "42",
+				"name": "Example Jelly",
+				"displayName": "[LocalizedText Strings\\Objects:Example_Name]",
+				"description": "An example preserve.",
+				"edibility": 4,
+				"preservedItemName": "Jelly"
+			}
+		],
+		"expected": [
+			"Example Jelly",
+			{
+				"_type": "Object",
+				"_key": "42",
+				"name": "Example Jelly",
+				"preservedItemName": "Jelly"
+			}
+		]
+	},
+	{
+		"name": "floor swatches retain only pixel-aligned crops within the standard atlas",
+		"op": "floorSwatches",
+		"args": [
+			{
+				"17": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 0,
+						"Y": 240
+					}
+				},
+				"20": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 64.0,
+						"Y": 8
+					}
+				},
+				"21": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 241,
+						"Y": 0
+					}
+				},
+				"22": {
+					"Texture": "Custom",
+					"Corner": {
+						"X": 0,
+						"Y": 0
+					}
+				},
+				"24": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 1.5,
+						"Y": 0
+					}
+				},
+				"26": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": 0,
+						"Y": -1
+					}
+				},
+				"28": {
+					"Texture": "TerrainFeatures\\Flooring",
+					"Corner": {
+						"X": "8",
+						"Y": 4
+					}
+				},
+				"29": {
+					"Texture": "TerrainFeatures\\Flooring"
+				},
+				"30": null
+			}
+		],
+		"expected": {
+			"17": {
+				"x": 0,
+				"y": 240
+			},
+			"20": {
+				"x": 64,
+				"y": 8
+			}
+		}
+	},
+	{
 		"name": "custom boot palette and menu sprite remain separate",
 		"op": "legacyItems",
 		"args": [
@@ -2129,6 +2356,24 @@
 		}
 	},
 	{
+		"name": "crafting output IDs distinguish objects, big craftables and legacy rings",
+		"op": "craftingOutputs",
+		"args": [
+			{
+				"Object recipe": "388 1/Field/130 2/false/default/",
+				"Big craftable recipe": "388 1/Home/130/true/default/",
+				"Ring recipe": "388 1/Home/839/Ring/default/",
+				"Qualified recipe": "388 1/Home/(BC)Example.Machine 1/false/default/"
+			}
+		],
+		"expected": {
+			"Object recipe": "(O)130",
+			"Big craftable recipe": "(BC)130",
+			"Ring recipe": "(O)839",
+			"Qualified recipe": "(BC)Example.Machine"
+		}
+	},
+	{
 		"name": "cooking recipe progress IDs: reads %s with an optional quantity",
 		"op": "getCookingRecipeOutput",
 		"args": ["Fried Egg", "-5 1/10 10/194/default/"],
@@ -2291,6 +2536,59 @@
 				}
 			}
 		]
+	},
+	{
+		"name": "building rules keep exterior tiles without requiring artwork",
+		"op": "buildingRules",
+		"args": [
+			{
+				"Size": { "X": 4, "Y": 3 },
+				"MaxOccupants": 2,
+				"HayCapacity": 5,
+				"AllowsFlooringUnderneath": false,
+				"Texture": "Buildings/Sample",
+				"HumanDoor": { "X": 1, "Y": 2 },
+				"AdditionalPlacementTiles": [
+					{
+						"TileArea": { "X": 1, "Y": 3, "Width": 2, "Height": 1 },
+						"OnlyNeedsToBePassable": true
+					}
+				]
+			}
+		],
+		"expected": {
+			"name": "Sample building",
+			"footprint": { "X": 4, "Y": 3 },
+			"maxOccupants": 2,
+			"hayCapacity": 5,
+			"allowsFlooringUnderneath": false,
+			"humanDoor": { "X": 1, "Y": 2 },
+			"additionalPlacementTiles": [
+				{
+					"area": { "X": 1, "Y": 3, "Width": 2, "Height": 1 },
+					"passable": true
+				}
+			]
+		}
+	},
+	{
+		"name": "pet icon cannot overflow the copied cursor sheet",
+		"op": "petAppearances",
+		"args": [
+			{
+				"Cat": {
+					"Breeds": [
+						{
+							"Id": "sample",
+							"IconTexture": "LooseSprites\\Cursors",
+							"IconSourceRect": { "X": 1, "Y": 0, "Width": 16, "Height": 16 }
+						}
+					]
+				}
+			},
+			{ "width": 16, "height": 16 }
+		],
+		"error": "Pet icon lies outside Cursors.png for Cat/sample."
 	},
 	{
 		"name": "duplicate pet breeds rejected",
@@ -2679,6 +2977,241 @@
 					"hidden": true
 				}
 			]
+		}
+	},
+	{
+		"name": "gift references use exported item names in both groups",
+		"op": "giftReferences",
+		"args": [
+			{
+				"Villager": {
+					"loves": [{ "item": "Personal gift" }],
+					"universalLoves": [{ "item": "Shared gift" }]
+				}
+			},
+			[
+				["Personal gift", {}],
+				["Shared gift", {}]
+			]
+		],
+		"expected": null
+	},
+	{
+		"name": "missing universal gift references fail export validation",
+		"op": "giftReferences",
+		"args": [
+			{
+				"Villager": {
+					"loves": [{ "item": "Personal gift" }],
+					"universalLoves": [{ "item": "Shared gift" }]
+				}
+			},
+			[["Personal gift", {}]]
+		],
+		"error": "Gift recommendation for Villager references missing item 'Shared gift'."
+	},
+	{
+		"name": "farm preview masks match the compiled ground tiles",
+		"op": "farmMapRules",
+		"args": [
+			"<map orientation=\"orthogonal\" width=\"2\" height=\"1\" tilewidth=\"16\" tileheight=\"16\"><tileset firstgid=\"1\" tilecount=\"1\" columns=\"1\"><image source=\"sample.png\"/><tile id=\"0\"><properties><property name=\"Diggable\"/></properties></tile></tileset><layer name=\"Back\"><data encoding=\"csv\">1,0</data></layer></map>"
+		],
+		"expected": {
+			"width": 2,
+			"height": 1,
+			"placement": [0, 0],
+			"buildable": [0, 0],
+			"diggable": [0, 0],
+			"water": [],
+			"noCrabPots": [],
+			"noTrees": [],
+			"noGrass": [],
+			"noSprinklers": []
+		}
+	},
+	{
+		"name": "farm export rejects tile IDs outside the inline sheets",
+		"op": "farmMapRules",
+		"args": [
+			"<map orientation=\"orthogonal\" width=\"2\" height=\"1\" tilewidth=\"16\" tileheight=\"16\"><tileset firstgid=\"1\" tilecount=\"1\" columns=\"1\"><image source=\"sample.png\"/><tile id=\"0\"><properties><property name=\"Diggable\"/></properties></tile></tileset><layer name=\"Back\"><data encoding=\"csv\">1,2</data></layer></map>"
+		],
+		"error": "Farm map tile 2 is outside the exported tilesheets."
+	},
+	{
+		"name": "farm artwork keeps ordered layers and duplicate PNG ranges and omits spawn hints",
+		"op": "farmMapArt",
+		"args": [
+			"<map orientation=\"orthogonal\" width=\"2\" height=\"1\" tilewidth=\"16\" tileheight=\"16\"><tileset firstgid=\"1\" tilecount=\"1\" columns=\"1\"><image source=\"sample\"/></tileset><tileset firstgid=\"2\" tilecount=\"1\" columns=\"1\"><image source=\"sample.png\"/></tileset><layer name=\"Back\"><data encoding=\"csv\">1,0</data></layer><layer name=\"Paths\"><data encoding=\"csv\">100,100</data></layer><layer name=\"Front\"><data encoding=\"csv\">0,2</data></layer></map>"
+		],
+		"expected": {
+			"width": 2,
+			"height": 1,
+			"tileSize": 16,
+			"tilesets": [
+				{ "first": 1, "count": 1, "columns": 1, "filename": "sample.png" },
+				{ "first": 2, "count": 1, "columns": 1, "filename": "sample.png" }
+			],
+			"layers": [
+				[1, 0],
+				[0, 2]
+			]
+		}
+	},
+	{
+		"name": "farm artwork rejects sheet paths outside the export",
+		"op": "farmMapArt",
+		"args": [
+			"<map orientation=\"orthogonal\" width=\"2\" height=\"1\" tilewidth=\"16\" tileheight=\"16\"><tileset firstgid=\"1\" tilecount=\"1\" columns=\"1\"><image source=\"../sample.png\"/></tileset><layer name=\"Back\"><data encoding=\"csv\">1,0</data></layer></map>"
+		],
+		"error": "Unsupported farm tilesheet: ../sample.png."
+	},
+	{
+		"name": "farm artwork rejects short tile arrays",
+		"op": "farmMapArt",
+		"args": [
+			"<map orientation=\"orthogonal\" width=\"2\" height=\"1\" tilewidth=\"16\" tileheight=\"16\"><tileset firstgid=\"1\" tilecount=\"1\" columns=\"1\"><image source=\"sample\"/></tileset><layer name=\"Back\"><data encoding=\"csv\">1</data></layer></map>"
+		],
+		"error": "Unsupported farm tile layer."
+	},
+	{
+		"name": "Qi exports resolve display text and preserve save tokens and dropbox coordinates",
+		"op": "qiOrders",
+		"args": [
+			{
+				"SampleQi": {
+					"OrderType": "Qi",
+					"Name": "[Name]",
+					"Text": "[Description]",
+					"Duration": "TwoWeeks",
+					"SpecialRule": "",
+					"Objectives": [
+						{
+							"Type": "Donate",
+							"Text": "[Objective]",
+							"RequiredCount": "3",
+							"Data": {
+								"DropBox": "SampleBox",
+								"DropBoxGameLocation": "SampleRoom",
+								"DropBoxIndicatorLocation": "1 3"
+							}
+						}
+					],
+					"Rewards": [{ "Type": "Gems", "Data": { "Amount": "10" } }]
+				}
+			},
+			{
+				"Name": "Sample challenge",
+				"Description": "Sample description",
+				"Objective": "Sample objective"
+			}
+		],
+		"expected": [
+			{
+				"questKey": "SampleQi",
+				"name": "Sample challenge",
+				"description": "Sample description",
+				"nameToken": "[Name]",
+				"descriptionToken": "[Description]",
+				"duration": "TwoWeeks",
+				"durationDays": 14,
+				"specialRule": "",
+				"objectives": [
+					{
+						"type": "Donate",
+						"description": "Sample objective",
+						"maxCount": 3,
+						"acceptableContextTagSets": "",
+						"dropBox": "SampleBox",
+						"dropBoxGameLocation": "SampleRoom",
+						"dropBoxTileLocation": "1 3"
+					}
+				],
+				"rewardGems": 10
+			}
+		]
+	},
+	{
+		"name": "Qi exports reject invalid dropbox coordinates",
+		"op": "qiOrders",
+		"args": [
+			{
+				"SampleQi": {
+					"OrderType": "Qi",
+					"Name": "[Name]",
+					"Text": "[Description]",
+					"Duration": "TwoWeeks",
+					"SpecialRule": "",
+					"Objectives": [
+						{
+							"Type": "Donate",
+							"Text": "[Objective]",
+							"RequiredCount": "3",
+							"Data": {
+								"DropBox": "SampleBox",
+								"DropBoxGameLocation": "SampleRoom",
+								"DropBoxIndicatorLocation": "1 invalid"
+							}
+						}
+					],
+					"Rewards": [{ "Type": "Gems", "Data": { "Amount": "10" } }]
+				}
+			},
+			{
+				"Name": "Sample challenge",
+				"Description": "Sample description",
+				"Objective": "Sample objective"
+			}
+		],
+		"error": "SampleQi: invalid Qi dropbox tile."
+	},
+	{
+		"name": "building guidance exports only reference text and costs",
+		"op": "buildingGuidance",
+		"args": [
+			{
+				"Description": "[LocalizedText Sample:Description]",
+				"BuildCost": 150,
+				"BuildMaterials": [{ "ItemId": "(O)388", "Amount": 5 }],
+				"Size": { "X": 3, "Y": 2 },
+				"HumanDoor": { "X": 0, "Y": 1 }
+			}
+		],
+		"expected": {
+			"name": "Sample shed",
+			"description": "Sample description.",
+			"buildCost": 150,
+			"buildMaterials": [{ "item": "Wood", "amount": 5 }]
+		}
+	},
+	{
+		"name": "collection membership and diagnostic metadata export independently",
+		"op": "progressExports",
+		"args": [
+			{
+				"1": { "Name": "Sample crop", "Category": -75 },
+				"2": { "Name": "Sample fish", "Type": "Fish", "Category": -4 }
+			},
+			{ "Sample friend": { "PerfectionScore": true, "CanBeRomanced": true } },
+			{},
+			{ "0": "Sample award^Sample description^true" }
+		],
+		"expected": {
+			"collections": {
+				"shipping": [{ "id": "1", "name": "Sample crop" }],
+				"fish": [{ "id": "2", "name": "Sample fish" }]
+			},
+			"diagnostics": {
+				"friends": [{ "name": "Sample friend", "points": 2000 }],
+				"monsters": [],
+				"achievements": [
+					{
+						"id": 0,
+						"name": "Sample award",
+						"description": "Sample description",
+						"hidden": false
+					}
+				]
+			}
 		}
 	}
 ]

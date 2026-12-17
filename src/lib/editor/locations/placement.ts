@@ -1,5 +1,4 @@
-import buildingCatalog from "$generated/buildings.json";
-
+import { farmBuildingData } from "../farm/animalBuildingData.ts";
 import type { SaveDocument } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import { hasSeparateWalletItems } from "../storage/storage-policy.ts";
@@ -148,14 +147,6 @@ export function buildingDoorApproaches(
 			doors.push({ x: column, y: height });
 	}
 	return doors;
-}
-
-const buildingsByName = new Map<string, (typeof buildingCatalog)[number]>(
-	buildingCatalog.map((row) => [row.name, row]),
-);
-
-export function farmBuildingData(name: string) {
-	return buildingsByName.get(name);
 }
 
 /** Extra exterior areas use relative tile coordinates, like door approaches. */

@@ -17,6 +17,9 @@ it("makes browsing discrete while preserving native typing and bounded imported 
 	const opened = await openTestDocument(document);
 	const page = await render(StepperHarness, { model: opened.model });
 	try {
+		await expect
+			.element(page.getByRole("spinbutton", { name: "Skin" }))
+			.toBeVisible();
 		const input = requireInstance(
 			page
 				.getByRole("spinbutton", {
@@ -100,6 +103,9 @@ it("ignores repeated pending activation and disables browsing at the upper bound
 		);
 	const page = await render(StepperHarness, { model: opened.model });
 	try {
+		await expect
+			.element(page.getByRole("spinbutton", { name: "Skin" }))
+			.toBeVisible();
 		const input = requireInstance(
 			page
 				.getByRole("spinbutton", {
@@ -140,6 +146,9 @@ it("keeps imported indices visible and editable without silently normalizing the
 	const opened = await openTestDocument(document);
 	const page = await render(StepperHarness, { model: opened.model });
 	try {
+		await expect
+			.element(page.getByRole("spinbutton", { name: "Skin" }))
+			.toBeVisible();
 		const input = requireInstance(
 			page
 				.getByRole("spinbutton", {
@@ -189,6 +198,9 @@ it("applies an opposite arrow even when queued typing returns to the stale descr
 		holdPublication: true,
 	});
 	try {
+		await expect
+			.element(page.getByRole("spinbutton", { name: "Skin" }))
+			.toBeVisible();
 		const input = requireInstance(
 			page
 				.getByRole("spinbutton", {

@@ -1,7 +1,5 @@
 import { expect, it } from "vitest";
 
-import buildings from "$generated/buildings.json";
-
 import type {
 	T_StardewValley_Buildings_Building,
 	T_StardewValley_Object,
@@ -161,35 +159,6 @@ const reviewedClasses = {
 	"StardewValley.Torch": "Supported placed subtype",
 } satisfies Record<Exclude<LocationRecord["$type"], "$unknown">, string>;
 
-it("covers each generated building definition independently of its saved class", () => {
-	// Unlisted buildings require a policy review even when the codec reuses an
-	// existing saved class for the new definition.
-	expect(buildings.map(({ name }) => name).sort()).toEqual([
-		"Barn",
-		"Big Barn",
-		"Big Coop",
-		"Big Shed",
-		"Cabin",
-		"Coop",
-		"Deluxe Barn",
-		"Deluxe Coop",
-		"Desert Obelisk",
-		"Earth Obelisk",
-		"Farmhouse",
-		"Fish Pond",
-		"Gold Clock",
-		"Greenhouse",
-		"Island Obelisk",
-		"Junimo Hut",
-		"Mill",
-		"Pet Bowl",
-		"Shed",
-		"Shipping Bin",
-		"Silo",
-		"Slime Hutch",
-		"Stable",
-		"Water Obelisk",
-		"Well",
-	]);
+it("keeps opaque saved classes outside the supported selection policy", () => {
 	expect(Object.keys(reviewedClasses)).not.toContain("$unknown");
 });

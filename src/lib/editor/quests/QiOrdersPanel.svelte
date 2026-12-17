@@ -6,7 +6,12 @@
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
 	import { createQiOrderDomain } from "./qi-order-domain.ts";
-	import { MAX_QI_OFFERS } from "./qi-order-operations.ts";
+	import {
+		MAX_QI_OFFERS,
+		presentQiOrders,
+		qiOfferCount,
+	} from "./qi-order-operations.ts";
+	import { qiOrderTemplatesResource } from "./qi-order-templates.ts";
 	import QuestNoticeBoard from "./QuestNoticeBoard.svelte";
 
 	interface Props {
@@ -14,19 +19,11 @@
 	}
 	let { model }: Props = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
-	const domain = $derived(
-		view.current?.qiOrders
-			? createQiOrderDomain(view.current.qiOrders, model)
-			: undefined,
-	);
+	const saved = $derived(view.current?.qiOrders);
 	let search = $state("");
-	const rows = $derived(
-		(domain?.rows ?? []).filter((row) =>
-			[row.name, row.description, row.key].some((value) =>
-				value.toLowerCase().includes(search.trim().toLowerCase()),
-			),
-		),
-	);
+	// Keep the selected saved notice across the transition to catalog labels.
+	let selected = $state<string>();
+	let detailOpen = $state(false);
 	// UI status names explain the existing state without exposing serialized enum
 	// labels as the visual vocabulary. Unknown imported states retain their text.
 	function status(state: string | undefined, offered: boolean) {
@@ -35,17 +32,6 @@
 		if (state === "Failed") return "Failed";
 		return state ?? (offered ? "On the board" : "Available challenge");
 	}
-	const notices = $derived(
-		rows.map((row) => ({
-			key: row.key,
-			title: row.name,
-			summary: row.description,
-			meta: row.known
-				? `${row.rewardGems} Qi Gems · ${row.duration} challenge`
-				: "Imported order",
-			status: status(row.state, row.offered),
-		})),
-	);
 </script>
 
 <div class="heading">
@@ -56,7 +42,15 @@
 	</div>
 
 	<strong class="offer-count">
-		{domain?.offeredCount ?? 0}/{MAX_QI_OFFERS} board offers
+		{#if saved}
+			{#await qiOrderTemplatesResource.promise}
+				{qiOfferCount(saved.board)}/{MAX_QI_OFFERS} board offers
+			{:then definitions}
+				{qiOfferCount(saved.board, definitions)}/{MAX_QI_OFFERS} board offers
+			{:catch}
+				{qiOfferCount(saved.board)}/{MAX_QI_OFFERS} board offers
+			{/await}
+		{/if}
 	</strong>
 </div>
 
@@ -74,21 +68,75 @@
 	<p>Choose a notice to inspect its challenge.</p>
 </div>
 
-{#if !domain?.supported}
-	<StudyAlert
-		title="Qi orders unavailable"
-		tone="warning"
-	>
-		<p>{domain?.reason ?? "Qi orders are unavailable."}</p>
-	</StudyAlert>
+{#if saved}
+	<!-- The board can render saved offers and active challenges before its
+	     catalog arrives. Only catalog-backed eligibility and notices wait. -->
+	{#await qiOrderTemplatesResource.promise}
+		<p
+			class="catalog-status"
+			role="status"
+		>
+			Loading Qi order templates…
+		</p>
+
+		{@render orderBoard(
+			presentQiOrders(saved),
+			"No saved Qi orders match your search.",
+		)}
+	{:then definitions}
+		{@render orderBoard(
+			presentQiOrders(saved, definitions),
+			"No Qi orders match your search.",
+		)}
+	{:catch}
+		<p
+			class="catalog-status"
+			role="alert"
+		>
+			Qi order templates could not be loaded. Reload the editor to try again.
+		</p>
+
+		{@render orderBoard(
+			presentQiOrders(saved),
+			"No saved Qi orders match your search.",
+		)}
+	{/await}
 {/if}
 
-{#if domain}
+{#snippet orderBoard(board: ReturnType<typeof presentQiOrders>, empty: string)}
+	{@const domain = createQiOrderDomain(board, model)}
+	{@const query = search.trim().toLowerCase()}
+	{@const rows = domain.rows.filter((row) =>
+		[row.name, row.description, row.key].some((value) =>
+			value.toLowerCase().includes(query),
+		),
+	)}
+	{@const notices = rows.map((row) => ({
+		key: row.key,
+		title: row.name,
+		summary: row.description,
+		meta: row.known
+			? `${row.rewardGems} Qi Gems · ${row.duration} challenge`
+			: "Saved order",
+		status: status(row.state, row.offered),
+	}))}
+
+	{#if !domain.supported}
+		<StudyAlert
+			title="Qi orders unavailable"
+			tone="warning"
+		>
+			<p>{domain.reason ?? "Qi orders are unavailable."}</p>
+		</StudyAlert>
+	{/if}
+
 	<QuestNoticeBoard
 		label="Qi order notices"
 		tone="qi"
 		items={notices}
-		empty="No Qi orders match your search."
+		{empty}
+		bind:selected
+		bind:detailOpen
 	>
 		{#snippet detail(key)}
 			{@const row = rows.find((candidate) => candidate.key === key)}
@@ -156,7 +204,7 @@
 			{/if}
 		{/snippet}
 	</QuestNoticeBoard>
-{/if}
+{/snippet}
 
 <style>
 	/* The search and heading sit outside the notice board, so give their
@@ -182,6 +230,10 @@
 		color: #625a83;
 		font-size: 18px;
 		margin-top: 8px;
+	}
+	.catalog-status {
+		margin-block: 12px;
+		color: #584577;
 	}
 	.offer-count {
 		color: #584577;

@@ -7,7 +7,6 @@ import {
 	setInventoryItemProperty,
 } from "../../src/lib/editor/inventory/inventory-operations";
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
@@ -19,6 +18,8 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 const required = <A>(value: A | undefined): A => {
 	if (value === undefined) throw Error("Missing fixture value");
@@ -88,7 +89,9 @@ describe("placed chest inventory boundary", () => {
 				const id = ownerId(original),
 					session = yield* makeHistorySession(original),
 					before = yield* session.snapshot;
-				expect(required(readChests(before)[0]).supported).toBe(true);
+				expect(
+					required(readChests(before, testItemMetadata)[0]).supported,
+				).toBe(true);
 				expect(before.document).toEqual(original);
 				expect(before.entries).toHaveLength(0);
 				yield* session.transact(
@@ -123,7 +126,7 @@ describe("placed chest inventory boundary", () => {
 						original = structuredClone(document),
 						session = yield* makeHistorySession(document),
 						state = yield* session.snapshot;
-					const projected = required(readChests(state)[0]);
+					const projected = required(readChests(state, testItemMetadata)[0]);
 					expect(projected.supported).toBe(true);
 					expect(projected.slots).toHaveLength(36);
 					expect(projected.equipment).toEqual([]);
@@ -434,7 +437,9 @@ describe("placed chest inventory boundary", () => {
 					id = ownerId(original),
 					session = yield* makeHistorySession(original),
 					before = yield* session.snapshot;
-				expect(required(readChests(before)[0]).slots).toHaveLength(71);
+				expect(
+					required(readChests(before, testItemMetadata)[0]).slots,
+				).toHaveLength(71);
 				yield* session.execute([
 					{
 						type: "backpack-remove",
@@ -443,7 +448,9 @@ describe("placed chest inventory boundary", () => {
 					},
 				]);
 				const after = yield* session.snapshot;
-				expect(required(readChests(after)[0]).slots).toHaveLength(70);
+				expect(
+					required(readChests(after, testItemMetadata)[0]).slots,
+				).toHaveLength(70);
 				expect(chest(after.document).slots.slice(0, 70)).toEqual(
 					chest(original).slots.slice(0, 70),
 				);
@@ -459,9 +466,10 @@ describe("placed chest inventory boundary", () => {
 				const malformed = fixture();
 				chest(malformed).container.specialChestType = "JunimoChest";
 				const closed = yield* makeHistorySession(malformed);
-				expect(required(readChests(yield* closed.snapshot)[0]).supported).toBe(
-					false,
-				);
+				expect(
+					required(readChests(yield* closed.snapshot, testItemMetadata)[0])
+						.supported,
+				).toBe(false);
 				const original = fixture(),
 					id = ownerId(original),
 					session = yield* makeHistorySession(original),
@@ -500,7 +508,9 @@ describe("placed chest inventory boundary", () => {
 				);
 				const session = yield* makeHistorySession(document),
 					state = yield* session.snapshot;
-				expect(required(readChests(state)[0]).supported).toBe(false);
+				expect(required(readChests(state, testItemMetadata)[0]).supported).toBe(
+					false,
+				);
 				const result = yield* Effect.result(
 					session.execute([
 						{

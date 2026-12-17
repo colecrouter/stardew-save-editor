@@ -8,11 +8,36 @@ internal sealed partial class CatalogGenerator
 {
     internal static string CookingOutput(string name, string definition)
     {
-        // Quantity is optional and defaults to one; progress stores only the ID.
+        // Cooking progress uses the unqualified object ID in the save.
+        return Regex.Replace(RecipeOutputId(name, definition, "cooking"), @"^\(O\)", "");
+    }
+
+    internal static JObject CraftingOutputs(JObject recipes)
+    {
+        return new JObject(Entries(recipes).Select(recipe =>
+        {
+            var definition = Text(recipe.Value);
+            var id = RecipeOutputId(recipe.Key, definition, "crafting");
+            // Explicit qualification takes precedence. Legacy crafting data has
+            // a big-craftable flag; its Ring marker still produces an object ID.
+            var fields = definition.Split('/');
+            var qualifiedId = id.StartsWith('(') ? id : (fields.ElementAtOrDefault(3)?.Trim() switch
+            {
+                "true" => "(BC)" + id,
+                "false" or "Ring" => "(O)" + id,
+                _ => throw new InvalidDataException($"Unsupported crafting output type for {recipe.Key}")
+            });
+            return new JProperty(recipe.Key, qualifiedId);
+        }));
+    }
+
+    private static string RecipeOutputId(string name, string definition, string kind)
+    {
+        // The second token, when present, is quantity and does not identify the item.
         var output = definition.Split('/').ElementAtOrDefault(2)?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (output == null || output.Length is < 1 or > 2)
-            throw new InvalidDataException($"Unsupported cooking output for {name}");
-        return Regex.Replace(output[0], @"^\(O\)", "");
+            throw new InvalidDataException($"Unsupported {kind} output for {name}");
+        return output[0];
     }
 
     internal static JObject? ParseQuest(string id, string raw)
@@ -70,7 +95,7 @@ internal sealed partial class CatalogGenerator
         return count;
     }
 
-    private static IEnumerable<JObject> SpecialOrders(JObject orders, JObject strings)
+    internal static IEnumerable<JObject> SpecialOrders(JObject orders, JObject strings)
     {
         var days = new Dictionary<string, int> { ["OneDay"] = 1, ["ThreeDays"] = 3, ["Week"] = 7, ["TwoWeeks"] = 14, ["Month"] = 28 };
         string Token(JToken? token)
@@ -86,6 +111,15 @@ internal sealed partial class CatalogGenerator
             var objectives = ((JArray)order["Objectives"]!).Select(o =>
             {
                 var data = o["Data"] as JObject;
+                // The editor writes these coordinates into saved objective records.
+                // Validate each export while the source objective is still available.
+                if (data?["DropBox"] is not null)
+                {
+                    var tile = Text(data["DropBoxIndicatorLocation"])
+                        .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                    if (tile.Length != 2 || tile.Any(part => !int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)))
+                        throw new InvalidDataException($"{p.Key}: invalid Qi dropbox tile.");
+                }
                 return Object(("type", o["Type"]), ("description", resolve(Text(o["Text"]))),
                     ("maxCount", RequiredCount(resolve(Text(o["RequiredCount"])))),
                     ("acceptableContextTagSets", resolve(Text(data?["AcceptedContextTags"]))), ("dropBox", data?["DropBox"]),

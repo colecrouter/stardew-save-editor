@@ -1,4 +1,4 @@
-import characterNames from "../../../../generated/character-names.json";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
 	readItemPresentation,
@@ -11,6 +11,7 @@ import {
 } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import { isKnownLocation, type KnownLocation } from "../session/saved-types.ts";
+import { characterNames } from "./reserved-character-names.ts";
 
 /** Child.dayUpdate increments daysOld, then selects these inclusive thresholds. */
 export const childStages = [
@@ -107,8 +108,14 @@ export function childDictionariesSupported(document: SaveDocument) {
 }
 
 /** Projection never fills missing parent IDs: the game has fallback ownership
- * repair, but an editor cannot infer that repair from an ambiguous imported save. */
-export function readChildren(document: SaveDocument): ChildView[] {
+ * repair, but an editor cannot infer that repair from an ambiguous imported save.
+ * Rename commands can omit the catalog because identity and eligibility come
+ * from the save. The catalog supplies hat art and a fallback hair-drawing rule.
+ */
+export function readChildren(
+	document: SaveDocument,
+	catalog?: ItemMetadata,
+): ChildView[] {
 	const { residents: all, complete } = residentGraph(document);
 	const owners = farmers(document);
 	const dictionariesSupported = childDictionariesSupported(document);
@@ -153,7 +160,7 @@ export function readChildren(document: SaveDocument): ChildView[] {
 				"Opaque or repeated home data prevents checking child identities safely.";
 		else if (
 			nonemptyText(name.trim()) === undefined ||
-			characterNames.includes(name) ||
+			characterNames.has(name) ||
 			all.filter(({ resident: other }) => other.name === name).length !== 1
 		)
 			reason = "This child has a missing or ambiguous saved name.";
@@ -167,9 +174,11 @@ export function readChildren(document: SaveDocument): ChildView[] {
 		else if (!dictionariesSupported)
 			reason = "A farmer's friendship or gift-history keys are ambiguous.";
 		const hat =
-			resident.hat == null ? undefined : readItemPresentation(resident.hat);
+			resident.hat == null
+				? undefined
+				: readItemPresentation(resident.hat, catalog);
 		const hatRecord = resident.hat;
-		const hatMetadata = resolveItemMetadata(resident.hat);
+		const hatMetadata = resolveItemMetadata(resident.hat, catalog);
 		return [
 			{
 				key,

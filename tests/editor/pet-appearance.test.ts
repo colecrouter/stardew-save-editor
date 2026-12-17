@@ -1,7 +1,11 @@
 import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
-import { describe, expect } from "vitest";
+import { describe, expect, vi } from "vitest";
 
+import {
+	petAppearanceKey,
+	petAppearanceResource,
+} from "../../src/lib/editor/pets/pet-appearance.ts";
 import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
 import {
 	type PetChange,
@@ -10,6 +14,7 @@ import {
 import { projectReview } from "../../src/lib/editor/review/review-projection.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
 import { catId, dogId, fixturePet, withPets } from "./pet-fixtures.ts";
 
@@ -20,20 +25,11 @@ const appearance = (petType: string, breedId: string): PetChange => ({
 });
 
 describe("pet appearance operations", () => {
-	// List the supported game contract independently of the production lookup:
-	// accidentally removing a catalog entry must fail a test, not remove a case.
+	// Exercise a same-species change and both cross-species paths. Exporter
+	// tests cover the full mapping; the XML round trip is shared across breeds.
 	it.effect.each([
-		["Cat", "0"],
-		["Cat", "1"],
 		["Cat", "2"],
-		["Cat", "3"],
-		["Cat", "4"],
-		["Dog", "0"],
-		["Dog", "1"],
-		["Dog", "2"],
-		["Dog", "3"],
 		["Dog", "4"],
-		["Turtle", "0"],
 		["Turtle", "1"],
 	] as const)(
 		"supports %s breed %s without changing linked state",
@@ -58,7 +54,10 @@ describe("pet appearance operations", () => {
 				expect(readPets(reimported)[0]).toMatchObject({
 					type: petType,
 					breed: breedId,
-					appearance: { known: true },
+					appearance: {
+						value: petAppearanceKey(petType, breedId),
+						available: true,
+					},
 				});
 			}),
 	);
@@ -77,8 +76,9 @@ describe("pet appearance operations", () => {
 				// Vitest types asymmetric matchers as any. Keep expected matcher values
 				// unknown so they cannot weaken the surrounding saved-data assertions.
 				expect(
-					projectReview(after).groups.find((group) => group.feature === "pets")
-						?.changes,
+					projectReview(after, testItemMetadata).groups.find(
+						(group) => group.feature === "pets",
+					)?.changes,
 				).toEqual(
 					expect.arrayContaining([
 						expect.objectContaining({
@@ -93,7 +93,7 @@ describe("pet appearance operations", () => {
 						}) as unknown,
 					]) as unknown,
 				);
-				expect(projectReview(after).otherChanges).toEqual([]);
+				expect(projectReview(after, testItemMetadata).otherChanges).toEqual([]);
 				yield* session.undo;
 				expect((yield* session.snapshot).document).toEqual(before.document);
 				yield* session.redo;
@@ -149,7 +149,10 @@ describe("pet appearance operations", () => {
 				expect(readPets((yield* session.snapshot).document)[0]).toMatchObject({
 					type: "Mod.Fox",
 					breed: "Mod.Gold",
-					appearance: { known: false, available: true },
+					appearance: {
+						value: petAppearanceKey("Mod.Fox", "Mod.Gold"),
+						available: true,
+					},
 				});
 				yield* session.transact(setPet(appearance("Turtle", "1")));
 				expect(readPets((yield* session.snapshot).document)[0]).toMatchObject({
@@ -232,3 +235,37 @@ describe("pet appearance operations", () => {
 			}),
 	);
 });
+
+it.effect(
+	"keeps name and friendship edits independent of a failed appearance load",
+	() =>
+		Effect.gen(function* () {
+			const request = vi
+				.spyOn(petAppearanceResource, "promise", "get")
+				.mockImplementation(() =>
+					Promise.reject(new Error("Fixture unavailable")),
+				);
+			try {
+				const session = yield* makeHistorySession(withPets());
+				yield* session.transact(
+					setPet({ petId: catId, kind: "name", value: "Goldie" }),
+				);
+				yield* session.transact(
+					setPet({ petId: catId, kind: "friendship", value: 950 }),
+				);
+				expect(request).not.toHaveBeenCalled();
+
+				// A replacement needs catalog validation before it can affect history.
+				const before = yield* session.snapshot;
+				const failure = yield* session
+					.transact(setPet(appearance("Dog", "4")))
+					.pipe(Effect.flip);
+				expect(failure.message).toBe(
+					"Pet appearance data could not be loaded.",
+				);
+				expect(yield* session.snapshot).toEqual(before);
+			} finally {
+				request.mockRestore();
+			}
+		}),
+);

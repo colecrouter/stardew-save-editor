@@ -15,6 +15,7 @@ export const lintPolicy: OxlintConfig = {
 		"promise",
 		"jsdoc",
 	],
+	jsPlugins: ["./tools/resource-imports.mjs"],
 	// Stale exceptions must fail so a suppression cannot outlive its original proof.
 	options: {
 		typeAware: true,
@@ -26,6 +27,7 @@ export const lintPolicy: OxlintConfig = {
 	// Prefer explicit conditions, checked boundaries and an acyclic module graph.
 	// Exceptions below preserve ordered work, owned mutation and immutable projections.
 	rules: {
+		"resource-imports/generated-inputs": "error",
 		// The compiler understands never-returning Effect failures; syntax-only return
 		// uniformity misreads these void generators. noImplicitReturns owns this check.
 		"typescript/consistent-return": "off",

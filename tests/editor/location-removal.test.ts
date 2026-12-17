@@ -14,6 +14,7 @@ import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 it.effect(
 	"clears only matching full footprints and keeps reindexed chest handles through Undo",
@@ -435,7 +436,9 @@ it.effect(
 			} satisfies NonNullable<typeof document.SaveGame.locations>[number];
 			document.SaveGame.locations = [farm];
 			const owner = "chest:locations.0.objects.1.heldObject.heldObject";
-			expect(readLocations(document)[0]?.objects[1]?.chestOwnerId).toBe(owner);
+			expect(
+				readLocations(document, testItemMetadata)[0]?.objects[1]?.chestOwnerId,
+			).toBe(owner);
 			expect(discoverPlacedChests(document, owner)[0]).toMatchObject({
 				capacity: 1,
 				supported: true,

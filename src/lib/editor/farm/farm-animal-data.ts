@@ -1,6 +1,5 @@
-import animals from "$generated/farmanimals.json";
-
 import type { T_StardewValley_FarmAnimal } from "../../../../generated/save-format/save.ts";
+import type { FarmAnimalData } from "./farm-animals.ts";
 
 type AnimalsKV = { key: bigint; value: T_StardewValley_FarmAnimal };
 
@@ -58,14 +57,11 @@ const randomInt = (min: number, max: number) =>
 /** Create the saved record for a purchased animal, without allocating Svelte effects.
  * Adoption assigns its home and publishes it together with resident IDs and dialogue. */
 export function createFarmAnimal(
-	type: string,
+	data: FarmAnimalData,
 	name: string,
 	ownerId: string | number,
 	id: string,
 ): AnimalsKV {
-	const data = animals.find((a) => a.name === type);
-	if (!data) throw new Error(`No animal found with name ${type}`);
-
 	const raw = {
 		key: BigInt(id),
 		value: {

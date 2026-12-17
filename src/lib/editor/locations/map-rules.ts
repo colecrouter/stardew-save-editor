@@ -1,6 +1,5 @@
-import catalog from "$generated/farm-map-rules.json";
-
 import type { SaveDocument } from "../session/domain.ts";
+import type { FarmMapRuleSources } from "./farm-map-rules.ts";
 
 // Match the vanilla farm IDs to their exported map names. Meadowlands uses
 // the named additional-farm ID in the save, alongside the older numeric IDs.
@@ -15,54 +14,48 @@ const vanillaFarmMaps = {
 	MeadowlandsFarm: "Farm_Ranching",
 } as const;
 
-/** Published vanilla farm layouts supported by the viewport. */
-export type FarmMap = keyof typeof catalog;
-const farmMapsByLayout: ReadonlyMap<string, FarmMap> = new Map(
+// The exporter composes relocated-greenhouse artwork for these four layouts.
+const relocatedGreenhouseMaps = {
+	Farm: "Farm_GreenhouseMoved",
+	Farm_Mining: "Farm_Mining_GreenhouseMoved",
+	Farm_Combat: "Farm_Combat_GreenhouseMoved",
+	Farm_FourCorners: "Farm_FourCorners_GreenhouseMoved",
+} as const;
+
+type BaseFarmMap = (typeof vanillaFarmMaps)[keyof typeof vanillaFarmMaps];
+export type FarmMap =
+	| BaseFarmMap
+	| (typeof relocatedGreenhouseMaps)[keyof typeof relocatedGreenhouseMaps];
+const farmMapsByLayout: ReadonlyMap<string, BaseFarmMap> = new Map(
 	Object.entries(vanillaFarmMaps),
 );
+const relocatedMapByBase: ReadonlyMap<string, FarmMap> = new Map(
+	Object.entries(relocatedGreenhouseMaps),
+);
 
-function isPublishedMap(name: string): name is FarmMap {
-	return Object.hasOwn(catalog, name);
-}
-
-/** Resolve the same asset key for the raster and command-side masks. */
+/** Resolve the artwork and rules key using only the saved layout and greenhouse flag. */
 export function farmMapForLayout(
 	layout: string | undefined,
 	greenhouseMoved?: boolean,
 ): FarmMap | undefined {
 	const name = farmMapsByLayout.get((layout ?? "0").trim());
-	if (name !== undefined && greenhouseMoved === true) {
-		// The asset generator publishes a variant only for layouts where the
-		// game replaces the original greenhouse site after a move.
-		const variant = `${name}_GreenhouseMoved`;
-		if (isPublishedMap(variant)) return variant;
-	}
+	if (name !== undefined && greenhouseMoved === true)
+		return relocatedMapByBase.get(name) ?? name;
 	return name;
 }
 
-/** Static rules shared by preview and Apply without loading any artwork. */
-export interface FarmMapRules {
-	readonly width: number;
-	readonly height: number;
-	/** Tiles cleared by the base map. Saved records are checked separately. */
-	readonly placement: ReadonlySet<number>;
-	readonly buildable: ReadonlySet<number>;
-	/** Passable Back-layer tiles marked Diggable and clear of static scenery. */
-	readonly diggable: ReadonlySet<number>;
-	readonly water: ReadonlySet<number>;
-	/** Buildings-layer Passable tiles prevent crab-pot placement on water. */
-	readonly noCrabPots: ReadonlySet<number>;
-	/** Back-layer NoSpawn restrictions for wild vegetation. */
-	readonly noTrees: ReadonlySet<number>;
-	readonly noGrass: ReadonlySet<number>;
-	readonly noSprinklers: ReadonlySet<number>;
-}
+type RuleSource = FarmMapRuleSources[string];
 
-const rulesByMap = new Map<FarmMap, FarmMapRules>();
-export function rulesForMap(name: FarmMap): FarmMapRules {
-	const cached = rulesByMap.get(name);
-	if (cached) return cached;
-	const source = catalog[name];
+/** The preview and commands share the exported dimensions and decoded masks. */
+export type FarmMapRules = {
+	readonly [
+		Field in keyof RuleSource
+	]: RuleSource[Field] extends readonly (infer Index)[]
+		? ReadonlySet<Index>
+		: RuleSource[Field];
+};
+
+function unpackRules(source: RuleSource): FarmMapRules {
 	// Expand inclusive ranges once per layout. Most edits only need one map.
 	const unpack = (ranges: readonly number[]) => {
 		const mask = new Set<number>();
@@ -75,7 +68,7 @@ export function rulesForMap(name: FarmMap): FarmMapRules {
 		}
 		return mask;
 	};
-	const rules = {
+	return {
 		width: source.width,
 		height: source.height,
 		placement: unpack(source.placement),
@@ -87,20 +80,31 @@ export function rulesForMap(name: FarmMap): FarmMapRules {
 		noGrass: unpack(source.noGrass),
 		noSprinklers: unpack(source.noSprinklers),
 	};
-	rulesByMap.set(name, rules);
-	return rules;
 }
 
-/** Select rules from the current farm record when a command is applied. */
-export function rulesForSavedFarm(
+/** Share decoded masks between the viewport and commands for one export. */
+export function indexFarmMapRules(catalog: FarmMapRuleSources) {
+	const rulesByMap = new Map<string, FarmMapRules>();
+	return function rulesForMap(name: string): FarmMapRules {
+		const cached = rulesByMap.get(name);
+		if (cached) return cached;
+		const source = Object.hasOwn(catalog, name) ? catalog[name] : undefined;
+		if (!source) throw new Error(`Missing map rules for ${name}.`);
+		const rules = unpackRules(source);
+		rulesByMap.set(name, rules);
+		return rules;
+	};
+}
+
+/** Select the rules key from the current farm record when a command is applied. */
+export function farmMapForSavedFarm(
 	document: SaveDocument,
 	locationIndex: number,
 ) {
 	const { locations, whichFarm } = document.SaveGame;
 	const farm = locations?.[locationIndex];
 	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm") return;
-	const name = farmMapForLayout(whichFarm, farm.greenhouseMoved);
-	return name === undefined ? undefined : rulesForMap(name);
+	return farmMapForLayout(whichFarm, farm.greenhouseMoved);
 }
 
 export function farmMapContains(

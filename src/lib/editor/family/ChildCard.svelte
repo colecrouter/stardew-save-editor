@@ -257,9 +257,9 @@
 						value={values.hat}
 						stage={preview.stage}
 						disabled={draft.current.pending}
-						onchange={(hat) => change({ hat })}
-						onpreview={(value, hat) => {
-							hatPreview = { value, hat };
+						onchange={(hat, replacement) => {
+							hatPreview = replacement && { value: hat, hat: replacement };
+							change({ hat });
 						}}
 					/>
 				</div>

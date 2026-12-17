@@ -1,28 +1,31 @@
 <script lang="ts">
 	import StudyTooltip from "$lib/ui/kit/StudyTooltip.svelte";
 
+	type Sprite = {
+		url: string;
+		x: number;
+		y: number;
+		width: number;
+		height: number;
+	};
+
 	let {
 		name,
 		pressed,
 		disabled = false,
 		sprite,
+		spritePromise,
 		fallback,
 		choose,
 	}: {
 		name: string;
 		pressed: boolean;
 		disabled?: boolean;
-		sprite?:
-			| { url: string; x: number; y: number; width: number; height: number }
-			| undefined;
+		sprite?: Sprite | undefined;
+		spritePromise?: Promise<Sprite | undefined> | undefined;
 		fallback: string;
 		choose: () => void;
 	} = $props();
-	// Give small tiles a little more space, and fit taller sprites inside the
-	// same hit area without changing the crop's proportions.
-	const scale = $derived(
-		sprite ? Math.min(1.5, 28 / Math.max(sprite.width, sprite.height)) : 1,
-	);
 </script>
 
 <StudyTooltip
@@ -40,20 +43,39 @@
 		class:pressed
 		aria-hidden="true"
 	>
-		{#if sprite}
-			<span
-				class="sprite"
-				style:width={`${sprite.width}px`}
-				style:height={`${sprite.height}px`}
-				style:--sprite-scale={scale}
-				style:--sprite={`url("${sprite.url}")`}
-				style:--sprite-position={`${-sprite.x}px ${-sprite.y}px`}
-			></span>
+		<!-- Keep the same button focused while optional artwork arrives. -->
+		{#if spritePromise}
+			{#await spritePromise}
+				{@render tileArt(undefined)}
+			{:then loaded}
+				{@render tileArt(loaded)}
+			{:catch}
+				{@render tileArt(undefined)}
+			{/await}
 		{:else}
-			<span class="fallback">{fallback}</span>
+			{@render tileArt(sprite)}
 		{/if}
 	</span>
 </StudyTooltip>
+
+{#snippet tileArt(frame: Sprite | undefined)}
+	<!-- Scale small tiles up slightly and fit taller art in the same hit area. -->
+	{@const scale = frame
+		? Math.min(1.5, 28 / Math.max(frame.width, frame.height))
+		: 1}
+	{#if frame}
+		<span
+			class="sprite"
+			style:width={`${frame.width}px`}
+			style:height={`${frame.height}px`}
+			style:--sprite-scale={scale}
+			style:--sprite={`url("${frame.url}")`}
+			style:--sprite-position={`${-frame.x}px ${-frame.y}px`}
+		></span>
+	{:else}
+		<span class="fallback">{fallback}</span>
+	{/if}
+{/snippet}
 
 <style>
 	:global(.study-kit.study-button.location-sprite-choice) {

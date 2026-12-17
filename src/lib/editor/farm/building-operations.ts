@@ -1,6 +1,10 @@
 import { Data, Effect, Result, Schema } from "effect";
 
 import { InventoryEdits } from "../inventory/inventory-operations.ts";
+import {
+	type IndoorItemConstruction,
+	itemConstructionResource,
+} from "../inventory/item-construction.svelte.ts";
 import { progressionFarmers } from "../progress/progression-farmers.ts";
 import type { Farmer, SaveDocument } from "../session/domain.ts";
 import {
@@ -9,7 +13,11 @@ import {
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
 import { changeBuildingTier } from "./animal-buildings.ts";
-import { purchasedAnimalTopic, upgradeTiers } from "./animalBuildingData.ts";
+import {
+	animalOptions,
+	purchasedAnimalTopic,
+	upgradeTiers,
+} from "./animalBuildingData.ts";
 import {
 	animalDictionary,
 	inspectBuildings,
@@ -21,12 +29,23 @@ import {
 	tierRecord,
 } from "./building-data.ts";
 import { createFarmAnimal, newAnimalId } from "./farm-animal-data.ts";
+import { farmAnimalsResource } from "./farm-animals.ts";
 
 export class BuildingInvalid extends Data.TaggedError("BuildingInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 const invalid = (message: string) =>
 	Effect.fail(new BuildingInvalid({ message }));
+const loadFarmAnimals = farmAnimalsResource.load.pipe(
+	Effect.mapError(
+		(cause) =>
+			new BuildingInvalid({
+				message: "Could not load farm animal data.",
+				cause,
+			}),
+	),
+);
 const bounded = (max: number) =>
 	Schema.Number.check(
 		Schema.isInt(),
@@ -100,10 +119,16 @@ export const setAnimal = Effect.fn("Buildings.setAnimal")(function* (
 		);
 	if (animal[change.kind] === undefined)
 		return yield* invalid("This saved field is unsupported.");
-	if (change.kind === "reproduction" && !animal.canReproduce)
-		return yield* invalid("This animal cannot reproduce.");
-	if (change.kind === "cracker" && !animal.canEatCracker)
-		return yield* invalid("This animal cannot eat Golden Animal Crackers.");
+	// Save-backed fields do not need the animal export. Only these capabilities
+	// depend on the animal type's game rules.
+	if (change.kind === "reproduction" || change.kind === "cracker") {
+		const catalog = yield* loadFarmAnimals;
+		const data = catalog.get(animal.type);
+		if (change.kind === "reproduction" && data?.canReproduce !== true)
+			return yield* invalid("This animal cannot reproduce.");
+		if (change.kind === "cracker" && data?.canEatGoldenCrackers !== true)
+			return yield* invalid("This animal cannot eat Golden Animal Crackers.");
+	}
 	if (change.kind === "name" && !animal.nameEditable)
 		return yield* invalid("This saved name is unsupported.");
 	if (change.kind === "name" && !(change.value.trim() !== ""))
@@ -186,6 +211,7 @@ export function replayBuildingUpgrade(
 	document: SaveDocument,
 	buildingId: string,
 	targetName: string,
+	construction: IndoorItemConstruction | undefined,
 ) {
 	const building = inspectBuildings(document).buildings.find(
 		(row) => row.id === buildingId,
@@ -196,11 +222,16 @@ export function replayBuildingUpgrade(
 		);
 	if (!raw || !target)
 		throw new Error("Approved building upgrade disappeared during replay");
-	changeBuildingTier(raw, target, {
-		constructed: () => {},
-		mail: () => {},
-		topic: () => {},
-	});
+	changeBuildingTier(
+		raw,
+		target,
+		{
+			constructed: () => {},
+			mail: () => {},
+			topic: () => {},
+		},
+		construction,
+	);
 }
 /** Prepare a complete tier transition on a private snapshot; caller owns publication and inventory authority. */
 export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
@@ -232,29 +263,47 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 		);
 		if (!target)
 			return yield* invalid("This building tier is no longer available.");
+		// Resolve required defaults before touching the private draft. The
+		// inventory verifier will replay with the same resolved inputs.
+		const construction = option.needsItemConstruction
+			? yield* itemConstructionResource.loadIndoorItems.pipe(
+					Effect.mapError(
+						(cause) =>
+							new BuildingInvalid({
+								message: "Could not load building item defaults.",
+								cause,
+							}),
+					),
+				)
+			: undefined;
 		// Collect the shared engine's progression consequences, then validate and
 		// stage them on this same private snapshot. A later failure discards all writes.
 		const built: string[] = [],
 			mail: string[] = [],
 			topics: string[] = [];
-		const warnings = changeBuildingTier(raw, target, {
-			constructed: (value) => {
-				built.push(value);
+		const warnings = changeBuildingTier(
+			raw,
+			target,
+			{
+				constructed: (value) => {
+					built.push(value);
+				},
+				mail: (value) => {
+					mail.push(value);
+				},
+				topic: (value) => {
+					topics.push(value);
+				},
 			},
-			mail: (value) => {
-				mail.push(value);
-			},
-			topic: (value) => {
-				topics.push(value);
-			},
-		});
+			construction,
+		);
 		for (const name of built)
 			yield* addString(document.SaveGame, "constructedBuildings", name);
 		for (const key of mail) yield* sendMail(document, key);
 		for (const farmer of yield* progressionFarmers(document)) {
 			for (const id of topics) yield* topic(farmer, id);
 		}
-		return warnings;
+		return { warnings, construction };
 	},
 );
 /** A building upgrade also owns any placed-chest relocation and its session handles. */
@@ -295,7 +344,6 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 	const view = readBuildings(document).buildings.find(
 		(row) => row.id === buildingId,
 	);
-	const option = view?.animalOptions.find((row) => row.type === type);
 	if (
 		!graph.supported ||
 		graph.animals.some((row) => !row.supported) ||
@@ -303,14 +351,26 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 		building.raw.$type === "$unknown" ||
 		!building.interior ||
 		!view ||
-		(view.adoptionReason ?? "") !== "" ||
-		!(option?.allowed === true)
+		(view.adoptionReason ?? "") !== ""
 	)
 		return yield* invalid(
-			view?.adoptionReason ??
-				option?.reason ??
-				"This animal cannot be adopted here.",
+			view?.adoptionReason ?? "This animal cannot be adopted here.",
 		);
+
+	// Match the same house and tier rules as the picker before constructing a
+	// record. Keep the checked row for the saved type and housing fields.
+	const catalog = yield* loadFarmAnimals;
+	const option = animalOptions(
+		upgradeTiers(view.name),
+		view.name,
+		catalog,
+	).find((row) => row.type === type);
+	const data = catalog.get(type);
+	if (!data || option?.allowed !== true)
+		return yield* invalid(
+			option?.reason ?? "This animal cannot be adopted here.",
+		);
+
 	const trimmed = name.trim();
 	if (
 		!(trimmed !== "") ||
@@ -340,7 +400,7 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 	if (game.latestID !== undefined && long(game.latestID) === undefined)
 		return yield* invalid("The saved animal ID sequence is unsupported.");
 	const id = newAnimalId(farmerId, { latestId: long(game.latestID), taken });
-	const raw = createFarmAnimal(type, trimmed, farmerId, id),
+	const raw = createFarmAnimal(data, trimmed, farmerId, id),
 		interior = building.interior;
 	// Deliberate insertion updates both saved dictionaries; ordinary property edits
 	// still leave a missing mirror absent.

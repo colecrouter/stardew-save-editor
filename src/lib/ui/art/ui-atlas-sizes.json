@@ -1,0 +1,8 @@
+{
+	"assets/MenuTiles.png": { "width": 256, "height": 1152 },
+	"assets/Cursors.png": { "width": 704, "height": 2256 },
+	"assets/springobjects.png": { "width": 384, "height": 624 },
+	"assets/Craftables.png": { "width": 128, "height": 1472 },
+	"assets/buildings/Barn.png": { "width": 112, "height": 128 },
+	"assets/shirts.png": { "width": 256, "height": 608 }
+}

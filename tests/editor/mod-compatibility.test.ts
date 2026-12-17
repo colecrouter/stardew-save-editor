@@ -15,6 +15,7 @@ import {
 	parser,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture, renameRequest } from "./children-fixture.ts";
 
 it.effect(
@@ -113,7 +114,10 @@ it.effect(
 			);
 			// A safe fallback icon is presentation only; familiar IDs do not grant an
 			// opaque class vanilla property edits or equipment authority.
-			const view = readItemPresentation(imported.SaveGame.player.items[2]);
+			const view = readItemPresentation(
+				imported.SaveGame.player.items[2],
+				testItemMetadata,
+			);
 			expect(view.visual?.sheet).toBe("springobjects.png");
 			expect(view.properties).toEqual([]);
 			expect(view.allowedEquipmentSlots).toEqual([]);
@@ -136,7 +140,7 @@ it.effect("retains mod NPCs while renaming a child in a known home", () =>
 			customPayload: "007",
 		});
 		const document = parser.parse(exportDocument(input));
-		expect(readChildren(document)[0]?.supported).toBe(true);
+		expect(readChildren(document, testItemMetadata)[0]?.supported).toBe(true);
 		const session = yield* makeHistorySession(document);
 		yield* session.transact(renameChild(renameRequest(document)));
 		const after = parser.parse(

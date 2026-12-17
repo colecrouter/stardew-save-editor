@@ -1,7 +1,8 @@
-import { ObjectCategory } from "$types/items";
+import { objectCategoryName } from "$lib/game/item-constants.ts";
 
 import type { DomainEditPort } from "../fields/field-binding.ts";
 import { inventoryQualities } from "../inventory/inventory-policy.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
 	readItemPresentation,
@@ -33,6 +34,7 @@ const itemTypes: Record<
 	W: "MeleeWeapon",
 };
 function presentItem(
+	catalog: ItemMetadata | undefined,
 	itemId: string,
 	quantity: number,
 	type = "O",
@@ -47,7 +49,7 @@ function presentItem(
 			quality,
 		};
 	if (/^-\d+$/.test(itemId)) {
-		const category = ObjectCategory[Number(itemId)];
+		const category = objectCategoryName(Number(itemId));
 		return {
 			name:
 				category != null && category !== ""
@@ -68,12 +70,13 @@ function presentItem(
 	};
 	// Bundle requirements contain catalog IDs rather than saved instance names.
 	// Seed the name from the same metadata used for drawing the requested item.
-	const metadata = resolveItemMetadata(item);
+	const metadata = resolveItemMetadata(item, catalog);
 	const presentation = readItemPresentation(
 		{
 			...item,
 			...(metadata?.name !== undefined ? { name: metadata.name } : {}),
 		},
+		catalog,
 		undefined,
 		metadata,
 	);
@@ -128,6 +131,7 @@ function bundleSeal(
 export function createCommunityBundle(
 	port: DomainEditPort,
 	bundle: ImmutableView<CommunityBundleView>,
+	catalog: ItemMetadata | undefined,
 ) {
 	return {
 		...bundle,
@@ -162,6 +166,7 @@ export function createCommunityBundle(
 				inventoryQualities.find((row) => row.value === requirement.quality)
 					?.label ?? `Custom quality ${requirement.quality}`,
 			...presentItem(
+				catalog,
 				requirement.itemId,
 				requirement.quantity,
 				"O",
@@ -172,6 +177,7 @@ export function createCommunityBundle(
 		})),
 		rewardItem: bundle.reward
 			? presentItem(
+					catalog,
 					bundle.reward.itemId,
 					bundle.reward.quantity,
 					bundle.reward.type,
@@ -191,6 +197,7 @@ export function createCommunityBundle(
 export function createCommunityDomain(
 	port: DomainEditPort,
 	view: ImmutableView<CommunityView>,
+	catalog: ItemMetadata | undefined,
 ) {
 	return {
 		...view,
@@ -211,7 +218,7 @@ export function createCommunityDomain(
 			port.commands.transact(setCommunityProgress({ type: "theater", value })),
 		// Resolve only visible bundle presentation in the panel, not every global revision.
 		bundle: (bundle: ImmutableView<CommunityBundleView>) =>
-			createCommunityBundle(port, bundle),
+			createCommunityBundle(port, bundle, catalog),
 	};
 }
 export type CommunityBundleDomain = ReturnType<typeof createCommunityBundle>;

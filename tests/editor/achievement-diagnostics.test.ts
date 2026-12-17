@@ -1,9 +1,11 @@
 import { expect, it } from "vitest";
 
-import cropRequirements from "../../generated/achievement-requirements.json";
-import { extraAchievementDiagnostics } from "../../src/lib/editor/progress/achievement-diagnostics.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import {
+	cropRequirements,
+	extraAchievementDiagnostics,
+} from "../helpers/progress-diagnostics.ts";
 
 function fixture() {
 	const document = tinyEditorFixture();
@@ -49,12 +51,14 @@ it("uses crop-specific membership and quantity boundaries for shipping achieveme
 	}));
 	const diagnostics = () => extraAchievementDiagnostics(document, host);
 	expect(diagnostics().get(31)).toMatchObject({
-		value: 28,
-		target: 28,
+		value: cropRequirements.polyculture.length,
+		target: cropRequirements.polyculture.length,
 		unknown: 0,
 	});
 	requireDefined(host.basicShipped[0]).value = 14;
-	expect(diagnostics().get(31)?.value).toBe(27);
+	expect(diagnostics().get(31)?.value).toBe(
+		cropRequirements.polyculture.length - 1,
+	);
 	host.basicShipped.push({ key: "unrelated", value: 999 });
 	expect(diagnostics().get(32)?.value).toBe(15);
 	host.basicShipped.push({

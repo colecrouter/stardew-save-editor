@@ -11,7 +11,7 @@ import {
 import { hasSeparateWalletItems } from "../storage/storage-policy.ts";
 import { type FlooringFillMode, placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
+import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import { hasIndependentOwnedState } from "./owned-state.ts";
 import {
@@ -565,7 +565,7 @@ export function applyFarmObjectPlacement(
 	document: SaveDocument,
 	action: PlaceFarmObjects,
 	inventory?: InventoryIdentityState,
-	map = rulesForSavedFarm(document, action.locationIndex),
+	map?: FarmMapRules,
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	// Keep the existing fence command and resolve each action against its own

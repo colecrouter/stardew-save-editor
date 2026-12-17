@@ -1,6 +1,6 @@
 import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
-import { describe, expect } from "vitest";
+import { describe, expect, vi } from "vitest";
 
 import {
 	animalDictionary,
@@ -12,6 +12,7 @@ import {
 	setAnimal,
 	upgradeBuilding,
 } from "../../src/lib/editor/farm/building-operations";
+import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.ts";
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
@@ -546,3 +547,42 @@ describe("v2 buildings and animals", () => {
 			}),
 	);
 });
+
+it.effect(
+	"edits saved animal fields without a catalog and rejects a capability change if it fails",
+	() =>
+		Effect.gen(function* () {
+			const request = vi
+				.spyOn(farmAnimalsResource, "promise", "get")
+				.mockImplementation(() =>
+					Promise.reject(new Error("Animal fixture unavailable")),
+				);
+			try {
+				const session = yield* makeHistorySession(fixture());
+				yield* session.transact(
+					setAnimal({
+						animalId: COOP_ANIMALS.clucky,
+						kind: "happiness",
+						value: 50,
+					}),
+				);
+				expect(request).not.toHaveBeenCalled();
+
+				// A cracker edit needs the capability in the catalog before writing.
+				const before = yield* session.snapshot;
+				const failure = yield* session
+					.transact(
+						setAnimal({
+							animalId: COOP_ANIMALS.clucky,
+							kind: "cracker",
+							value: true,
+						}),
+					)
+					.pipe(Effect.flip);
+				expect(failure.message).toBe("Could not load farm animal data.");
+				expect(yield* session.snapshot).toEqual(before);
+			} finally {
+				request.mockRestore();
+			}
+		}),
+);

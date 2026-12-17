@@ -9,12 +9,24 @@ namespace AssetDump;
 
 internal static class EntryPoint
 {
-    public static int Main()
+    public static int Main(string[] args)
     {
         try
         {
-            // Use the same explicit installation for compilation and runtime;
-            // the npm command adds no second argument parser or launcher.
+            // Resolve the destination before switching to the unpacker's
+            // working directory. The default matches the local dev asset root.
+            string? configuredPath = Environment.GetEnvironmentVariable("STARDEW_RESOURCE_PATH");
+            (string? output, string? recipient) = args switch
+            {
+                [] => (string.IsNullOrWhiteSpace(configuredPath) ? ".cache/xnbhack/resources" : configuredPath, null),
+                ["--output", var path] when !string.IsNullOrWhiteSpace(path) => (path, null),
+                ["--archive", var path, "--recipient", var key] when !string.IsNullOrWhiteSpace(path) => (path, key),
+                ["--checkout"] => (null, null),
+                _ => throw new ArgumentException("Usage: vpr dump [--output <new-directory> | --archive <file.tar.gz.age> --recipient <age-public-key> | --checkout]")
+            };
+            string? exportPath = output is null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(output));
+
+            // Use the same explicit installation for compilation and runtime.
             string gamePath = Path.GetFullPath(Environment.GetEnvironmentVariable("STARDEW_GAME_PATH")
                 ?? throw new InvalidOperationException("Set STARDEW_GAME_PATH to the directory containing Stardew Valley.dll."));
             // Resolve game dependencies in place before any game types are JIT-compiled.
@@ -40,7 +52,10 @@ internal static class EntryPoint
             // our build output; unpacked files and game-created scratch files live
             // in a disposable workspace, never in the installed game directory.
             string projectRoot = Directory.GetCurrentDirectory();
-            using var workspace = new ContentWorkspace(projectRoot, AppContext.BaseDirectory, gamePath);
+            using var age = recipient is null ? null : BundledAge.Open(projectRoot);
+            if (age is not null && recipient is not null)
+                GameResourceArchive.CheckRecipient(age.Executable, recipient);
+            using var workspace = new ContentWorkspace(projectRoot, AppContext.BaseDirectory, gamePath, exportPath);
             Directory.SetCurrentDirectory(workspace.WorkingDirectory);
             try
             {
@@ -51,8 +66,17 @@ internal static class EntryPoint
                 Console.WriteLine("Generating editor catalogs and assets...");
                 workspace.PrepareGeneratedOutput();
                 new CatalogGenerator(workspace.OutputDirectory, workspace.GeneratedDirectory, workspace.AssetsDirectory).Generate(appearance);
-                workspace.Publish();
-                Console.WriteLine($"Updated catalogs and assets in {projectRoot}.");
+                if (age is null || recipient is null)
+                {
+                    workspace.Publish();
+                    Console.WriteLine($"Wrote catalogs and assets to {exportPath ?? projectRoot}.");
+                }
+                else
+                {
+                    string hash = workspace.PublishEncrypted(age.Executable, recipient);
+                    Console.WriteLine($"Wrote encrypted resources to {exportPath}.");
+                    Console.WriteLine($"SHA-256: {hash}");
+                }
                 return 0;
             }
             finally

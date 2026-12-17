@@ -1,0 +1,41 @@
+[
+	{
+		"id": "6",
+		"type": "ItemHarvest",
+		"title": "Getting Started",
+		"description": "Sample harvest quest with a host-only follow-up.",
+		"conditions": ["(O)24"],
+		"nextQuests": ["h7", "8"],
+		"moneyReward": 100,
+		"canBeCancelled": true
+	},
+	{
+		"id": "7",
+		"type": "Building",
+		"title": "Raising Animals",
+		"description": "Sample building quest for the coop.",
+		"conditions": ["Coop"],
+		"nextQuests": [],
+		"moneyReward": 100,
+		"canBeCancelled": true
+	},
+	{
+		"id": "8",
+		"type": "Crafting",
+		"title": "Advancement",
+		"description": "Sample crafting quest for a scarecrow.",
+		"conditions": ["(BC)8"],
+		"nextQuests": [],
+		"moneyReward": 100,
+		"canBeCancelled": true
+	},
+	{
+		"id": "126",
+		"type": "ItemDelivery",
+		"title": "Errand for your Wife",
+		"description": "Sample follow-up whose saved subclass the editor cannot construct.",
+		"nextQuests": [],
+		"moneyReward": 0,
+		"canBeCancelled": false
+	}
+]

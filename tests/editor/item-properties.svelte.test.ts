@@ -2,7 +2,6 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { Result } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import {
 	createRandom,
 	rollTrinket,
@@ -14,6 +13,7 @@ import {
 	exportDocument,
 	tinyEditorFixture,
 } from "../helpers/editor-document.ts";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
 import { fixtureXml, parser } from "./fixtures";

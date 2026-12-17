@@ -12,6 +12,11 @@ it("guards local drafts and preserves applied edits through panel history", asyn
 	const result = await commands.checkEditorRouting(
 		exportDocument(tinyEditorFixture()),
 	);
+	expect(result.itemMetadataBeforeOpen).toBe(0);
+	expect(result.itemMetadataAfterOpen).toBe(0);
+	expect(result.inventoryMetadataFailed).toBe(true);
+	expect(result.backpackReadyWhileLoading).toBe(true);
+	expect(result.backpackReadyAfterFailure).toBe(true);
 	expect(result.warning).toMatch(/discard its unapplied changes/);
 	expect(result.reloadWarning).toBe(result.warning);
 	expect(result.canceled).toEqual({

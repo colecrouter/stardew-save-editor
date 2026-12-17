@@ -1,0 +1,19 @@
+[
+	{
+		"name": "Shipping Bin",
+		"description": "Sample shipping bin guidance.",
+		"buildCost": 250,
+		"buildMaterials": [{ "item": "Wood", "amount": 150 }]
+	},
+	{
+		"name": "Greenhouse",
+		"description": "Sample greenhouse guidance.",
+		"buildMaterials": []
+	},
+	{
+		"name": "Coop",
+		"description": "Sample coop guidance.",
+		"buildCost": 4000,
+		"buildMaterials": [{ "item": "Wood", "amount": 300 }]
+	}
+]

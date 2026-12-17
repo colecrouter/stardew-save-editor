@@ -8,11 +8,16 @@
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import NumberField from "../fields/NumberField.svelte";
+	import { itemDescriptionsResource } from "../inventory/item-descriptions.ts";
+	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
 	import { createRecipeDomain } from "./recipe-domain.ts";
-	import { recipePresentation } from "./recipe-presentation.ts";
+	import {
+		type RecipePresentation,
+		recipePresentation,
+	} from "./recipe-presentation.ts";
 	import RecipeVisual from "./RecipeVisual.svelte";
 
 	interface Props {
@@ -161,32 +166,73 @@
 	{#key targetKey}
 		<div class="recipes">
 			{#each shown as row (row.name)}
-				{@const presentation = recipePresentation(row.outputName)}
 				<section
 					class:unlearned={!row.known}
 					aria-label={`${row.name} recipe`}
 				>
-					<div class="recipe-summary">
-						<RecipeVisual sprite={presentation.sprite} />
-						<div>
-							<h2>{row.name}</h2>
-							<span class="known">{row.known ? "Learned" : "Not learned"}</span>
-							{#if kind === "cooking" && row.hasCookedEntry}
-								<span class="recorded">Recorded as cooked</span>
-							{/if}
+					{#snippet summary(sprite: RecipePresentation["sprite"])}
+						<div class="recipe-summary">
+							<RecipeVisual {sprite} />
+							<div>
+								<h2>{row.name}</h2>
+								<span class="known">
+									{row.known ? "Learned" : "Not learned"}
+								</span>
+								{#if kind === "cooking" && row.hasCookedEntry}
+									<span class="recorded">Recorded as cooked</span>
+								{/if}
+							</div>
 						</div>
-					</div>
-					<!-- Reserve two lines for flavour text. Longer descriptions scroll inside
-                         their own area so inspecting one recipe never moves its neighbours. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex (The scrollable description needs keyboard access without expanding the card.) -->
-					<div
-						role="region"
-						class="description"
-						tabindex={presentation.description ? 0 : undefined}
-						aria-label={`${row.name} description`}
-					>
-						{presentation.description ?? "No description available."}
-					</div>
+					{/snippet}
+
+					<!-- Keep the recipe's controls independent of catalog artwork and
+						text. Reserve description space while either request is pending. -->
+					{#snippet description(text: string, scrollable = false)}
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex (The reserved reading area needs keyboard scrolling.) -->
+						<div
+							class="description"
+							role="region"
+							tabindex={scrollable ? 0 : undefined}
+							aria-label={`${row.name} description`}
+						>
+							{text}
+						</div>
+					{/snippet}
+
+					{#if row.qualifiedOutputId}
+						{#await itemMetadataResource.promise}
+							{@render summary(undefined)}
+							{@render description("Loading description…")}
+						{:then metadata}
+							{@const presentation = recipePresentation(
+								row.qualifiedOutputId,
+								metadata,
+							)}
+							{@render summary(presentation.sprite)}
+
+							{#if presentation.descriptionKey}
+								{#await itemDescriptionsResource.promise}
+									{@render description("Loading description…")}
+								{:then catalog}
+									{@const text = catalog.get(presentation.descriptionKey)}
+									{@render description(
+										text ?? "No description available.",
+										!!text,
+									)}
+								{:catch}
+									{@render description("No description available.")}
+								{/await}
+							{:else}
+								{@render description("No description available.")}
+							{/if}
+						{:catch}
+							{@render summary(undefined)}
+							{@render description("No description available.")}
+						{/await}
+					{:else}
+						{@render summary(undefined)}
+						{@render description("No description available.")}
+					{/if}
 					<div class="recipe-controls">
 						<!-- Presentation stays compact; the binding keeps its captured farmer,
                              category and Undo gesture, including the full accessible recipe name. -->

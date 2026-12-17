@@ -1,9 +1,11 @@
 import { Result } from "effect";
 
+import flooringCorners from "$resources/floor-swatches";
+
 import type { SaveDocument } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
-import { farmMapContains, rulesForSavedFarm } from "./map-rules.ts";
+import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	type FarmOccupancy,
@@ -14,6 +16,9 @@ import {
 import type { TileArea } from "./removal.ts";
 import type { TerrainMarker } from "./terrain.ts";
 import { fruitSaplingClearance } from "./tree-spacing.ts";
+
+// Swatch rectangles share the same extractor version as the flooring atlas.
+export const floorSwatches = new Map(Object.entries(flooringCorners));
 
 // Vanilla FloorsAndPaths IDs, named by their corresponding Objects items.
 export const flooringMaterials = [
@@ -245,7 +250,7 @@ export function planFlooringPlacement(
 export function applyFarmFlooringPlacement(
 	document: SaveDocument,
 	action: PlaceFarmFlooring,
-	map = rulesForSavedFarm(document, action.locationIndex),
+	map?: FarmMapRules,
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")

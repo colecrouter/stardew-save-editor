@@ -6,9 +6,11 @@ import type { ImmediateField } from "../fields/immediate-field.ts";
 import type { ImmutableView } from "../session/immutable-view.ts";
 import {
 	type AppearanceChange,
+	appearanceStyle,
 	type AppearanceView,
 	setAppearance,
 } from "./appearance-operations.ts";
+import type { FarmerAppearance } from "./farmer-appearance.ts";
 
 /** Bind editor-owned fields to the farmer captured when this view was projected. */
 export function createAppearanceDomain(
@@ -66,17 +68,18 @@ export function createAppearanceDomain(
 				{ value: "Female", label: "Female" },
 			],
 		},
-		numbers: view.numbers.map((number) =>
-			field(
-				number.key,
-				number.label,
-				number.value,
-				number.available,
-				(value) => ({ farmerId: view.farmerId, kind: number.key, value }),
-				{ min: number.min, max: number.max, step: 1 },
-				number.reason,
+		numbers: (catalog: FarmerAppearance) =>
+			appearanceStyle(view, catalog).map((number) =>
+				field(
+					number.key,
+					number.label,
+					number.value,
+					number.available,
+					(value) => ({ farmerId: view.farmerId, kind: number.key, value }),
+					{ min: number.min, max: number.max, step: 1 },
+					number.reason,
+				),
 			),
-		),
 		colors: view.colors.map((color) =>
 			field(
 				color.key,

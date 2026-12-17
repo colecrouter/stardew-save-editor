@@ -1,5 +1,3 @@
-import animalData from "$generated/farmanimals.json";
-
 import type {
 	T_StardewValley_FarmAnimal as FarmAnimal,
 	T_Microsoft_Xna_Framework_Rectangle as Rectangle,
@@ -15,13 +13,11 @@ import {
 	type KnownLocation,
 	savedType,
 } from "../session/saved-types.ts";
-import type { Building } from "./animal-buildings.ts";
 import {
-	animalOptions,
-	buildingTierBlocker,
-	upgradeTiers,
-} from "./animalBuildingData.ts";
-import { buildingConstructionCost } from "./building-costs.ts";
+	type Building,
+	tierNeedsItemConstruction,
+} from "./animal-buildings.ts";
+import { buildingTierBlocker, upgradeTiers } from "./animalBuildingData.ts";
 
 export { isKnownLocation, type KnownLocation } from "../session/saved-types.ts";
 
@@ -170,14 +166,10 @@ export interface AnimalView {
 	gender?: string | undefined;
 	reproduction?: boolean | undefined;
 	cracker?: boolean | undefined;
-	canReproduce: boolean;
-	canEatCracker: boolean;
 }
 export interface BuildingView {
 	id: string;
 	name: string;
-	description?: string | undefined;
-	constructionCost?: ReturnType<typeof buildingConstructionCost> | undefined;
 	location: string;
 	supported: boolean;
 	reason?: string | undefined;
@@ -188,10 +180,9 @@ export interface BuildingView {
 	construction: boolean;
 	upgrading: boolean;
 	repaired?: boolean | undefined;
-	tiers: { name: string; reason?: string | undefined }[];
-	animalOptions: {
-		type: string;
-		allowed: boolean;
+	tiers: {
+		name: string;
+		needsItemConstruction: boolean;
 		reason?: string | undefined;
 	}[];
 	adoptionReason?: string | undefined;
@@ -207,7 +198,6 @@ function projectAnimal(
 	outside: boolean,
 ): AnimalView {
 	const raw = animal?.raw;
-	const data = animalData.find((row) => row.name === raw?.type);
 	// The game treats negative daysOwned as an uninitialized counter and reads
 	// age instead. Omitted booleans likewise expose game defaults without writes.
 	const days =
@@ -239,8 +229,6 @@ function projectAnimal(
 				: undefined,
 		reproduction: raw?.allowReproduction ?? true,
 		cracker: raw?.hasEatenAnimalCracker ?? false,
-		canReproduce: data?.canReproduce ?? false,
-		canEatCracker: data?.canEatGoldenCrackers ?? false,
 	};
 }
 /** Helpers move only checked object/furniture collections; opaque shapes must not be silently erased. */
@@ -306,6 +294,8 @@ export function tierRecord(building: LocatedBuilding): Building | undefined {
 		return;
 	return raw;
 }
+
+/** Project saved buildings and livestock into summaries and editing eligibility. */
 export function readBuildings(document: SaveDocument): BuildingsView {
 	const graph = inspectBuildings(document);
 	const housed = new Set<string>();
@@ -331,7 +321,6 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 					construction: false,
 					upgrading: false,
 					tiers: [],
-					animalOptions: [],
 					animals: [],
 					adoptionReason:
 						"Animals cannot be assigned to an unsupported building.",
@@ -340,17 +329,16 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 				home = residents(interior),
 				checked = tierRecord(locatedBuilding);
 			const animalHouse = savedType(interior) === "AnimalHouse";
+			const tiers = upgradeTiers(building.buildingType);
 			// Prefer the saved animal-house limit; older saves may rely on the
 			// generated building default, as the legacy editor does.
 			const capacity =
 				(interior?.$type === "StardewValley.AnimalHouse"
 					? interior.animalLimit
 					: undefined) ??
-				upgradeTiers(building.buildingType).find(
-					(tier) => tier.name === building.buildingType,
-				)?.maxOccupants ??
+				tiers.find((tier) => tier.name === building.buildingType)
+					?.maxOccupants ??
 				building.maxOccupants;
-			const tiers = upgradeTiers(building.buildingType);
 			const supported = locatedBuilding.supported && home.supported;
 			const animals = [...new Set(home.ids)].map((id) => {
 				housed.add(id);
@@ -374,11 +362,6 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 			return {
 				id: locatedBuilding.id,
 				name: building.buildingType ?? "Unknown building",
-				// Descriptive game metadata belongs in the domain view alongside prices,
-				// without exposing the generated building DTO to the component.
-				description: tiers.find((tier) => tier.name === building.buildingType)
-					?.description,
-				constructionCost: buildingConstructionCost(building.buildingType ?? ""),
 				location: locatedBuilding.location,
 				supported,
 				reason: supported
@@ -400,14 +383,14 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 						: undefined,
 				tiers: tiers.map((tier) => ({
 					name: tier.name,
+					needsItemConstruction:
+						interior != null &&
+						tierNeedsItemConstruction(building.buildingType, tier.name),
 					reason:
 						!checked || !supported
 							? "This saved building is unsupported."
 							: buildingTierBlocker(checked, tier, home.ids.length),
 				})),
-				animalOptions: animalHouse
-					? animalOptions(tiers, building.buildingType)
-					: [],
 				adoptionReason,
 				animals,
 			};

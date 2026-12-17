@@ -5,7 +5,7 @@
 /* Paint the document canvas itself: macOS rubber-band scrolling exposes this
    surface beyond the body. Vite resolves the image under the deployment base. */
 html {
-	background: #285e70 url("../static/img/wallpaper.jpg") center / cover fixed;
+	background: #285e70 url("/img/wallpaper.jpg") center / cover fixed;
 	min-height: 100%;
 }
 

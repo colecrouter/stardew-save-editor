@@ -1,4 +1,3 @@
-import catalog from "../../../../generated/progress.json";
 import { skillDefinitions } from "../character/character-data.ts";
 import {
 	type Farmer,
@@ -6,13 +5,16 @@ import {
 	type Location,
 	type SaveDocument,
 } from "../session/domain.ts";
-import { nonemptyText } from "../session/plain-data.ts";
 import { isKnownLocation } from "../session/saved-types.ts";
 import { extraAchievementDiagnostics } from "./achievement-diagnostics.ts";
-import { readFishing } from "./fishing-operations.ts";
+import { collectionsCatalog } from "./collection-catalog.ts";
+import {
+	type ProgressCollectionsFarmer,
+	readProgressCollections,
+} from "./progress-collections.ts";
+import type { ProgressDiagnosticData } from "./progress-diagnostics.ts";
 import { recipeProgress } from "./progress.ts";
 import { readRecipes, type RecipeFarmerView } from "./recipe-operations.ts";
-import { readOtherShipments, readShipments } from "./shipment-operations.ts";
 
 export type ProgressSection =
 	| "recipes"
@@ -65,12 +67,7 @@ export interface ProgressAchievement {
 	evidence?: string | undefined;
 	status: "Requirements satisfied" | "In progress" | "Unable to determine";
 }
-export interface ProgressFarmer {
-	farmerId: string;
-	name: string;
-	shipments: ReturnType<typeof readShipments>;
-	otherShipments: ReturnType<typeof readOtherShipments>;
-	fishing: ReturnType<typeof readFishing>;
+export interface ProgressFarmer extends ProgressCollectionsFarmer {
 	eligible?: boolean | undefined;
 	categories: ProgressCategory[];
 	achievements: ProgressAchievement[];
@@ -160,7 +157,7 @@ function collections(farmer: Farmer) {
 		"shipping",
 		"Produce & forage shipped",
 		15,
-		catalog.shipping.map((item) => {
+		collectionsCatalog.shipping.map((item) => {
 			const saved = entry(farmer.basicShipped, item.id);
 			return {
 				...requirement(
@@ -176,7 +173,7 @@ function collections(farmer: Farmer) {
 		"fishing",
 		"Fish caught",
 		10,
-		catalog.fish.map((item) => {
+		collectionsCatalog.fish.map((item) => {
 			const saved = entry(farmer.fishCaught, `(O)${item.id}`);
 			return requirement(
 				item.name,
@@ -187,7 +184,10 @@ function collections(farmer: Farmer) {
 	);
 	return [shipping, fishing];
 }
-function friendships(farmer: Farmer) {
+function friendships(
+	farmer: Farmer,
+	catalog: ProgressDiagnosticData["catalog"],
+) {
 	// Perfection uses catalog membership and a fixed 8/10-heart threshold,
 	// independently of dating/marriage status. Children are outside this list.
 	return category(
@@ -237,7 +237,7 @@ function skills(farmer: Farmer) {
 	result.upper = level === undefined ? 1 : level / 25;
 	return result;
 }
-function monsters(farmer: Farmer) {
+function monsters(farmer: Farmer, catalog: ProgressDiagnosticData["catalog"]) {
 	const counts = farmer.stats?.specificMonstersKilled;
 	return category(
 		"monsters",
@@ -376,8 +376,13 @@ function achievements(
 	document: SaveDocument,
 	farmer: Farmer,
 	categories: ProgressCategory[],
+	{ catalog, requirements }: ProgressDiagnosticData,
 ): ProgressAchievement[] {
-	const diagnostics = extraAchievementDiagnostics(document, farmer);
+	const diagnostics = extraAchievementDiagnostics(
+		document,
+		farmer,
+		requirements,
+	);
 	const add = (
 		id: number,
 		value: number | undefined,
@@ -466,7 +471,7 @@ function achievements(
 			: undefined;
 	add(29, questCount, 10);
 	add(30, questCount, 40);
-	const fishingCounts = catalog.fish.map((fish) =>
+	const fishingCounts = collectionsCatalog.fish.map((fish) =>
 		entry(farmer.fishCaught, `(O)${fish.id}`),
 	);
 	add(
@@ -511,17 +516,18 @@ function achievements(
  * Farmer.Level, Stats.checkFor*Achievements and AdventureGuild.IsComplete. */
 export function readProgress(
 	document: SaveDocument,
+	diagnostics: ProgressDiagnosticData,
 	recipes: RecipeFarmerView[] = readRecipes(document),
 ): ProgressView {
 	const all = farmers(document);
+	const collectionRows = readProgressCollections(document, recipes);
 	const players: ProgressFarmer[] = all.map((farmer, index) => {
-		const farmerId = farmer.UniqueMultiplayerID?.toString() ?? "";
 		const recipe = requireProgressValue(recipes[index]);
 		const categories = [
 			...collections(farmer),
-			friendships(farmer),
+			friendships(farmer, diagnostics.catalog),
 			skills(farmer),
-			monsters(farmer),
+			monsters(farmer, diagnostics.catalog),
 			stardrops(document, farmer),
 			...(["cooking", "crafting"] as const).map((kind) => {
 				const progress = recipeProgress(recipe, kind);
@@ -546,18 +552,11 @@ export function readProgress(
 					status: "unknown",
 				}));
 			}
-		// All collection views need a supported farmer with a displayable name.
-		const name = nonemptyText(farmer.name);
-		const collectionsReadable = recipe.supported && name !== undefined;
 		return {
-			farmerId,
-			name: name ?? "Unnamed farmer",
-			shipments: collectionsReadable ? readShipments(farmer) : [],
-			otherShipments: collectionsReadable ? readOtherShipments(farmer) : [],
-			fishing: collectionsReadable ? readFishing(farmer) : [],
+			...requireProgressValue(collectionRows[index]),
 			eligible: index === 0 ? true : farmer.isCustomized,
 			categories,
-			achievements: achievements(document, farmer, categories),
+			achievements: achievements(document, farmer, categories, diagnostics),
 		};
 	});
 	const shared = [

@@ -17,6 +17,7 @@ import {
 } from "../farm/farm-operations.ts";
 import { readFarmerRoster } from "../farmers/farmer-roster-data.ts";
 import { inventoryQualities } from "../inventory/inventory-policy.ts";
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import { resolveItemMetadata } from "../inventory/item-presentation.ts";
 import { inspectPets, readPets } from "../pets/pet-data.ts";
 import { readRecipes } from "../progress/recipe-operations.ts";
@@ -43,6 +44,8 @@ interface ReviewRecord {
 	readonly subject: string;
 	readonly label: string;
 	readonly fields: Readonly<Record<string, ReviewValue | undefined>>;
+	/** Saved identity lets the Qi section resolve its own catalog label. */
+	readonly qiOrderKey?: string;
 	/** Only explicit serialized leaves are claimed; derived and opaque side effects remain visible. */
 	readonly paths?:
 		| Readonly<Record<string, readonly string[] | undefined>>
@@ -54,7 +57,10 @@ interface FeatureProjection {
 }
 interface FeatureDefinition {
 	readonly label: string;
-	readonly records: (document: SaveDocument) => readonly ReviewRecord[];
+	readonly records: (
+		document: SaveDocument,
+		catalog?: ItemMetadata,
+	) => readonly ReviewRecord[];
 }
 const farmLabels = {
 	name: "Farm name",
@@ -105,14 +111,20 @@ function ownerPaths(document: SaveDocument): Map<string, string> {
 }
 
 /** Describe actual donated requirements without leaking saved item IDs as the main vocabulary. */
-function donationLabel(item: CommunityRequirementView): string {
+function donationLabel(
+	item: CommunityRequirementView,
+	catalog?: ItemMetadata,
+): string {
 	if (item.currency) return `${item.quantity.toLocaleString()}g`;
 	const name = /^-\d+$/.test(item.itemId)
 		? `Any item in category ${item.itemId}`
-		: (resolveItemMetadata({
-				itemId: item.itemId,
-				$type: savedTypeId("Object"),
-			})?.name ?? `Item ${item.itemId}`);
+		: (resolveItemMetadata(
+				{
+					itemId: item.itemId,
+					$type: savedTypeId("Object"),
+				},
+				catalog,
+			)?.name ?? `Item ${item.itemId}`);
 	const quality =
 		item.quality !== 0
 			? ` (${inventoryQualities.find((row) => row.value === item.quality)?.label ?? `quality ${item.quality}`})`
@@ -251,10 +263,10 @@ const definitions = {
 	// actual membership participates in added/removed relationship summaries.
 	relationships: {
 		label: "Relationships",
-		records: (document) => [
+		records: (document, catalog) => [
 			// A resident's saved address stays stable during editing. Claim only
 			// explicit scalar leaves; linked dictionaries and opaque hats remain inspectable.
-			...readChildren(document).map((child) => ({
+			...readChildren(document, catalog).map((child) => ({
 				key: `child:${child.key}`,
 				subject: child.home,
 				label: "Child",
@@ -337,6 +349,7 @@ const definitions = {
 				.rows.filter((row) => row.state !== undefined || row.offered)
 				.map((row) => ({
 					key: row.key,
+					qiOrderKey: row.key,
 					subject: "Farm",
 					label: row.name,
 					fields: {
@@ -353,7 +366,7 @@ const definitions = {
 	},
 	community: {
 		label: "Community Center and Joja",
-		records: (document) => {
+		records: (document, catalog) => {
 			const view = readCommunity(document);
 			return [
 				{
@@ -379,7 +392,9 @@ const definitions = {
 						fields: {
 							Completed: bundle.completed,
 							"Donations needed": bundle.needed,
-							Requirements: bundle.requirements.map(donationLabel).join(", "),
+							Requirements: bundle.requirements
+								.map((item) => donationLabel(item, catalog))
+								.join(", "),
 							"Reward available": bundle.rewardSupported
 								? bundle.rewardAvailable
 								: undefined,
@@ -387,7 +402,7 @@ const definitions = {
 								nonemptyText(
 									bundle.requirements
 										.filter((item) => item.submitted)
-										.map(donationLabel)
+										.map((item) => donationLabel(item, catalog))
 										.join(", "),
 								) ?? "None",
 						},
@@ -500,7 +515,7 @@ const definitions = {
 							.map((row) => ({
 								key: JSON.stringify([owner.farmerId, kind, row.name]),
 								subject: owner.name,
-								label: row.outputName ?? row.name,
+								label: row.name,
 								fields: {
 									Kind:
 										kind === "cooking" ? "Cooking recipe" : "Crafting recipe",
@@ -541,7 +556,11 @@ const definitions = {
 							"Favorite thing": owner.texts.favorite.value,
 							Gender: owner.gender.value,
 							...Object.fromEntries(
-								owner.numbers.map((field) => [field.label, field.value]),
+								// Review describes the stored ID without asking for picker data.
+								owner.numbers.map((field) => [
+									field.key === "hair" ? "Hairstyle ID" : field.label,
+									field.value,
+								]),
 							),
 							...Object.fromEntries(
 								owner.colors.map((field) => [field.label, field.value]),
@@ -624,6 +643,9 @@ function compareRecords(
 				_tag: b ? "EntityAdded" : "EntityRemoved",
 				subject: target.subject,
 				label: target.label,
+				...(target.qiOrderKey === undefined
+					? {}
+					: { qiOrder: { key: target.qiOrderKey } }),
 				value: target.fields["Status"] ?? target.fields["Kind"] ?? target.label,
 			});
 			continue;
@@ -645,6 +667,9 @@ function compareRecords(
 					b.label === "Date and weather"
 						? label
 						: `${b.label} · ${label}`,
+				...(b.qiOrderKey === undefined
+					? {}
+					: { qiOrder: { key: b.qiOrderKey, field: label } }),
 				before: previous,
 				after: current,
 			});
@@ -665,17 +690,23 @@ function compareRecords(
 	return { changes, coveredPaths };
 }
 
-/** Produce detached semantic review data only on demand; history/annotations never substitute for net comparison. */
-export function projectReview(state: HistoryState): ReviewView {
+/** Compare the imported and committed save to produce detached review data.
+ * An optional catalog enriches item labels and presentation on both sides
+ * of the comparison. Without it, review uses saved labels and ID fallbacks.
+ */
+export function projectReview(
+	state: HistoryState,
+	catalog?: ItemMetadata,
+): ReviewView {
 	if (!(state.net.length > 0))
 		return { revision: state.revision, groups: [], otherChanges: [] };
-	const inventory = projectInventoryReview(state);
+	const inventory = projectInventoryReview(state, catalog);
 	const projections = Object.fromEntries(
 		Object.entries(definitions).map(([feature, definition]) => [
 			feature,
 			compareRecords(
-				definition.records(state.baseline),
-				definition.records(state.document),
+				definition.records(state.baseline, catalog),
+				definition.records(state.document, catalog),
 				state,
 			),
 		]),

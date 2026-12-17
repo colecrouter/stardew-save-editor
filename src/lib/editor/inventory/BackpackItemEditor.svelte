@@ -7,6 +7,7 @@
 	import { createInventoryQuantityFields } from "./inventory-domain.ts";
 	import { inventoryQualities } from "./inventory-policy.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
+	import { itemDescriptionsResource } from "./item-descriptions.ts";
 	import ItemPropertyControls from "./ItemPropertyControls.svelte";
 	import QualityBadge from "./QualityBadge.svelte";
 
@@ -74,8 +75,17 @@
 			</p>
 		</div>
 	</header>
-	{#if item.description}
-		<p class="description">{item.description}</p>
+	<!-- Optional text only loads for known items with a description key. -->
+	{#if item.descriptionKey}
+		{#await itemDescriptionsResource.promise then catalog}
+			{@const description = catalog.get(item.descriptionKey)}
+
+			{#if description}
+				<p class="description">{description}</p>
+			{/if}
+		{:catch}
+			<!-- Description text is optional. Existing item controls stay available. -->
+		{/await}
 	{/if}
 	<!-- Equipment is inspected in its named slot. Its saved stack/quality defaults
 	     are not editing controls; quantity and quality belong to supported inventory items. -->

@@ -2,7 +2,7 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
-	import { dynamicAsset } from "$lib/ui/art/dynamicAsset.ts";
+	import { asset } from "$app/paths";
 
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import CheckboxField from "../fields/CheckboxField.svelte";
@@ -38,7 +38,13 @@
 	const domain = $derived(
 		selected ? createEventDomain(selected, model) : undefined,
 	);
-	const portraits = new Set<string>(characters);
+	// Event group names are open-ended. Only the vanilla roster has portraits.
+	const portraits = new Map(
+		characters.map((name) => [
+			String(name),
+			`assets/portraits/${name}.png` as const,
+		]),
+	);
 	const inputId = $props.id();
 	let search = $state("");
 	let grouping = $state("npc");
@@ -286,15 +292,13 @@
 			{#each shown.groups as group (group.name)}
 				<section aria-label={`${group.name} events`}>
 					<h2>
-						{#if grouping === "npc" && portraits.has(group.name)}
-							{@const portrait = dynamicAsset(
-								`assets/portraits/${group.name}.png`,
-							)}
+						{#if grouping === "npc"}
+							{@const portrait = portraits.get(group.name)}
 
 							{#if portrait}
 								<span class="portrait">
 									<img
-										src={portrait}
+										src={asset(portrait)}
 										alt=""
 									/>
 								</span>

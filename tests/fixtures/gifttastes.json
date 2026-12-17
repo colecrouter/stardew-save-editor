@@ -1,0 +1,23 @@
+{
+	"Abigail": {
+		"loves": [{ "name": "Amethyst", "item": "Amethyst" }],
+		"universalLoves": [
+			{ "name": "Prismatic Shard", "item": "Prismatic Shard" },
+			{ "name": "Rabbit's Foot", "item": "Rabbit's Foot" }
+		]
+	},
+	"Haley": {
+		"loves": [],
+		"universalLoves": [{ "name": "Rabbit's Foot", "item": "Rabbit's Foot" }]
+	},
+	"Penny": {
+		"loves": [
+			{
+				"name": "Any book",
+				"item": "Monster Compendium",
+				"items": ["Monster Compendium", "Book of Mysteries"]
+			}
+		],
+		"universalLoves": [{ "name": "Stardrop Tea", "item": "Stardrop Tea" }]
+	}
+}

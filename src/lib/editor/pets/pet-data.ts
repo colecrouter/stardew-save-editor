@@ -1,11 +1,7 @@
 import type { T_StardewValley_Characters_Pet } from "../../../../generated/save-format/save.ts";
 import type { Location, SaveDocument } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
-import {
-	type PetAppearanceData,
-	petAppearanceKey,
-	petAppearances,
-} from "./pet-appearance.ts";
+import { petAppearanceKey } from "./pet-appearance.ts";
 
 // Known pet subclasses share generated fields. The editor currently writes only
 // the concrete Pet class; opaque subclasses remain outside this representation.
@@ -48,9 +44,7 @@ export interface PetView {
 	readonly appearance: {
 		readonly value?: string | undefined;
 		readonly available: boolean;
-		readonly known: boolean;
 		readonly reason?: string | undefined;
-		readonly icon?: PetAppearanceData["icon"] | undefined;
 	};
 	readonly supported: boolean;
 	readonly reason?: string | undefined;
@@ -126,7 +120,8 @@ export function inspectPets(document: SaveDocument) {
 }
 
 /** Missing optional fields receive display-only defaults. Projection never
- * fills them in, and independent fields keep their own editing availability. */
+ * fills them in, and independent fields keep their own editing availability. The saved pair
+ * is enough for Review and can later be matched to the appearance catalog. */
 export function readPets(document: SaveDocument): PetView[] {
 	const graph = inspectPets(document);
 	return graph.pets.map(({ raw, id, path, location }) => {
@@ -145,9 +140,6 @@ export function readPets(document: SaveDocument): PetView[] {
 			type != null && type !== "" && breed != null && breed !== ""
 				? petAppearanceKey(type, breed)
 				: undefined;
-		const appearance = petAppearances.find(
-			(choice) => choice.value === appearanceValue,
-		);
 		return {
 			key: id != null && id !== "" && graph.counts.get(id) === 1 ? id : path,
 			id,
@@ -164,13 +156,11 @@ export function readPets(document: SaveDocument): PetView[] {
 			appearance: {
 				value: appearanceValue,
 				available: reason === undefined && appearanceValue !== undefined,
-				known: appearance !== undefined,
 				reason:
 					reason ??
 					(appearanceValue === undefined
 						? "The saved appearance is unreadable."
 						: undefined),
-				icon: appearance ? { ...appearance.icon } : undefined,
 			},
 			supported: reason === undefined,
 			reason,

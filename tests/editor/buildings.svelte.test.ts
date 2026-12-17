@@ -1,7 +1,9 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { inspectBuildings } from "../../src/lib/editor/farm/building-data";
+import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.ts";
+import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.ts";
 import {
 	COOP_ANIMALS,
 	COOP_ID,
@@ -11,6 +13,18 @@ import { requireInstance } from "../helpers/assertions.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
+
+const guidance = vi.hoisted(() => Promise.withResolvers<void>());
+vi.mock("$resources/building-guidance", async (original) => {
+	await guidance.promise;
+	return original();
+});
+const construction = vi.hoisted(() => Promise.withResolvers<void>());
+vi.mock("$resources/item-construction", async (original) => {
+	// Hold defaults independently of the building and its other controls.
+	await construction.promise;
+	return original();
+});
 
 // Exercise real field lifetimes and discrete transactions through the workspace,
 // rather than reproducing the domain implementation in a component mock.
@@ -32,6 +46,14 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 			}),
 			HTMLInputElement,
 		);
+		await page.findByText("Loading building guidance…");
+		expect(input.disabled).toBe(false);
+		guidance.resolve();
+		await page.findByRole("complementary", {
+			name: "In-game construction cost",
+		});
+		expect(card.getByRole("textbox", { name: "Name" })).toBe(input);
+
 		input.focus();
 		await fireEvent.input(input, { target: { value: "P" } });
 		await fireEvent.input(input, { target: { value: "Poppy" } });
@@ -78,13 +100,24 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 				(row) => row.id === COOP_ID,
 			)?.raw.buildingType,
 		).toBe("Coop");
-		await fireEvent.click(page.getByRole("button", { name: "Apply tier" }));
+		const applyTier = () =>
+			requireInstance(
+				page.getByRole("button", { name: "Apply tier" }),
+				HTMLButtonElement,
+			);
+		expect(page.getByText("Loading building item defaults…")).toBeTruthy();
+		expect(applyTier().disabled).toBe(true);
+		expect(happiness.disabled).toBe(false);
+		construction.resolve();
+		// Read the Apply control again when the await block renders its ready branch.
+		await waitFor(() => expect(applyTier().disabled).toBe(false));
+		await fireEvent.click(applyTier());
 		await waitFor(() =>
 			expect(page.getByRole("heading", { name: "Big Coop" })).toBeTruthy(),
 		);
 		await fireEvent.click(page.getByText("Adopt an animal", { exact: true }));
 		const adoption = within(
-			page.getByRole("form", { name: "Adopt an animal" }),
+			await page.findByRole("form", { name: "Adopt an animal" }),
 		);
 		await fireEvent.change(
 			adoption.getByRole("combobox", { name: "Animal type" }),
@@ -123,6 +156,55 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 		);
 		expect(page.getByRole("heading", { name: "Big Coop" })).toBeTruthy();
 	} finally {
+		guidance.resolve();
+		construction.resolve();
+		page.unmount();
+		await opened.close();
+	}
+});
+
+it("keeps resident and tier controls available while the adoption and artwork catalogs load", async () => {
+	const animals = await farmAnimalsResource.promise;
+	const pendingAnimals = Promise.withResolvers<typeof animals>();
+	const sprites =
+		Promise.withResolvers<Awaited<typeof buildingSpritesResource.promise>>();
+	const animalRequest = vi
+		.spyOn(farmAnimalsResource, "promise", "get")
+		.mockReturnValue(pendingAnimals.promise);
+	const spriteRequest = vi
+		.spyOn(buildingSpritesResource, "promise", "get")
+		.mockReturnValue(sprites.promise);
+	const opened = await openTestEditor(
+		new TextEncoder().encode(withAnimalBuildings(fixtureXml)),
+	);
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		expect(animalRequest).not.toHaveBeenCalled();
+		expect(spriteRequest).not.toHaveBeenCalled();
+		await fireEvent.click(
+			page.getByRole("link", { name: "Buildings & animals" }),
+		);
+		const nav = await page.findByRole("navigation", { name: "Buildings" });
+		await fireEvent.click(within(nav).getByRole("button", { name: /^Coop / }));
+		await fireEvent.click(page.getByText("Adopt an animal", { exact: true }));
+
+		expect(await page.findByText("Loading animal types…")).toBeTruthy();
+		const card = within(page.getByRole("article", { name: "Clucky animal" }));
+		expect(
+			card.getByRole("textbox", { name: "Name" }).hasAttribute("disabled"),
+		).toBe(false);
+		expect(page.getByRole("combobox", { name: "Building tier" })).toBeTruthy();
+
+		pendingAnimals.resolve(animals);
+		const chooser = await page.findByRole("combobox", { name: "Animal type" });
+		expect(
+			within(chooser)
+				.getByRole("option", { name: /Duck/ })
+				.hasAttribute("disabled"),
+		).toBe(true);
+	} finally {
+		animalRequest.mockRestore();
+		spriteRequest.mockRestore();
 		page.unmount();
 		await opened.close();
 	}

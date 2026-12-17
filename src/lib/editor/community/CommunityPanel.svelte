@@ -8,6 +8,7 @@
 	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { createCommunityDomain } from "./community-domain.ts";
@@ -15,10 +16,15 @@
 	import JojaProjectBoard from "./JojaProjectBoard.svelte";
 
 	let { model }: { model: EditorModel } = $props();
+	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
 	const view = useAtomValue(() => model.atomBindings.view);
 	const domain = $derived(
 		view.current
-			? createCommunityDomain(model, view.current.community)
+			? createCommunityDomain(
+					model,
+					view.current.community,
+					itemMetadata.current,
+				)
 			: undefined,
 	);
 	let selectedRoom = $state(1);
@@ -302,6 +308,8 @@
 						size={32}
 					/>
 				</header>
+
+				<ItemMetadataStatus {model} />
 
 				<div class="room-actions">
 					<StudyButton

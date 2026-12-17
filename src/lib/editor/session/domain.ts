@@ -16,9 +16,19 @@ import {
 } from "../inventory/inventory-transition.ts";
 import type { SavedItem } from "../inventory/inventory-values.ts";
 import {
+	type IndoorItemConstruction,
+	itemConstructionResource,
+} from "../inventory/item-construction.svelte.ts";
+import {
 	applyFarmBuildingPlacement,
+	buildingPlacementNeedsDefaults,
 	type PlaceFarmBuilding,
 } from "../locations/building-move.ts";
+import { farmMapRulesResource } from "../locations/farm-map-rules.ts";
+import {
+	type FarmSeedCatalog,
+	farmSeedsResource,
+} from "../locations/farm-seeds.ts";
 import {
 	applyFarmFlooringPlacement,
 	type PlaceFarmFlooring,
@@ -31,7 +41,10 @@ import {
 	applyFarmGroupEdit,
 	type EditFarmGroup,
 } from "../locations/group-move.ts";
-import type { FarmMapRules } from "../locations/map-rules.ts";
+import {
+	farmMapForSavedFarm,
+	type FarmMapRules,
+} from "../locations/map-rules.ts";
 import {
 	applyFarmObjectPlacement,
 	type PlaceFarmObjects,
@@ -191,6 +204,8 @@ export function applyResult(
 	mutation: ResolvedMutation,
 	inventory?: InventoryIdentityState,
 	map?: FarmMapRules,
+	construction?: IndoorItemConstruction,
+	seeds?: FarmSeedCatalog,
 ): Result.Result<
 	{
 		label: string;
@@ -212,11 +227,11 @@ export function applyResult(
 	)
 		return applyFarmObjectPlacement(document, mutation, inventory, map);
 	if (mutation.type === "farm-building-place")
-		return applyFarmBuildingPlacement(document, mutation, map);
+		return applyFarmBuildingPlacement(document, mutation, map, construction);
 	if (mutation.type === "farm-furniture-place")
 		return applyFarmFurniture(document, mutation, map);
 	if (mutation.type === "farm-soil-edit")
-		return applyFarmSoilEdit(document, mutation, map);
+		return applyFarmSoilEdit(document, mutation, map, seeds);
 	if (mutation.type === "farm-flooring-place")
 		return applyFarmFlooringPlacement(document, mutation, map);
 	if (isInventoryMutation(mutation))
@@ -303,13 +318,22 @@ export function prepareResult(
 	input: ResolvedMutation,
 	inspect: (draft: SaveDocument) => void = () => {},
 	map?: FarmMapRules,
+	construction?: IndoorItemConstruction,
+	seeds?: FarmSeedCatalog,
 ): Result.Result<SessionState, MutationError> {
 	const mutation = structuredClone(input);
 	const draft = structuredClone(state.document);
 	const inventory = state.inventory
 		? structuredClone(state.inventory)
 		: undefined;
-	const result = applyResult(draft, mutation, inventory, map);
+	const result = applyResult(
+		draft,
+		mutation,
+		inventory,
+		map,
+		construction,
+		seeds,
+	);
 	if (Result.isFailure(result)) return Result.fail(result.failure);
 	inspect(draft); // Trusted comparison fault injection runs before publication.
 	const { inventory: preparedInventory, ...presentation } = result.success;
@@ -336,7 +360,63 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 	input: ResolvedMutation,
 	map?: FarmMapRules,
 ) {
-	return yield* Effect.fromResult(prepareResult(state, input, undefined, map));
+	// Only placements with built-in items need the constructor. Resolve it
+	// before drafting any world changes, then revalidate footprint and save.
+	const construction =
+		input.type === "farm-building-place" &&
+		buildingPlacementNeedsDefaults(input.buildingType)
+			? yield* itemConstructionResource.loadIndoorItems.pipe(
+					Effect.mapError(
+						(cause) =>
+							new MutationError(
+								"Could not load building item defaults.",
+								cause,
+							),
+					),
+				)
+			: undefined;
+	// Select rules from the current transaction snapshot. Removal follows
+	// saved records only, and unrelated commands never start the map request.
+	const name =
+		map === undefined &&
+		"locationIndex" in input &&
+		input.type !== "farm-obstacles-remove"
+			? farmMapForSavedFarm(state.document, input.locationIndex)
+			: undefined;
+	// Every farm tool may need the saved layout, but a direct plant command
+	// also needs crop data. Start both requests together before drafting.
+	const loadRules =
+		name === undefined
+			? Effect.succeed(map)
+			: farmMapRulesResource
+					.load(name)
+					.pipe(
+						Effect.mapError(
+							(cause) =>
+								new MutationError("Could not load farm map rules.", cause),
+						),
+					);
+	if (input.type === "farm-soil-edit" && input.action === "plant") {
+		const [rules, seeds] = yield* Effect.all(
+			[
+				loadRules,
+				farmSeedsResource.load.pipe(
+					Effect.mapError(
+						(cause) => new MutationError("Could not load farm seeds.", cause),
+					),
+				),
+			],
+			{ concurrency: 2 },
+		);
+		return yield* Effect.fromResult(
+			prepareResult(state, input, undefined, rules, construction, seeds),
+		);
+	}
+
+	const rules = yield* loadRules;
+	return yield* Effect.fromResult(
+		prepareResult(state, input, undefined, rules, construction),
+	);
 });
 
 /** Historical plain-executor adapter; it intentionally retains synchronous throws. */

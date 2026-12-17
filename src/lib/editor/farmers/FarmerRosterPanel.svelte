@@ -5,8 +5,8 @@
 	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import type { AppearanceView } from "../appearance/appearance-operations.ts";
-	import AppearancePreview from "../appearance/AppearancePreview.svelte";
-	import type { DomainEditPort } from "../fields/field-binding.ts";
+	import FarmerPortrait from "../appearance/FarmerPortrait.svelte";
+	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import type { FarmerRosterView } from "./farmer-roster-data.ts";
 	import { createFarmerRosterDomain } from "./farmer-roster-domain.ts";
@@ -16,7 +16,7 @@
 		roster,
 		appearances,
 	}: {
-		model: DomainEditPort;
+		model: EditorModel;
 		roster: ImmutableView<FarmerRosterView>;
 		appearances: readonly ImmutableView<AppearanceView>[];
 	} = $props();
@@ -30,7 +30,9 @@
 		const matches = appearances.filter(
 			(farmer) => farmer.farmerId === farmerId,
 		);
-		return matches.length === 1 ? matches[0]?.preview : undefined;
+		return matches.length === 1 && matches[0]?.supported
+			? matches[0].portrait
+			: undefined;
 	}
 	async function swap(source: string, target: string) {
 		if (pending || !domain.supported || source === target) return;
@@ -47,6 +49,7 @@
 </script>
 
 <h1>Farmhands</h1>
+
 <p class="intro">Your farmers, their homes, and who hosts the save.</p>
 
 {#if domain.reason}
@@ -94,7 +97,7 @@
 			>
 				<div class="farmer-preview">
 					{#if preview}
-						<AppearancePreview {preview} />
+						<FarmerPortrait farmer={preview} />
 					{:else}
 						<div class="preview-unavailable">Preview unavailable</div>
 					{/if}

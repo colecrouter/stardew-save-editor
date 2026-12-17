@@ -11,8 +11,13 @@
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import NumberField from "../fields/NumberField.svelte";
+	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
+	import { type GiftTastes, giftTastesResource } from "./gift-tastes.ts";
+	import GiftRecommendationRows, {
+		type GiftGuidance,
+	} from "./GiftRecommendationRows.svelte";
 	import { createRelationshipDomain } from "./relationship-domain.ts";
 	import { relationshipMatches } from "./relationship-gifts.ts";
 	import RelationshipGifts from "./RelationshipGifts.svelte";
@@ -42,6 +47,16 @@
 		selected ? createRelationshipDomain(selected, model) : undefined,
 	);
 	let search = $state("");
+	const searching = $derived(search.trim() !== "");
+	const metadataRetries = itemMetadataResource.retries;
+	const giftSearchRequest = $derived.by(() => {
+		if (!searching) return undefined;
+		// The list retries both catalogs together and remounts for each farmer.
+		// Follow the same gift table request on retry or farmer selection.
+		void $metadataRetries;
+		void selection.current;
+		return giftTastesResource.promise;
+	});
 	let tab = $state("friendships");
 	function selectTab(value: string) {
 		// Hidden panels keep their fields and drafts. End an immediate friendship
@@ -53,11 +68,14 @@
 	let feedback = $state<{ farmerId: string; message: string } | undefined>();
 	// Alphabetical ordering is stable across point edits and Undo. Keeping the row
 	// under the same pointer/focus matters more than continuously ranking friendship.
-	const shown = $derived(
-		(domain?.relationships ?? [])
-			.filter((row) => relationshipMatches(row.name, search))
-			.toSorted((a, b) => a.name.localeCompare(b.name)),
+	const rows = $derived(
+		(domain?.relationships ?? []).toSorted((a, b) =>
+			a.name.localeCompare(b.name),
+		),
 	);
+	function matchingRows(tastes?: GiftTastes) {
+		return rows.filter((row) => relationshipMatches(row.name, search, tastes));
+	}
 	async function addVillager(name: string) {
 		const target = domain;
 		if (!target || pending) return;
@@ -153,107 +171,28 @@
 				<PregnancyPanel pregnancy={domain.pregnancy} />
 			{/if}
 
-			<div class="relationships">
-				{#each shown as row (row.name)}
-					<section
-						class:missing={!row.present}
-						aria-label={`${row.name} relationship`}
-					>
-						<VillagerPortrait name={row.name} />
+			<!-- Keep one gift loader mounted across searches. Show name matches
+			     immediately and wait for the table before showing an empty result. -->
+			<GiftRecommendationRows>
+				{#snippet children(guidance)}
+					{#if giftSearchRequest}
+						{#await giftSearchRequest}
+							{@render villagerRows(matchingRows(), guidance, false)}
+						{:then tastes}
+							{@render villagerRows(matchingRows(tastes), guidance)}
+						{:catch}
+							<p role="status">
+								Gift search is unavailable. You can still search by villager
+								name.
+							</p>
 
-						<div class="identity">
-							<h2>{row.name}</h2>
-
-							<RelationshipHearts
-								points={row.points}
-								maxHearts={row.maxHearts}
-								present={row.present}
-							/>
-
-							{#if row.present}
-								<p class="limit">Current limit: {row.maxHearts} hearts</p>
-							{:else}
-								<p class="missing-label">Not in this farmer's save</p>
-							{/if}
-						</div>
-
-						<div class="editor">
-							<!-- Short visual labels keep the ledger compact. Native accessible
-						     names still identify the villager, and field identity/operations
-						     are unchanged. Missing rows explain their state once above. -->
-							<div class="fields">
-								<NumberField
-									field={{
-										...row.fields.hearts,
-										label: "Hearts",
-										reason: row.present ? row.fields.hearts.reason : undefined,
-									}}
-									aria-label={row.fields.hearts.label}
-								/>
-								<NumberField
-									field={{
-										...row.fields.points,
-										label: "Points",
-										reason: row.present ? row.fields.points.reason : undefined,
-									}}
-									aria-label={row.fields.points.label}
-								/>
-								<NumberField
-									field={{
-										...row.fields.gifts,
-										label: "Gifts this week",
-										reason: row.present ? row.fields.gifts.reason : undefined,
-									}}
-									aria-label={row.fields.gifts.label}
-								/>
-							</div>
-						</div>
-
-						<!-- Gifts share the action row rather than stretching the narrow
-					     identity column. About remains a separate disclosure below. -->
-						<div class="row-details">
-							<RelationshipGifts name={row.name} />
-
-							<div class="membership">
-								{#if row.present}
-									<ConfirmAction
-										title={`Remove ${row.name}?`}
-										description="This removes their saved relationship, including friendship points and gift history. You can Undo this change."
-										label={`Remove ${row.name}`}
-										disabled={!row.supported || pending}
-										commit={row.remove}
-									/>
-								{:else}
-									<StudyButton
-										intent="constructive"
-										disabled={pending}
-										onclick={() => addVillager(row.name)}
-									>
-										Add {row.name}
-									</StudyButton>
-								{/if}
-							</div>
-						</div>
-
-						{#if Villagers.get(row.name)?.description}
-							<details class="about">
-								<summary>About {row.name}</summary>
-								<p>{Villagers.get(row.name)?.description}</p>
-							</details>
-						{/if}
-
-						{#if domain.pregnancy.kind === "villager" && domain.pregnancy.spouse === row.name}
-							<div class="family-planning">
-								<PregnancyPanel pregnancy={domain.pregnancy} />
-							</div>
-						{/if}
-					</section>
-				{:else}
-					<StudyAlert title="No villagers match your search">
-						<p>Try another name to find a relationship.</p>
-					</StudyAlert>
-				{/each}
-			</div>
+							{@render villagerRows(matchingRows(), guidance)}
+						{/await}
+					{:else}
+						{@render villagerRows(rows, guidance)}
+					{/if}
+				{/snippet}
+			</GiftRecommendationRows>
 		{/key}
 
 		<small class="attribution">
@@ -274,6 +213,123 @@
 			<p>{domain?.reason ?? "No supported farmer is available."}</p>
 		</StudyAlert>
 	{/if}
+{/snippet}
+
+{#snippet villagerRows(
+	shown: typeof rows,
+	guidance?: GiftGuidance,
+	searchSettled = true,
+)}
+	<div class="relationships">
+		{#each shown as row (row.name)}
+			<section
+				class:missing={!row.present}
+				aria-label={`${row.name} relationship`}
+			>
+				<VillagerPortrait name={row.name} />
+
+				<div class="identity">
+					<h2>{row.name}</h2>
+
+					<RelationshipHearts
+						points={row.points}
+						maxHearts={row.maxHearts}
+						present={row.present}
+					/>
+
+					{#if row.present}
+						<p class="limit">Current limit: {row.maxHearts} hearts</p>
+					{:else}
+						<p class="missing-label">Not in this farmer's save</p>
+					{/if}
+				</div>
+
+				<div class="editor">
+					<!-- Short visual labels keep the ledger compact. Native accessible
+				     names still identify the villager, and field identity/operations
+				     are unchanged. Missing rows explain their state once above. -->
+					<div class="fields">
+						<NumberField
+							field={{
+								...row.fields.hearts,
+								label: "Hearts",
+								reason: row.present ? row.fields.hearts.reason : undefined,
+							}}
+							aria-label={row.fields.hearts.label}
+						/>
+						<NumberField
+							field={{
+								...row.fields.points,
+								label: "Points",
+								reason: row.present ? row.fields.points.reason : undefined,
+							}}
+							aria-label={row.fields.points.label}
+						/>
+						<NumberField
+							field={{
+								...row.fields.gifts,
+								label: "Gifts this week",
+								reason: row.present ? row.fields.gifts.reason : undefined,
+							}}
+							aria-label={row.fields.gifts.label}
+						/>
+					</div>
+				</div>
+
+				<!-- Gifts share the action row rather than stretching the narrow
+			     identity column. About remains a separate disclosure below. -->
+				<div class="row-details">
+					{#if guidance}
+						<RelationshipGifts
+							name={row.name}
+							catalog={guidance[0]}
+							tastes={guidance[1]}
+						/>
+					{/if}
+
+					<div class="membership">
+						{#if row.present}
+							<ConfirmAction
+								title={`Remove ${row.name}?`}
+								description="This removes their saved relationship, including friendship points and gift history. You can Undo this change."
+								label={`Remove ${row.name}`}
+								disabled={!row.supported || pending}
+								commit={row.remove}
+							/>
+						{:else}
+							<StudyButton
+								intent="constructive"
+								disabled={pending}
+								onclick={() => addVillager(row.name)}
+							>
+								Add {row.name}
+							</StudyButton>
+						{/if}
+					</div>
+				</div>
+
+				{#if Villagers.get(row.name)?.description}
+					<details class="about">
+						<summary>About {row.name}</summary>
+						<p>{Villagers.get(row.name)?.description}</p>
+					</details>
+				{/if}
+
+				{#if domain?.pregnancy.kind === "villager" && domain.pregnancy.spouse === row.name}
+					<div class="family-planning">
+						<PregnancyPanel pregnancy={domain.pregnancy} />
+					</div>
+				{/if}
+			</section>
+		{:else}
+			<!-- An empty name match can still become a gift match once the table arrives. -->
+			{#if searchSettled}
+				<StudyAlert title="No villagers match your search">
+					<p>Try another name to find a relationship.</p>
+				</StudyAlert>
+			{/if}
+		{/each}
+	</div>
 {/snippet}
 
 <style>

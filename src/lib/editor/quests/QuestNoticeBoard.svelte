@@ -16,15 +16,17 @@
 		items,
 		empty,
 		detail,
+		selected = $bindable<string | undefined>(undefined),
+		detailOpen = $bindable(false),
 	}: {
 		label: string;
 		tone?: "town" | "qi";
 		items: readonly Notice[];
 		empty: string;
 		detail: Snippet<[string]>;
+		selected?: string | undefined;
+		detailOpen?: boolean;
 	} = $props();
-	let selected = $state<string>();
-	let detailOpen = $state(false);
 	let detailPanel = $state<HTMLDivElement>();
 	let list = $state<HTMLElement>();
 	const current = $derived(

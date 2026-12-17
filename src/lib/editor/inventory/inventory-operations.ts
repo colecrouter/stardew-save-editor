@@ -16,7 +16,7 @@ import {
 	type Farmer,
 	farmers,
 	type Item,
-	type MutationError,
+	MutationError,
 	type SaveDocument,
 } from "../session/domain.ts";
 import { freezeDraftState } from "../session/draft-state.ts";
@@ -48,6 +48,9 @@ import {
 	isKnownItem,
 	type KnownItem,
 } from "./inventory-values.ts";
+import { itemConstructionResource } from "./item-construction.svelte.ts";
+import { resolveCatalogItem } from "./item-identity.ts";
+import { itemMetadataResource } from "./item-metadata.ts";
 import {
 	decodeItemPropertyChange,
 	getItemPropertyFields,
@@ -57,7 +60,7 @@ import {
 	ItemPropertyInvalid,
 	readItemPropertyContext,
 } from "./item-properties.ts";
-import type * as ItemCatalog from "./ItemData.ts";
+import { CategoriesWithQuality } from "./item-quality.ts";
 import {
 	prepareTrinketPropertyChange,
 	TrinketPropertyChangeSchema,
@@ -66,7 +69,10 @@ import {
 /** Expected unsupported, invalid or stale backpack request. */
 export class BackpackItemInvalid extends Data.TaggedError(
 	"BackpackItemInvalid",
-)<{ readonly message: string }> {}
+)<{
+	readonly message: string;
+	readonly cause?: unknown;
+}> {}
 // Each branch owns its value rules, so UI feedback and command enforcement
 // cannot disagree about integer quantities or the game's sparse quality values.
 export const InventoryItemChangeSchema = Schema.Union([
@@ -400,6 +406,7 @@ export function makeInventoryEdits(
 				buildingId: string;
 				target: string;
 				apply: typeof replayBuildingUpgrade;
+				construction: Parameters<typeof replayBuildingUpgrade>[3];
 		  }
 	)[] = [];
 	const recordWrite = (write: (typeof writes)[number]) => {
@@ -424,7 +431,7 @@ export function makeInventoryEdits(
 				if (step.kind === "farmer-swap") {
 					step.apply(expected, step.sourceId, step.targetId);
 				} else if (step.kind === "upgrade") {
-					step.apply(expected, step.buildingId, step.target);
+					step.apply(expected, step.buildingId, step.target, step.construction);
 				} else if (step.kind === "quality-batch") {
 					const owners = new Map(
 						inventoryContainers(expected).map((owner) => [owner.id, owner]),
@@ -658,17 +665,15 @@ export function makeInventoryEdits(
 		},
 	);
 
-	const metadataFrom = (catalog: typeof ItemCatalog, item: KnownItem) => {
-		// A checked target retains its generated fields. Catalog resolution is lazy,
-		// but does not need to revalidate the decoded item's scalar representation.
-		return { catalog, info: catalog.ResolveItemData(item) };
-	};
+	// Read the snapshot before applying an edit. A batch below shares its
+	// resolved catalog across all checked targets in the transaction.
+	const loadMetadata = itemMetadataResource.load.pipe(
+		Effect.mapError((error) => new MutationError(error.message, error)),
+	);
 	const metadataFor = Effect.fn("Inventory.metadata")(function* (
 		item: KnownItem,
 	) {
-		// Catalog data remains lazy; calendar/Farm startup only projects raw records.
-		const catalog = yield* Effect.promise(() => import("./ItemData.ts"));
-		return metadataFrom(catalog, item);
+		return resolveCatalogItem(item, yield* loadMetadata);
 	});
 
 	const reviewFor = (
@@ -790,11 +795,12 @@ export function makeInventoryEdits(
 						"Shared storage references cannot be moved by a building upgrade.",
 				});
 
-			const warnings = yield* operations.prepareBuildingUpgrade(
-				snapshot.state.document,
-				buildingId,
-				targetCandidate,
-			);
+			const { warnings, construction } =
+				yield* operations.prepareBuildingUpgrade(
+					snapshot.state.document,
+					buildingId,
+					targetCandidate,
+				);
 			const after = discoverPlacedChests(snapshot.state.document);
 			const nextIds = { ...preparedInventory.identities };
 			for (const chest of before) delete nextIds[chest.id];
@@ -826,6 +832,7 @@ export function makeInventoryEdits(
 				buildingId,
 				target: targetCandidate,
 				apply: operations.replayBuildingUpgrade,
+				construction,
 			});
 			return warnings;
 		}),
@@ -867,7 +874,15 @@ export function makeInventoryEdits(
 			// Even an empty marker can carry opaque mod data. Never discard it to
 			// make room for a reward; the journal reports no room explicitly instead.
 			const slot = destination.slot;
-			const catalog = yield* Effect.promise(() => import("./item-catalog.ts"));
+			const catalog = yield* itemConstructionResource.loadCatalog.pipe(
+				Effect.mapError(
+					(cause) =>
+						new BackpackItemInvalid({
+							message: "Could not load the item catalog.",
+							cause,
+						}),
+				),
+			);
 			const item = catalog.createCatalogItem("Prize Ticket");
 			if (!item)
 				throw new Error("Prize Ticket is missing from the item catalog");
@@ -939,7 +954,7 @@ export function makeInventoryEdits(
 				});
 			const checkout = yield* qualityCheckout(request.items);
 			const approved: (typeof writes)[number][] = [];
-			const catalog = yield* Effect.promise(() => import("./ItemData.ts"));
+			const catalog = yield* loadMetadata;
 			for (const selected of checkout.items) {
 				const item = selected.item;
 				if (!editable(item) || !numeric(item.quality))
@@ -948,14 +963,12 @@ export function makeInventoryEdits(
 					});
 				const category = item.category,
 					savedQuality = item.quality;
-				const { info } = metadataFrom(catalog, item);
+				const info = resolveCatalogItem(item, catalog);
 				if (
 					!getInventoryItemCapabilities(
 						item,
 						objectMetadataAllowsEdits(item, info),
-						[...catalog.CategoriesWithQuality].some(
-							(value) => value === category,
-						),
+						[...CategoriesWithQuality].some((value) => value === category),
 					).canQuality
 				)
 					return yield* new BackpackItemInvalid({
@@ -1017,11 +1030,11 @@ export function makeInventoryEdits(
 				return yield* new BackpackItemInvalid({
 					message: "This item is no longer editable in this backpack.",
 				});
-			const { catalog, info } = yield* metadataFor(item);
+			const info = yield* metadataFor(item);
 			const capabilities = getInventoryItemCapabilities(
 				item,
 				objectMetadataAllowsEdits(item, info),
-				[...catalog.CategoriesWithQuality].some(
+				[...CategoriesWithQuality].some(
 					(category) => category === item.category,
 				),
 			);
@@ -1056,7 +1069,7 @@ export function makeInventoryEdits(
 			const change = decoded.success;
 			const resolved = yield* target(change.ownerId, change.entityId);
 			const { item, ownerName, context } = resolved;
-			const { info } = yield* metadataFor(item);
+			const info = yield* metadataFor(item);
 			const field = getItemPropertyFields(item, info, context).find(
 				(fieldCandidate) => fieldCandidate.property === change.property,
 			);

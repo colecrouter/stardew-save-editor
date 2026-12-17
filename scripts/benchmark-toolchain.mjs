@@ -23,6 +23,9 @@ if (
 )
 	throw new Error("Invalid benchmark package manifest");
 const migrated = "vite-plus" in manifest.devDependencies;
+// Compare both npm-script and Vite Task checkouts without changing the measured scopes.
+const useTasks = migrated && !("check:types" in manifest.scripts);
+const vpr = "npm exec -- vpr";
 // Older checkouts keep their full-save probe in the legacy suite. The
 // current checkout measures the shipped editor's full-save worker instead.
 const fullSaveProbe = existsSync("tests/e2e.import-export.svelte.test.ts")
@@ -123,11 +126,20 @@ function readNodeProvenance(path) {
 // The old combined project and new scopes must both cover app, test and tooling
 // inputs; separate Svelte passes preserve each scope's intended ambient globals.
 const commands = [
-	["lint", migrated ? "npm run lint" : "npx --no-install biome lint ."],
+	[
+		"lint",
+		migrated
+			? useTasks
+				? `${vpr} lint`
+				: "npm run lint"
+			: "npx --no-install biome lint .",
+	],
 	[
 		"types",
 		migrated
-			? "npm run check:types && node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.tests.json && npm run check:tooling"
+			? useTasks
+				? `${vpr} check:types && node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.tests.json && ${vpr} check:tooling`
+				: "npm run check:types && node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.tests.json && npm run check:tooling"
 			: "npm run check:types",
 	],
 	[
@@ -143,7 +155,7 @@ const commands = [
 	// Keep codec-heavy preservation work separate from the small inventory probe.
 	// Fixed concurrency is only a measurement control; normal tests remain uncapped.
 	["test-full-save", fullSaveProbe],
-	["build", "npm run build"],
+	["build", useTasks ? "npm exec -- vp build" : "npm run build"],
 ];
 
 // Measure sequential wall time to avoid competing benchmark commands. One run

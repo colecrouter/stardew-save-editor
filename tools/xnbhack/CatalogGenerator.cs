@@ -57,30 +57,33 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         items.AddRange(ArtisanGoods(allObjects, objects));
         items.AddRange(Transform(Read("Data/Trinkets"), "Trinket"));
         items.AddRange(Transform(Read("Data/Mannequins"), "Mannequin"));
-        // Resolve only description tokens, matching the editor's existing display contract.
-        foreach (var item in items)
-        {
-            // Only descriptions were localized by the original catalog. Preserve
-            // display-name tokens and absent descriptions for their existing consumers.
-            var description = ResolveDescription(item["description"]);
-            if (description == null) item.Remove("description");
-            else item["description"] = description;
-        }
-        Write("iteminfo", items.Select(item => new JArray(item["name"]!.DeepClone(), item.DeepClone())));
+        ValidateEditorItemCatalog(items);
+        var itemEntries = items.Select(EditorItemEntry).ToList();
+        Write("iteminfo", itemEntries);
+        Write("item-construction", EditorItemConstruction(items));
+        Write("item-descriptions", EditorItemDescriptions(items, ResolveDescription));
         // Gift grouping depends on the completed item catalog, including base IDs.
-        Write("gifttastes", GiftCatalog.Build(Read("Data/NPCGiftTastes"), items, Villagers));
+        var giftTastes = GiftCatalog.Build(Read("Data/NPCGiftTastes"), items, Villagers);
+        GiftCatalog.ValidateItemReferences(giftTastes, itemEntries);
+        Write("gifttastes", giftTastes);
         // Keep recipe knowledge, progress IDs, story quests and Qi orders in
         // separate compact lookups so views need not load the inventory catalog.
         var cooking = Read("Data/CookingRecipes");
         Write("cookingrecipes", Entries(cooking).Select(p => p.Key));
         Write("cookingrecipeoutputs", new JObject(Entries(cooking).Select(p => new JProperty(p.Key, CookingOutput(p.Key, Text(p.Value))))));
-        Write("craftingrecipes", Entries(Read("Data/CraftingRecipes")).Select(p => p.Key));
+        var crafting = Read("Data/CraftingRecipes");
+        Write("craftingrecipes", Entries(crafting).Select(p => p.Key));
+        Write("craftingrecipeoutputs", CraftingOutputs(crafting));
         // Birth naming reserves all character-data keys, including characters
         // absent from the save and those outside the social-page villager list.
         Write("character-names", Entries(Read("Data/Characters")).Select(p => p.Key).Order(StringComparer.Ordinal));
         // Completion uses collection membership flags which are intentionally
         // absent from the inventory catalog; retain them in a small dedicated lookup.
-        Write("progress", ProgressCatalog.Build(Read("Data/Objects"), Read("Data/Characters"), Read("Data/MonsterSlayerQuests"), Read("Data/Achievements")));
+        // Collection membership also drives count writes. Keep it separate
+        // from the diagnostic catalog used only by the Progress panel.
+        var (collections, diagnostics) = ProgressCatalog.BuildExports(Read("Data/Objects"), Read("Data/Characters"), Read("Data/MonsterSlayerQuests"), Read("Data/Achievements"));
+        Write("progress-collections", collections);
+        Write("progress", diagnostics);
         var cropData = Read("Data/Crops");
         Write("achievement-requirements", ProgressCatalog.AchievementRequirements(Read("Data/Objects"), cropData));
         var seedObjects = Read("Data/Objects");
@@ -105,14 +108,99 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         Write("farmer-appearance", appearance);
         CopyAssets(appearance);
         // Pet selection uses the same staged publication as its preview sheets.
-        Write("pets", PetAppearances(Read("Data/Pets")));
+        Write("pets", PetAppearances(Read("Data/Pets"), sheet => PngSize(Path.Combine(assets, sheet))));
         Write("farmanimals", Entries(Read("Data/FarmAnimals")).Select(p => Object(
-            ("name", p.Key), ("displayName", p.Value!["DisplayName"]), ("requiredBuilding", p.Value["RequiredBuilding"]),
+            // The save and editor use the animal type key. DisplayName can be an
+            // unresolved localization token and has no resource consumer.
+            ("name", p.Key), ("requiredBuilding", p.Value!["RequiredBuilding"]),
             ("house", p.Value["House"]), ("canReproduce", p.Value["CanGetPregnant"]),
             ("canEatGoldenCrackers", p.Value["CanEatGoldenCrackers"]?.Type is not (null or JTokenType.Null) ? p.Value["CanEatGoldenCrackers"] : true))));
         var names = objects.ToDictionary(o => Text(o["_key"]), o => Text(o["name"]));
-        Write("buildings", Entries(Read("Data/Buildings")).Select(p => Building(p.Key, (JObject)p.Value!, names)));
+        var buildings = Entries(Read("Data/Buildings")).ToArray();
+        // Placement and mutations share the small rules table. Keep texture
+        // coordinates separate so the viewport can add art after its footprint.
+        Write("buildings", buildings.Select(p => BuildingRules(p.Key, (JObject)p.Value!)));
+        Write("building-sprites", buildings.Select(p => BuildingSprite(p.Key, (JObject)p.Value!)));
+        Write("building-guidance", buildings.Select(p => BuildingGuidance(p.Key, (JObject)p.Value!, names, ResolveDescription)));
         Write("location-weather", LocationWeather(Read("Data/Locations"), Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
+    }
+
+    // These fields only seed new saved records. Existing item controls read
+    // their saved values; artwork and shared gameplay rules stay in iteminfo.
+    private static readonly HashSet<string> ConstructionFields = new(StringComparer.Ordinal)
+    {
+        "price", "edibility", "attachmentSlots", "minDamage", "maxDamage", "speed", "precision",
+        "defense", "immunity", "areaOfEffect", "knockback", "critChance", "critMultiplier",
+        "boundingBoxSize", "rotations"
+    };
+
+    internal static void ValidateEditorItemCatalog(IReadOnlyList<JObject> items)
+    {
+        // Every row crosses the runtime boundary, even if only a small sample
+        // is needed by the editor tests. Variants keep their ingredient IDs
+        // so the editor can reconstruct their sprite and save identity.
+        var objectIds = items
+            .Where(row => Text(row["_type"]) == "Object" && Text(row["unpreservedItemId"]) == "")
+            .Select(row => Text(row["_key"]))
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var row in items)
+        {
+            string name = Text(row["name"]);
+            if (row["name"]?.Type != JTokenType.String || row["_key"]?.Type != JTokenType.String ||
+                row["_type"]?.Type != JTokenType.String || name.Length == 0 ||
+                Text(row["_key"]).Length == 0 || Text(row["_type"]).Length == 0)
+                throw new InvalidDataException("An editor item is missing its name, type, or ID.");
+            string ingredient = Text(row["unpreservedItemId"]);
+            if (ingredient.Length > 0 && !objectIds.Contains(ingredient))
+                throw new InvalidDataException($"Item {name} refers to missing ingredient {ingredient}.");
+        }
+    }
+
+    internal static JObject EditorItemConstruction(IEnumerable<JObject> items)
+    {
+        var byName = new JObject();
+        foreach (var item in items)
+        {
+            // ItemData indexes by lookup name and takes the last entry on a
+            // collision. The sparse defaults must follow that same winner.
+            var name = Text(item["name"]);
+            var fields = new JObject(item.Properties()
+                .Where(property => ConstructionFields.Contains(property.Name))
+                .Select(property => property.DeepClone()));
+            if (fields.HasValues) byName[name] = fields;
+            else byName.Remove(name);
+        }
+        return byName;
+    }
+
+    internal static JArray EditorItemEntry(JObject item)
+    {
+        // The English UI uses the stable lookup name, including flavored
+        // variants. Source display-name tokens belong to the extraction input
+        // until a localized UI consumes them.
+        var metadata = (JObject)item.DeepClone();
+        metadata.Remove("displayName");
+        metadata.Remove("description");
+        foreach (var field in ConstructionFields) metadata.Remove(field);
+        return new JArray(item["name"]!.DeepClone(), metadata);
+    }
+
+    internal static JObject EditorItemDescriptions(IEnumerable<JObject> items, Func<JToken?, JToken?> resolve)
+    {
+        var descriptions = new JObject();
+        foreach (var item in items)
+        {
+            // Names can be shared by unrelated items, while flavored variants
+            // can share a game ID. Join on the same three fields as the editor.
+            var key = string.Join("\t", Text(item["_type"]), Text(item["_key"]), Text(item["name"]));
+            var description = Text(resolve(item["description"]));
+            if (description.Length == 0 || description.StartsWith("[LocalizedText ", StringComparison.Ordinal) ||
+                Regex.IsMatch(description, @"\{[0-9]+\}"))
+                descriptions.Remove(key);
+            else
+                descriptions[key] = description;
+        }
+        return descriptions;
     }
 
     private static readonly (string Source, string Target)[] ItemFields = [

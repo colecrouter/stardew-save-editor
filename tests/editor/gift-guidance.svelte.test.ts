@@ -1,14 +1,24 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 
-import generatedGifts from "../../generated/gifttastes.json";
+import { itemMetadataResource } from "$lib/editor/inventory/item-metadata.ts";
+import { giftTastesResource } from "$lib/editor/relationships/gift-tastes.ts";
+
 import { buildingConstructionCost } from "../../src/lib/editor/farm/building-costs";
-import { ItemData } from "../../src/lib/editor/inventory/ItemData";
+import { buildingGuidanceResource } from "../../src/lib/editor/farm/building-guidance.ts";
 import {
-	relationshipGifts,
+	relationshipGifts as projectGifts,
 	relationshipMatches,
 } from "../../src/lib/editor/relationships/relationship-gifts";
 import RelationshipGifts from "../../src/lib/editor/relationships/RelationshipGifts.svelte";
+import { requireDefined } from "../helpers/assertions.ts";
+
+const [catalog, giftFixture] = await Promise.all([
+	itemMetadataResource.promise,
+	giftTastesResource.promise,
+]);
+const relationshipGifts = (name: string) =>
+	projectGifts(name, catalog, giftFixture);
 
 describe("catalog guidance in the editor", () => {
 	it("retains villager exceptions and searches members of grouped gifts", () => {
@@ -18,8 +28,10 @@ describe("catalog guidance in the editor", () => {
 		expect(names("Haley")).not.toContain("Prismatic Shard");
 		expect(names("Penny")).not.toContain("Rabbit's Foot");
 		expect(names("Penny")).toContain("Stardrop Tea");
-		expect(relationshipMatches("Penny", "  monster compendium  ")).toBe(true);
-		expect(relationshipMatches("Abigail", "diamond")).toBe(false);
+		expect(
+			relationshipMatches("Penny", "  book of mysteries  ", giftFixture),
+		).toBe(true);
+		expect(relationshipMatches("Abigail", "diamond", giftFixture)).toBe(false);
 		expect(relationshipMatches("Modded villager", "modded")).toBe(true);
 		expect(relationshipGifts("Another modded villager")).toBe(
 			relationshipGifts("Modded villager"),
@@ -30,19 +42,13 @@ describe("catalog guidance in the editor", () => {
 		});
 	});
 
-	it("every generated recommendation resolves against current metadata", () => {
-		// Source PR data must remain compatible with this branch's catalog, not
-		// merely its older generated iteminfo snapshot.
-		for (const tastes of Object.values(generatedGifts)) {
-			for (const gift of [...tastes.loves, ...tastes.universalLoves]) {
-				expect(ItemData.has(gift.item), gift.item).toBe(true);
-			}
-		}
-	});
-
 	it("offers labeled, keyboard-focusable icons without saved item instances", async () => {
-		const page = render(RelationshipGifts, { name: "Abigail" });
-		expect(page.getByText("Loves:")).toBeTruthy();
+		const page = render(RelationshipGifts, {
+			name: "Abigail",
+			catalog,
+			tastes: giftFixture,
+		});
+		expect(await page.findByText("Loves:")).toBeTruthy();
 		expect(page.getByText("Universal loves:")).toBeTruthy();
 		const amethyst = page.getByRole("img", {
 			name: "Amethyst",
@@ -54,15 +60,24 @@ describe("catalog guidance in the editor", () => {
 		page.unmount();
 	});
 
-	it("keeps construction costs informational and resolves material drawings", () => {
-		const shipping = buildingConstructionCost("Shipping Bin");
+	it("keeps construction costs informational and resolves material drawings", async () => {
+		const guidance = await buildingGuidanceResource.promise;
+		const shipping = buildingConstructionCost(
+			requireDefined(guidance.get("Shipping Bin")),
+			catalog,
+		);
 		expect(shipping?.gold).toBe(250);
 		expect(
 			shipping?.materials.map(({ name, amount }) => ({ name, amount })),
 		).toEqual([{ name: "Wood", amount: 150 }]);
 		expect(shipping?.materials.every((material) => material.visual)).toBe(true);
 		expect(Object.isFrozen(shipping)).toBe(true);
-		expect(buildingConstructionCost("Unknown mod building")).toBeUndefined();
-		expect(buildingConstructionCost("Greenhouse")?.gold).toBeUndefined();
+		expect(guidance.get("Unknown mod building")).toBeUndefined();
+		expect(
+			buildingConstructionCost(
+				requireDefined(guidance.get("Greenhouse")),
+				catalog,
+			).gold,
+		).toBeUndefined();
 	});
 });

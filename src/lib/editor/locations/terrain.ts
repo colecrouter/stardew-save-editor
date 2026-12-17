@@ -1,6 +1,3 @@
-import { asset } from "$app/paths";
-
-import { record } from "../session/plain-data.ts";
 import { editableFlooringMaterial } from "./flooring.ts";
 import { bushWidth, type readFarmOccupancy } from "./placement.ts";
 import { farmClumps, readSoilState, type SoilState } from "./soil.ts";
@@ -235,35 +232,4 @@ export function readFarmTerrain(farm: Farm): TerrainMarker[] {
 		);
 	}
 	return markers;
-}
-
-/** Read representative atlas corners for the published vanilla sheet. */
-export async function loadFloorSwatches(signal: AbortSignal) {
-	const response = await fetch(asset("assets/farm-maps/FloorsAndPaths.json"), {
-		signal,
-	});
-	if (!response.ok) return new Map<string, { x: number; y: number }>();
-	const data: unknown = await response.json();
-	const swatches = new Map<string, { x: number; y: number }>();
-	if (!record(data)) return swatches;
-	for (const [id, value] of Object.entries(data)) {
-		if (
-			!record(value) ||
-			value["Texture"] !== "TerrainFeatures\\Flooring" ||
-			!record(value["Corner"])
-		)
-			continue;
-		const { X: x, Y: y } = value["Corner"];
-		// Only reference crops wholly inside the known 256px sheet.
-		if (
-			typeof x === "number" &&
-			typeof y === "number" &&
-			[x, y].every(
-				(coordinate) =>
-					Number.isInteger(coordinate) && coordinate >= 0 && coordinate <= 240,
-			)
-		)
-			swatches.set(id, { x, y });
-	}
-	return swatches;
 }

@@ -1,15 +1,16 @@
 import { Result } from "effect";
 
 import { placeIndoorItems } from "../farm/animal-buildings.ts";
+import { farmBuildingData } from "../farm/animalBuildingData.ts";
+import type { IndoorItemConstruction } from "../inventory/item-construction.svelte.ts";
 import type { SaveDocument } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
-import { rulesForSavedFarm } from "./map-rules.ts";
+import type { FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
 	buildingDoorApproaches,
 	buildingExteriorAreas,
-	farmBuildingData,
 	farmFootprintProblem,
 	type FarmOccupancy,
 	farmRectangleTiles,
@@ -281,10 +282,25 @@ export interface PlaceFarmBuilding {
 	readonly anchor: MapTile;
 }
 
+/** Only supported buildings with a generated interior can grant its items. */
+export function buildingPlacementNeedsDefaults(name: string) {
+	const choice = buildingPlacementChoice(name);
+	return (
+		choice !== undefined &&
+		(choice.animalHouse || choice.data.name === "Shed") &&
+		(choice.data.indoorItems?.length ?? 0) > 0
+	);
+}
+
+/** Place a starter building after checking its footprint against the saved farm.
+ * Buildings with built-in interior items need a resolved construction snapshot.
+ * If the interior cannot be initialized, placement fails before adding the building.
+ */
 export function applyFarmBuildingPlacement(
 	document: SaveDocument,
 	action: PlaceFarmBuilding,
-	map = rulesForSavedFarm(document, action.locationIndex),
+	map?: FarmMapRules,
+	construction?: IndoorItemConstruction,
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	const choice = buildingPlacementChoice(action.buildingType);
@@ -328,7 +344,10 @@ export function applyFarmBuildingPlacement(
 			? { $type: "StardewValley.Shed" as const, ...interiorBase }
 			: undefined;
 	// Empty animal buildings still need the game's built-in feed hopper.
-	if (indoors && placeIndoorItems(indoors, data.indoorItems).length > 0)
+	if (
+		indoors &&
+		placeIndoorItems(indoors, data.indoorItems, construction).length > 0
+	)
 		return Result.fail(
 			new MutationError(
 				"The building’s default interior could not be initialized.",
@@ -343,8 +362,8 @@ export function applyFarmBuildingPlacement(
 		tileY: action.anchor.y,
 		tilesWide: marker.width,
 		tilesHigh: marker.height,
-		humanDoor: data.humanDoor ?? { X: -1, Y: -1 },
-		animalDoor: data.animalDoor ?? { X: -1, Y: -1 },
+		humanDoor: { ...(data.humanDoor ?? { X: -1, Y: -1 }) },
+		animalDoor: { ...(data.animalDoor ?? { X: -1, Y: -1 }) },
 		hayCapacity: data.hayCapacity,
 		...(data.maxOccupants === undefined
 			? {}

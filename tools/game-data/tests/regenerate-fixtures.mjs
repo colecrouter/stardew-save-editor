@@ -94,7 +94,7 @@ for (const filename of readdirSync(fixtures).filter((name) =>
 				);
 			if (stale)
 				throw new Error(
-					`Stale codec fixture: ${name}. Run npm run game-data:fixtures.`,
+					`Stale codec fixture: ${name}. Run vpr game-data:fixtures.`,
 				);
 		}
 	} finally {

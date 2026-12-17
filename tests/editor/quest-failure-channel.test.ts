@@ -1,11 +1,12 @@
 import { it } from "@effect/vitest";
 import { Effect, Result } from "effect";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 
 import {
 	QuestInvalid,
 	setQuest,
 } from "../../src/lib/editor/quests/quest-operations.ts";
+import { storyQuestsResource } from "../../src/lib/editor/quests/story-quests.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 
@@ -69,5 +70,69 @@ it.effect(
 			}
 			const after = yield* session.snapshot;
 			expect(after).toEqual(before);
+		}),
+);
+
+it.effect(
+	"keeps unrelated quests editable and preserves the save when definitions fail",
+	() =>
+		Effect.gen(function* () {
+			const document = tinyFixture();
+			Object.assign(document.SaveGame.player, {
+				questLog: [
+					{
+						$type: "StardewValley.Quests.Quest",
+						id: "parent",
+						moneyReward: 100,
+						nextQuests: ["7"],
+					},
+					{
+						$type: "StardewValley.Quests.Quest",
+						id: "standalone",
+						moneyReward: 100,
+					},
+				],
+			});
+			const session = yield* makeHistorySession(document);
+			const story = vi
+				.spyOn(storyQuestsResource, "promise", "get")
+				.mockImplementation(() =>
+					Promise.reject(new Error("Sample quest definitions unavailable")),
+				);
+			try {
+				yield* session.transact(
+					setQuest({
+						farmerId: "1",
+						questKey: "id:parent",
+						kind: "reward",
+						value: 200,
+					}),
+				);
+				yield* session.transact(
+					setQuest({
+						farmerId: "1",
+						questKey: "id:standalone",
+						kind: "complete",
+					}),
+				);
+				expect(story).not.toHaveBeenCalled();
+
+				const before = yield* session.snapshot;
+				const completion = yield* Effect.result(
+					session.transact(
+						setQuest({
+							farmerId: "1",
+							questKey: "id:parent",
+							kind: "complete",
+						}),
+					),
+				);
+				expect(Result.isFailure(completion) && completion.failure.message).toBe(
+					"Could not load quest follow-up definitions.",
+				);
+				expect(yield* session.snapshot).toEqual(before);
+			} finally {
+				story.mockRestore();
+			}
 		}),
 );

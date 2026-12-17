@@ -71,16 +71,22 @@ import {
 	projectChests,
 	readBackpacks,
 } from "../inventory/inventory-views.ts";
+import {
+	type ItemMetadata,
+	itemMetadataResource,
+} from "../inventory/item-metadata.ts";
 import { readLocations } from "../locations/inspection.ts";
 import { type PetView, readPets } from "../pets/pet-data.ts";
-import { type ProgressView, readProgress } from "../progress/progress-data.ts";
+import { readProgressCollections } from "../progress/progress-collections.ts";
+import type { ProgressView } from "../progress/progress-data.ts";
+import { progressDiagnosticsResource } from "../progress/progress-diagnostics.ts";
 import {
 	readRecipes,
 	type RecipeFarmerView,
 } from "../progress/recipe-operations.ts";
 import {
-	type QiOrdersView,
-	readQiOrders,
+	type QiOrderSnapshot,
+	readQiOrderSnapshot,
 } from "../quests/qi-order-operations.ts";
 import {
 	type QuestFarmerView,
@@ -146,11 +152,11 @@ interface EditorViewData {
 	readonly characters: CharacterView[];
 	readonly farmerChoices: ReturnType<typeof readFarmerChoices>;
 	readonly recipes: RecipeFarmerView[];
-	readonly progress: ProgressView;
+	readonly progressCollections: ReturnType<typeof readProgressCollections>;
 	readonly locations: ReturnType<typeof readLocations>;
 	readonly events: EventFarmerView[];
 	readonly questJournals: QuestFarmerView[];
-	readonly qiOrders: QiOrdersView;
+	readonly qiOrders: QiOrderSnapshot;
 	readonly appearances: AppearanceView[];
 	readonly relationships: RelationshipFarmerView[];
 	readonly children: ChildView[];
@@ -186,6 +192,7 @@ function project(
 	includeProofs: boolean,
 	chests: readonly InventoryView[],
 	locations: EditorView["locations"],
+	catalog: ItemMetadata | undefined,
 ): EditorView {
 	const game = state.document.SaveGame;
 	if (!Number.isFinite(game.year) || !Number.isFinite(game.dayOfMonth))
@@ -265,19 +272,19 @@ function project(
 		pets: readPets(state.document),
 		community: readCommunity(state.document),
 		farmerRoster: readFarmerRoster(state.document),
-		backpacks: readBackpacks(state),
+		backpacks: readBackpacks(state, catalog),
 		chests,
 		characters: readCharacters(state.document),
 		farmerChoices: readFarmerChoices(state.document),
 		recipes,
-		progress: readProgress(state.document, recipes),
+		progressCollections: readProgressCollections(state.document, recipes),
 		locations,
 		events: readEvents(state.document),
 		questJournals: readQuestJournals(state.document),
-		qiOrders: readQiOrders(state.document),
+		qiOrders: readQiOrderSnapshot(state.document),
 		appearances: readAppearances(state.document),
 		relationships: readRelationships(state.document),
-		children: readChildren(state.document),
+		children: readChildren(state.document, catalog),
 		greenRain: day,
 		todayOptions: today.values,
 		tomorrowOptions: tomorrow.values,
@@ -349,11 +356,15 @@ export const makeEditorModel = (
 	processor: SaveProcessor["Service"],
 	options: {
 		includeProofs?: boolean | undefined;
+		initialItemMetadata?: ItemMetadata;
 		validateExport?: boolean | undefined;
 	} = {},
 	importValidation?: SaveValidation,
 ) =>
 	Effect.gen(function* () {
+		// The first publication can use saved fields alone. Metadata arrives
+		// when a panel needs it and can refresh the same committed revision.
+		let catalog = options.initialItemMetadata;
 		// Capture the session scope and services once at the application boundary.
 		// UI promises run child fibers here so closing the file interrupts owned work.
 		const scope = yield* Effect.scope;
@@ -369,6 +380,14 @@ export const makeEditorModel = (
 		// releases removed/rebuilt descriptors, and session closure clears it.
 		let chestCache:
 			| { revision: number; projection: ChestProjection }
+			| undefined;
+		// Initialize cached reads before registering cleanup, so a failed
+		// initial projection can release the same resources as normal closure.
+		let progressRequest:
+			| {
+					revision: number | undefined;
+					promise: Promise<ImmutableView<ProgressView>>;
+			  }
 			| undefined;
 		yield* Effect.acquireRelease(
 			Effect.sync(() => {
@@ -393,6 +412,7 @@ export const makeEditorModel = (
 						value.dispose();
 						registry = undefined;
 						chestCache = undefined;
+						progressRequest = undefined;
 						resources.registries--;
 					}),
 			);
@@ -401,6 +421,10 @@ export const makeEditorModel = (
 		const viewAtom = Atom.make<EditorView | undefined>(undefined).pipe(
 			Atom.keepAlive,
 		);
+		// Publish the lookup used by the view so independently derived labels refresh too.
+		const itemMetadataAtom = Atom.make<ItemMetadata | undefined>(
+			undefined,
+		).pipe(Atom.keepAlive);
 		const selectedFarmerAtom = Atom.make<string | undefined>(undefined).pipe(
 			Atom.keepAlive,
 		);
@@ -445,6 +469,7 @@ export const makeEditorModel = (
 		// Both direct commands and streams can deliver a revision. Projection only
 		// builds detached presentation data; Atom/cache changes wait for success.
 		type Publication = {
+			catalog: ItemMetadata | undefined;
 			revision: number;
 			nextIdentity: number;
 			chestRevision: number;
@@ -459,6 +484,7 @@ export const makeEditorModel = (
 			{
 				layout: string | undefined;
 				season: string | undefined;
+				catalog: ItemMetadata | undefined;
 				view: EditorView["locations"];
 			}
 		>();
@@ -472,33 +498,43 @@ export const makeEditorModel = (
 			} = document.SaveGame;
 			if (locations === undefined) return [];
 			const cached = locationViews.get(locations);
-			if (cached && cached.layout === layout && cached.season === season)
+			if (
+				cached &&
+				cached.layout === layout &&
+				cached.season === season &&
+				cached.catalog === catalog
+			)
 				return cached.view;
-			const view = immutableView(readLocations(document));
-			locationViews.set(locations, { layout, season, view });
+			const view = immutableView(readLocations(document, catalog));
+			locationViews.set(locations, { layout, season, catalog, view });
 			return view;
 		};
-		const projectPublication = (state: HistoryState): Publication => {
-			const stamp: Publication = {
+		const projectPublication = (state: HistoryState) => {
+			const stamp = {
+				catalog,
 				revision: state.revision,
 				nextIdentity: state.nextIdentity,
 				chestRevision: state.chestRevision,
 				view: undefined,
 				chests: undefined,
-			};
+			} satisfies Publication;
+			// A same-revision snapshot only needs a new projection after the lookup changes.
 			if (
 				closed ||
 				!registry ||
-				state.revision <= (registry.get(viewAtom)?.revision ?? -1)
+				state.revision < (registry.get(viewAtom)?.revision ?? -1) ||
+				(state.revision === registry.get(viewAtom)?.revision &&
+					registry.get(itemMetadataAtom) === catalog)
 			)
 				return stamp;
-			// Keep the whole generation when the aggregate token is unchanged;
-			// otherwise recheck individual chest dependencies. Do not install the
+			// Keep the whole generation when the chest token and lookup are unchanged.
+			// Otherwise recheck individual chest dependencies. Do not install the
 			// candidate here: an outer transaction may still retry projection.
 			const chests =
-				chestCache?.revision === state.chestRevision
+				chestCache?.revision === state.chestRevision &&
+				chestCache.projection.catalog === catalog
 					? chestCache.projection
-					: projectChests(state, chestCache?.projection);
+					: projectChests(state, chestCache?.projection, catalog);
 			return {
 				...stamp,
 				chests,
@@ -508,6 +544,7 @@ export const makeEditorModel = (
 						options.includeProofs ?? false,
 						chests.views,
 						projectLocations(state.document),
+						catalog,
 					),
 				),
 			};
@@ -517,12 +554,16 @@ export const makeEditorModel = (
 			const chests = publication.chests;
 			// A later command or stream may already have displayed a newer revision.
 			// Keep the captured receipt for its caller, while rejecting display regressions.
+			// A delayed stream emission may carry an older lookup for the same save.
 			if (
 				!closed &&
 				registry &&
 				next &&
 				chests &&
-				next.revision > (registry.get(viewAtom)?.revision ?? -1)
+				publication.catalog === catalog &&
+				(next.revision > (registry.get(viewAtom)?.revision ?? -1) ||
+					(next.revision === registry.get(viewAtom)?.revision &&
+						registry.get(itemMetadataAtom) !== catalog))
 			) {
 				// Replace the current generation only after publication wins. Its source
 				// keys are weak, and its values retain presentation data only.
@@ -539,6 +580,7 @@ export const makeEditorModel = (
 				)
 					registry.set(noticeAtom, undefined);
 				registry.set(viewAtom, next);
+				registry.set(itemMetadataAtom, publication.catalog);
 				// Selection belongs to the file, not a page index. Preserve its
 				// stable ID through revisions; only unavailable/ambiguous owners
 				// fall back to the first currently supported farmer.
@@ -619,6 +661,73 @@ export const makeEditorModel = (
 					return yield* Fiber.join(fiber);
 				}).pipe(Effect.provideService(Scope.Scope, scope)),
 			);
+		let metadataReady: Promise<void> | undefined;
+		const loadItemMetadata = () => {
+			if (registry?.get(itemMetadataAtom) !== undefined)
+				return Promise.resolve();
+			// Wait outside the command queue so an outstanding request never
+			// delays Calendar edits. Refresh the latest revision inside the queue.
+			return (metadataReady ??= itemMetadataResource.promise
+				.then((resolved) =>
+					command(async () => {
+						const previous = catalog;
+						catalog = resolved;
+						try {
+							publish(await run(publication().snapshot));
+						} catch (error) {
+							catalog = previous;
+							throw error;
+						}
+					}),
+				)
+				.catch((error: unknown) => {
+					// A future region can retry without recreating the save session.
+					metadataReady = undefined;
+					throw error;
+				}));
+		};
+		// The diagnostic tabs share one projection per published revision.
+		// Wait for the resource outside the file queue so unrelated edits can run.
+		const loadProgress = (revision: number) => {
+			if (closed || !acceptingCommands)
+				return Promise.reject(new Error("This save session is closed."));
+			// While the resource or queue is pending, newer views can join the
+			// same read. The snapshot taken inside the queue assigns its revision.
+			if (
+				progressRequest &&
+				(progressRequest.revision === undefined ||
+					progressRequest.revision === revision)
+			)
+				return progressRequest.promise;
+			const promise: Promise<ImmutableView<ProgressView>> = Promise.all([
+				progressDiagnosticsResource.promise,
+				import("../progress/progress-data.ts"),
+			]).then(([diagnostics, { readProgress }]) =>
+				command(() =>
+					run(
+						Effect.map(
+							live().snapshot,
+							({ document, revision: snapshotRevision }) => {
+								const projection = immutableView(
+									readProgress(document, diagnostics),
+								);
+								// Cache the revision actually read so an edit made during
+								// loading does not cause a second history copy.
+								if (progressRequest?.promise === promise)
+									progressRequest.revision = snapshotRevision;
+								return projection;
+							},
+						),
+					),
+				),
+			);
+			progressRequest = { revision: undefined, promise };
+			// Old rejections must leave a newer revision’s request in place.
+			void promise.catch(() => {
+				if (progressRequest?.promise === promise) progressRequest = undefined;
+			});
+			return promise;
+		};
 		const execute = async (
 			actions: readonly MutationRequest[],
 			expectedRevision?: number,
@@ -712,7 +821,7 @@ export const makeEditorModel = (
 				submit(
 					() =>
 						Effect.map(live().snapshot, (state) =>
-							immutableView(projectReview(state)),
+							immutableView(projectReview(state, catalog)),
 						),
 					true,
 				),
@@ -898,10 +1007,13 @@ export const makeEditorModel = (
 			atomBindings: {
 				registry: registry,
 				view: viewAtom,
+				itemMetadata: itemMetadataAtom,
 				selectedFarmerId: selectedFarmerAtom,
 				pending: pendingAtom,
 				notice: noticeAtom,
 			},
+			loadItemMetadata,
+			loadProgress,
 			loadValidation,
 			commands,
 			edits,
@@ -1007,7 +1119,9 @@ async function openEditorInput(
 		// file's explicit scope so returning the model does not close its worker.
 		const services = await Effect.runPromise(
 			Layer.buildWithScope(processingLayer, scope),
-			{ signal: options.signal },
+			{
+				signal: options.signal,
+			},
 		);
 		const model = await Effect.runPromise(
 			Effect.gen(function* () {

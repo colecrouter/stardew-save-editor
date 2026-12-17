@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using AssetDump;
 using Newtonsoft.Json.Linq;
 using static AssetDump.CatalogGenerator;
@@ -19,14 +20,25 @@ internal static class CatalogTests
             {
                 object? result = Text(test["op"]) switch
                 {
+                    "editorItemConstruction" => EditorItemConstruction(((JArray)args[0]).OfType<JObject>()),
+                    "editorItemDescriptions" => EditorItemDescriptions(((JArray)args[0]).OfType<JObject>(), value => value),
+                    "validateEditorItemCatalog" => ValidateItemCatalog(args),
+                    "editorItemEntry" => EditorItemEntry((JObject)args[0]),
+                    "floorSwatches" => FloorSwatches((JObject)args[0]),
                     "legacyItems" => LegacyItems((JObject)args[0], Text(args[1])),
-                    "petAppearances" => PetAppearances((JObject)args[0]),
+                    "petAppearances" => PetAppearances((JObject)args[0], _ =>
+                        args.Count > 1 ? (args[1].Value<int>("width"), args[1].Value<int>("height")) : (1024, 1024)),
+                    "progressExports" => ProgressExports(args),
                     "progress" => ProgressCatalog.Build((JObject)args[0], (JObject)args[1], (JObject)args[2], (JObject)args[3]),
                     "achievementRequirements" => ProgressCatalog.AchievementRequirements((JObject)args[0], (JObject)args[1]),
+                    "buildingRules" => BuildingRules("Sample building", (JObject)args[0]),
                     "getBuildingUpgradeData" => BuildingUpgrade((JObject)args[0]),
+                    "buildingGuidance" => BuildingGuidance("Sample shed", (JObject)args[0], new Dictionary<string, string> { ["388"] = "Wood" }, _ => "Sample description."),
                     "getBuildMaterials" => BuildMaterials(args[0] as JArray, ((JObject)args[1]).Properties().ToDictionary(p => p.Name, p => Text(p.Value))),
+                    "qiOrders" => SpecialOrders((JObject)args[0], (JObject)args[1]).ToList(),
                     "parseQuest" => ParseQuest(Text(args[0]), Text(args[1])),
                     "getQuests" => Entries((JObject)args[0]).Select(p => ParseQuest(p.Key, Text(p.Value))).OfType<JObject>(),
+                    "craftingOutputs" => CraftingOutputs((JObject)args[0]),
                     "getCookingRecipeOutput" => CookingOutput(Text(args[0]), Text(args[1])),
                     "parseRequiredCount" => RequiredCount(Text(args[0])),
                     "localized" => LocalizedText(args[0].Type == JTokenType.Null ? null : Text(args[0]), key => args[1][key] as JObject),
@@ -36,6 +48,9 @@ internal static class CatalogTests
                     "weather" => LocationWeather((JObject)args[0], new JObject(((JArray)args[1]).Select(t => new JProperty(Text(t), new JObject()))), key => Text(args[2][key])),
                     "giftTaste" => GiftCatalog.Evaluate((JObject)args[0], Text(args[1]), (JObject)args[2]),
                     "gifts" => Gifts(args),
+                    "farmMapRules" => FarmMapCatalog.Export(XElement.Parse(Text(args[0]))).Rules,
+                    "farmMapArt" => FarmMapCatalog.Export(XElement.Parse(Text(args[0]))).Art,
+                    "giftReferences" => ValidateGiftReferences(args),
                     _ => throw new InvalidOperationException($"Unknown test {test["op"]}")
                 };
                 actual = result == null ? JValue.CreateNull() : JToken.FromObject(result);
@@ -52,11 +67,29 @@ internal static class CatalogTests
         Console.WriteLine($"Passed: {cases.Count} catalog regression cases");
     }
 
+    private static bool ValidateItemCatalog(JArray args)
+    {
+        ValidateEditorItemCatalog(((JArray)args[0]).OfType<JObject>().ToArray());
+        return true;
+    }
+
+    private static JObject ProgressExports(JArray args)
+    {
+        var (collections, diagnostics) = ProgressCatalog.BuildExports((JObject)args[0], (JObject)args[1], (JObject)args[2], (JObject)args[3]);
+        return Object(("collections", collections), ("diagnostics", diagnostics));
+    }
+
     private static object? ValidateFactory(JArray args)
     {
         ObjectiveResolver(Text(args[0]), args[1] as JArray, (JObject)args[2]);
         return null;
     }
+    private static object? ValidateGiftReferences(JArray args)
+    {
+        GiftCatalog.ValidateItemReferences((JObject)args[0], ((JArray)args[1]).OfType<JArray>());
+        return null;
+    }
+
     private static JObject Gifts(JArray args)
     {
         string[] unmatched = [];

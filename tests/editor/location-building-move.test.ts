@@ -16,6 +16,7 @@ import {
 	tinyFixture,
 } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
+import { rulesForSavedFarm } from "../helpers/farm-map-rules.ts";
 import { fixtureXml } from "./fixtures";
 
 it.effect(
@@ -198,23 +199,32 @@ it("keeps an existing coop's approach clear across Place and Move", () => {
 	).toContain("Coop entrance approach");
 	expect(
 		Result.isFailure(
-			applyFarmBuildingPlacement(document, {
-				type: "farm-building-place",
-				locationIndex: 0,
-				buildingType: "Shed",
-				anchor: entrance,
-			}),
+			applyFarmBuildingPlacement(
+				document,
+				{
+					type: "farm-building-place",
+					locationIndex: 0,
+					buildingType: "Shed",
+					anchor: entrance,
+				},
+				rulesForSavedFarm(document, 0),
+			),
 		),
 	).toBe(true);
 	expect(
 		Result.isFailure(
-			applyFarmGroupEdit(document, {
-				type: "farm-group-move",
-				locationIndex: 0,
-				sources: [{ kind: "object", index: 0, x: 0, y: 0 }],
-				anchor: { x: 0, y: 0 },
-				destination: entrance,
-			}),
+			applyFarmGroupEdit(
+				document,
+				{
+					type: "farm-group-move",
+					locationIndex: 0,
+					sources: [{ kind: "object", index: 0, x: 0, y: 0 }],
+					anchor: { x: 0, y: 0 },
+					destination: entrance,
+				},
+				undefined,
+				rulesForSavedFarm(document, 0),
+			),
 		),
 	).toBe(true);
 	expect(document).toEqual(before);

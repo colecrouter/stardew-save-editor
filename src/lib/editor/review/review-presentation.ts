@@ -1,5 +1,11 @@
 import { inventoryQualities } from "../inventory/inventory-policy.ts";
-import type { ReviewChange, ReviewValue } from "./review-contract.ts";
+import type { QiOrderTemplates } from "../quests/qi-order-templates.ts";
+import type {
+	EntityReviewChange,
+	FieldReviewChange,
+	ReviewChange,
+	ReviewValue,
+} from "./review-contract.ts";
 
 /** The renderer consumes this one small row shape, never arbitrary save objects. */
 export interface ReviewRow {
@@ -31,25 +37,40 @@ function amount(quantity: number | null, tier: number | null): string {
 function unreachable(_change: never): never {
 	throw new Error("Unhandled review change variant");
 }
-export function presentReviewChange(change: ReviewChange): ReviewRow {
+// A local catalog lookup can enrich Qi labels while the saved comparison
+// remains available with its existing label and values.
+function recordLabel(
+	change: FieldReviewChange | EntityReviewChange,
+	templates?: QiOrderTemplates,
+) {
+	const order = change.qiOrder;
+	const title = order && templates?.get(order.key)?.name;
+	if (title === undefined) return change.label;
+	return order?.field === undefined ? title : `${title} · ${order.field}`;
+}
+
+export function presentReviewChange(
+	change: ReviewChange,
+	templates?: QiOrderTemplates,
+): ReviewRow {
 	switch (change._tag) {
 		case "FieldChanged":
 			return {
-				label: change.label,
+				label: recordLabel(change, templates),
 				context: change.subject,
 				before: formatReviewValue(change.before),
 				after: formatReviewValue(change.after),
 			};
 		case "EntityAdded":
 			return {
-				label: change.label,
+				label: recordLabel(change, templates),
 				context: change.subject,
 				before: "Not present",
 				after: formatReviewValue(change.value),
 			};
 		case "EntityRemoved":
 			return {
-				label: change.label,
+				label: recordLabel(change, templates),
 				context: change.subject,
 				before: formatReviewValue(change.value),
 				after: "Not present",

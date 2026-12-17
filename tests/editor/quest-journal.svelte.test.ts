@@ -1,7 +1,11 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { readQuestJournals } from "../../src/lib/editor/quests/quest-operations.ts";
+import {
+	type QuestDefinitions,
+	storyQuestsResource,
+} from "../../src/lib/editor/quests/story-quests.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { fixtureXml, parser } from "./fixtures.ts";
 import { renderTestWorkspace } from "./workspace.ts";
@@ -85,6 +89,55 @@ it("groups journal reward typing and never retargets queued edits to another far
 		await opened.dispose();
 	}
 });
+it.each(["resolves", "fails"] as const)(
+	"keeps the saved quest controls mounted when the follow-up request %s",
+	async (outcome) => {
+		const exported = await storyQuestsResource.promise;
+		const request = Promise.withResolvers<QuestDefinitions>();
+		const resource = vi
+			.spyOn(storyQuestsResource, "promise", "get")
+			.mockReturnValue(request.promise);
+		try {
+			const opened = await open([quest({ nextQuests: ["7", "126"] })]);
+			try {
+				const { page } = opened;
+				await page.findByText("Loading quest follow-ups…");
+				const reward = page.getByRole("spinbutton", {
+					name: "Delivery gold reward",
+				});
+				const remove = page.getByRole("button", { name: "Remove Delivery" });
+				const complete = () =>
+					page.getByRole("button", { name: "Complete Delivery" });
+				expect(complete()).toHaveProperty("disabled", true);
+				expect(remove).toHaveProperty("disabled", false);
+
+				if (outcome === "resolves") {
+					request.resolve(exported);
+					await page.findByText("Completion starts: Raising Animals.");
+					await page.findByText(
+						/Finish this quest in-game to start Errand for your Wife/,
+					);
+				} else {
+					request.reject(new Error("Sample quest definitions unavailable"));
+					await page.findByText(/Quest follow-ups could not be loaded/);
+				}
+				expect(complete()).toHaveProperty("disabled", outcome === "fails");
+				expect(
+					page.getByRole("spinbutton", { name: "Delivery gold reward" }),
+				).toBe(reward);
+				expect(page.getByRole("button", { name: "Remove Delivery" })).toBe(
+					remove,
+				);
+			} finally {
+				await opened.dispose();
+			}
+		} finally {
+			request.resolve(exported);
+			resource.mockRestore();
+		}
+	},
+);
+
 // Completion is deliberate and atomic: even when the backpack cannot receive a
 // ticket, the receipt explains what happened and Undo restores the whole journal.
 it("confirms completion, reports a lost Prize Ticket and restores all consequences with Undo", async () => {

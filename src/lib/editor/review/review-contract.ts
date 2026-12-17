@@ -21,10 +21,15 @@ export const reviewFeatures = [
 ] as const;
 export type ReviewFeature = (typeof reviewFeatures)[number];
 export type ReviewValue = string | number | boolean | null;
+interface QiOrderReviewLabel {
+	readonly key: string;
+	readonly field?: string;
+}
 export interface FieldReviewChange {
 	readonly _tag: "FieldChanged";
 	readonly subject: string;
 	readonly label: string;
+	readonly qiOrder?: QiOrderReviewLabel;
 	readonly before: ReviewValue;
 	readonly after: ReviewValue;
 }
@@ -32,6 +37,7 @@ export interface EntityReviewChange {
 	readonly _tag: "EntityAdded" | "EntityRemoved";
 	readonly subject: string;
 	readonly label: string;
+	readonly qiOrder?: QiOrderReviewLabel;
 	readonly value: ReviewValue;
 }
 /** Presentation exhaustiveness is independent of the open-ended command journal. */

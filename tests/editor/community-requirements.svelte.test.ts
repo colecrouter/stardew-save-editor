@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { readCommunity } from "../../src/lib/editor/community/community-data";
 import { ingredientName } from "../../src/lib/editor/community/community-ingredients";
 import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { fixtureXml } from "./fixtures";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
@@ -123,7 +124,10 @@ it("reorders whole draft requirements by keyboard and dragging, then adds/remove
 		expect(
 			within(dialog).queryByRole("button", { name: /Change requirement/ }),
 		).toBeNull();
-		const firstName = ingredientName(first.itemId);
+		const firstName = ingredientName(
+			first.itemId,
+			(await itemMetadataResource.promise).objects,
+		);
 		expect(within(dialog).getByText(firstName).tagName).toBe("SPAN");
 		const handle = within(dialog).getByRole("button", {
 			name: `Reorder requirement 1: ${firstName}`,

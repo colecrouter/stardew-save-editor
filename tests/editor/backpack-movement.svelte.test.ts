@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import { installSyntheticPointerCapture } from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
@@ -268,7 +268,7 @@ describe("inventory drag and equipment controls", () => {
 				page.getByRole("button", { name: "Slot 4: Empty" }),
 			);
 			await fireEvent.input(
-				page.getByRole("searchbox", { name: "Search items" }),
+				await page.findByRole("searchbox", { name: "Search items" }),
 				{ target: { value: "(O)388" } },
 			);
 			await fireEvent.click(

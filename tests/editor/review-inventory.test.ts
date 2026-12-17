@@ -6,7 +6,6 @@ import {
 	setInventoryItem,
 	setInventoryItemProperty,
 } from "../../src/lib/editor/inventory/inventory-operations";
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import type { ItemPropertyChange } from "../../src/lib/editor/inventory/item-properties";
 import {
 	type InventoryItemFieldChange,
@@ -16,11 +15,13 @@ import {
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage";
 import { tinyFixture } from "../helpers/editor-document.ts";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 // These assertions are checked by the application compiler, independently of
 // runtime examples. Weakening field/value correlation makes this tuple invalid.
 type Assert<Truth extends true> = Truth;
-// npm run check owns this compile-time proof; each Assert entry must remain true.
+// vpr check owns this compile-time proof; each Assert entry must remain true.
 // Runtime cases below verify presentation behavior independently.
 export type InventoryReviewTypeChecks = [
 	Assert<
@@ -111,14 +112,16 @@ it.effect(
 				beforeProjection = structuredClone(current);
 			// Vitest types asymmetric matchers as any. Keep expected matcher values
 			// unknown so they cannot weaken the surrounding saved-data assertions.
-			expect(projectInventoryReview(current).changes).toEqual([
-				expect.objectContaining({
-					_tag: "ItemFieldChanged",
-					field: "quantity",
-					before: 3,
-					after: 9,
-				}) as unknown,
-			]);
+			expect(projectInventoryReview(current, testItemMetadata).changes).toEqual(
+				[
+					expect.objectContaining({
+						_tag: "ItemFieldChanged",
+						field: "quantity",
+						before: 3,
+						after: 9,
+					}) as unknown,
+				],
+			);
 			expect(current).toEqual(beforeProjection);
 			yield* session.transact(
 				setInventoryItem({
@@ -128,13 +131,15 @@ it.effect(
 					value: 3,
 				}),
 			);
-			expect(projectInventoryReview(yield* session.snapshot).changes).toEqual(
-				[],
-			);
+			expect(
+				projectInventoryReview(yield* session.snapshot, testItemMetadata)
+					.changes,
+			).toEqual([]);
 			yield* session.undo;
-			expect(projectInventoryReview(yield* session.snapshot).changes).toEqual([
-				expect.objectContaining({ before: 3, after: 9 }) as unknown,
-			]);
+			expect(
+				projectInventoryReview(yield* session.snapshot, testItemMetadata)
+					.changes,
+			).toEqual([expect.objectContaining({ before: 3, after: 9 }) as unknown]);
 		}),
 );
 
@@ -158,7 +163,7 @@ it.effect(
 			const state = yield* session.snapshot;
 			expect(state.dropped).toBe(1);
 			expect(state.baselineIdentities).toEqual(initial.identities);
-			expect(projectInventoryReview(state).changes).toEqual([
+			expect(projectInventoryReview(state, testItemMetadata).changes).toEqual([
 				expect.objectContaining({
 					_tag: "ItemMoved",
 					item: { id: entityId, name: "Parsnip" },
@@ -185,7 +190,10 @@ it.effect(
 					item: { ...item(), stack: 7 },
 				},
 			]);
-			const review = projectInventoryReview(yield* session.snapshot);
+			const review = projectInventoryReview(
+				yield* session.snapshot,
+				testItemMetadata,
+			);
 			expect(review.changes).toEqual(
 				expect.arrayContaining([
 					expect.objectContaining({
@@ -223,7 +231,10 @@ it.effect(
 					toLocation: "boots",
 				},
 			]);
-			expect(projectInventoryReview(yield* session.snapshot).changes).toEqual([
+			expect(
+				projectInventoryReview(yield* session.snapshot, testItemMetadata)
+					.changes,
+			).toEqual([
 				expect.objectContaining({
 					_tag: "ItemMoved",
 					before: "Host · Backpack · Slot 3",
@@ -269,7 +280,10 @@ it.effect(
 					entityId: id,
 				},
 			]);
-			const changes = projectInventoryReview(yield* session.snapshot).changes;
+			const changes = projectInventoryReview(
+				yield* session.snapshot,
+				testItemMetadata,
+			).changes;
 			expect(changes).toContainEqual(
 				expect.objectContaining({
 					_tag: "ItemMoved",
@@ -310,7 +324,7 @@ it.effect(
 					value: { newOpaque: "changed" },
 				},
 			];
-			const review = projectInventoryReview(state);
+			const review = projectInventoryReview(state, testItemMetadata);
 			expect(review.changes).toContainEqual(
 				expect.objectContaining({
 					_tag: "ItemFieldChanged",
@@ -341,9 +355,10 @@ it.effect(
 				{ type: "reorder", ownerId: "1", order: [1, 0] },
 				{ type: "farm-name", value: "Changed" },
 			]);
-			expect(projectInventoryReview(yield* session.snapshot).changes).toEqual(
-				[],
-			);
+			expect(
+				projectInventoryReview(yield* session.snapshot, testItemMetadata)
+					.changes,
+			).toEqual([]);
 			yield* session.execute([
 				{ type: "item-remove", ownerId: "1", slot: 0 },
 				{
@@ -353,9 +368,10 @@ it.effect(
 					item: structuredClone(copy),
 				},
 			]);
-			expect(projectInventoryReview(yield* session.snapshot).changes).toEqual(
-				[],
-			);
+			expect(
+				projectInventoryReview(yield* session.snapshot, testItemMetadata)
+					.changes,
+			).toEqual([]);
 		}),
 );
 
@@ -389,7 +405,7 @@ it.effect(
 					value: { opaque: "changed after swap" },
 				},
 			];
-			const review = projectInventoryReview(state);
+			const review = projectInventoryReview(state, testItemMetadata);
 			expect(
 				review.changes.filter((change) => change._tag === "ItemMoved"),
 			).toHaveLength(2);
@@ -432,7 +448,7 @@ it.effect(
 					value: { opaque: "changed after removal" },
 				},
 			];
-			const review = projectInventoryReview(state);
+			const review = projectInventoryReview(state, testItemMetadata);
 			expect(review.changes).toContainEqual(
 				expect.objectContaining({
 					_tag: "ItemRemoved",
@@ -474,7 +490,7 @@ it.effect(
 			if (!boots || typeof boots !== "object") throw new Error("Missing boots");
 			// Simulate an imported unknown scalar without authorizing a malformed write.
 			Object.assign(boots, { defenseBonus: "modded" });
-			const review = projectInventoryReview(state);
+			const review = projectInventoryReview(state, testItemMetadata);
 			expect(review.coveredPaths).not.toContain(
 				"/SaveGame/player/items/2/defenseBonus",
 			);

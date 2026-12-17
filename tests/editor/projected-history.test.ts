@@ -244,3 +244,32 @@ it.effect("reuses location views until their saved inputs change", () =>
 		}),
 	).pipe(Effect.provide(SaveCodecLive)),
 );
+
+it.effect(
+	"enriches the current revision when a panel first requests item data",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const document = tinyEditorFixture();
+				document.SaveGame.player.items = [
+					{ $type: "StardewValley.Object", name: "Wood", itemId: "388" },
+				];
+				const session = yield* makeHistorySession(document);
+				const model = yield* makeEditorModel(
+					session,
+					makeSaveProcessor(yield* SaveCodec),
+				);
+				const before = get(model.view);
+				expect(
+					model.atomBindings.registry?.get(model.atomBindings.itemMetadata),
+				).toBeUndefined();
+				expect(before?.backpacks[0]?.slots[0]?.visual).toBeUndefined();
+
+				// Metadata enriches the same committed save without creating an edit.
+				yield* Effect.promise(() => model.loadItemMetadata());
+				expect(get(model.view)?.backpacks[0]?.slots[0]?.visual).toBeDefined();
+				expect(get(model.view)?.revision).toBe(before?.revision);
+				expect((yield* session.snapshot).entries).toHaveLength(0);
+			}).pipe(Effect.provide(SaveCodecLive)),
+		),
+);

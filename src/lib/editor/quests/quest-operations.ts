@@ -10,12 +10,14 @@ import {
 	withReviewMetadata,
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
-import { questDefinitions, questFromData, questLabel } from "./quest-data.ts";
+import { questFromData, questLabel } from "./quest-data.ts";
 import { prizeTicketDestination } from "./quest-ticket.ts";
+import { type QuestDefinitions, storyQuestsResource } from "./story-quests.ts";
 
 /** A rejected journal action leaves its entire quest/reward transaction unpublished. */
 export class QuestInvalid extends Data.TaggedError("QuestInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 const target = { farmerId: Schema.String, questKey: Schema.String };
 const schema = Schema.Union([
@@ -107,6 +109,10 @@ function followIds(quest: KnownQuest): string[] | undefined {
 	}
 	return ids;
 }
+// Meadowlands bypasses the tutorial that asks the player to build a coop.
+function skipsFollowUp(game: SaveDocument["SaveGame"], id: string) {
+	return id === "7" && String(game.whichFarm) === "MeadowlandsFarm";
+}
 function rewardText(quest: KnownQuest) {
 	return quest.rewardDescription !== undefined &&
 		quest.rewardDescription.length > 2
@@ -132,13 +138,13 @@ export interface QuestView {
 	timed: boolean;
 	daysLeft?: number | undefined;
 	daysSupported: boolean;
-	followUps: string[];
-	skippedFollowUps: string[];
+	followUpIds: string[];
 	ticketDue: boolean;
 	ticketRoom?: boolean | undefined;
 }
 export interface QuestFarmerView {
 	farmerId: string;
+	host: boolean;
 	name: string;
 	supported: boolean;
 	reason?: string | undefined;
@@ -163,6 +169,7 @@ function project(
 	const occurrences = new Map<string, number>();
 	return {
 		farmerId: owner.UniqueMultiplayerID?.toString() ?? "",
+		host: game.player === owner,
 		name: owner.name ?? "Unnamed farmer",
 		supported,
 		reason: !unique
@@ -199,8 +206,7 @@ function project(
 						rewardSupported: false,
 						timed: false,
 						daysSupported: false,
-						followUps: [],
-						skippedFollowUps: [],
+						followUpIds: [],
 						ticketDue: false,
 					};
 				const valid =
@@ -210,20 +216,14 @@ function project(
 					quest.$type === "StardewValley.Quests.SecretLostItemQuest";
 				const helpWanted = quest.dailyQuest === true;
 				const completed = quest.completed === true;
-				const ids = followIds(quest);
-				const starts: string[] = [];
-				const skipped: string[] = [];
-				for (const id of ids ?? []) {
-					if (
-						knownIds.has(id) ||
-						(id === "7" && String(game.whichFarm) === "MeadowlandsFarm")
-					)
-						continue;
-					const definition = questDefinitions.get(id);
-					if (definition && questFromData(definition, true))
-						starts.push(definition.title);
-					else skipped.push(questLabel(id));
-				}
+				// Keep save-open independent of the story catalog. The selected
+				// card resolves only follow-ups this save could actually start.
+				const followUpIds =
+					completed || secret
+						? []
+						: (followIds(quest) ?? []).filter(
+								(id) => !knownIds.has(id) && !skipsFollowUp(game, id),
+							);
 				// Projection must stay synchronous and read-only. A checked Result
 				// describes unsupported stats without executing a mutation Effect.
 				const billboard =
@@ -263,8 +263,7 @@ function project(
 					timed: helpWanted || days > 0,
 					daysLeft: days,
 					daysSupported: valid && !completed,
-					followUps: starts,
-					skippedFollowUps: skipped,
+					followUpIds,
 					ticketDue,
 					ticketRoom:
 						ticketDue && owner.items !== undefined
@@ -422,6 +421,7 @@ const complete = Effect.fn("Quest.complete")(function* (
 	document: SaveDocument,
 	owner: Farmer,
 	initial: KnownQuest,
+	definitions: QuestDefinitions | undefined,
 ) {
 	const result: QuestCompletionResult = {
 		removed: false,
@@ -490,8 +490,7 @@ const complete = Effect.fn("Quest.complete")(function* (
 			// Follow-ups append like Farmer.addQuest. Already built buildings may finish
 			// immediately, recursively starting their own supported follow-ups.
 			for (const nextId of ids) {
-				if (nextId === "7" && String(game.whichFarm) === "MeadowlandsFarm")
-					continue;
+				if (skipsFollowUp(game, nextId)) continue;
 				if (
 					completedIds.has(nextId) ||
 					journal(owner).entries.some(
@@ -502,16 +501,16 @@ const complete = Effect.fn("Quest.complete")(function* (
 					)
 				)
 					continue;
-				const definition = questDefinitions.get(nextId);
+				const definition = definitions?.get(nextId);
 				const next = definition
 					? questFromData(definition, document.SaveGame.player === owner)
 					: undefined;
 				if (!next || next.$type === "$unknown") {
-					result.skippedFollowUps.push(questLabel(nextId));
+					result.skippedFollowUps.push(questLabel(nextId, definitions));
 					continue;
 				}
 				writeJournal(owner, [...journal(owner).entries, next]);
-				result.started.push(next.questTitle ?? questLabel(nextId));
+				result.started.push(next.questTitle ?? questLabel(nextId, definitions));
 				if (next.completionString !== undefined) {
 					const values = game.constructedBuildings ?? [];
 					if (values.some((value) => value === null))
@@ -584,7 +583,26 @@ export const setQuest = Effect.fn("Quest.set")(function* (input: QuestChange) {
 		}
 		if (request.kind === "complete") {
 			if (row.completed) return undefined;
-			return yield* complete(snapshot.state.document, owner, quest);
+			// Load the definitions for the chain before staging any saved changes.
+			// Ordinary completions, edits and removals stay independent of the catalog.
+			const definitions =
+				row.followUpIds.length > 0
+					? yield* storyQuestsResource.load.pipe(
+							Effect.mapError(
+								(cause) =>
+									new QuestInvalid({
+										message: "Could not load quest follow-up definitions.",
+										cause,
+									}),
+							),
+						)
+					: undefined;
+			return yield* complete(
+				snapshot.state.document,
+				owner,
+				quest,
+				definitions,
+			);
 		}
 		if (request.kind === "reward") {
 			if (!row.rewardSupported)

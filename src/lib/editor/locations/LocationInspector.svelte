@@ -6,18 +6,27 @@
 
 	import { asset } from "$app/paths";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
+	import { buildingSpritesResource } from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
+	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import StoragePanel from "../storage/StoragePanel.svelte";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
-	import { farmBuildingChoices, previewFarmBuilding } from "./building-move.ts";
+	import {
+		buildingPlacementNeedsDefaults,
+		farmBuildingChoices,
+		previewFarmBuilding,
+	} from "./building-move.ts";
+	import { type FarmSeedChoice, farmSeedsResource } from "./farm-seeds.ts";
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
 		flooringMaterialName,
 		flooringMaterials,
 		flooringSourceChoices,
+		floorSwatches,
 		placementPatternTiles,
 		planFlooringPlacement,
 	} from "./flooring.ts";
@@ -56,14 +65,12 @@
 	import {
 		clumpFootprint,
 		farmClumps,
-		farmSeeds,
 		farmSeedsForSeason,
 		isFruitTreeAction,
 		planFarmSoilEdit,
 		soilActions,
 		vegetationChoices,
 	} from "./soil.ts";
-	import { loadFloorSwatches } from "./terrain.ts";
 	import {
 		clumpFrame,
 		fenceFrame,
@@ -72,6 +79,9 @@
 		wildTreeFrames,
 		type WorldFrame,
 	} from "./world-art.ts";
+
+	// The build projects the shared spring atlas corners. Missing IDs still
+	// show the named control or the viewport fallback without a separate request.
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -218,7 +228,9 @@
 	const applyingRemoval = $derived(pendingAreaEdit === "remove");
 	const applyingSoil = $derived(pendingAreaEdit === "ground");
 	let groundTool = $state<(typeof soilActions)[number]>(soilActions[0]);
-	let groundSeedId = $state("");
+	// Keep the choice used by the preview. The command sends its ID and
+	// resolves the actual crop against the shared catalog before writing.
+	let groundSeed = $state.raw<FarmSeedChoice>();
 	let grassStarterId = $state("");
 	let wildTreeId = $state("");
 	let fruitTreeId = $state("");
@@ -230,9 +242,10 @@
 			? { id: catalogGround.action, label: catalogGround.label }
 			: groundTool,
 	);
-	const seedId = $derived(
-		catalogGround?.action === "plant" ? catalogGround.id : groundSeedId,
+	const selectedSeed = $derived(
+		catalogGround?.action === "plant" ? catalogGround.seed : groundSeed,
 	);
+	const seedId = $derived(selectedSeed?.id ?? "");
 	const clumpId = $derived(
 		catalogGround?.action === "place-clump" ? catalogGround.id : groundClumpId,
 	);
@@ -256,6 +269,7 @@
 				kind: "ground";
 				action: (typeof soilActions)[number]["id"];
 				label: string;
+				seed?: FarmSeedChoice;
 		  }
 	);
 	const placementCatalog: PlacementEntry[] = [
@@ -276,11 +290,7 @@
 		),
 		...soilActions.flatMap((action) => {
 			const options =
-				action.id === "plant"
-					? farmSeeds
-					: action.id === "place-clump"
-						? farmClumps
-						: vegetationChoices(action.id);
+				action.id === "place-clump" ? farmClumps : vegetationChoices(action.id);
 			return (options ?? []).map(({ id, name }) => ({
 				kind: "ground" as const,
 				action: action.id,
@@ -308,11 +318,33 @@
 		);
 	}
 
+	// Palette filtering can redraw the same building. Keep the promise identity
+	// stable until the source request changes so thumbnails stay mounted.
+	let thumbnailSource: typeof buildingSpritesResource.promise | undefined;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- The cache preserves promise identity without notifying the view.
+	const buildingThumbnails = new Map<
+		string,
+		Promise<ReturnType<typeof readBuildingSprite>>
+	>();
+	function buildingThumbnail(name: string) {
+		const source = buildingSpritesResource.promise;
+		if (source !== thumbnailSource) {
+			thumbnailSource = source;
+			buildingThumbnails.clear();
+		}
+		const existing = buildingThumbnails.get(name);
+		if (existing) return existing;
+		const thumbnail = source.then((catalog) =>
+			readBuildingSprite(catalog, name),
+		);
+		buildingThumbnails.set(name, thumbnail);
+		return thumbnail;
+	}
 	function placementEntrySprite(entry: PlacementEntry) {
-		if (entry.kind === "building") return readBuildingSprite(entry.name);
+		if (entry.kind === "building") return undefined;
 
 		if (entry.kind === "flooring") {
-			const swatch = floorSwatches?.get(entry.id);
+			const swatch = floorSwatches.get(entry.id);
 			return (
 				swatch && {
 					...swatch,
@@ -332,19 +364,7 @@
 				height: frame.height,
 			};
 		}
-		if (entry.action === "plant") {
-			const seed = farmSeeds.find(({ id }) => id === entry.id);
-			if (!seed) return undefined;
-			const newer = seed.sheet === "objects2";
-			const width = newer ? 128 : seedAtlas.width;
-			return {
-				url: newer ? newerSeedSheet : seedSheet,
-				x: (seed.sprite * 16) % width,
-				y: Math.floor((seed.sprite * 16) / width) * 16,
-				width: 16,
-				height: 16,
-			};
-		}
+		if (entry.action === "plant") return entry.seed && seedSprite(entry.seed);
 		if (entry.action === "place-clump") {
 			const frame = clumpFrame(Number(entry.id), seedSheet);
 			return {
@@ -404,11 +424,23 @@
 		placementChoice = { kind: "object", id };
 	}
 
-	const selectedSeed = $derived(farmSeeds.find(({ id }) => id === seedId));
 	const seedAtlas = uiAtlases.objects;
 	const seedSheet = asset(seedAtlas.path);
 	// Newer seed items use the eight-column Objects_2 sheet.
 	const newerSeedSheet = asset("assets/Objects_2.png");
+
+	// Both palettes use the same sprite coordinates for a given seed.
+	function seedSprite(seed: FarmSeedChoice) {
+		const newer = seed.sheet === "objects2";
+		const width = newer ? 128 : seedAtlas.width;
+		return {
+			url: newer ? newerSeedSheet : seedSheet,
+			x: (seed.sprite * 16) % width,
+			y: Math.floor((seed.sprite * 16) / width) * 16,
+			width: 16,
+			height: 16,
+		};
+	}
 
 	let selected = $state.raw<{
 		location: NonNullable<typeof location>;
@@ -679,7 +711,12 @@
 					location.terrain ?? [],
 					areaScope,
 					soilTool.id,
-					{ seedId, season: location.farmSeason, vegetationId, clumpId },
+					{
+						seed: selectedSeed,
+						season: location.farmSeason,
+						vegetationId,
+						clumpId,
+					},
 				)
 			: undefined,
 	);
@@ -704,34 +741,21 @@
 		),
 	});
 
-	// Placement uses the same sprite anchors as the saved map, with the
-	// collision highlight still supplied independently by the command preview.
+	// Pass the building's footprint to the viewport separately so waiting on
+	// the ghost artwork never delays collision hints or other placement art.
+	const buildingPlacement = $derived.by(() => {
+		if (!buildingChoice || !buildingPreview) return undefined;
+		const body = buildingPreview.tiles.filter(({ door }) => !door);
+		return {
+			name: buildingChoice,
+			...buildingPreview.anchor,
+			width: Math.max(...body.map(({ x }) => x)) - buildingPreview.anchor.x + 1,
+			height:
+				Math.max(...body.map(({ y }) => y)) - buildingPreview.anchor.y + 1,
+		};
+	});
 	const placementArt = $derived.by(() => {
-		if (buildingChoice && buildingPreview) {
-			const sprite = readBuildingSprite(buildingChoice);
-			if (!sprite) return [];
-			const body = buildingPreview.tiles.filter(({ door }) => !door);
-			const width =
-				Math.max(...body.map(({ x }) => x)) - buildingPreview.anchor.x + 1;
-			const height =
-				Math.max(...body.map(({ y }) => y)) - buildingPreview.anchor.y + 1;
-			return [
-				{
-					...buildingPreview.anchor,
-					frames: [
-						{
-							url: sprite.url,
-							sourceX: sprite.x,
-							sourceY: sprite.y,
-							width: sprite.width,
-							height: sprite.height,
-							offsetX: (width - sprite.width / 16) / 2,
-							offsetY: height - sprite.height / 16,
-						},
-					],
-				},
-			];
-		}
+		if (buildingPlacement !== undefined) return [];
 
 		if (selectedFurniture && furniturePreview)
 			return [
@@ -783,7 +807,7 @@
 
 			if (frame) frames = [frame];
 		} else if (placementChoice.kind === "flooring") {
-			const swatch = floorSwatches?.get(toFloor);
+			const swatch = floorSwatches.get(toFloor);
 			if (swatch)
 				frames = [
 					{
@@ -828,20 +852,6 @@
 				: "Tap the first corner."
 			: "",
 	);
-
-	let floorSwatches =
-		$state.raw<Awaited<ReturnType<typeof loadFloorSwatches>>>();
-	$effect(() => {
-		if (farmMap === undefined) return;
-		const request = new AbortController();
-		// Missing workspace art leaves both the map and named controls usable.
-		void loadFloorSwatches(request.signal)
-			.then((swatches) => {
-				if (!request.signal.aborted) floorSwatches = swatches;
-			})
-			.catch(() => {});
-		return () => request.abort();
-	});
 
 	$effect(() => {
 		const name = farmMap;
@@ -1365,6 +1375,14 @@
 		if (edit) await submitAreaEdit(edit);
 	}
 
+	// A building preview uses only map rules. Delay Apply for building choices
+	// that need new interior items while leaving every other tool available.
+	const needsPlacementDefaults = $derived(
+		areaTool === "place" &&
+			placementChoice.kind === "building" &&
+			buildingPlacementNeedsDefaults(placementChoice.name),
+	);
+
 	// Build the command from the active choice and its exact preview. The
 	// footer and confirmation dialog use this same eligibility decision.
 	function planPlacement(discardConfirmed = false): AreaEdit | undefined {
@@ -1546,7 +1564,7 @@
 	choose: () => void,
 	count?: number,
 )}
-	{@const swatch = floorSwatches?.get(material.id)}
+	{@const swatch = floorSwatches.get(material.id)}
 	<LocationSpriteButton
 		name={count === undefined ? material.name : `${material.name} (${count})`}
 		{pressed}
@@ -1630,15 +1648,17 @@
 			(allowedIds === undefined || allowedIds.includes(id)) &&
 			matches(name, id),
 	)}
+	{@const matchesPlacement = (entry: PlacementEntry) =>
+		searchTerm
+			.split(/\s+/)
+			.every((term) =>
+				`${placementLabel(entry)} ${entry.id}`.toLowerCase().includes(term),
+			)}
 	{@const otherPlacements = includeAllPlacements
-		? placementCatalog.filter((entry) =>
-				searchTerm
-					.split(/\s+/)
-					.every((term) =>
-						`${placementLabel(entry)} ${entry.id}`.toLowerCase().includes(term),
-					),
-			)
+		? placementCatalog.filter(matchesPlacement)
 		: []}
+	{@const hasOtherMatches =
+		fences.length + craftables.length + otherPlacements.length > 0}
 
 	{#if search}
 		<label>
@@ -1653,7 +1673,7 @@
 		</label>
 	{/if}
 
-	{#if fences.length + craftables.length + otherPlacements.length === 0}
+	{#if !includeAllPlacements && !hasOtherMatches}
 		<p>No matching objects.</p>
 	{/if}
 
@@ -1698,10 +1718,52 @@
 				name={placementLabel(entry)}
 				pressed={placementEntrySelected(entry)}
 				sprite={placementEntrySprite(entry)}
+				spritePromise={entry.kind === "building"
+					? buildingThumbnail(entry.name)
+					: undefined}
 				fallback={entry.name}
 				choose={() => choosePlacement(entry)}
 			/>
 		{/each}
+		{#if includeAllPlacements}
+			<!-- Keep non-seed choices and search usable while seed results join
+			     the palette. The Ground picker awaits the same request. -->
+			{#await farmSeedsResource.promise}
+				<p role="status">Loading seeds…</p>
+			{:then catalog}
+				{@const seeds = catalog.choices
+					.map(
+						(seed) =>
+							({
+								kind: "ground",
+								action: "plant",
+								label: "Plant",
+								id: seed.id,
+								name: seed.name,
+								seed,
+							}) as const,
+					)
+					.filter(matchesPlacement)}
+
+				{#each seeds as entry (entry.id)}
+					<LocationSpriteButton
+						name={placementLabel(entry)}
+						pressed={placementEntrySelected(entry)}
+						sprite={seedSprite(entry.seed)}
+						fallback={entry.name}
+						choose={() => choosePlacement(entry)}
+					/>
+				{/each}
+
+				{#if !hasOtherMatches && seeds.length === 0}
+					<p>No matching objects.</p>
+				{/if}
+			{:catch}
+				<p role="alert">
+					Seeds could not be loaded. Other placement choices remain available.
+				</p>
+			{/await}
+		{/if}
 	</div>
 {/snippet}
 
@@ -1875,6 +1937,8 @@
 	aria-label="Location inspector"
 	hidden={openChest !== undefined}
 >
+	<ItemMetadataStatus {model} />
+
 	{#if location}
 		<label class="location-picker">
 			<span>Location</span>
@@ -1943,6 +2007,7 @@
 												: (soilPreview?.tiles ?? placementPreview.tiles)}
 								{floorSwatches}
 								{placementArt}
+								{buildingPlacement}
 								{placement}
 								{placementProblem}
 								blockedPlacementTiles={groupPlacementPreview?.blockedTiles}
@@ -2363,25 +2428,26 @@
 												: ""}
 										</legend>
 
-										<div class="sprite-palette">
-											{#each farmSeedsForSeason(location.farmSeason) as seed (seed.id)}
-												{@const newer = seed.sheet === "objects2"}
-												{@const sheetWidth = newer ? 128 : seedAtlas.width}
-												<LocationSpriteButton
-													name={`${seed.name} (${seed.seasons.join("/")})`}
-													pressed={seed.id === seedId}
-													sprite={{
-														url: newer ? newerSeedSheet : seedSheet,
-														x: (seed.sprite * 16) % sheetWidth,
-														y: Math.floor((seed.sprite * 16) / sheetWidth) * 16,
-														width: 16,
-														height: 16,
-													}}
-													fallback={seed.name}
-													choose={() => (groundSeedId = seed.id)}
-												/>
-											{/each}
-										</div>
+										{#await farmSeedsResource.promise}
+											<p role="status">Loading seeds…</p>
+										{:then catalog}
+											<div class="sprite-palette">
+												{#each farmSeedsForSeason(catalog.choices, location.farmSeason) as seed (seed.id)}
+													<LocationSpriteButton
+														name={`${seed.name} (${seed.seasons.join("/")})`}
+														pressed={seed.id === seedId}
+														sprite={seedSprite(seed)}
+														fallback={seed.name}
+														choose={() => (groundSeed = seed)}
+													/>
+												{/each}
+											</div>
+										{:catch}
+											<p role="alert">
+												Seeds could not be loaded. Other Ground tools remain
+												available.
+											</p>
+										{/await}
 
 										{#if selectedSeed}
 											<p class="palette-summary">
@@ -2634,79 +2700,101 @@
 									)}
 								{/if}
 
-								<!-- Keep the preview in the footer so it never wraps alongside the palette. -->
-								<div class="area-action-footer">
-									<p
-										class="area-action-status"
-										role="status"
-									>
-										{#if pickingArea || areaScope === undefined}
-											Select a tile or area to preview placement.
-										{:else if buildingChoice}
-											{buildingPreview?.problem ?? "Ready to place."}
-										{:else if selectedFurniture}
-											{furniturePreview?.problem ?? "Ready to place."}
-										{:else if catalogGround}
-											{soilPreview?.tiles.length ?? 0} to place.
-										{:else if location.farmOccupancy?.incomplete}
-											Some saved objects have unknown footprints.
-										{:else if placementChoice.kind === "object" && !selectedPlacementObject}
-											Choose an object to place.
-										{:else if replacingObjects && objectSourceIds.length === 0}
-											No compatible objects in this selection.
-										{:else if replacingObjects && !validObjectReplacement}
-											Choose an object to replace.
-										{:else if placementChoice.kind === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
-											No supported flooring matches the selection pattern.
-										{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.length === 0}
-											Choose materials to replace.
-										{:else if placementChoice.kind === "flooring" && toFloor === ""}
-											Choose a material to place.
-										{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
-											Choose a different replacement material.
-										{:else}
-											{#if additions > 0}
-												<span class="preview-add">{additions} to add</span>
-											{/if}
-											{#if replacements > 0}
-												<span class="preview-replace">
-													{replacements} to replace
-												</span>
-											{/if}
-											{#if placementPreview.blocked > 0}
-												<span>{placementPreview.blocked} blocked</span>
-											{/if}
-											{#if placementPreview.tiles.length === 0 && placementPreview.blocked === 0}
-												No changes in this selection.
-											{/if}
-										{/if}
-									</p>
-
-									{#if replacementConfirmation.description !== ""}
-										{#key replacementConfirmation}
-											<ConfirmAction
-												title="Replace objects?"
-												description={replacementConfirmation.description}
-												label="Replace objects"
-												triggerLabel="Apply"
-												triggerClass="study-kit study-button area-action-apply"
-												disabled={applyingAreaEdit}
-												prepare={() =>
-													(confirmedAreaEdit = planPlacement(true))}
-												commit={commitConfirmedAreaEdit}
-											/>
-										{/key}
-									{:else}
-										<button
-											class="study-kit study-button area-action-apply"
-											type="button"
-											disabled={applyingAreaEdit || !canApplyPlacement}
-											onclick={() => void applyPlacement()}
+								{#snippet placementFooter(defaultsMessage: string | undefined)}
+									<!-- Keep the preview in the footer so it never wraps alongside the palette. -->
+									<div class="area-action-footer">
+										<p
+											class="area-action-status"
+											role="status"
 										>
-											{applyingAreaEdit ? "Applying…" : "Apply"}
-										</button>
-									{/if}
-								</div>
+											{#if pickingArea || areaScope === undefined}
+												Select a tile or area to preview placement.
+											{:else if buildingChoice}
+												{buildingPreview?.problem ??
+													defaultsMessage ??
+													"Ready to place."}
+											{:else if selectedFurniture}
+												{furniturePreview?.problem ?? "Ready to place."}
+											{:else if catalogGround}
+												{soilPreview?.tiles.length ?? 0} to place.
+											{:else if location.farmOccupancy?.incomplete}
+												Some saved objects have unknown footprints.
+											{:else if placementChoice.kind === "object" && !selectedPlacementObject}
+												Choose an object to place.
+											{:else if replacingObjects && objectSourceIds.length === 0}
+												No compatible objects in this selection.
+											{:else if replacingObjects && !validObjectReplacement}
+												Choose an object to replace.
+											{:else if placementChoice.kind === "flooring" && placeMode === "replace" && sourceChoices.length === 0}
+												No supported flooring matches the selection pattern.
+											{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.length === 0}
+												Choose materials to replace.
+											{:else if placementChoice.kind === "flooring" && toFloor === ""}
+												Choose a material to place.
+											{:else if placementChoice.kind === "flooring" && placeMode === "replace" && fromFloors.every((id) => id === toFloor)}
+												Choose a different replacement material.
+											{:else}
+												{#if additions > 0}
+													<span class="preview-add">{additions} to add</span>
+												{/if}
+												{#if replacements > 0}
+													<span class="preview-replace">
+														{replacements} to replace
+													</span>
+												{/if}
+												{#if placementPreview.blocked > 0}
+													<span>{placementPreview.blocked} blocked</span>
+												{/if}
+												{#if placementPreview.tiles.length === 0 && placementPreview.blocked === 0}
+													No changes in this selection.
+												{/if}
+											{/if}
+										</p>
+
+										{#if replacementConfirmation.description !== ""}
+											{#key replacementConfirmation}
+												<ConfirmAction
+													title="Replace objects?"
+													description={replacementConfirmation.description}
+													label="Replace objects"
+													triggerLabel="Apply"
+													triggerClass="study-kit study-button area-action-apply"
+													disabled={applyingAreaEdit}
+													prepare={() =>
+														(confirmedAreaEdit = planPlacement(true))}
+													commit={commitConfirmedAreaEdit}
+												/>
+											{/key}
+										{:else}
+											<button
+												class="study-kit study-button area-action-apply"
+												type="button"
+												disabled={applyingAreaEdit ||
+													!canApplyPlacement ||
+													!!defaultsMessage}
+												onclick={() => void applyPlacement()}
+											>
+												{applyingAreaEdit ? "Applying…" : "Apply"}
+											</button>
+										{/if}
+									</div>
+								{/snippet}
+
+								<!-- Keep the map and placement choices interactive while the
+									Apply footer waits for a building's interior item defaults. -->
+								{#if needsPlacementDefaults}
+									{#await itemConstructionResource.indoorItemsPromise}
+										{@render placementFooter("Loading building item defaults…")}
+									{:then}
+										{@render placementFooter(undefined)}
+									{:catch}
+										{@render placementFooter(
+											"Could not load building item defaults.",
+										)}
+									{/await}
+								{:else}
+									{@render placementFooter(undefined)}
+								{/if}
 							</section>
 						{/if}
 					{/if}

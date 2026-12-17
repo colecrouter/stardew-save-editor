@@ -10,11 +10,12 @@ import {
 	type ChildEdit,
 	editChild,
 } from "../../src/lib/editor/family/children-operations.ts";
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog.ts";
 import { farmers } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { exportDocument, parser } from "../helpers/editor-document.ts";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture, renameRequest } from "./children-fixture.ts";
 
 it.effect("rejects equipping a catalog hat on an existing baby", () =>
@@ -56,7 +57,7 @@ it.effect(
 			const session = yield* makeHistorySession(before);
 			// Reject the lazy module load itself, rather than a catalog factory call:
 			// deployment/network failures must reach the expected-error channel.
-			vi.doMock("../../src/lib/editor/inventory/item-catalog.ts", () => {
+			vi.doMock("../../src/lib/editor/inventory/item-factory.ts", () => {
 				throw new Error("Unavailable catalog chunk");
 			});
 			const result = yield* session
@@ -80,7 +81,7 @@ it.effect(
 		}).pipe(
 			Effect.ensuring(
 				Effect.sync(() => {
-					vi.doUnmock("../../src/lib/editor/inventory/item-catalog.ts");
+					vi.doUnmock("../../src/lib/editor/inventory/item-factory.ts");
 				}),
 			),
 		),
@@ -110,7 +111,9 @@ it.effect.each([
 			expect(Result.isSuccess(result)).toBe(allowed);
 			const after = yield* session.snapshot;
 			if (allowed)
-				expect(readChildren(after.document)[0]?.daysOld).toBe(nextDays);
+				expect(readChildren(after.document, testItemMetadata)[0]?.daysOld).toBe(
+					nextDays,
+				);
 			else {
 				expect(after.document).toEqual(before);
 				expect(after.entries).toHaveLength(0);
@@ -159,7 +162,7 @@ it.effect(
 			const reparsed = parser.parse(xml);
 			expect(reparsed).toEqual(parser.parse(exportDocument(expected)));
 			expect(exportDocument(reparsed)).toBe(xml);
-			expect(readChildren(reparsed)[0]).toMatchObject({
+			expect(readChildren(reparsed, testItemMetadata)[0]).toMatchObject({
 				name: "Hazel",
 				gender: "Male",
 				darkSkinned: false,
@@ -308,7 +311,8 @@ it.effect(
 			yield* session.transact(editChild(request(before, { gender: "Male" })));
 			expect((yield* session.snapshot).document).toEqual(expected);
 			expect(
-				readChildren((yield* session.snapshot).document)[0]?.hat.present,
+				readChildren((yield* session.snapshot).document, testItemMetadata)[0]
+					?.hat.present,
 			).toBe(true);
 		}),
 );
@@ -327,8 +331,9 @@ it.effect("does not publish a no-op or consume redo", () =>
 		);
 		expect((yield* session.snapshot).entries).toEqual(state.entries);
 		yield* session.redo;
-		expect(readChildren((yield* session.snapshot).document)[0]?.gender).toBe(
-			"Male",
-		);
+		expect(
+			readChildren((yield* session.snapshot).document, testItemMetadata)[0]
+				?.gender,
+		).toBe("Male");
 	}),
 );

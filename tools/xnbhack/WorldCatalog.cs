@@ -29,6 +29,22 @@ internal sealed partial class CatalogGenerator
         return (BinaryPrimitives.ReadInt32BigEndian(header[16..20]), BinaryPrimitives.ReadInt32BigEndian(header[20..24]));
     }
 
+    internal static void ValidateUiAtlases(string assets)
+    {
+        // The UI uses fixed coordinates for these crops. Check the actual export
+        // against the same dimensions used by the renderer before publication.
+        using var stream = typeof(CatalogGenerator).Assembly.GetManifestResourceStream("UiAtlasSizes.json")!;
+        using var reader = new StreamReader(stream);
+        foreach (var entry in JObject.Parse(reader.ReadToEnd()).Properties())
+        {
+            var relativePath = entry.Name["assets/".Length..];
+            var expected = (Width: (int)entry.Value["width"]!, Height: (int)entry.Value["height"]!);
+            var actual = PngSize(Path.Combine(assets, relativePath));
+            if (actual != expected)
+                throw new InvalidDataException($"UI atlas {relativePath} is {actual.Width}×{actual.Height}; expected {expected.Width}×{expected.Height}. Review the editor's sprite crops.");
+        }
+    }
+
     private void CopyAssets(JObject appearance)
     {
         // Keep the editor's maintained asset selection. Unpacked source files
@@ -62,8 +78,10 @@ internal sealed partial class CatalogGenerator
             File.Copy(Path.Combine(content, "Portraits", (villager == "Leo" ? "ParrotBoy" : villager) + ".png"), Path.Combine(assets, "portraits", villager + ".png"), overwrite: true);
         CopyFarmMaps();
         Directory.CreateDirectory(Path.Combine(assets, "buildings"));
-        foreach (string path in Directory.EnumerateFiles(Path.Combine(content, "Buildings")))
+        // Building art is exported as PNG, including fallback and variant sheets.
+        foreach (string path in Directory.EnumerateFiles(Path.Combine(content, "Buildings"), "*.png"))
             File.Copy(path, Path.Combine(assets, "buildings", Path.GetFileName(path)), overwrite: true);
+        ValidateUiAtlases(assets);
     }
 
     private static readonly string[] FarmMaps = [
@@ -91,8 +109,7 @@ internal sealed partial class CatalogGenerator
         "LooseSprites/Fence1.png",
         "LooseSprites/Fence2.png",
         "LooseSprites/Fence3.png",
-        "LooseSprites/Fence5.png",
-        "Data/FloorsAndPaths.json"];
+        "LooseSprites/Fence5.png"];
 
     private void CopyFarmMaps()
     {
@@ -101,9 +118,8 @@ internal sealed partial class CatalogGenerator
         Directory.CreateDirectory(destination);
         var sheets = new HashSet<string>(StringComparer.Ordinal);
         var rules = new JObject();
-        // Publish only the supported layouts and their shared sheets. Keep the
-        // TMX tile properties with the artwork so preview and placement use
-        // the same map data, including Diggable, water, and buildable tiles.
+        // Compile the supported layouts and copy their shared sheets. Preview
+        // art and placement masks come from the same base or composed TMX.
         foreach (string name in FarmMaps)
         {
             string filename = name + ".tmx";
@@ -112,7 +128,6 @@ internal sealed partial class CatalogGenerator
             if (map?.Name != "map")
                 throw new InvalidDataException($"Expected a TMX map: {filename}");
             CollectMap(name, map);
-            File.Copy(mapPath, Path.Combine(destination, filename), overwrite: true);
 
             // Export the composed map and derive its masks from those same
             // layers so the viewport and commands agree on the cleared site.
@@ -121,29 +136,48 @@ internal sealed partial class CatalogGenerator
             {
                 string variant = name + "_GreenhouseMoved";
                 CollectMap(variant, relocated);
-                relocated.Save(Path.Combine(destination, variant + ".tmx"));
             }
         }
         void CollectMap(string name, XElement map)
         {
-            rules[name] = FarmMapCatalog.Rules(map);
-            foreach (var tileset in map.Elements("tileset"))
-            {
-                string? image = (string?)tileset.Element("image")?.Attribute("source");
-                if (image == null || !System.Text.RegularExpressions.Regex.IsMatch(image, @"\A[a-zA-Z0-9_]+(?:\.png)?\z"))
-                    throw new InvalidDataException($"Unsupported tilesheet in {name}: {image}");
-                sheets.Add(image.EndsWith(".png", StringComparison.Ordinal) ? image : image + ".png");
-            }
+            var (mapRules, art, referencedSheets) = FarmMapCatalog.Export(map);
+            rules[name] = mapRules;
+            Write("farm-map-art-" + name, art);
+            sheets.UnionWith(referencedSheets);
         }
         Write("farm-map-rules", rules);
+        Write("floor-swatches", FloorSwatches(Read("Data/FloorsAndPaths")));
         foreach (string sheet in sheets)
             File.Copy(Path.Combine(source, sheet), Path.Combine(destination, sheet), overwrite: true);
         foreach (string path in FarmArtFiles)
             File.Copy(Path.Combine(content, path), Path.Combine(destination, Path.GetFileName(path)), overwrite: true);
     }
 
+    internal static JObject FloorSwatches(JObject data)
+    {
+        var swatches = new JObject();
+        foreach (var (id, value) in Entries(data))
+        {
+            // Only the standard flooring atlas has an editor swatch. Other
+            // textures keep their named control and the viewport fallback.
+            if (value is not JObject floor || Text(floor["Texture"]) != @"TerrainFeatures\Flooring" ||
+                floor["Corner"] is not JObject corner)
+                continue;
+
+            // Each swatch is one 16px tile on a 256px sheet. Keep only crops
+            // wholly inside the sheet and reject coordinates between pixels.
+            static bool IsCropOrigin(JToken? token) =>
+                token is { Type: JTokenType.Integer or JTokenType.Float } &&
+                token.Value<double>() is >= 0 and <= 240 &&
+                token.Value<double>() % 1 == 0;
+            if (IsCropOrigin(corner["X"]) && IsCropOrigin(corner["Y"]))
+                swatches[id] = Object(("x", corner["X"]!.Value<int>()), ("y", corner["Y"]!.Value<int>()));
+        }
+        return swatches;
+    }
+
     internal static JObject? Point(JToken? point) => point is not JObject ? null : Object(("X", point["X"]), ("Y", point["Y"]));
-    private JObject Building(string key, JObject data, Dictionary<string, string> names)
+    private JObject BuildingSprite(string key, JObject data)
     {
         string? texture = Text(data["Texture"]).Split(['/', '\\']).LastOrDefault();
         texture = string.IsNullOrEmpty(texture) ? null : texture + ".png";
@@ -158,19 +192,31 @@ internal sealed partial class CatalogGenerator
             var dimensions = PngSize(path);
             size = Object(("X", dimensions.Width), ("Y", dimensions.Height));
         }
-        var description = ResolveDescription(data["Description"]);
+        return Object(("name", key), ("texture", texture), ("textureSize", size), ("sourceRect", rectangle));
+    }
+
+    internal static JObject BuildingRules(string key, JObject data)
+    {
         // Some buildings reserve functional tiles outside their saved rectangle.
         // Keep the passable distinction so paths can still share an approach.
         var placement = new JArray((data["AdditionalPlacementTiles"] as JArray ?? []).Select(tile =>
             Object(("area", tile["TileArea"]), ("passable", Truth(tile["OnlyNeedsToBePassable"])))));
-        var result = Object(("name", key), ("footprint", data["Size"]), ("texture", texture), ("textureSize", size),
-            ("sourceRect", rectangle), ("maxOccupants", data["MaxOccupants"]), ("hayCapacity", data["HayCapacity"]),
+        var result = Object(("name", key), ("footprint", data["Size"]),
+            ("maxOccupants", data["MaxOccupants"]), ("hayCapacity", data["HayCapacity"]),
             ("allowsFlooringUnderneath", data["AllowsFlooringUnderneath"]?.Value<bool>() ?? true),
-            ("additionalPlacementTiles", placement.Count == 0 ? null : placement),
-            ("description", Truth(description) ? description : null), ("buildCost", Truth(data["BuildCost"]) ? data["BuildCost"] : null),
-            ("buildMaterials", BuildMaterials(data["BuildMaterials"] as JArray, names)));
+            ("additionalPlacementTiles", placement.Count == 0 ? null : placement));
         result.Merge(BuildingUpgrade(data));
         return result;
+    }
+
+    internal static JObject BuildingGuidance(string key, JObject data, IReadOnlyDictionary<string, string> names, Func<JToken?, JToken?> resolve)
+    {
+        // The reference panel can load English descriptions and costs without
+        // coupling placement and upgrade validation to presentation data.
+        var description = resolve(data["Description"]);
+        return Object(("name", key), ("description", Truth(description) ? description : null),
+            ("buildCost", Truth(data["BuildCost"]) ? data["BuildCost"] : null),
+            ("buildMaterials", BuildMaterials(data["BuildMaterials"] as JArray, names)));
     }
 
     internal static JArray BuildMaterials(JArray? materials, IReadOnlyDictionary<string, string> names)

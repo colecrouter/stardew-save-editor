@@ -1,0 +1,65 @@
+[
+	{
+		"name": "White Chicken",
+		"requiredBuilding": "Coop",
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Brown Chicken",
+		"requiredBuilding": null,
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Golden Chicken",
+		"requiredBuilding": null,
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Duck",
+		"requiredBuilding": "Big Coop",
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Rabbit",
+		"requiredBuilding": "Deluxe Coop",
+		"house": "Coop",
+		"canReproduce": false,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "White Cow",
+		"requiredBuilding": "Barn",
+		"house": "Barn",
+		"canReproduce": true,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Brown Cow",
+		"requiredBuilding": null,
+		"house": "Barn",
+		"canReproduce": true,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Goat",
+		"requiredBuilding": "Big Barn",
+		"house": "Barn",
+		"canReproduce": true,
+		"canEatGoldenCrackers": true
+	},
+	{
+		"name": "Pig",
+		"requiredBuilding": "Deluxe Barn",
+		"house": "Barn",
+		"canReproduce": true,
+		"canEatGoldenCrackers": false
+	}
+]

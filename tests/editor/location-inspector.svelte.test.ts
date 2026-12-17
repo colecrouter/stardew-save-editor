@@ -1,6 +1,8 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
+import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.ts";
+import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import LocationHarness from "./LocationHarness.svelte";
@@ -155,7 +157,15 @@ it("reaches overlapping records by keyboard and returns focus from storage", asy
 	}
 });
 
-it("offers building transfers from a roof tile outside its footprint", async () => {
+it("selects saved footprints before building art loads and roof tiles after", async () => {
+	const catalog = await buildingSpritesResource.promise;
+	const pending = Promise.withResolvers<typeof catalog>();
+	const ready = vi
+		.spyOn(buildingSpritesResource, "ready", "get")
+		.mockReturnValue(undefined);
+	const request = vi
+		.spyOn(buildingSpritesResource, "promise", "get")
+		.mockReturnValue(pending.promise);
 	const save = tinyEditorFixture();
 	save.SaveGame.whichFarm = "0";
 	save.SaveGame.locations = [
@@ -183,10 +193,32 @@ it("offers building transfers from a roof tile outside its footprint", async () 
 	const opened = await openTestDocument(save, {}, { includeProofs: true });
 	const page = render(LocationHarness, { model: opened.model });
 	try {
-		// Navigate from the map center to the roof tile above the saved coop.
 		const map = await page.findByRole("application", { name: "Farm map" });
 		map.focus();
+		await fireEvent.keyDown(map, { key: "Enter" });
+		expect(await page.findByRole("region", { name: "Coop" })).toBeTruthy();
+		expect(
+			page.container.querySelector(
+				'[data-world-art="building"][data-world-name="Coop"]',
+			),
+		).toBeNull();
+
+		// Pressing Enter above the footprint selects the tile while the roof
+		// is unavailable, then selects the building once art arrives.
+		map.focus();
 		await fireEvent.keyDown(map, { key: "ArrowUp" });
+		await fireEvent.keyDown(map, { key: "Enter" });
+		expect(page.queryByRole("region", { name: "Coop" })).toBeNull();
+		ready.mockReturnValue(catalog);
+		pending.resolve(catalog);
+		await waitFor(() =>
+			expect(
+				page.container.querySelector(
+					'[data-world-art="building"][data-world-name="Coop"]',
+				),
+			).toBeTruthy(),
+		);
+		map.focus();
 		await fireEvent.keyDown(map, { key: "Enter" });
 		const tools = within(page.getByRole("group", { name: "Map edit tools" }));
 		expect(page.getByRole("region", { name: "Coop" })).toBeTruthy();
@@ -200,12 +232,19 @@ it("offers building transfers from a roof tile outside its footprint", async () 
 			tools.getByRole("button", { name: "Copy" }).hasAttribute("disabled"),
 		).toBe(false);
 	} finally {
+		request.mockRestore();
+		ready.mockRestore();
 		page.unmount();
 		await opened.close();
 	}
 });
 
 it("switches placement previews with one active catalog choice", async () => {
+	const catalog = await farmSeedsResource.promise;
+	const seeds = Promise.withResolvers<typeof catalog>();
+	const seedRequest = vi
+		.spyOn(farmSeedsResource, "promise", "get")
+		.mockReturnValue(seeds.promise);
 	const save = tinyEditorFixture();
 	const opened = await openTestDocument(save);
 	const page = render(LocationHarness, { model: opened.model });
@@ -214,13 +253,23 @@ it("switches placement previews with one active catalog choice", async () => {
 		map.focus();
 		await fireEvent.keyDown(map, { key: "Enter" });
 		const tools = within(page.getByRole("group", { name: "Map edit tools" }));
+		expect(seedRequest).not.toHaveBeenCalled();
 		await fireEvent.click(tools.getByRole("button", { name: "Place" }));
 		const panel = within(page.getByRole("region", { name: "Place" }));
 
+		// The seed section can be pending while the other tools remain usable.
+		expect(panel.getByText("Loading seeds…")).toBeTruthy();
 		await fireEvent.click(panel.getByRole("button", { name: "Oak Bench" }));
 		await fireEvent.click(panel.getByRole("button", { name: "Rotate" }));
 		expect(panel.getByText("90°")).toBeTruthy();
-		await fireEvent.click(panel.getByRole("button", { name: "Wood Floor" }));
+		const woodFloor = panel.getByRole("button", { name: "Wood Floor" });
+		// The synthetic crop differs from the vanilla origin, so this checks
+		// that the browser uses the fixture even with local resources present.
+		expect(
+			window.getComputedStyle(woodFloor.querySelector(".sprite") ?? woodFloor)
+				.backgroundPosition,
+		).toBe("-16px -32px");
+		await fireEvent.click(woodFloor);
 		expect(panel.queryByRole("button", { name: "Rotate" })).toBeNull();
 		expect(panel.getByText("Place flooring")).toBeTruthy();
 		await fireEvent.click(
@@ -229,7 +278,13 @@ it("switches placement previews with one active catalog choice", async () => {
 		expect(panel.queryByText("Place flooring")).toBeNull();
 		expect(panel.getByText("0 to place.")).toBeTruthy();
 
-		// The catalog's seed action does not become the remembered Ground tool.
+		seeds.resolve(catalog);
+		const seed = await panel.findByRole("button", {
+			name: /Fixture seed 472 · Plant/,
+		});
+		await fireEvent.click(seed);
+
+		// A Place selection belongs to that palette, so Ground keeps Till.
 		await fireEvent.click(tools.getByRole("button", { name: "Ground" }));
 		const ground = within(page.getByRole("region", { name: "Ground" }));
 		expect(
@@ -238,6 +293,7 @@ it("switches placement previews with one active catalog choice", async () => {
 				.getAttribute("aria-pressed"),
 		).toBe("true");
 	} finally {
+		seedRequest.mockRestore();
 		page.unmount();
 		await opened.close();
 	}

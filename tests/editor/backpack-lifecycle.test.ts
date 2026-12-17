@@ -1,13 +1,14 @@
 import { it } from "@effect/vitest";
 import { Effect, Result, Schema } from "effect";
-import { describe, expect } from "vitest";
+import { describe, expect, vi } from "vitest";
 
 import type { InventorySlotRequest } from "../../src/lib/editor/inventory/inventory-lifecycle.ts";
 import {
-	catalogEntries,
-	createCatalogItem,
-	searchCatalog,
-} from "../../src/lib/editor/inventory/item-catalog";
+	buildItemCatalog,
+	itemConstructionResource,
+} from "../../src/lib/editor/inventory/item-construction.svelte.ts";
+import * as factory from "../../src/lib/editor/inventory/item-factory.ts";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { requireRecord } from "../helpers/assertions.ts";
 import {
@@ -17,6 +18,11 @@ import {
 	tinyEditorFixture,
 	tinyFixture,
 } from "../helpers/editor-document.ts";
+import {
+	catalogChoices,
+	createCatalogItem,
+	searchCatalog,
+} from "../helpers/item-catalog.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 
 function required<A>(value: A | undefined): A {
@@ -28,11 +34,10 @@ function required<A>(value: A | undefined): A {
 // counterparts should be normalized to the same fields or catalog values.
 describe("proxy-free item catalog", () => {
 	it("constructs plain records for every listed family without sharing mutable preview authority", () => {
-		expect(catalogEntries.length).toBeGreaterThan(1000);
-		expect(new Set(catalogEntries.map((entry) => entry.id)).size).toBe(
-			catalogEntries.length,
+		expect(new Set(catalogChoices.map((entry) => entry.id)).size).toBe(
+			catalogChoices.length,
 		);
-		expect(new Set(catalogEntries.map((entry) => entry.kind))).toEqual(
+		expect(new Set(catalogChoices.map((entry) => entry.kind))).toEqual(
 			new Set([
 				"Object",
 				"BigCraftable",
@@ -47,18 +52,49 @@ describe("proxy-free item catalog", () => {
 				"Weapon",
 			]),
 		);
-		for (const entry of catalogEntries) {
+		for (const entry of catalogChoices) {
 			const item = required(createCatalogItem(entry.id));
 			expect(Schema.is(Schema.Json)(item)).toBe(true);
 			expect(item.$type).toBeTruthy();
 			expect(item.stack).toBe(1);
-			expect(item).not.toBe(entry.raw);
+			expect(entry).not.toHaveProperty("raw");
 		}
-		const wood = required(catalogEntries.find((entry) => entry.id === "Wood"));
-		Object.assign(wood.raw, { customModData: { injected: "no" } });
-		expect(createCatalogItem("Wood")).not.toHaveProperty("modData");
-		Reflect.deleteProperty(wood.raw, "customModData");
+		const wood = required(createCatalogItem("Wood"));
+		Object.assign(wood, { customModData: { injected: "no" } });
+		expect(createCatalogItem("Wood")).not.toBe(wood);
+		expect(createCatalogItem("Wood")).not.toHaveProperty("customModData");
 	});
+	it("uses its supplied metadata for browsing, visuals and creation", async () => {
+		const [metadata, { defaults }] = await Promise.all([
+			itemMetadataResource.promise,
+			itemConstructionResource.indoorItemsPromise,
+		]);
+		const smokedSalmon = required(metadata.byName.get("Smoked Salmon"));
+		// Give the factory a distinct lookup name and omit the fish's ingredient
+		// icon. Consulting the ambient editor catalog would undo either change.
+		const id = "Fixture smoked salmon";
+		const construct = vi.fn<typeof factory.constructCatalogItem>(
+			factory.constructCatalogItem,
+		);
+		const catalog = buildItemCatalog(
+			{
+				...metadata,
+				byName: new Map([[id, smokedSalmon]]),
+				objects: new Map(),
+			},
+			defaults,
+			{ ...factory, constructCatalogItem: construct },
+		);
+		expect(catalog.catalogChoices.map((choice) => choice.id)).toEqual([id]);
+		expect(catalog.catalogChoices[0]?.visual).toBeUndefined();
+		expect(construct).not.toHaveBeenCalled();
+		expect(catalog.createCatalogItem(id)).toMatchObject({
+			itemId: "SmokedFish",
+			preserve: "SmokedFish",
+		});
+		expect(construct).toHaveBeenCalledOnce();
+	});
+
 	it("retains game-specific object, tool, boots and preserved-product construction fields", () => {
 		expect(createCatalogItem("Parsnip")).toMatchObject({
 			$type: "StardewValley.Object",
@@ -78,25 +114,13 @@ describe("proxy-free item catalog", () => {
 			isBottomless: false,
 			IsBottomless: false,
 		});
-		const flavored = required(
-			catalogEntries.find(
-				(entry) =>
-					entry.raw.preserve === "Wine" &&
-					entry.raw.preservedParentSheetIndex !== undefined,
-			),
-		);
-		expect(createCatalogItem(flavored.id)).toMatchObject({
+		expect(createCatalogItem("Blueberry Wine")).toMatchObject({
 			preserve: "Wine",
-			preservedParentSheetIndex: flavored.raw.preservedParentSheetIndex,
+			preservedParentSheetIndex: "258",
 		});
-		const colored = required(
-			catalogEntries.find(
-				(entry) => entry.raw.$type === "StardewValley.Objects.ColoredObject",
-			),
-		);
 		// Vitest types asymmetric matchers as any. Keep expected matcher values
 		// unknown so they cannot weaken the surrounding saved-data assertions.
-		expect(createCatalogItem(colored.id)).toMatchObject({
+		expect(createCatalogItem("Blueberry Wine")).toMatchObject({
 			color: {
 				R: expect.any(Number) as unknown,
 				G: expect.any(Number) as unknown,
@@ -149,12 +173,12 @@ describe("proxy-free item catalog", () => {
 		expect(
 			searchCatalog("(BC)12").every((entry) => entry.qualifiedId === "(BC)12"),
 		).toBe(true);
-		expect(searchCatalog("ring").length).toBeGreaterThan(4);
+		expect(searchCatalog("ring").map(({ id }) => id)).toContain("Glow Ring");
 		expect(
 			searchCatalog("", "Boots").every((entry) => entry.kind === "Boots"),
 		).toBe(true);
-		const flavors = catalogEntries.filter(
-			(entry) => entry.raw.preserve === "Wine",
+		const flavors = catalogChoices.filter(
+			(entry) => entry.qualifiedId === "(O)348",
 		);
 		expect(new Set(flavors.map((entry) => entry.id)).size).toBe(flavors.length);
 		expect(

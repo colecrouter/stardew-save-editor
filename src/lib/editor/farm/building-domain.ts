@@ -79,10 +79,7 @@ export function createAnimalDomain(
 					key: `animal:${view.id}:reproduction`,
 					label: "Allow pregnancy",
 					value: view.reproduction,
-					available:
-						view.supported &&
-						view.canReproduce &&
-						view.reproduction !== undefined,
+					available: view.supported && view.reproduction !== undefined,
 				},
 				(value: boolean) =>
 					setAnimal({ animalId: view.id, kind: "reproduction", value }),
@@ -94,8 +91,7 @@ export function createAnimalDomain(
 					key: `animal:${view.id}:cracker`,
 					label: "Golden Animal Cracker",
 					value: view.cracker,
-					available:
-						view.supported && view.canEatCracker && view.cracker !== undefined,
+					available: view.supported && view.cracker !== undefined,
 				},
 				(value: boolean) =>
 					setAnimal({ animalId: view.id, kind: "cracker", value }),

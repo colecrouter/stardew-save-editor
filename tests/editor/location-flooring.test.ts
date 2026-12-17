@@ -8,9 +8,9 @@ import {
 } from "../../src/lib/editor/locations/flooring.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
-import { applyResult } from "../../src/lib/editor/session/domain.ts";
 import { tinyFixture } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
+import { applyWithFarmRules } from "../helpers/farm-map-rules.ts";
 
 it("protects modded vanilla flooring in the picker, preview and command", () => {
 	const document = tinyFixture();
@@ -50,7 +50,7 @@ it("protects modded vanilla flooring in the picker, preview and command", () => 
 	const before = structuredClone(document);
 	expect(
 		Result.isFailure(
-			applyResult(document, {
+			applyWithFarmRules(document, {
 				type: "farm-flooring-place",
 				locationIndex: 0,
 				material: "12",

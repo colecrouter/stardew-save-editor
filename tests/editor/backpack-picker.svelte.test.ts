@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import BackpackItemPicker from "../../src/lib/editor/inventory/BackpackItemPicker.svelte";
-import type { CatalogChoice } from "../../src/lib/editor/inventory/item-catalog";
+import type { CatalogChoice } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
 
 // Small catalog fixtures isolate browsing from save construction; integration
@@ -11,13 +11,13 @@ const entry = (
 	id: string,
 	name: string,
 	qualifiedId: string,
-	kind = "Object",
+	kind: CatalogChoice["kind"] = "Object",
 ): CatalogChoice => ({
 	id,
 	name,
 	qualifiedId,
 	kind,
-	description: `${name} description`,
+	descriptionKey: `${kind}\t${qualifiedId.replace(/^\([^)]*\)/, "")}\t${name}`,
 });
 const entries = [
 	entry("Hardwood", "Hardwood", "(O)709"),
@@ -156,8 +156,13 @@ it("starts a new preview's reading areas at the top while retaining the result l
 	});
 	try {
 		const preview = page.getByRole("region", { name: "Item preview" });
-		const firstDescription = within(preview).getByRole("region", {
-			name: /description$/,
+		// The optional text can arrive after the preview shell mounts.
+		const firstDescription = await waitFor(() => {
+			const region = within(preview).getByRole("region", {
+				name: /description$/,
+			});
+			expect(region.textContent?.trim()).toBeTruthy();
+			return region;
 		});
 		const firstTitle = within(preview).getByRole("heading");
 		const list = page.container.querySelector(".item-list");

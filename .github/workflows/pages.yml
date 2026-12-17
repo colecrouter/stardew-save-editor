@@ -5,6 +5,11 @@ on:
     branches: ["main"]
 
   workflow_dispatch:
+    inputs:
+      build_only:
+        description: Verify the pinned bundle without publishing to Pages
+        type: boolean
+        default: true
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
@@ -12,9 +17,9 @@ permissions:
   pages: write
   id-token: write
 
-# Allow one concurrent deployment
+# Validation can run without interrupting a production deployment.
 concurrency:
-  group: "pages"
+  group: ${{ github.ref == 'refs/heads/main' && !inputs.build_only && 'pages' || format('pages-check-{0}', github.ref) }}
   cancel-in-progress: true
 
 jobs:
@@ -24,22 +29,49 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_AUTH_TOKEN: ${{ github.ref == 'refs/heads/main' && !inputs.build_only && secrets.SENTRY_AUTH_TOKEN || '' }}
 
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.build_only }}
         id: pages
-      - uses: actions/setup-node@v7
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
           node-version: 24
-          cache: "npm"
+          cache: true
+          run-install: false
       - run: npm ci
-      - run: npm run build
+      - run: node tools/verify-steam-artwork.mts
+      - uses: actions/setup-dotnet@v6
+        if: ${{ hashFiles('game-resources.lock.json') != '' }}
+        with:
+          dotnet-version: "8.0.x"
+      - name: Restore pinned game resources
+        if: ${{ hashFiles('game-resources.lock.json') != '' }}
+        env:
+          AGE_IDENTITY: ${{ secrets.AGE_IDENTITY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: vpr assets:restore --output "${{ runner.temp }}/game-resources"
+      - name: Build with pinned game resources
+        if: ${{ hashFiles('game-resources.lock.json') != '' }}
+        env:
+          STARDEW_RESOURCE_PATH: ${{ runner.temp }}/game-resources
+        run: vp build --mode game-release
+      - name: Require a bundle pin for a build-only run
+        if: ${{ (github.ref != 'refs/heads/main' || inputs.build_only) && hashFiles('game-resources.lock.json') == '' }}
+        run: |
+          echo "::error::Build-only verification requires game-resources.lock.json."
+          exit 1
+      - name: Build from checkout assets
+        if: ${{ !(github.ref != 'refs/heads/main' || inputs.build_only) && hashFiles('game-resources.lock.json') == '' }}
+        run: vp build
       - name: Upload artifact
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.build_only }}
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./build
       - name: Deploy to GitHub Pages
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.build_only }}
         uses: actions/deploy-pages@v5
         id: deployment

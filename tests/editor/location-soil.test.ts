@@ -2,6 +2,7 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
+import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import {
 	farmPlantingSeason,
@@ -178,6 +179,7 @@ it.effect(
 			// Plant reads existing soil, including soil on a tile with no static
 			// Diggable flag. The machine and other saved soil states block it.
 			const season = farmPlantingSeason(document.SaveGame.currentSeason);
+			const catalog = yield* farmSeedsResource.load;
 			const plan = (seedId: string) =>
 				planFarmSoilEdit(
 					{ width: 6, height: 1, diggable: new Set<number>() },
@@ -185,7 +187,7 @@ it.effect(
 					readFarmTerrain(farm),
 					{ left: 0, top: 0, right: 5, bottom: 0 },
 					"plant",
-					{ seedId, season },
+					{ seed: catalog.choices.find(({ id }) => id === seedId), season },
 				);
 			const preview = plan("479");
 			expect(preview.tiles).toEqual([
@@ -270,11 +272,16 @@ it.effect(
 			document.SaveGame.locations = [farm];
 
 			const season = farmPlantingSeason(document.SaveGame.currentSeason);
-			const seedIds = farmSeedsForSeason(season).map(({ id }) => id);
+			const catalog = yield* farmSeedsResource.load;
+			const seedIds = farmSeedsForSeason(catalog.choices, season).map(
+				({ id }) => id,
+			);
 			expect(seedIds).toContain("770");
 			expect(seedIds).not.toContain("802");
 			expect(
-				farmSeedsForSeason(farmPlantingSeason("winter")).map(({ id }) => id),
+				farmSeedsForSeason(catalog.choices, farmPlantingSeason("winter")).map(
+					({ id }) => id,
+				),
 			).toEqual(
 				expect.arrayContaining(["498", "885", "890", "PowdermelonSeeds"]),
 			);
@@ -292,7 +299,7 @@ it.effect(
 				readFarmTerrain(farm),
 				{ left: 0, top: 0, right: 2, bottom: 0 },
 				"plant",
-				{ seedId: "273", season },
+				{ seed: catalog.choices.find(({ id }) => id === "273"), season },
 			);
 			expect(rice.tiles).toEqual([
 				{ x: 0, y: 0 },
@@ -448,7 +455,7 @@ it.effect(
 				noGrass: new Set([5]),
 			};
 			const occupancy = readFarmOccupancy(farm);
-			const planting = { seedId: "", season: undefined, vegetationId: "2" };
+			const planting = { season: undefined, vegetationId: "2" };
 			const trees = planFarmSoilEdit(
 				map,
 				occupancy,
@@ -586,7 +593,7 @@ it.effect(
 			};
 			const scope = { left: 2, top: 1, right: 8, bottom: 1 };
 			const occupancy = readFarmOccupancy(farm);
-			const planting = { seedId: "", season: undefined, vegetationId: "633" };
+			const planting = { season: undefined, vegetationId: "633" };
 			// Young wild trees reserve spacing too. Flooring can border a mature
 			// tree, while bare soil can surround a sapling without blocking growth.
 			const saplings = planFarmSoilEdit(
@@ -690,7 +697,7 @@ it.effect("places clumps only where all four tiles fit and are clear", () =>
 			diggable: new Set<number>(),
 		};
 		const scope = { left: 0, top: 0, right: 4, bottom: 1 };
-		const options = { seedId: "", season: undefined, clumpId: "672" };
+		const options = { season: undefined, clumpId: "672" };
 		const preview = planFarmSoilEdit(
 			map,
 			readFarmOccupancy(farm),

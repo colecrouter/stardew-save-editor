@@ -1,11 +1,21 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { catalogEntries } from "../../src/lib/editor/inventory/item-catalog";
+import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import { malformedFixture } from "../helpers/editor-document.ts";
 import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
 import { fixtureXml, parser } from "./fixtures";
+
+const catalogLoad = vi.hoisted(() => ({ gate: Promise.withResolvers<void>() }));
+vi.mock(
+	import("../../src/lib/editor/inventory/item-factory.ts"),
+	async (original) => {
+		// Model a cold chunk request without relying on browser network timing.
+		await catalogLoad.gate.promise;
+		return original();
+	},
+);
 
 // Real full-save UI projections need a bounded integration budget on CI.
 describe("backpack catalog workflow", () => {
@@ -17,8 +27,15 @@ describe("backpack catalog workflow", () => {
 			await fireEvent.click(
 				page.getByRole("button", { name: "Slot 4: Empty" }),
 			);
+			expect(await page.findByText("Loading items…")).toBeTruthy();
+			expect(
+				page.queryByRole("searchbox", { name: "Search items" }),
+			).toBeNull();
+			expect(page.getByRole("button", { name: "Slot 4: Empty" })).toBeTruthy();
+			catalogLoad.gate.resolve();
+
 			await fireEvent.input(
-				page.getByRole("searchbox", { name: "Search items" }),
+				await page.findByRole("searchbox", { name: "Search items" }),
 				{ target: { value: "(O)388" } },
 			);
 			await fireEvent.click(
@@ -36,11 +53,10 @@ describe("backpack catalog workflow", () => {
 				).toBeTruthy(),
 			);
 			const expected = structuredClone(original);
-			const wood = catalogEntries.find((entry) => entry.id === "Wood");
+			const catalog = await itemConstructionResource.catalogPromise;
+			const wood = catalog.createCatalogItem("Wood");
 			if (!wood) throw Error("Expected the Wood catalog entry");
-			expected.SaveGame.player.items[3] = malformedFixture<never>(
-				structuredClone(wood.raw),
-			);
+			expected.SaveGame.player.items[3] = malformedFixture<never>(wood);
 			expect((await opened.model.snapshot()).document).toEqual(expected);
 			expect(
 				page
@@ -72,6 +88,7 @@ describe("backpack catalog workflow", () => {
 			// Codec roundtrips for added items live in backpack-lifecycle.test.ts.
 			// This interaction owns selection lineage and exact Undo/Redo snapshots.
 		} finally {
+			catalogLoad.gate.resolve();
 			page.unmount();
 			await opened.close();
 		}

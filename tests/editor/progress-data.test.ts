@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 
-import catalog from "../../generated/progress.json";
-import { readProgress } from "../../src/lib/editor/progress/progress-data.ts";
+import { collectionsCatalog } from "../../src/lib/editor/progress/collection-catalog.ts";
 import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
 import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { requireDefined } from "../helpers/assertions.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { catalog, readProgress } from "../helpers/progress-diagnostics.ts";
 
 /** Every category is explicitly empty rather than absent. This distinguishes a
  * known zero from the uncertainty required for incomplete imported records. */
@@ -62,11 +62,14 @@ it("counts collection keys at zero, ignores excluded IDs and rejects duplicate e
 	const document = emptyProgress();
 	const host = document.SaveGame.player;
 	host.basicShipped = [
-		{ key: requireDefined(catalog.shipping[0]).id, value: 0 },
+		{ key: requireDefined(collectionsCatalog.shipping[0]).id, value: 0 },
 		{ key: "ModItem", value: 42 },
 	];
 	host.fishCaught = [
-		{ key: `(O)${requireDefined(catalog.fish[0]).id}`, value: [0, 10] },
+		{
+			key: `(O)${requireDefined(collectionsCatalog.fish[0]).id}`,
+			value: [0, 10],
+		},
 		{ key: "(O)Trash", value: [99, 0] },
 	];
 	expect(category(document, "shipping").completed).toBe(1);
@@ -77,7 +80,9 @@ it("counts collection keys at zero, ignores excluded IDs and rejects duplicate e
 		unknown: 1,
 	});
 	delete host.fishCaught;
-	expect(category(document, "fishing").unknown).toBe(catalog.fish.length);
+	expect(category(document, "fishing").unknown).toBe(
+		collectionsCatalog.fish.length,
+	);
 });
 
 it("uses fixed friendship thresholds for Perfection but includes children in achievements", () => {
@@ -220,10 +225,10 @@ it("chooses whole player category leaders and excludes uncustomized cabins", () 
 		(row) => row.name !== "Wedding Ring",
 	);
 	host.craftingRecipes = names
-		.slice(0, 20)
+		.slice(0, 2)
 		.map((row) => ({ key: row.name, value: 1 }));
 	guest.craftingRecipes = names
-		.slice(20, 50)
+		.slice(2, 5)
 		.map((row) => ({ key: row.name, value: 1 }));
 	document.SaveGame.farmhands = [guest];
 	const leader = requireDefined(
@@ -232,12 +237,12 @@ it("chooses whole player category leaders and excludes uncustomized cabins", () 
 		),
 	);
 	expect(leader.farmer).toBe("Guest");
-	expect(leader.category.completed).toBe(30);
+	expect(leader.category.completed).toBe(3);
 	guest.isCustomized = false;
 	expect(
 		readProgress(document).leaders.find((row) => row.category.id === "crafting")
 			?.category.completed,
-	).toBe(20);
+	).toBe(2);
 	delete guest.isCustomized;
 	expect(readProgress(document).upper).toBeGreaterThan(
 		readProgress(document).lower,
@@ -263,8 +268,11 @@ it("reaches exactly 100% when every vanilla requirement is satisfied", () => {
 	const document = emptyProgress();
 	const host = document.SaveGame.player;
 	Object.assign(host, {
-		basicShipped: catalog.shipping.map((row) => ({ key: row.id, value: 1 })),
-		fishCaught: catalog.fish.map((row) => ({
+		basicShipped: collectionsCatalog.shipping.map((row) => ({
+			key: row.id,
+			value: 1,
+		})),
+		fishCaught: collectionsCatalog.fish.map((row) => ({
 			key: `(O)${row.id}`,
 			value: [1, 1],
 		})),

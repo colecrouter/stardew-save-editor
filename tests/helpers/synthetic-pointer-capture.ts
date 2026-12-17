@@ -17,3 +17,16 @@ export function installSyntheticPointerCapture() {
 		};
 	});
 }
+
+/** Drive the pointer handler synchronously when the test controls animation
+ * frames. Svelte's testing-library wrapper calls tick(), which queues a frame
+ * of its own in async mode and would interfere with the manual drag clock. */
+export function dispatchDragPointer(
+	target: Element,
+	type: "pointerdown" | "pointermove" | "pointercancel",
+	init: PointerEventInit,
+) {
+	target.dispatchEvent(
+		new PointerEvent(type, { bubbles: true, cancelable: true, ...init }),
+	);
+}

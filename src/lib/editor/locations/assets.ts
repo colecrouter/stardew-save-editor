@@ -7,8 +7,8 @@ type FarmAssetPath = Extract<
 
 /** Resolve filenames selected from the published farm maps and sprite tables. */
 export function farmAsset(filename: string) {
-	// TMX supplies sheet names at runtime. The asset dump validates and copies
-	// those dependencies beside the map, and the loader checks their names.
+	// The asset dump validates the sheet names in the render catalog and
+	// publishes their PNGs under this shared directory.
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Dynamic names come from the staged map dependencies or the fixed sprite tables.
 	return asset(`assets/farm-maps/${filename}` as FarmAssetPath);
 }

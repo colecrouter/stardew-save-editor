@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { useAtomValue } from "effect-atom-svelte";
+
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
@@ -22,8 +24,11 @@
 		row: CollectionEntry;
 		onediting: (active: boolean) => void;
 	} = $props();
+	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
 	const fields = $derived(collectionFields(model, farmerId, kind, row));
-	const presentation = $derived(collectionPresentation(row.id));
+	const presentation = $derived(
+		collectionPresentation(row.id, itemMetadata.current),
+	);
 </script>
 
 <section

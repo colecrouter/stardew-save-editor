@@ -1,13 +1,16 @@
 <script lang="ts">
+	import { useAtomValue } from "effect-atom-svelte";
+
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import type { CollectionEntry } from "./collection-fields.ts";
 	import { collectionPresentation } from "./collection-presentation.ts";
 	import CollectionRow from "./CollectionRow.svelte";
-	import type { ProgressFarmer } from "./progress-data.ts";
+	import type { ProgressCollectionsFarmer } from "./progress-collections.ts";
 	import ProgressMeter from "./ProgressMeter.svelte";
 
 	let {
@@ -16,9 +19,10 @@
 		kind,
 	}: {
 		model: EditorModel;
-		farmer: ImmutableView<ProgressFarmer> | undefined;
+		farmer: ImmutableView<ProgressCollectionsFarmer> | undefined;
 		kind: "shipping" | "fishing";
 	} = $props();
+	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
 	let search = $state("");
 	let filter = $state("all");
 	let limit = $state(24);
@@ -71,7 +75,10 @@
 	// saved order (including duplicate keys) and resolve only display hints here.
 	const other = $derived(
 		(kind === "shipping" ? (farmer?.otherShipments ?? []) : [])
-			.map((row) => ({ ...row, presentation: collectionPresentation(row.id) }))
+			.map((row) => ({
+				...row,
+				presentation: collectionPresentation(row.id, itemMetadata.current),
+			}))
 			.filter((row) =>
 				`${row.presentation.name ?? ""} ${row.id}`
 					.toLowerCase()
@@ -79,6 +86,8 @@
 			),
 	);
 </script>
+
+<ItemMetadataStatus {model} />
 
 <section
 	class="collection"

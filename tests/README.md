@@ -1,21 +1,21 @@
 # Tests
 
-- `npm run test:asset-dump`: catalog extraction regressions and filesystem publication/rollback
+- `vpr test:asset-dump`: catalog extraction regressions and filesystem publication/rollback
   for the .NET generator; no game installation or graphics device required.
 - `npm test`: application/domain/component and shared regression tests (Vite+ Vitest 5,
   Node by default, Chromium for `*.svelte.test.ts`).
-- `npm run test:editor`: the narrower application editor suite.
-- `npm run test:browser`: Vitest Browser Mode component tests in headless Chromium.
+- `vpr test:editor`: the narrower application editor suite.
+- `vpr test:browser`: Vitest Browser Mode component tests in headless Chromium.
   Run `npx playwright install chromium` once locally; CI installs the browser and
   its system dependencies before the default suite, which includes these tests.
-- `npm run test:game-data`: .NET 10 inspection/generation, generated-module
+- `vpr test:game-data`: .NET 10 inspection/generation, generated-module
   type checks, XML codec behavior, and synthetic XmlSerializer interoperability.
   It rebuilds ignored test output; no game installation is required.
-- `npm run check`: static checks, including native TypeScript and Svelte checks
+- `vpr check`: static checks, including native TypeScript and Svelte checks
   for application test files and component harnesses.
 - `npm test -- tests/engine`: engine contracts, codec preservation, and worker checks
   in the root Vitest Node project, using the shared Effect dependency installation.
-- `npm run effect:diagnostics:tests`: Effect diagnostics for all application and
+- `vpr effect:diagnostics:tests`: Effect diagnostics for all application and
   engine tests.
 
 The app and its shared tests use one npm installation with separate TypeScript
@@ -29,7 +29,7 @@ adds the test environment without introducing Node globals into the app scope.
 The root runner uses `node` for domain and tooling tests, `browser` for
 `*.svelte.test.ts` component tests, and `browser-routes` for the routed navigation
 suite against a real Kit server. DOM-only policy tests use the Svelte suffix to
-select the browser. Use `npm test -- --project node` or `npm run test:browser`
+select the browser. Use `npm test -- --project node` or `vpr test:browser`
 to run one runtime.
 
 Browser tests use real Chromium globals, workers and IndexedDB. Existing Testing
@@ -37,7 +37,7 @@ Library render/fireEvent tests run alongside `vitest-browser-svelte` locator tes
 Shared setup installs component cleanup, Kit page-state mocks and the common
 assertion budget. The browser reads the decoded fixture through Vitest's file
 command; no Node filesystem or V8 APIs enter the browser bundle.
-Use `npm run test:browser -- --headless=false` to inspect tests locally.
+Use `vpr test:browser --headless=false` to inspect tests locally.
 
 Vitest processes keep Kit runtime modules and Vite dependency caches under `.svelte-kit/vitest/<pid>`.
 Other test runs, checks and dev servers can resolve config concurrently without
@@ -69,7 +69,7 @@ cases for preservation. All Vitest suites inherit the shared runner deadlines,
 including full import/export work with the event-based codec. Individual tests
 and async assertions do not override them. These budgets detect stuck
 correctness tests, not acceptable runtime latency. Use the
-separate full-save probe in `npm run benchmark:toolchain` to compare codec-heavy
+separate full-save probe in `vpr benchmark:toolchain` to compare codec-heavy
 work across revisions; the small inventory probe does not exercise that boundary.
 UI interaction suites can open decoded fixtures through
 `tests/helpers/open-editor.ts`. This uses the production model, history and export
@@ -152,7 +152,7 @@ To exercise V2's actual import/export Effect worker transport against production
 
 ```sh
 npx playwright install chromium
-npm run test:browser:save-processing -- --output /tmp/save-worker.json
+vpr test:browser:save-processing --output /tmp/save-worker.json
 ```
 
 This uses Playwright Chromium and the public fixture; pass `--channel chrome` or

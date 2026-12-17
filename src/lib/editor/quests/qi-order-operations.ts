@@ -1,6 +1,5 @@
 import { Data, Effect, Random, Result, Schema } from "effect";
 
-import templates from "../../../../generated/qiquests.json";
 import {
 	type T_StardewValley_SpecialOrders_Objectives_OrderObjective as OrderObjective,
 	type T_StardewValley_SpecialOrders_SpecialOrder as SpecialOrder,
@@ -17,10 +16,16 @@ import {
 	withReviewMetadata,
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
+import {
+	type QiOrderTemplate,
+	type QiOrderTemplates,
+	qiOrderTemplatesResource,
+} from "./qi-order-templates.ts";
 
 export const MAX_QI_OFFERS = 2;
 export class QiOrderInvalid extends Data.TaggedError("QiOrderInvalid")<{
 	readonly message: string;
+	readonly cause?: unknown;
 }> {}
 const requestSchema = Schema.Union([
 	Schema.Struct({
@@ -41,9 +46,6 @@ const decode = Schema.decodeUnknownResult(requestSchema, {
 // reject invalid generated coordinates before constructing an objective.
 const integer = (value: number | undefined): value is number =>
 	value !== undefined && Number.isSafeInteger(value);
-const definitions = new Map(
-	templates.map((template) => [template.questKey, template]),
-);
 // Orders have one stable array representation at every cardinality.
 function list(raw: SpecialOrder[] | (SpecialOrder | null)[] | undefined) {
 	return {
@@ -60,8 +62,9 @@ function replace(
 ) {
 	game[property] = entries;
 }
-const keyOf = (entry: SpecialOrder | null) => entry?.questKey;
-const rules = (entry: SpecialOrder) =>
+const keyOf = (entry: { readonly questKey?: string | undefined } | null) =>
+	typeof entry?.questKey === "string" ? entry.questKey : undefined;
+const rules = (entry: { readonly specialRule?: string | undefined }) =>
 	entry.specialRule !== undefined
 		? entry.specialRule.split(",").map((rule) => rule.trim())
 		: [];
@@ -96,25 +99,29 @@ function deadline(today: number, day: number, duration: string, days: number) {
 // uniquely identified Qi offer may be removed; a matching key alone never
 // authorizes deleting duplicate/modded records or an already-active challenge.
 function evictionCandidate(
-	board: ReturnType<typeof list>,
-	active: ReturnType<typeof list>,
+	board: SavedQiOrders,
+	active: SavedQiOrders,
+	definitions: QiOrderTemplates,
 ) {
-	return templates.find((template) => {
+	// Iterate in export order to preserve the game's stable eviction priority.
+	for (const template of definitions.values()) {
 		const offered = board.entries.filter(
 			(entry) => keyOf(entry) === template.questKey,
 		);
-		return (
+		if (
 			offered.length === 1 &&
 			offered[0] != null &&
 			offered[0].orderType === "Qi" &&
 			!active.entries.some((entry) => keyOf(entry) === template.questKey)
-		);
-	});
+		)
+			return template;
+	}
+	return undefined;
 }
 function cancellationSafe(
-	current: SpecialOrder | null | undefined,
-	active: ReturnType<typeof list>,
-	game: EditorGame,
+	current: SavedQiOrder | null | undefined,
+	active: SavedQiOrders,
+	difficulty: QiOrderSnapshot["difficulty"],
 ) {
 	if (
 		!current ||
@@ -138,8 +145,7 @@ function cancellationSafe(
 		return false;
 	return rules(current).every((rule) => {
 		if (rule !== "MINE_HARD" && rule !== "SC_HARD") return true;
-		const value =
-			game[rule === "MINE_HARD" ? "minesDifficulty" : "skullCavesDifficulty"];
+		const value = difficulty[rule === "MINE_HARD" ? "mines" : "skullCaves"];
 		return integer(value) && value >= 0;
 	});
 }
@@ -172,37 +178,109 @@ export interface QiOrdersView {
 	offeredCount: number;
 	rows: QiOrderRow[];
 }
-/** Read shared board/active state without synthesizing records or normalizing XML. */
-export function readQiOrders(document: SaveDocument): QiOrdersView {
+// Retain only the saved fields the board reads. Their types come from the
+// save codec; the snapshot records an explicit undefined for omitted fields.
+type SavedQiOrderField =
+	| "questKey"
+	| "orderType"
+	| "questState"
+	| "dueDate"
+	| "specialRule"
+	| "appliedSpecialRules"
+	| "questName"
+	| "questDescription";
+type SavedQiOrder = {
+	readonly [Field in SavedQiOrderField]: SpecialOrder[Field];
+};
+interface SavedQiOrders {
+	readonly supported: boolean;
+	readonly entries: readonly (Readonly<SavedQiOrder> | null)[];
+}
+export interface QiOrderSnapshot {
+	readonly board: SavedQiOrders;
+	readonly active: SavedQiOrders;
+	readonly date: ReturnType<typeof date>;
+	readonly difficulty: {
+		readonly mines: number | undefined;
+		readonly skullCaves: number | undefined;
+	};
+}
+
+/** Capture the saved facts needed to render and validate the board. */
+export function readQiOrderSnapshot(document: SaveDocument): QiOrderSnapshot {
 	const game = document.SaveGame;
-	const board = list(game.availableSpecialOrders),
-		active = list(game.specialOrders);
+	function read(raw: Parameters<typeof list>[0]): SavedQiOrders {
+		const data = list(raw);
+		// Keep order, duplicates and nil slots for accurate capacity/safety checks.
+		// Leave objectives, progress and opaque XML in the transaction document.
+		return {
+			supported: data.supported,
+			entries: data.entries.map((entry) =>
+				entry === null
+					? null
+					: {
+							questKey: keyOf(entry),
+							orderType: entry.orderType,
+							questState: entry.questState,
+							dueDate: entry.dueDate,
+							specialRule: entry.specialRule,
+							appliedSpecialRules: entry.appliedSpecialRules,
+							questName: entry.questName,
+							questDescription: entry.questDescription,
+						},
+			),
+		};
+	}
+	return {
+		board: read(game.availableSpecialOrders),
+		active: read(game.specialOrders),
+		date: date(document),
+		difficulty: {
+			mines: game.minesDifficulty,
+			skullCaves: game.skullCavesDifficulty,
+		},
+	};
+}
+
+/** Count saved Qi offers, including catalog keys with incomplete saved typing. */
+export function qiOfferCount(
+	board: QiOrderSnapshot["board"],
+	definitions?: QiOrderTemplates,
+) {
+	return board.entries.filter(
+		(entry) =>
+			entry != null &&
+			(entry.orderType === "Qi" ||
+				definitions?.has(keyOf(entry) ?? "") === true),
+	).length;
+}
+
+/** Resolve available challenges alongside saved rows when templates arrive. */
+export function presentQiOrders(
+	{ board, active, date: currentDate, difficulty }: QiOrderSnapshot,
+	definitions?: QiOrderTemplates,
+): QiOrdersView {
 	// Unknown Qi offers count toward the board cap. A malformed unclassified entry
 	// prevents additions because we cannot prove a free slot, but targeted removal
 	// of an unambiguous known offer remains safe.
 	const unknownBoard = board.entries.some(
 		(entry) => !entry || typeof entry.orderType !== "string",
 	);
-	// Keys can contain opaque imported XML. Only checked string keys identify a
-	// known challenge; coercion could execute a malformed saved toString member.
-	const offeredCount = board.entries.filter(
-		(entry) =>
-			entry != null &&
-			(entry.orderType === "Qi" || definitions.has(keyOf(entry) ?? "")),
-	).length;
+	const offeredCount = qiOfferCount(board, definitions);
 	const keys = [
-		...definitions.keys(),
+		...(definitions?.keys() ?? []),
 		...new Set(
 			[...board.entries, ...active.entries]
 				.map(keyOf)
 				.filter(
-					(key): key is string => key !== undefined && !definitions.has(key),
+					(key): key is string =>
+						key !== undefined && definitions?.has(key) !== true,
 				),
 		),
 	];
 	const supported = board.supported && active.supported;
 	const rows = keys.map((key) => {
-		const template = definitions.get(key);
+		const template = definitions?.get(key);
 		const offered = board.entries.filter((entry) => keyOf(entry) === key);
 		const accepted = active.entries.filter((entry) => keyOf(entry) === key);
 		const current = accepted[0];
@@ -213,6 +291,13 @@ export function readQiOrders(document: SaveDocument): QiOrdersView {
 					? "Unsupported"
 					: undefined;
 		const known = template !== undefined;
+		const saved = current ?? offered[0];
+		// The save can hold localization tokens. Use plain saved labels during
+		// loading and keep opaque or untranslated values out of the display.
+		const savedText = (value: string | undefined) =>
+			typeof value === "string" && value.trim() !== "" && !value.startsWith("[")
+				? value
+				: undefined;
 		const unique =
 			offered.length <= 1 &&
 			accepted.length <= 1 &&
@@ -232,39 +317,44 @@ export function readQiOrders(document: SaveDocument): QiOrdersView {
 			target &&
 			constructible &&
 			state === undefined &&
-			date(document) !== undefined &&
+			currentDate !== undefined &&
 			!unknownBoard;
 		const evict =
-			offeredCount >= MAX_QI_OFFERS && !(offered.length > 0)
-				? evictionCandidate(board, active)
+			definitions && offeredCount >= MAX_QI_OFFERS && !(offered.length > 0)
+				? evictionCandidate(board, active, definitions)
 				: undefined;
 		const canEvict =
 			offeredCount < MAX_QI_OFFERS ||
 			offered.length > 0 ||
 			(offeredCount === MAX_QI_OFFERS && evict !== undefined);
-		const difficultySafe = cancellationSafe(current, active, game);
-		const reason = !known
-			? "Imported orders without a supported template remain unchanged."
-			: !supported
-				? "The shared order containers are unsupported."
-				: !unique || !qiShape
-					? "This order has ambiguous or unsupported saved records."
-					: !constructible && state === undefined && !(offered.length > 0)
-						? "This challenge cannot be created by this editor."
-						: state != null && state !== "" && state !== "InProgress"
-							? "Claim or dismiss this order in the in-game journal."
-							: state === "InProgress" && !difficultySafe
-								? "This order's rule state cannot be cancelled safely."
-								: !date(document)
-									? "A valid world date is required to create an order."
-									: !(offered.length > 0) &&
-										  (unknownBoard || offeredCount >= MAX_QI_OFFERS)
-										? "The board has no safely available offer slot."
-										: undefined;
+		const difficultySafe = cancellationSafe(current, active, difficulty);
+		const reason = !definitions
+			? "Qi order templates are required to edit this order."
+			: !known
+				? "Imported orders without a supported template remain unchanged."
+				: !supported
+					? "The shared order containers are unsupported."
+					: !unique || !qiShape
+						? "This order has ambiguous or unsupported saved records."
+						: !constructible && state === undefined && !(offered.length > 0)
+							? "This challenge cannot be created by this editor."
+							: state != null && state !== "" && state !== "InProgress"
+								? "Claim or dismiss this order in the in-game journal."
+								: state === "InProgress" && !difficultySafe
+									? "This order's rule state cannot be cancelled safely."
+									: !currentDate
+										? "A valid world date is required to create an order."
+										: !(offered.length > 0) &&
+											  (unknownBoard || offeredCount >= MAX_QI_OFFERS)
+											? "The board has no safely available offer slot."
+											: undefined;
 		return {
 			key,
-			name: template?.name ?? key,
-			description: template?.description ?? "Imported special order",
+			name: template?.name ?? savedText(saved?.questName) ?? key,
+			description:
+				template?.description ??
+				savedText(saved?.questDescription) ??
+				"Saved special order",
 			rewardGems: template?.rewardGems,
 			duration: template?.duration,
 			offered: offered.length > 0,
@@ -296,6 +386,13 @@ export function readQiOrders(document: SaveDocument): QiOrdersView {
 		rows,
 	};
 }
+export function readQiOrders(
+	document: SaveDocument,
+	definitions?: QiOrderTemplates,
+) {
+	return presentQiOrders(readQiOrderSnapshot(document), definitions);
+}
+
 // Generated templates are trusted build inputs. An invalid tile is a defect in
 // that catalog, not a recoverable save problem or a reason to insert NaN values.
 function templateTile(raw: string | undefined) {
@@ -332,7 +429,7 @@ function objectiveType(type: string) {
 	}
 }
 function buildEntry(
-	template: (typeof templates)[number],
+	template: QiOrderTemplate,
 	today: number,
 	day: number,
 	seed: number,
@@ -352,7 +449,9 @@ function buildEntry(
 			...("dropBox" in objective
 				? {
 						dropBox: objective.dropBox,
-						dropBoxGameLocation: objective.dropBoxGameLocation,
+						...("dropBoxGameLocation" in objective
+							? { dropBoxGameLocation: objective.dropBoxGameLocation }
+							: {}),
 						dropBoxTileLocation: templateTile(objective.dropBoxTileLocation),
 						confirmed: false,
 					}
@@ -398,7 +497,19 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 	const transaction = yield* TransactionDraft;
 	const snapshot = yield* transaction.read;
 	const game = snapshot.state.document.SaveGame;
-	const row = readQiOrders(snapshot.state.document).rows.find(
+	// Validate against the same catalog as the UI before staging any changes.
+	const definitions = yield* qiOrderTemplatesResource.load.pipe(
+		Effect.mapError(
+			(cause) =>
+				new QiOrderInvalid({
+					message: "Could not load Qi order templates.",
+					cause,
+				}),
+		),
+	);
+	const saved = readQiOrderSnapshot(snapshot.state.document);
+	const view = presentQiOrders(saved, definitions);
+	const row = view.rows.find(
 		(rowCandidate) => rowCandidate.key === request.key,
 	);
 	if (!row)
@@ -423,7 +534,7 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 			);
 		else {
 			const template = definitions.get(request.key),
-				currentDate = date(snapshot.state.document);
+				currentDate = saved.date;
 			if (!template || !currentDate)
 				return yield* new QiOrderInvalid({
 					message: "A valid world date and template are required.",
@@ -443,15 +554,14 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 				message: row.reason ?? "This order cannot be made active safely.",
 			});
 		const template = definitions.get(request.key),
-			currentDate = date(snapshot.state.document);
+			currentDate = saved.date;
 		if (!template || !currentDate)
 			return yield* new QiOrderInvalid({
 				message: "A valid world date and template are required.",
 			});
 		const evict =
-			!row.offered &&
-			readQiOrders(snapshot.state.document).offeredCount >= MAX_QI_OFFERS
-				? evictionCandidate(board, active)?.questKey
+			!row.offered && view.offeredCount >= MAX_QI_OFFERS
+				? evictionCandidate(saved.board, saved.active, definitions)?.questKey
 				: undefined;
 		replace(
 			game,

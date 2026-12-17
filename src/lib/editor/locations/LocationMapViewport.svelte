@@ -4,6 +4,10 @@
 
 	import { asset } from "$app/paths";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
+	import {
+		type BuildingSprites,
+		buildingSpritesResource,
+	} from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 	import TileViewport from "$lib/ui/viewport/TileViewport.svelte";
 
@@ -23,7 +27,7 @@
 	import type { LocationMap } from "./map.ts";
 	import MapToolIcon from "./MapToolIcon.svelte";
 	import type { RemovalTarget, TileArea } from "./removal.ts";
-	import { loadFloorSwatches, type TerrainMarker } from "./terrain.ts";
+	import type { TerrainMarker } from "./terrain.ts";
 	import { clumpFrame, type WorldFrame } from "./world-art.ts";
 
 	let {
@@ -41,6 +45,7 @@
 		removalTargets,
 		placementTargets,
 		placementArt,
+		buildingPlacement,
 		floorSwatches,
 		pickDestination,
 		cancelPicker,
@@ -66,6 +71,7 @@
 		placementTargets: readonly (FlooringPlacementTile & {
 			blocked?: boolean;
 		})[];
+		buildingPlacement?: BuildingArtTarget | undefined;
 		placementArt: readonly (MapTile & { frames: readonly WorldFrame[] })[];
 		floorSwatches: ReadonlyMap<string, { x: number; y: number }> | undefined;
 		pickDestination: (tile: MapTile | null) => void;
@@ -185,24 +191,32 @@
 	// World sprites use 16 source pixels per tile and can overhang the
 	// footprint. Keep both rectangles so roof hits never affect placement.
 	const spriteScale = $derived(map.tileSize / 16);
-	const buildings = $derived(
-		(location.buildings ?? []).map((building) => {
-			const sprite = readBuildingSprite(
-				building.name,
-				location.greenhouseRepaired,
-			);
-			const artWidth = (sprite?.width ?? 0) / 16;
-			const artHeight = (sprite?.height ?? 0) / 16;
-			return {
-				...building,
-				sprite,
-				artWidth,
-				artHeight,
-				artX: building.x + (building.width - artWidth) / 2,
-				artY: building.y + building.height - artHeight,
-			};
-		}),
-	);
+	const buildings = $derived(location.buildings ?? []);
+	type BuildingArtTarget = MapTile & {
+		name: string;
+		width: number;
+		height: number;
+	};
+	function buildingFrame(
+		catalog: BuildingSprites,
+		building: BuildingArtTarget,
+	): WorldFrame | undefined {
+		const sprite = readBuildingSprite(
+			catalog,
+			building.name,
+			location.greenhouseRepaired,
+		);
+		if (!sprite) return undefined;
+		return {
+			url: sprite.url,
+			sourceX: sprite.x,
+			sourceY: sprite.y,
+			width: sprite.width,
+			height: sprite.height,
+			offsetX: (building.width - sprite.width / 16) / 2,
+			offsetY: building.height - sprite.height / 16,
+		};
+	}
 	// Candidate coordinates change while dragging. Resolve each source by its
 	// saved index without scanning the entire map again for every member.
 	const ghostSources = $derived({
@@ -318,18 +332,29 @@
 				tile.y >= building.y &&
 				tile.y < building.y + building.height,
 		);
-		// Only check the art overhang when no object or footprint was hit.
+		// Roofs participate only when their artwork is already available. A
+		// synchronous peek keeps tile selection independent of asset timing.
+		const catalog =
+			matches.length === 0 &&
+			!furnitureHit &&
+			buildingMatches.length === 0 &&
+			buildings.length > 0
+				? buildingSpritesResource.ready
+				: undefined;
 		const roofMatches =
-			matches.length === 0 && buildingMatches.length === 0
-				? buildings.filter(
-						(row) =>
-							row.sprite !== undefined &&
-							tile.x + 1 > row.artX &&
-							tile.x < row.artX + row.artWidth &&
-							tile.y + 1 > row.artY &&
-							tile.y < row.y,
-					)
-				: [];
+			catalog === undefined
+				? []
+				: buildings.filter((row) => {
+						const frame = buildingFrame(catalog, row);
+						if (!frame) return false;
+						const x = row.x + frame.offsetX;
+						return (
+							tile.x + 1 > x &&
+							tile.x < x + frame.width / 16 &&
+							tile.y + 1 > row.y + frame.offsetY &&
+							tile.y < row.y
+						);
+					});
 		const buildingsHit =
 			buildingMatches.length > 0 ? buildingMatches : roofMatches;
 		const building =
@@ -433,6 +458,29 @@
 	></div>
 {/snippet}
 
+{#snippet buildingArt(
+	building: BuildingArtTarget,
+	dx: number,
+	dy: number,
+	kind: "building" | "preview",
+)}
+	{#await buildingSpritesResource.promise then catalog}
+		{@const frame = buildingFrame(catalog, building)}
+
+		{#if frame}
+			{@render worldArt(
+				building.x + dx,
+				building.y + dy,
+				frame,
+				kind,
+				building.name,
+			)}
+		{/if}
+	{:catch}
+		<!-- The saved footprint or placement outline still represents the building. -->
+	{/await}
+{/snippet}
+
 {#snippet scene()}
 	<div
 		style:--tile-size={`${map.tileSize}px`}
@@ -516,24 +564,7 @@
 					<span class="footprint-label">{building.name}</span>
 				</div>
 
-				{#if building.sprite}
-					{@const sprite = building.sprite}
-					{@render worldArt(
-						building.x,
-						building.y,
-						{
-							url: sprite.url,
-							sourceX: sprite.x,
-							sourceY: sprite.y,
-							width: sprite.width,
-							height: sprite.height,
-							offsetX: building.artX - building.x,
-							offsetY: building.artY - building.y,
-						},
-						"building",
-						building.name,
-					)}
-				{/if}
+				{@render buildingArt(building, 0, 0, "building")}
 			{:else if entry.kind === "furniture"}
 				{@const { item } = entry}
 				{#if item.sprite}
@@ -653,23 +684,9 @@
 						{/if}
 					{:else if member.kind === "building"}
 						{@const item = ghostSources.buildings.get(member.index)}
-						{#if item?.sprite}
-							{@const sprite = item.sprite}
-							{@render worldArt(
-								item.x + dx,
-								item.y + dy,
-								{
-									url: sprite.url,
-									sourceX: sprite.x,
-									sourceY: sprite.y,
-									width: sprite.width,
-									height: sprite.height,
-									offsetX: item.artX - item.x,
-									offsetY: item.artY - item.y,
-								},
-								"preview",
-								item.name,
-							)}
+
+						{#if item}
+							{@render buildingArt(item, dx, dy, "preview")}
 						{/if}
 					{:else if member.kind === "object"}
 						{@const item = ghostSources.objects.get(member.index)}
@@ -741,6 +758,10 @@
 					{/if}
 				{/each}
 			{:else if !placement}
+				{#if buildingPlacement}
+					{@render buildingArt(buildingPlacement, 0, 0, "preview")}
+				{/if}
+
 				{#each placementArt as tile (`${tile.x},${tile.y}`)}
 					{#each tile.frames as frame, index (index)}
 						{@render worldArt(tile.x, tile.y, frame, "preview", "")}

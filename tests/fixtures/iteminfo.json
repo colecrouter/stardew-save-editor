@@ -1,0 +1,2604 @@
+[
+	[
+		"Weeds",
+		{
+			"_type": "Object",
+			"_key": "0",
+			"name": "Weeds",
+			"type": "Litter",
+			"category": -999,
+			"spriteIndex": 0
+		}
+	],
+	[
+		"Wild Horseradish",
+		{
+			"_type": "Object",
+			"_key": "16",
+			"name": "Wild Horseradish",
+			"type": "Basic",
+			"category": -81,
+			"spriteIndex": 16,
+			"tags": ["color_brown", "forage_item", "season_spring"]
+		}
+	],
+	[
+		"Daffodil",
+		{
+			"_type": "Object",
+			"_key": "18",
+			"name": "Daffodil",
+			"type": "Basic",
+			"category": -81,
+			"spriteIndex": 18,
+			"tags": ["color_yellow", "forage_item", "season_spring"]
+		}
+	],
+	[
+		"Leek",
+		{
+			"_type": "Object",
+			"_key": "20",
+			"name": "Leek",
+			"type": "Basic",
+			"category": -81,
+			"spriteIndex": 20,
+			"tags": ["color_white", "forage_item", "season_spring"]
+		}
+	],
+	[
+		"Dandelion",
+		{
+			"_type": "Object",
+			"_key": "22",
+			"name": "Dandelion",
+			"type": "Basic",
+			"category": -81,
+			"spriteIndex": 22,
+			"tags": ["color_yellow", "forage_item", "season_spring"]
+		}
+	],
+	[
+		"Parsnip",
+		{
+			"_type": "Object",
+			"_key": "24",
+			"name": "Parsnip",
+			"type": "Basic",
+			"category": -75,
+			"spriteIndex": 24,
+			"tags": ["color_yellow", "dye_medium", "season_spring"]
+		}
+	],
+	[
+		"Aquamarine",
+		{
+			"_type": "Object",
+			"_key": "62",
+			"name": "Aquamarine",
+			"type": "Minerals",
+			"category": -2,
+			"spriteIndex": 62,
+			"tags": ["color_aquamarine"]
+		}
+	],
+	[
+		"Ruby",
+		{
+			"_type": "Object",
+			"_key": "64",
+			"name": "Ruby",
+			"type": "Minerals",
+			"category": -2,
+			"spriteIndex": 64,
+			"tags": ["color_red"]
+		}
+	],
+	[
+		"Amethyst",
+		{
+			"_type": "Object",
+			"_key": "66",
+			"name": "Amethyst",
+			"type": "Minerals",
+			"category": -2,
+			"spriteIndex": 66,
+			"tags": ["color_purple"]
+		}
+	],
+	[
+		"Topaz",
+		{
+			"_type": "Object",
+			"_key": "68",
+			"name": "Topaz",
+			"type": "Minerals",
+			"category": -2,
+			"spriteIndex": 68,
+			"tags": ["color_gold"]
+		}
+	],
+	[
+		"Diamond",
+		{
+			"_type": "Object",
+			"_key": "72",
+			"name": "Diamond",
+			"type": "Minerals",
+			"category": -2,
+			"spriteIndex": 72,
+			"tags": ["color_white"]
+		}
+	],
+	[
+		"Prismatic Shard",
+		{
+			"_type": "Object",
+			"_key": "74",
+			"name": "Prismatic Shard",
+			"type": "Minerals",
+			"category": -2,
+			"spriteIndex": 74,
+			"tags": ["color_prismatic", "crystalarium_banned"]
+		}
+	],
+	[
+		"Cave Carrot",
+		{
+			"_type": "Object",
+			"_key": "78",
+			"name": "Cave Carrot",
+			"type": "Basic",
+			"category": -81,
+			"spriteIndex": 78,
+			"tags": ["color_brown", "forage_item", "forage_item_mines", "season_all"]
+		}
+	],
+	[
+		"Earth Crystal",
+		{
+			"_type": "Object",
+			"_key": "86",
+			"name": "Earth Crystal",
+			"type": "Minerals",
+			"category": -2,
+			"spriteIndex": 86,
+			"tags": ["color_copper"]
+		}
+	],
+	[
+		"Coconut",
+		{
+			"_type": "Object",
+			"_key": "88",
+			"name": "Coconut",
+			"type": "Basic",
+			"category": -79,
+			"spriteIndex": 88,
+			"tags": [
+				"color_dark_brown",
+				"forage_item",
+				"forage_item_desert",
+				"season_all"
+			]
+		}
+	],
+	[
+		"Cactus Fruit",
+		{
+			"_type": "Object",
+			"_key": "90",
+			"name": "Cactus Fruit",
+			"type": "Basic",
+			"category": -79,
+			"spriteIndex": 90,
+			"tags": ["color_green", "forage_item", "forage_item_desert"]
+		}
+	],
+	[
+		"Banana",
+		{
+			"_type": "Object",
+			"_key": "91",
+			"name": "Banana",
+			"type": "Basic",
+			"category": -79,
+			"spriteIndex": 91,
+			"tags": ["color_yellow", "fruit_item", "fruit_tree_item"]
+		}
+	],
+	[
+		"Sap",
+		{
+			"_type": "Object",
+			"_key": "92",
+			"name": "Sap",
+			"type": "Basic",
+			"category": -81,
+			"spriteIndex": 92,
+			"tags": ["color_yellow"]
+		}
+	],
+	[
+		"Torch",
+		{
+			"_type": "Object",
+			"_key": "93",
+			"name": "Torch",
+			"type": "Crafting",
+			"category": 0,
+			"spriteIndex": 93,
+			"tags": ["color_yellow", "light_source", "torch_item"]
+		}
+	],
+	[
+		"Dwarf Scroll IV",
+		{
+			"_type": "Object",
+			"_key": "99",
+			"name": "Dwarf Scroll IV",
+			"type": "Arch",
+			"category": 0,
+			"spriteIndex": 99,
+			"tags": ["color_yellow", "dye_strong", "scroll_item"]
+		}
+	],
+	[
+		"Arrowhead",
+		{
+			"_type": "Object",
+			"_key": "101",
+			"name": "Arrowhead",
+			"type": "Arch",
+			"category": 0,
+			"spriteIndex": 101,
+			"tags": ["color_gray", "dye_strong", "hunting_item"]
+		}
+	],
+	[
+		"Chewing Stick",
+		{
+			"_type": "Object",
+			"_key": "105",
+			"name": "Chewing Stick",
+			"type": "Arch",
+			"category": 0,
+			"spriteIndex": 105,
+			"tags": ["ancient_item", "color_brown", "dye_strong"]
+		}
+	],
+	[
+		"Strange Doll",
+		{
+			"_type": "Object",
+			"_key": "126",
+			"name": "Strange Doll",
+			"type": "Arch",
+			"category": 0,
+			"spriteIndex": 126,
+			"tags": ["color_green", "doll_item", "dye_strong", "strange_doll_1"]
+		}
+	],
+	[
+		"Pufferfish",
+		{
+			"_type": "Object",
+			"_key": "128",
+			"name": "Pufferfish",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 128,
+			"tags": [
+				"color_yellow",
+				"fish_has_roe",
+				"fish_ocean",
+				"fish_upright",
+				"season_summer"
+			]
+		}
+	],
+	[
+		"Tuna",
+		{
+			"_type": "Object",
+			"_key": "130",
+			"name": "Tuna",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 130,
+			"tags": [
+				"color_blue",
+				"fish_has_roe",
+				"fish_ocean",
+				"season_summer",
+				"season_winter"
+			]
+		}
+	],
+	[
+		"Largemouth Bass",
+		{
+			"_type": "Object",
+			"_key": "136",
+			"name": "Largemouth Bass",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 136,
+			"tags": ["color_green", "fish_has_roe", "fish_lake", "season_all"]
+		}
+	],
+	[
+		"Smallmouth Bass",
+		{
+			"_type": "Object",
+			"_key": "137",
+			"name": "Smallmouth Bass",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 137,
+			"tags": [
+				"color_brown",
+				"fish_has_roe",
+				"fish_pond",
+				"fish_river",
+				"season_fall",
+				"season_spring"
+			]
+		}
+	],
+	[
+		"Salmon",
+		{
+			"_type": "Object",
+			"_key": "139",
+			"name": "Salmon",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 139,
+			"tags": ["color_salmon", "fish_has_roe", "fish_river", "season_fall"]
+		}
+	],
+	[
+		"Sunfish",
+		{
+			"_type": "Object",
+			"_key": "145",
+			"name": "Sunfish",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 145,
+			"tags": [
+				"color_orange",
+				"fish_has_roe",
+				"fish_river",
+				"season_spring",
+				"season_summer"
+			]
+		}
+	],
+	[
+		"Legend",
+		{
+			"_type": "Object",
+			"_key": "163",
+			"name": "Legend",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 163,
+			"tags": ["color_green", "fish_has_roe", "fish_legendary"]
+		}
+	],
+	[
+		"Joja Cola",
+		{
+			"_type": "Object",
+			"_key": "167",
+			"name": "Joja Cola",
+			"type": "Fish",
+			"category": -20,
+			"spriteIndex": 167,
+			"tags": ["color_blue", "drink_item"]
+		}
+	],
+	[
+		"Trash",
+		{
+			"_type": "Object",
+			"_key": "168",
+			"name": "Trash",
+			"type": "Fish",
+			"category": -20,
+			"spriteIndex": 168,
+			"tags": ["color_black", "trash_item"]
+		}
+	],
+	[
+		"Egg",
+		{
+			"_type": "Object",
+			"_key": "176",
+			"name": "Egg",
+			"type": "Basic",
+			"category": -5,
+			"spriteIndex": 176,
+			"tags": ["color_white", "egg_item"]
+		}
+	],
+	[
+		"Hay",
+		{
+			"_type": "Object",
+			"_key": "178",
+			"name": "Hay",
+			"type": "Basic",
+			"category": 0,
+			"spriteIndex": 178,
+			"tags": ["color_yellow"]
+		}
+	],
+	[
+		"Egg",
+		{
+			"_type": "Object",
+			"_key": "180",
+			"name": "Egg",
+			"type": "Basic",
+			"category": -5,
+			"spriteIndex": 180,
+			"tags": ["color_white", "egg_item"]
+		}
+	],
+	[
+		"Milk",
+		{
+			"_type": "Object",
+			"_key": "184",
+			"name": "Milk",
+			"type": "Basic",
+			"category": -6,
+			"spriteIndex": 184,
+			"tags": ["color_white", "cow_milk_item", "drink_item", "milk_item"]
+		}
+	],
+	[
+		"Potato",
+		{
+			"_type": "Object",
+			"_key": "192",
+			"name": "Potato",
+			"type": "Basic",
+			"category": -75,
+			"spriteIndex": 192,
+			"tags": ["color_brown", "dye_medium", "season_spring"]
+		}
+	],
+	[
+		"Fried Egg",
+		{
+			"_type": "Object",
+			"_key": "194",
+			"name": "Fried Egg",
+			"type": "Cooking",
+			"category": -7,
+			"spriteIndex": 194,
+			"tags": ["color_white", "food_breakfast"]
+		}
+	],
+	[
+		"Glazed Yams",
+		{
+			"_type": "Object",
+			"_key": "208",
+			"name": "Glazed Yams",
+			"type": "Cooking",
+			"category": -7,
+			"spriteIndex": 208,
+			"tags": ["color_brown"]
+		}
+	],
+	[
+		"Carp Surprise",
+		{
+			"_type": "Object",
+			"_key": "209",
+			"name": "Carp Surprise",
+			"type": "Cooking",
+			"category": -7,
+			"spriteIndex": 209,
+			"tags": ["color_brown", "food_seafood"]
+		}
+	],
+	[
+		"Pancakes",
+		{
+			"_type": "Object",
+			"_key": "211",
+			"name": "Pancakes",
+			"type": "Cooking",
+			"category": -7,
+			"spriteIndex": 211,
+			"tags": ["color_brown", "food_breakfast"]
+		}
+	],
+	[
+		"Pepper Poppers",
+		{
+			"_type": "Object",
+			"_key": "215",
+			"name": "Pepper Poppers",
+			"type": "Cooking",
+			"category": -7,
+			"spriteIndex": 215,
+			"tags": ["color_brown", "food_spicy"]
+		}
+	],
+	[
+		"Cookie",
+		{
+			"_type": "Object",
+			"_key": "223",
+			"name": "Cookie",
+			"type": "Cooking",
+			"category": -7,
+			"spriteIndex": 223,
+			"tags": ["color_brown", "food_bakery", "food_sweet"]
+		}
+	],
+	[
+		"Rice Pudding",
+		{
+			"_type": "Object",
+			"_key": "232",
+			"name": "Rice Pudding",
+			"type": "Cooking",
+			"category": -7,
+			"spriteIndex": 232,
+			"tags": ["color_white", "food_sweet"]
+		}
+	],
+	[
+		"Garlic",
+		{
+			"_type": "Object",
+			"_key": "248",
+			"name": "Garlic",
+			"type": "Basic",
+			"category": -75,
+			"spriteIndex": 248,
+			"tags": ["color_white", "crop_year_2", "dye_medium", "season_spring"]
+		}
+	],
+	[
+		"Melon",
+		{
+			"_type": "Object",
+			"_key": "254",
+			"name": "Melon",
+			"type": "Basic",
+			"category": -79,
+			"spriteIndex": 254,
+			"tags": ["color_pink", "dye_medium", "season_summer"]
+		}
+	],
+	[
+		"Tomato",
+		{
+			"_type": "Object",
+			"_key": "256",
+			"name": "Tomato",
+			"type": "Basic",
+			"category": -75,
+			"spriteIndex": 256,
+			"tags": ["color_red", "dye_medium", "season_summer"]
+		}
+	],
+	[
+		"Morel",
+		{
+			"_type": "Object",
+			"_key": "257",
+			"name": "Morel",
+			"type": "Basic",
+			"category": -81,
+			"spriteIndex": 257,
+			"tags": [
+				"color_brown",
+				"edible_mushroom",
+				"forage_item",
+				"forage_item_cave",
+				"forage_item_secret",
+				"season_spring"
+			]
+		}
+	],
+	[
+		"Blueberry",
+		{
+			"_type": "Object",
+			"_key": "258",
+			"name": "Blueberry",
+			"type": "Basic",
+			"category": -79,
+			"spriteIndex": 258,
+			"tags": ["color_blue", "dye_strong", "season_summer"]
+		}
+	],
+	[
+		"Fiddlehead Fern",
+		{
+			"_type": "Object",
+			"_key": "259",
+			"name": "Fiddlehead Fern",
+			"type": "Basic",
+			"category": -75,
+			"spriteIndex": 259,
+			"tags": [
+				"color_green",
+				"dye_strong",
+				"forage_item",
+				"forage_item_secret",
+				"season_summer"
+			]
+		}
+	],
+	[
+		"Pumpkin",
+		{
+			"_type": "Object",
+			"_key": "276",
+			"name": "Pumpkin",
+			"type": "Basic",
+			"category": -75,
+			"spriteIndex": 276,
+			"tags": ["color_orange", "dye_medium", "season_fall"]
+		}
+	],
+	[
+		"Chanterelle",
+		{
+			"_type": "Object",
+			"_key": "281",
+			"name": "Chanterelle",
+			"type": "Basic",
+			"category": -81,
+			"spriteIndex": 281,
+			"tags": [
+				"color_orange",
+				"edible_mushroom",
+				"forage_item",
+				"forage_item_cave",
+				"forage_item_secret",
+				"season_fall"
+			]
+		}
+	],
+	[
+		"Twig",
+		{
+			"_type": "Object",
+			"_key": "294",
+			"name": "Twig",
+			"type": "Litter",
+			"category": -999,
+			"spriteIndex": 294
+		}
+	],
+	[
+		"Twig",
+		{
+			"_type": "Object",
+			"_key": "295",
+			"name": "Twig",
+			"type": "Litter",
+			"category": -999,
+			"spriteIndex": 295
+		}
+	],
+	[
+		"Wood Fence",
+		{
+			"_type": "Object",
+			"_key": "322",
+			"name": "Wood Fence",
+			"type": "Crafting",
+			"category": -8,
+			"spriteIndex": 322
+		}
+	],
+	[
+		"Iron Fence",
+		{
+			"_type": "Object",
+			"_key": "324",
+			"name": "Iron Fence",
+			"type": "Crafting",
+			"category": -8,
+			"spriteIndex": 324
+		}
+	],
+	[
+		"Gate",
+		{
+			"_type": "Object",
+			"_key": "325",
+			"name": "Gate",
+			"type": "Crafting",
+			"category": -8,
+			"spriteIndex": 325
+		}
+	],
+	[
+		"Wood Floor",
+		{
+			"_type": "Object",
+			"_key": "328",
+			"name": "Wood Floor",
+			"type": "Crafting",
+			"category": -24,
+			"spriteIndex": 328
+		}
+	],
+	[
+		"Clay",
+		{
+			"_type": "Object",
+			"_key": "330",
+			"name": "Clay",
+			"type": "Basic",
+			"category": -16,
+			"spriteIndex": 330,
+			"tags": ["color_brown"]
+		}
+	],
+	[
+		"Copper Bar",
+		{
+			"_type": "Object",
+			"_key": "334",
+			"name": "Copper Bar",
+			"type": "Basic",
+			"category": -15,
+			"spriteIndex": 334,
+			"tags": ["color_copper", "furnace_item", "use_reverse_name_for_sorting"]
+		}
+	],
+	[
+		"Wine",
+		{
+			"_type": "Object",
+			"_key": "348",
+			"name": "Wine",
+			"type": "Basic",
+			"category": -26,
+			"texture": "Objects_2.png",
+			"spriteIndex": 123,
+			"tags": [
+				"alcohol_item",
+				"color_dark_purple",
+				"drink_item",
+				"use_reverse_name_for_sorting"
+			]
+		}
+	],
+	[
+		"Basic Fertilizer",
+		{
+			"_type": "Object",
+			"_key": "368",
+			"name": "Basic Fertilizer",
+			"type": "Basic",
+			"category": -19,
+			"spriteIndex": 368,
+			"tags": ["color_brown", "fertilizer_item", "use_reverse_name_for_sorting"]
+		}
+	],
+	[
+		"Clam",
+		{
+			"_type": "Object",
+			"_key": "372",
+			"name": "Clam",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 372,
+			"tags": [
+				"beach_item",
+				"color_light_cyan",
+				"fish_crab_pot",
+				"fish_has_roe",
+				"fish_ocean",
+				"fish_upright",
+				"forage_item",
+				"forage_item_beach"
+			]
+		}
+	],
+	[
+		"Poppy",
+		{
+			"_type": "Object",
+			"_key": "376",
+			"name": "Poppy",
+			"type": "Basic",
+			"category": -80,
+			"spriteIndex": 376,
+			"tags": ["color_orange", "dye_medium", "flower_item", "season_summer"]
+		}
+	],
+	[
+		"Copper Ore",
+		{
+			"_type": "Object",
+			"_key": "378",
+			"name": "Copper Ore",
+			"type": "Basic",
+			"category": -15,
+			"spriteIndex": 378,
+			"tags": ["color_copper", "ore_item", "use_reverse_name_for_sorting"]
+		}
+	],
+	[
+		"Coal",
+		{
+			"_type": "Object",
+			"_key": "382",
+			"name": "Coal",
+			"type": "Basic",
+			"category": -15,
+			"spriteIndex": 382,
+			"tags": ["color_black"]
+		}
+	],
+	[
+		"Wood",
+		{
+			"_type": "Object",
+			"_key": "388",
+			"name": "Wood",
+			"type": "Basic",
+			"category": -16,
+			"spriteIndex": 388,
+			"tags": ["color_brown", "wood_item"]
+		}
+	],
+	[
+		"Stone",
+		{
+			"_type": "Object",
+			"_key": "390",
+			"name": "Stone",
+			"type": "Basic",
+			"category": -16,
+			"spriteIndex": 390,
+			"tags": ["color_gray"]
+		}
+	],
+	[
+		"Coral",
+		{
+			"_type": "Object",
+			"_key": "393",
+			"name": "Coral",
+			"type": "Basic",
+			"category": -23,
+			"spriteIndex": 393,
+			"tags": ["color_red", "forage_item", "forage_item_beach"]
+		}
+	],
+	[
+		"Sea Urchin",
+		{
+			"_type": "Object",
+			"_key": "397",
+			"name": "Sea Urchin",
+			"type": "Basic",
+			"category": -23,
+			"spriteIndex": 397,
+			"tags": ["color_purple", "forage_item", "forage_item_beach"]
+		}
+	],
+	[
+		"Common Mushroom",
+		{
+			"_type": "Object",
+			"_key": "404",
+			"name": "Common Mushroom",
+			"type": "Basic",
+			"category": -81,
+			"spriteIndex": 404,
+			"tags": [
+				"color_dark_brown",
+				"edible_mushroom",
+				"forage_item",
+				"season_fall",
+				"season_spring"
+			]
+		}
+	],
+	[
+		"Small Glow Ring",
+		{
+			"_type": "Object",
+			"_key": "516",
+			"name": "Small Glow Ring",
+			"type": "Ring",
+			"category": 0,
+			"spriteIndex": 516,
+			"tags": ["color_yellow", "ring_item"]
+		}
+	],
+	[
+		"Glow Ring",
+		{
+			"_type": "Object",
+			"_key": "517",
+			"name": "Glow Ring",
+			"type": "Ring",
+			"category": 0,
+			"spriteIndex": 517,
+			"tags": ["color_yellow", "ring_item"]
+		}
+	],
+	[
+		"Small Magnet Ring",
+		{
+			"_type": "Object",
+			"_key": "518",
+			"name": "Small Magnet Ring",
+			"type": "Ring",
+			"category": 0,
+			"spriteIndex": 518,
+			"tags": ["color_gray", "ring_item"]
+		}
+	],
+	[
+		"Magnet Ring",
+		{
+			"_type": "Object",
+			"_key": "519",
+			"name": "Magnet Ring",
+			"type": "Ring",
+			"category": 0,
+			"spriteIndex": 519,
+			"tags": ["color_gray", "ring_item"]
+		}
+	],
+	[
+		"Topaz Ring",
+		{
+			"_type": "Object",
+			"_key": "530",
+			"name": "Topaz Ring",
+			"type": "Ring",
+			"category": 0,
+			"spriteIndex": 530,
+			"tags": ["color_orange", "ring_item"]
+		}
+	],
+	[
+		"Geode",
+		{
+			"_type": "Object",
+			"_key": "535",
+			"name": "Geode",
+			"type": "Basic",
+			"category": 0,
+			"spriteIndex": 535,
+			"tags": ["color_brown"]
+		}
+	],
+	[
+		"Artifact Spot",
+		{
+			"_type": "Object",
+			"_key": "590",
+			"name": "Artifact Spot",
+			"type": "asdf",
+			"category": 0,
+			"spriteIndex": 590
+		}
+	],
+	[
+		"Sprinkler",
+		{
+			"_type": "Object",
+			"_key": "599",
+			"name": "Sprinkler",
+			"type": "Crafting",
+			"category": -8,
+			"spriteIndex": 599
+		}
+	],
+	[
+		"Apple",
+		{
+			"_type": "Object",
+			"_key": "613",
+			"name": "Apple",
+			"type": "Basic",
+			"category": -79,
+			"spriteIndex": 613,
+			"tags": ["color_red", "fruit_item", "fruit_tree_item"]
+		}
+	],
+	[
+		"Quality Sprinkler",
+		{
+			"_type": "Object",
+			"_key": "621",
+			"name": "Quality Sprinkler",
+			"type": "Crafting",
+			"category": -8,
+			"spriteIndex": 621
+		}
+	],
+	[
+		"Cherry",
+		{
+			"_type": "Object",
+			"_key": "638",
+			"name": "Cherry",
+			"type": "Basic",
+			"category": -79,
+			"spriteIndex": 638,
+			"tags": ["color_red", "fruit_item", "fruit_tree_item", "season_spring"]
+		}
+	],
+	[
+		"Iridium Sprinkler",
+		{
+			"_type": "Object",
+			"_key": "645",
+			"name": "Iridium Sprinkler",
+			"type": "Crafting",
+			"category": -8,
+			"spriteIndex": 645
+		}
+	],
+	[
+		"Chub",
+		{
+			"_type": "Object",
+			"_key": "702",
+			"name": "Chub",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 702,
+			"tags": [
+				"color_gray",
+				"fish_has_roe",
+				"fish_lake",
+				"fish_river",
+				"season_all"
+			]
+		}
+	],
+	[
+		"Hardwood",
+		{
+			"_type": "Object",
+			"_key": "709",
+			"name": "Hardwood",
+			"type": "Basic",
+			"category": -16,
+			"spriteIndex": 709,
+			"tags": ["color_brown", "wood_item"]
+		}
+	],
+	[
+		"Crab Pot",
+		{
+			"_type": "Object",
+			"_key": "710",
+			"name": "Crab Pot",
+			"type": "Crafting",
+			"category": 0,
+			"spriteIndex": 710,
+			"tags": ["color_brown"]
+		}
+	],
+	[
+		"Mussel",
+		{
+			"_type": "Object",
+			"_key": "719",
+			"name": "Mussel",
+			"type": "Fish",
+			"category": -4,
+			"spriteIndex": 719,
+			"tags": [
+				"color_gray",
+				"fish_crab_pot",
+				"fish_has_roe",
+				"fish_ocean",
+				"forage_item",
+				"forage_item_beach"
+			]
+		}
+	],
+	[
+		"Oak Resin",
+		{
+			"_type": "Object",
+			"_key": "725",
+			"name": "Oak Resin",
+			"type": "Basic",
+			"category": -27,
+			"spriteIndex": 725,
+			"tags": ["color_green", "syrup_item"]
+		}
+	],
+	[
+		"Fiber",
+		{
+			"_type": "Object",
+			"_key": "771",
+			"name": "Fiber",
+			"type": "Basic",
+			"category": -16,
+			"spriteIndex": 771,
+			"tags": ["color_green", "seedmaker_banned"]
+		}
+	],
+	[
+		"Wedding Ring",
+		{
+			"_type": "Object",
+			"_key": "801",
+			"name": "Wedding Ring",
+			"type": "Ring",
+			"category": 0,
+			"spriteIndex": 801,
+			"tags": ["color_iridium"]
+		}
+	],
+	[
+		"Roe",
+		{
+			"_type": "Object",
+			"_key": "812",
+			"name": "Roe",
+			"type": "Basic",
+			"category": -23,
+			"spriteIndex": 812,
+			"tags": ["color_orange", "use_reverse_name_for_sorting"]
+		}
+	],
+	[
+		"Glowstone Ring",
+		{
+			"_type": "Object",
+			"_key": "888",
+			"name": "Glowstone Ring",
+			"type": "Ring",
+			"category": 0,
+			"spriteIndex": 888,
+			"tags": ["color_gold", "ring_item"]
+		}
+	],
+	[
+		"Enricher",
+		{
+			"_type": "Object",
+			"_key": "913",
+			"name": "Enricher",
+			"type": "Basic",
+			"category": 0,
+			"spriteIndex": 913
+		}
+	],
+	[
+		"Deluxe Bait",
+		{
+			"_type": "Object",
+			"_key": "DeluxeBait",
+			"name": "Deluxe Bait",
+			"type": "Basic",
+			"category": -21,
+			"texture": "Objects_2.png",
+			"spriteIndex": 14
+		}
+	],
+	[
+		"Stardrop Tea",
+		{
+			"_type": "Object",
+			"_key": "StardropTea",
+			"name": "Stardrop Tea",
+			"type": "Basic",
+			"category": 0,
+			"texture": "Objects_2.png",
+			"spriteIndex": 68,
+			"tags": ["color_iridium"]
+		}
+	],
+	[
+		"Prize Ticket",
+		{
+			"_type": "Object",
+			"_key": "PrizeTicket",
+			"name": "Prize Ticket",
+			"type": "Basic",
+			"category": 0,
+			"texture": "Objects_2.png",
+			"spriteIndex": 69,
+			"tags": ["color_red"]
+		}
+	],
+	[
+		"Powdermelon",
+		{
+			"_type": "Object",
+			"_key": "Powdermelon",
+			"name": "Powdermelon",
+			"type": "Basic",
+			"category": -79,
+			"texture": "Objects_2.png",
+			"spriteIndex": 83,
+			"tags": ["color_white", "dye_medium", "season_winter"]
+		}
+	],
+	[
+		"Goby",
+		{
+			"_type": "Object",
+			"_key": "Goby",
+			"name": "Goby",
+			"type": "Fish",
+			"category": -4,
+			"texture": "Objects_2.png",
+			"spriteIndex": 135,
+			"tags": [
+				"color_brown",
+				"fish_has_roe",
+				"fish_river",
+				"season_spring",
+				"season_summer",
+				"season_fall"
+			]
+		}
+	],
+	[
+		"Keg",
+		{
+			"_type": "BigCraftable",
+			"_key": "12",
+			"name": "Keg",
+			"spriteIndex": 12,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Furnace",
+		{
+			"_type": "BigCraftable",
+			"_key": "13",
+			"name": "Furnace",
+			"spriteIndex": 13,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Preserves Jar",
+		{
+			"_type": "BigCraftable",
+			"_key": "15",
+			"name": "Preserves Jar",
+			"spriteIndex": 15,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Cheese Press",
+		{
+			"_type": "BigCraftable",
+			"_key": "16",
+			"name": "Cheese Press",
+			"spriteIndex": 16,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Mayonnaise Machine",
+		{
+			"_type": "BigCraftable",
+			"_key": "24",
+			"name": "Mayonnaise Machine",
+			"spriteIndex": 24,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Stone Junimo",
+		{
+			"_type": "BigCraftable",
+			"_key": "55",
+			"name": "Stone Junimo",
+			"spriteIndex": 55,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Garden Pot",
+		{
+			"_type": "BigCraftable",
+			"_key": "62",
+			"name": "Garden Pot",
+			"spriteIndex": 62,
+			"canBePlacedIndoors": false,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Boulder",
+		{
+			"_type": "BigCraftable",
+			"_key": "78",
+			"name": "Boulder",
+			"spriteIndex": 78,
+			"canBePlacedIndoors": false,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Feed Hopper",
+		{
+			"_type": "BigCraftable",
+			"_key": "99",
+			"name": "Feed Hopper",
+			"spriteIndex": 99,
+			"canBePlacedIndoors": false,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Incubator",
+		{
+			"_type": "BigCraftable",
+			"_key": "101",
+			"name": "Incubator",
+			"spriteIndex": 101,
+			"canBePlacedIndoors": false,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Rarecrow",
+		{
+			"_type": "BigCraftable",
+			"_key": "110",
+			"name": "Rarecrow",
+			"spriteIndex": 110,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Rarecrow",
+		{
+			"_type": "BigCraftable",
+			"_key": "113",
+			"name": "Rarecrow",
+			"spriteIndex": 113,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Rarecrow",
+		{
+			"_type": "BigCraftable",
+			"_key": "126",
+			"name": "Rarecrow",
+			"spriteIndex": 126,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Chest",
+		{
+			"_type": "BigCraftable",
+			"_key": "130",
+			"name": "Chest",
+			"spriteIndex": 130,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false,
+			"tags": ["swappable_chest"]
+		}
+	],
+	[
+		"Rarecrow",
+		{
+			"_type": "BigCraftable",
+			"_key": "136",
+			"name": "Rarecrow",
+			"spriteIndex": 136,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Rarecrow",
+		{
+			"_type": "BigCraftable",
+			"_key": "137",
+			"name": "Rarecrow",
+			"spriteIndex": 137,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Rarecrow",
+		{
+			"_type": "BigCraftable",
+			"_key": "138",
+			"name": "Rarecrow",
+			"spriteIndex": 138,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Rarecrow",
+		{
+			"_type": "BigCraftable",
+			"_key": "139",
+			"name": "Rarecrow",
+			"spriteIndex": 139,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Rarecrow",
+		{
+			"_type": "BigCraftable",
+			"_key": "140",
+			"name": "Rarecrow",
+			"spriteIndex": 140,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Campfire",
+		{
+			"_type": "BigCraftable",
+			"_key": "146",
+			"name": "Campfire",
+			"spriteIndex": 146,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false,
+			"tags": ["campfire_item", "light_source", "torch_item"]
+		}
+	],
+	[
+		"Cask",
+		{
+			"_type": "BigCraftable",
+			"_key": "163",
+			"name": "Cask",
+			"spriteIndex": 163,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Item Pedestal",
+		{
+			"_type": "BigCraftable",
+			"_key": "221",
+			"name": "Item Pedestal",
+			"spriteIndex": 221,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Stone Chest",
+		{
+			"_type": "BigCraftable",
+			"_key": "232",
+			"name": "Stone Chest",
+			"spriteIndex": 232,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false,
+			"tags": ["swappable_chest"]
+		}
+	],
+	[
+		"Junimo Chest",
+		{
+			"_type": "BigCraftable",
+			"_key": "256",
+			"name": "Junimo Chest",
+			"spriteIndex": 256,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Hopper",
+		{
+			"_type": "BigCraftable",
+			"_key": "275",
+			"name": "Hopper",
+			"spriteIndex": 275,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false
+		}
+	],
+	[
+		"Campfire",
+		{
+			"_type": "BigCraftable",
+			"_key": "278",
+			"name": "Campfire",
+			"spriteIndex": 278,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false,
+			"tags": ["campfire_item", "light_source", "torch_item"]
+		}
+	],
+	[
+		"Big Chest",
+		{
+			"_type": "BigCraftable",
+			"_key": "BigChest",
+			"name": "Big Chest",
+			"spriteIndex": 304,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false,
+			"tags": ["swappable_chest"]
+		}
+	],
+	[
+		"Big Stone Chest",
+		{
+			"_type": "BigCraftable",
+			"_key": "BigStoneChest",
+			"name": "Big Stone Chest",
+			"spriteIndex": 328,
+			"canBePlacedIndoors": true,
+			"canBePlacedOutdoors": true,
+			"isLamp": false,
+			"tags": ["swappable_chest"]
+		}
+	],
+	[
+		"Sneakers",
+		{
+			"_type": "Boots",
+			"_key": "504",
+			"name": "Sneakers",
+			"colorIndex": 0
+		}
+	],
+	[
+		"Classic Overalls",
+		{
+			"_type": "Shirt",
+			"_key": "1000",
+			"name": "Classic Overalls",
+			"spriteIndex": 0,
+			"canBeDyed": false,
+			"isPrismatic": false,
+			"hasSleeves": true
+		}
+	],
+	[
+		"Plain Shirt (F)",
+		{
+			"_type": "Shirt",
+			"_key": "1041",
+			"name": "Plain Shirt (F)",
+			"spriteIndex": 41,
+			"canBeDyed": false,
+			"isPrismatic": false,
+			"defaultColor": "255 235 203",
+			"hasSleeves": true
+		}
+	],
+	[
+		"Shirt",
+		{
+			"_type": "Shirt",
+			"_key": "1097",
+			"name": "Shirt",
+			"spriteIndex": 97,
+			"canBeDyed": false,
+			"isPrismatic": false,
+			"hasSleeves": true
+		}
+	],
+	[
+		"Basic Pullover (M)",
+		{
+			"_type": "Shirt",
+			"_key": "1176",
+			"name": "Basic Pullover (M)",
+			"spriteIndex": 176,
+			"canBeDyed": true,
+			"isPrismatic": false,
+			"defaultColor": "255 0 0",
+			"hasSleeves": true
+		}
+	],
+	[
+		"Sports Shirt",
+		{
+			"_type": "Shirt",
+			"_key": "1209",
+			"name": "Sports Shirt",
+			"spriteIndex": 209,
+			"canBeDyed": true,
+			"isPrismatic": false,
+			"defaultColor": "255 0 0",
+			"hasSleeves": true
+		}
+	],
+	[
+		"Cardigan",
+		{
+			"_type": "Shirt",
+			"_key": "1218",
+			"name": "Cardigan",
+			"spriteIndex": 218,
+			"canBeDyed": true,
+			"isPrismatic": false,
+			"defaultColor": "255 0 0",
+			"hasSleeves": true
+		}
+	],
+	[
+		"Yellow Suit",
+		{
+			"_type": "Shirt",
+			"_key": "1294",
+			"name": "Yellow Suit",
+			"spriteIndex": 296,
+			"canBeDyed": false,
+			"isPrismatic": false,
+			"defaultColor": "0 50 200",
+			"hasSleeves": true
+		}
+	],
+	[
+		"Basic Pullover (M)",
+		{
+			"_type": "Shirt",
+			"_key": "SoftEdgePullover",
+			"name": "Basic Pullover (M)",
+			"spriteIndex": 301,
+			"canBeDyed": true,
+			"isPrismatic": false,
+			"defaultColor": "255 0 0",
+			"hasSleeves": true
+		}
+	],
+	[
+		"Farmer Pants",
+		{
+			"_type": "Pants",
+			"_key": "0",
+			"name": "Farmer Pants",
+			"spriteIndex": 0,
+			"canBeDyed": true,
+			"isPrismatic": false,
+			"defaultColor": "255 235 203"
+		}
+	],
+	[
+		"Shorts",
+		{
+			"_type": "Pants",
+			"_key": "1",
+			"name": "Shorts",
+			"spriteIndex": 1,
+			"canBeDyed": true,
+			"isPrismatic": false,
+			"defaultColor": "255 235 203"
+		}
+	],
+	[
+		"Polka Dot Shorts",
+		{
+			"_type": "Pants",
+			"_key": "14",
+			"name": "Polka Dot Shorts",
+			"spriteIndex": 14,
+			"canBeDyed": false,
+			"isPrismatic": false,
+			"defaultColor": "255 235 203"
+		}
+	],
+	[
+		"Oak Bench",
+		{
+			"_type": "Furniture",
+			"_key": "192",
+			"name": "Oak Bench",
+			"type": "bench",
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Oak Table",
+		{
+			"_type": "Furniture",
+			"_key": "1120",
+			"name": "Oak Table",
+			"type": "table",
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Walnut Tea-Table",
+		{
+			"_type": "Furniture",
+			"_key": "1218",
+			"name": "Walnut Tea-Table",
+			"type": "table",
+			"tilesheetSize": {
+				"width": 2,
+				"height": 2
+			},
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Indoor Palm",
+		{
+			"_type": "Furniture",
+			"_key": "1294",
+			"name": "Indoor Palm",
+			"type": "decor",
+			"tilesheetSize": {
+				"width": 1,
+				"height": 3
+			},
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Small Crystal",
+		{
+			"_type": "Furniture",
+			"_key": "1368",
+			"name": "Small Crystal",
+			"type": "decor",
+			"tilesheetSize": {
+				"width": 1,
+				"height": 1
+			},
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Basic Window",
+		{
+			"_type": "Furniture",
+			"_key": "1614",
+			"name": "Basic Window",
+			"type": "window",
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Floor TV",
+		{
+			"_type": "Furniture",
+			"_key": "1680",
+			"name": "Floor TV",
+			"type": "decor",
+			"tilesheetSize": {
+				"width": 2,
+				"height": 2
+			},
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": true
+		}
+	],
+	[
+		"Burlap Rug",
+		{
+			"_type": "Furniture",
+			"_key": "1742",
+			"name": "Burlap Rug",
+			"type": "rug",
+			"tilesheetSize": {
+				"width": 2,
+				"height": 2
+			},
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Metal Window",
+		{
+			"_type": "Furniture",
+			"_key": "1749",
+			"name": "Metal Window",
+			"type": "window",
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Candle Lamp",
+		{
+			"_type": "Furniture",
+			"_key": "1751",
+			"name": "Candle Lamp",
+			"type": "lamp",
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Miner's Crest",
+		{
+			"_type": "Furniture",
+			"_key": "1753",
+			"name": "Miner's Crest",
+			"type": "painting",
+			"tilesheetSize": {
+				"width": 2,
+				"height": 2
+			},
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Bamboo Mat",
+		{
+			"_type": "Furniture",
+			"_key": "1755",
+			"name": "Bamboo Mat",
+			"type": "rug",
+			"tilesheetSize": {
+				"width": 2,
+				"height": 1
+			},
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Stone Fireplace",
+		{
+			"_type": "Furniture",
+			"_key": "1794",
+			"name": "Stone Fireplace",
+			"type": "fireplace",
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"Stove Fireplace",
+		{
+			"_type": "Furniture",
+			"_key": "1798",
+			"name": "Stove Fireplace",
+			"type": "fireplace",
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": true
+		}
+	],
+	[
+		"Bed",
+		{
+			"_type": "Furniture",
+			"_key": "2048",
+			"name": "Bed",
+			"type": "bed",
+			"tilesheetSize": {
+				"width": 2,
+				"height": 4
+			},
+			"placementRestriction": -1,
+			"offLimitsForRandomSale": false
+		}
+	],
+	[
+		"CommunityCenter",
+		{
+			"_type": "Furniture",
+			"_key": "CommunityCenter",
+			"name": "CommunityCenter",
+			"type": "painting",
+			"tilesheetSize": {
+				"width": 4,
+				"height": 2
+			},
+			"placementRestriction": -1,
+			"texture": "junimo_furniture.png",
+			"spriteIndex": 191,
+			"offLimitsForRandomSale": true
+		}
+	],
+	[
+		"Cowboy Hat",
+		{
+			"_type": "Hat",
+			"_key": "0",
+			"name": "Cowboy Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Straw Hat",
+		{
+			"_type": "Hat",
+			"_key": "4",
+			"name": "Straw Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Trucker Hat",
+		{
+			"_type": "Hat",
+			"_key": "16",
+			"name": "Trucker Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Good Ol' Cap",
+		{
+			"_type": "Hat",
+			"_key": "18",
+			"name": "Good Ol' Cap",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Cool Cap",
+		{
+			"_type": "Hat",
+			"_key": "20",
+			"name": "Cool Cap",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Polka Bow",
+		{
+			"_type": "Hat",
+			"_key": "22",
+			"name": "Polka Bow",
+			"showRealHair": true,
+			"skipHairstyleOffset": false
+		}
+	],
+	[
+		"Eye Patch",
+		{
+			"_type": "Hat",
+			"_key": "24",
+			"name": "Eye Patch",
+			"showRealHair": true,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Santa Hat",
+		{
+			"_type": "Hat",
+			"_key": "25",
+			"name": "Santa Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Daisy",
+		{
+			"_type": "Hat",
+			"_key": "29",
+			"name": "Daisy",
+			"showRealHair": true,
+			"skipHairstyleOffset": false
+		}
+	],
+	[
+		"Cat Ears",
+		{
+			"_type": "Hat",
+			"_key": "32",
+			"name": "Cat Ears",
+			"showRealHair": true,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Red Cowboy Hat",
+		{
+			"_type": "Hat",
+			"_key": "38",
+			"name": "Red Cowboy Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Living Hat",
+		{
+			"_type": "Hat",
+			"_key": "40",
+			"name": "Living Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Mushroom Cap",
+		{
+			"_type": "Hat",
+			"_key": "42",
+			"name": "Mushroom Cap",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Wearable Dwarf Helm",
+		{
+			"_type": "Hat",
+			"_key": "46",
+			"name": "Wearable Dwarf Helm",
+			"showRealHair": false,
+			"hidesHair": true,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Fashion Hat",
+		{
+			"_type": "Hat",
+			"_key": "47",
+			"name": "Fashion Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Fishing Hat",
+		{
+			"_type": "Hat",
+			"_key": "55",
+			"name": "Fishing Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Pirate Hat",
+		{
+			"_type": "Hat",
+			"_key": "62",
+			"name": "Pirate Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Elegant Turban",
+		{
+			"_type": "Hat",
+			"_key": "64",
+			"name": "Elegant Turban",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Garbage Hat",
+		{
+			"_type": "Hat",
+			"_key": "66",
+			"name": "Garbage Hat",
+			"showRealHair": true,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Propeller Hat",
+		{
+			"_type": "Hat",
+			"_key": "68",
+			"name": "Propeller Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Golden Helmet",
+		{
+			"_type": "Hat",
+			"_key": "75",
+			"name": "Golden Helmet",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Frog Hat",
+		{
+			"_type": "Hat",
+			"_key": "78",
+			"name": "Frog Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Qi Mask",
+		{
+			"_type": "Hat",
+			"_key": "86",
+			"name": "Qi Mask",
+			"showRealHair": false,
+			"hidesHair": true,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Sunglasses",
+		{
+			"_type": "Hat",
+			"_key": "88",
+			"name": "Sunglasses",
+			"showRealHair": true,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Forager's Hat",
+		{
+			"_type": "Hat",
+			"_key": "90",
+			"name": "Forager's Hat",
+			"showRealHair": false,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"???",
+		{
+			"_type": "Hat",
+			"_key": "92",
+			"name": "???",
+			"showRealHair": false,
+			"hidesHair": true,
+			"skipHairstyleOffset": true
+		}
+	],
+	[
+		"Iridium Pan",
+		{
+			"_type": "Hat",
+			"_key": "IridiumPanHat",
+			"name": "Iridium Pan",
+			"showRealHair": false,
+			"skipHairstyleOffset": true,
+			"spriteIndex": 109
+		}
+	],
+	[
+		"Blue Ribbon",
+		{
+			"_type": "Hat",
+			"_key": "BlueRibbon",
+			"name": "Blue Ribbon",
+			"showRealHair": true,
+			"skipHairstyleOffset": false,
+			"spriteIndex": 117
+		}
+	],
+	[
+		"Rusty Sword",
+		{
+			"_type": "Weapon",
+			"_key": "0",
+			"name": "Rusty Sword",
+			"type": 3,
+			"texture": "weapons.png",
+			"spriteIndex": 0
+		}
+	],
+	[
+		"Slingshot",
+		{
+			"_type": "Weapon",
+			"_key": "32",
+			"name": "Slingshot",
+			"type": 4,
+			"texture": "weapons.png",
+			"spriteIndex": 32
+		}
+	],
+	[
+		"Scythe",
+		{
+			"_type": "Weapon",
+			"_key": "47",
+			"name": "Scythe",
+			"type": 0,
+			"texture": "weapons.png",
+			"spriteIndex": 47
+		}
+	],
+	[
+		"Axe",
+		{
+			"_type": "Tool",
+			"_key": "Axe",
+			"name": "Axe",
+			"texture": "tools.png",
+			"spriteIndex": 189,
+			"menuSpriteIndex": 215,
+			"upgradeLevel": 0,
+			"class": "Axe",
+			"salePrice": -1
+		}
+	],
+	[
+		"Bamboo Pole",
+		{
+			"_type": "Tool",
+			"_key": "BambooPole",
+			"name": "Bamboo Pole",
+			"texture": "tools.png",
+			"spriteIndex": 8,
+			"menuSpriteIndex": -1,
+			"upgradeLevel": 0,
+			"class": "FishingRod",
+			"salePrice": 500
+		}
+	],
+	[
+		"Advanced Iridium Rod",
+		{
+			"_type": "Tool",
+			"_key": "AdvancedIridiumRod",
+			"name": "Advanced Iridium Rod",
+			"texture": "tools.png",
+			"spriteIndex": 17,
+			"menuSpriteIndex": -1,
+			"upgradeLevel": 4,
+			"class": "FishingRod",
+			"salePrice": 30000
+		}
+	],
+	[
+		"Hoe",
+		{
+			"_type": "Tool",
+			"_key": "Hoe",
+			"name": "Hoe",
+			"texture": "tools.png",
+			"spriteIndex": 21,
+			"menuSpriteIndex": 47,
+			"upgradeLevel": 0,
+			"class": "Hoe",
+			"salePrice": -1
+		}
+	],
+	[
+		"Iridium Pan",
+		{
+			"_type": "Tool",
+			"_key": "IridiumPan",
+			"name": "Iridium Pan",
+			"texture": "tools.png",
+			"spriteIndex": 20,
+			"menuSpriteIndex": -1,
+			"upgradeLevel": 4,
+			"class": "Pan",
+			"salePrice": -1
+		}
+	],
+	[
+		"Pickaxe",
+		{
+			"_type": "Tool",
+			"_key": "Pickaxe",
+			"name": "Pickaxe",
+			"texture": "tools.png",
+			"spriteIndex": 105,
+			"menuSpriteIndex": 131,
+			"upgradeLevel": 0,
+			"class": "Pickaxe",
+			"salePrice": -1
+		}
+	],
+	[
+		"Watering Can",
+		{
+			"_type": "Tool",
+			"_key": "WateringCan",
+			"name": "Watering Can",
+			"texture": "tools.png",
+			"spriteIndex": 273,
+			"menuSpriteIndex": 296,
+			"upgradeLevel": 0,
+			"class": "WateringCan",
+			"salePrice": -1
+		}
+	],
+	[
+		"Iridium Watering Can",
+		{
+			"_type": "Tool",
+			"_key": "IridiumWateringCan",
+			"name": "Iridium Watering Can",
+			"texture": "tools.png",
+			"spriteIndex": 322,
+			"menuSpriteIndex": 345,
+			"upgradeLevel": 4,
+			"class": "WateringCan",
+			"salePrice": 25000
+		}
+	],
+	[
+		"Copper Trash Can",
+		{
+			"_type": "Tool",
+			"_key": "CopperTrashCan",
+			"name": "Copper Trash Can",
+			"texture": "tools.png",
+			"spriteIndex": 13,
+			"menuSpriteIndex": -1,
+			"upgradeLevel": 1,
+			"class": "GenericTool",
+			"salePrice": 1000
+		}
+	],
+	[
+		"Smoked Pufferfish",
+		{
+			"_type": "Object",
+			"_key": "SmokedFish",
+			"name": "Smoked Pufferfish",
+			"type": "Fish",
+			"category": -26,
+			"spriteIndex": 128,
+			"tags": [
+				"color_yellow",
+				"fish_has_roe",
+				"fish_ocean",
+				"fish_upright",
+				"season_summer"
+			],
+			"unpreservedItemId": "128",
+			"preservedItemName": "Smoked"
+		}
+	],
+	[
+		"Smoked Salmon",
+		{
+			"_type": "Object",
+			"_key": "SmokedFish",
+			"name": "Smoked Salmon",
+			"type": "Fish",
+			"category": -26,
+			"spriteIndex": 139,
+			"tags": ["color_salmon", "fish_has_roe", "fish_river", "season_fall"],
+			"unpreservedItemId": "139",
+			"preservedItemName": "Smoked"
+		}
+	],
+	[
+		"Smoked Goby",
+		{
+			"_type": "Object",
+			"_key": "SmokedFish",
+			"name": "Smoked Goby",
+			"type": "Fish",
+			"category": -26,
+			"texture": "Objects_2.png",
+			"spriteIndex": 135,
+			"tags": [
+				"color_brown",
+				"fish_has_roe",
+				"fish_river",
+				"season_spring",
+				"season_summer",
+				"season_fall"
+			],
+			"unpreservedItemId": "Goby",
+			"preservedItemName": "Smoked"
+		}
+	],
+	[
+		"Blueberry Wine",
+		{
+			"_type": "Object",
+			"_key": "348",
+			"name": "Blueberry Wine",
+			"type": "Basic",
+			"category": -26,
+			"texture": "Objects_2.png",
+			"spriteIndex": 123,
+			"tags": ["color_blue", "dye_strong", "season_summer"],
+			"color": "rgb(46, 85, 183)",
+			"unpreservedItemId": "258",
+			"preservedItemName": "Wine"
+		}
+	],
+	[
+		"Powdermelon Wine",
+		{
+			"_type": "Object",
+			"_key": "348",
+			"name": "Powdermelon Wine",
+			"type": "Basic",
+			"category": -26,
+			"texture": "Objects_2.png",
+			"spriteIndex": 123,
+			"tags": ["color_white", "dye_medium", "season_winter"],
+			"color": "rgb(255, 255, 255)",
+			"unpreservedItemId": "Powdermelon",
+			"preservedItemName": "Wine"
+		}
+	],
+	[
+		"FrogEgg",
+		{
+			"_type": "Trinket",
+			"_key": "FrogEgg",
+			"name": "FrogEgg",
+			"texture": "Objects_2.png",
+			"spriteIndex": 6
+		}
+	],
+	[
+		"MagicQuiver",
+		{
+			"_type": "Trinket",
+			"_key": "MagicQuiver",
+			"name": "MagicQuiver",
+			"texture": "Objects_2.png",
+			"spriteIndex": 73
+		}
+	],
+	[
+		"FairyBox",
+		{
+			"_type": "Trinket",
+			"_key": "FairyBox",
+			"name": "FairyBox",
+			"texture": "Objects_2.png",
+			"spriteIndex": 74
+		}
+	],
+	[
+		"ParrotEgg",
+		{
+			"_type": "Trinket",
+			"_key": "ParrotEgg",
+			"name": "ParrotEgg",
+			"texture": "Objects_2.png",
+			"spriteIndex": 2
+		}
+	],
+	[
+		"IceRod",
+		{
+			"_type": "Trinket",
+			"_key": "IceRod",
+			"name": "IceRod",
+			"texture": "Objects_2.png",
+			"spriteIndex": 78
+		}
+	],
+	[
+		"IridiumSpur",
+		{
+			"_type": "Trinket",
+			"_key": "IridiumSpur",
+			"name": "IridiumSpur",
+			"texture": "Objects_2.png",
+			"spriteIndex": 76
+		}
+	],
+	[
+		"MannequinMale",
+		{
+			"_type": "Mannequin",
+			"_key": "MannequinMale",
+			"name": "MannequinMale",
+			"texture": "Mannequins.png",
+			"spriteIndex": 0
+		}
+	],
+	[
+		"Rabbit's Foot",
+		{
+			"_type": "Object",
+			"_key": "446",
+			"name": "Rabbit's Foot",
+			"type": "Basic",
+			"category": -18,
+			"spriteIndex": 446,
+			"tags": ["color_yellow"]
+		}
+	],
+	[
+		"Monster Compendium",
+		{
+			"_type": "Object",
+			"_key": "Book_Void",
+			"name": "Monster Compendium",
+			"type": "asdf",
+			"category": -102,
+			"texture": "Objects_2.png",
+			"spriteIndex": 110,
+			"tags": ["color_black", "book_item", "book_xp_combat"]
+		}
+	],
+	[
+		"Book of Mysteries",
+		{
+			"_type": "Object",
+			"_key": "Book_Mystery",
+			"name": "Book of Mysteries",
+			"type": "asdf",
+			"category": -102,
+			"texture": "Objects_2.png",
+			"spriteIndex": 117,
+			"tags": ["color_blue", "book_item"]
+		}
+	]
+]

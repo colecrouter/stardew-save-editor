@@ -7,6 +7,7 @@ import {
 	type SaveDocument,
 } from "../session/domain.ts";
 import { resolveInventoryContainer } from "./inventory-containers.ts";
+import { itemConstructionResource } from "./item-construction.svelte.ts";
 
 /** UI requests name a session instance, never a position or an arbitrary item record.
  * ownerId is an opaque inventory owner key for a farmer or a placed chest.
@@ -72,7 +73,11 @@ export const resolveInventorySlotChange = Effect.fn(
 		return yield* invalid("This slot is occupied. Choose an empty slot.");
 	// Lazy loading keeps catalog construction outside calendar/Farm startup. The
 	// catalog ID selects trusted defaults; raw imported records never enter its factory.
-	const catalog = yield* Effect.promise(() => import("./item-catalog.ts"));
+	const catalog = yield* itemConstructionResource.loadCatalog.pipe(
+		Effect.mapError(
+			(cause) => new MutationError("Could not load the item catalog.", cause),
+		),
+	);
 	const item = catalog.createCatalogItem(request.catalogId);
 	if (!item)
 		return yield* invalid("This item is not available in the catalog.");

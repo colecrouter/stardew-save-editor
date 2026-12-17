@@ -8,18 +8,47 @@ This project is built in NodeJS, with [Svelte 5](https://svelte.dev/) and [Svelt
 
 Use [NodeJS 24](https://nodejs.org/en/download/) (24.11 or later). CI uses the same
 major version. npm installs the local [Vite+](https://viteplus.dev/) toolchain; a
-global Vite+ installation is not required.
+global Vite+ installation is optional. For a real game export, install the
+.NET 8 SDK and set the game path as shown below.
 
 ```bash
 # Clone repository
 git clone https://github.com/colecrouter/stardew-save-editor.git
+cd stardew-save-editor
 
 # Install dependencies
-npm install
+npm ci
 
-# Start development server
-npm run dev
+# Export from your local Stardew installation, then start dev
+git submodule update --init --recursive tools/xnbhack/upstream
+export STARDEW_GAME_PATH="/path/to/Stardew Valley"
+npm exec -- vpr dump
+npm exec -- vp dev
 ```
+
+For platform-specific exporter setup, see [Updating Game Assets](#updating-game-assets).
+
+Both commands use `.cache/xnbhack/resources` by default. Set
+`STARDEW_RESOURCE_PATH` for both commands to use a different directory,
+including one outside the checkout. On PowerShell, set
+`$env:STARDEW_RESOURCE_PATH`. Use a new directory when exporting another version,
+then restart the dev server with that path. Dev uses checkout copies of
+separately maintained artwork such as farmer layers, weather sprites, and
+achievement icons.
+
+Use `vp dev --mode fixtures` to run with synthetic resources from a clean checkout.
+
+### Validation without a game dump
+
+Run `vpr check` and `npm test` with the checked-in save codec and test
+fixtures. The Vite resource aliases select synthetic catalogs in Vitest and
+when building with `vp build --mode fixtures`. CI uses that build for
+its browser smoke test. Checks and fixture builds use a separate asset tree with
+synthetic PNGs and JPEGs at the paths the editor expects. The bundled forecast
+icons also use a stand-in in fixture mode. Keep new asset fixtures
+small and match the dimensions when tests exercise sprite crops. The standard
+app build uses real artwork, and the dump checks the UI atlas sizes against the
+editor's crop geometry.
 
 ### Updating Game Assets
 
@@ -29,7 +58,7 @@ vanilla PC copy of Stardew Valley. Then run:
 ```bash
 git submodule update --init --recursive tools/xnbhack/upstream
 export STARDEW_GAME_PATH="/path/to/Stardew Valley"
-npm run dump
+vpr dump
 ```
 
 On PowerShell, set `$env:STARDEW_GAME_PATH = "C:\path\to\Stardew Valley"`.
@@ -40,14 +69,16 @@ mods are not needed,
 and nothing is installed into the game directory. The first run restores pinned
 NuGet dependencies. On Windows, enable Developer Mode so the integration can
 create its temporary Content link. XnbHack creates a temporary game instance,
-so it needs a
-working graphics display; on headless Linux, run `xvfb-run -a npm run dump` with
-Mesa available.
+so it needs a working graphics display; on headless Linux, run
+`xvfb-run -a vpr dump` with Mesa available.
 
-Unpacked inputs, generated catalogs and selected textures are staged together.
-They replace `content`, `generated` and `static/assets` only after extraction and
-transformation succeed, with rollback if publication fails. Temporary exports use
-`.cache/xnbhack`; build outputs stay under `tools/xnbhack/bin` and `obj`.
+The dump stages unpacking and publishes the generated catalogs and selected
+textures to the local dev directory. It discards the raw unpack. Use
+`vpr dump:checkout` to refresh the inputs for a standard checkout build. That
+command replaces `content`, `generated`, and `static/assets` together and rolls
+back if publication fails. Pages restores the bundle selected by
+`game-resources.lock.json`. Build outputs stay under
+`tools/xnbhack/bin` and `obj`.
 The upstream source is pinned as the `tools/xnbhack/upstream` Git submodule; its
 MIT license is included there. Only running the asset dump requires initializing
 this submodule. Normal app builds and the fixture-based asset tests do not.
@@ -55,7 +86,12 @@ this submodule. Normal app builds and the fixture-based asset tests do not.
 `generated/location-weather.json` joins `Data/Locations`, `Data/LocationContexts`
 and map-level `LocationContext` properties. XnbHack writes maps as TMX files under
 `content/Maps`. The normal dump regenerates this lookup as well. App
-checks and tests use the committed lookup and do not require unpacked maps.
+checks and tests use a synthetic lookup and do not require unpacked maps.
+
+Farm previews load a per-layout `generated/farm-map-art-<layout>.json` module
+and shared PNG tilesheets. The exporter compiles artwork and placement masks
+from the same TMX input, including composed greenhouse variants. Browser tests
+use synthetic artwork modules.
 
 `generated/pets.json` contains supported pet appearances and icon rectangles from
 `Data/Pets`. The normal asset dump generates it and copies both cursor sheets.
@@ -63,9 +99,13 @@ See [asset extraction](tools/xnbhack/README.md) for provenance and generator tes
 
 If you need assets that aren't copied from that command, you can modify it in `tools/xnbhack/WorldCatalog.cs`.
 
-`generated/buildings.json` includes what the editor needs to upgrade buildings (each building's
-`buildingToUpgrade`, `validOccupantTypes`, doors, and the items the game adds or moves inside), taken
-from `Data/Buildings` by `tools/xnbhack/WorldCatalog.cs`.
+`generated/buildings.json` contains the synchronous placement, housing, and
+upgrade rules. The farm map and building thumbnails load source rectangles
+from `generated/building-sprites.json`. The selected building's detail view
+loads English descriptions and reference costs from
+`generated/building-guidance.json`. These tables come from `Data/Buildings`
+through `tools/xnbhack/WorldCatalog.cs`. Animal adoption and capability checks
+load `generated/farmanimals.json` when needed.
 
 Villager descriptions aren't in the game files: `src/lib/editor/relationships/villagers.json` is copied by hand from the [Stardew Valley Wiki](https://stardewvalleywiki.com) (CC BY-NC-SA 3.0), so edit it directly.
 
@@ -74,12 +114,31 @@ Event names aren't in the game files: they're kept by hand in `src/lib/editor/ev
 `generated/quests.json` is `Data/Quests`, parsed by `tools/xnbhack/QuestCatalog.cs` the way the game reads it
 (`Quest.getQuestFromId`), so completing a story quest in the editor can start the next one.
 
+When migrating a streamed resource, keep a small synthetic fixture for tests that
+need its runtime data. Keep checks that compare complete exported tables in the
+exporter. Gift guidance uses `tests/fixtures/gifttastes.json`, and the asset
+dump validates every recommendation against its exported item metadata keys.
+
+Resource declarations in `src/types` describe the JSON shape. In TypeScript,
+derive resource types from those declarations and keep decoded or UI types with
+their consumers.
+
+Use the shared resource promise even when the UI can skip a loading indicator.
+For optional details such as icons, await the resource in the smallest part of
+the view that needs it and render that detail when it is ready. This keeps the
+rest of the view usable and gives the same result as a synchronous read once the
+data arrives. Show local loading feedback when users are waiting to use a control
+or see essential content. Handle failures where the missing data affects what
+the user can see or do.
+
 ### Progress diagnostics
 
-`generated/progress.json` supplies vanilla shipping/fishing collection membership,
-Perfection friendship thresholds, monster goals and saved achievement metadata.
+`generated/progress-collections.json` supplies the vanilla shipping and fishing
+membership and labels shared by collection views and count edits.
+`generated/progress.json` supplies Perfection friendship thresholds, monster
+goals, and achievement metadata. The Progress diagnostic tabs load it on demand.
 The normal asset dump regenerates it through `tools/xnbhack/ProgressCatalog.cs`.
-Its synthetic generator cases run with `npm run test:asset-dump`.
+Its synthetic generator cases run with `vpr test:asset-dump`.
 
 `src/lib/editor/progress/progress-data.ts` reads committed saves without granting awards,
 delivering mail or triggering endgame events. Perfection takes each customized
@@ -136,7 +195,7 @@ Other editor sections can still expose spoilers.
 ### Collection editing
 
 Progress's Shipping collection and Fishing tabs edit the selected farmer's vanilla collection
-records. The committed `generated/progress.json` catalog bounds both projections
+records. The committed `generated/progress-collections.json` catalog bounds both projections
 and commands. Shipping covers the complete vanilla shipping collection, including
 forage and animal products as well as the crop achievement lists. Unknown entries
 and unrelated saved data remain intact. Missing dictionaries and ambiguous farmer
@@ -260,7 +319,7 @@ as described above.
 
 The production editor imports the committed codec in `generated/save-format/save.ts`,
 an entry module over one module per CLR namespace in `generated/save-format/save/`.
-Regenerate it with `npm run game-data:generate -- --output generated/save-format/save.ts`.
+Regenerate it with `vpr game-data:generate --output generated/save-format/save.ts`.
 Its browser runtime lives in `src/lib/save-format`; game assemblies are needed only
 for regeneration, not ordinary builds. Editor models use plain arrays, dictionary
 entries, null slots, and exact 64-bit integer values rather than XML wrappers.
@@ -284,9 +343,9 @@ and their elements on separate lines; use explicit spaces where inline whitespac
 is meaningful.
 
 Vite+ supplies the development server, production build, Vitest, Oxlint, and
-Oxfmt through its local `vp` command. Keep using the npm scripts: `npm run dev`,
-`npm run build`, `npm test`, and `npm run lint`. Run `npm run format` to format
-TypeScript, Svelte, styles, and documentation, or `npm run format:check` to verify
+Oxfmt through its local `vp` command. Use `vp dev` and `vp build` directly,
+`npm test` for the default suite, and `vpr lint` for both lint passes. Run `vp fmt --write .` to format
+TypeScript, Svelte, styles, and documentation, or `vp fmt --check .` to verify
 formatting. Generated game data and assets are excluded. Linting and formatting
 configuration live in `vite.config.ts` and `lint-policy.ts`. `eslint.config.mjs` adds Svelte template
 rules that Oxlint's script parser cannot check. Oxfmt remains the sole formatter.
@@ -331,10 +390,10 @@ The generated item and texture catalogs have explicit ambient entry contracts in
 validation of arbitrary user input. Family-specific consumers still narrow the
 item discriminator before accessing subtype fields.
 
-`npm run check` runs linting, native TypeScript checks for the app, tests, and
+`vpr check` runs linting, native TypeScript checks for the app, tests, and
 tooling, and native Svelte checks for application and test components. Run
-`npm test` to execute the test suite. Use `npm run check:types` or
-`npm run check:tooling` for the individual app and tooling scopes.
+`npm test` to execute the test suite. Use `vpr check:types` or
+`vpr check:tooling` for the individual app and tooling scopes.
 `check:tooling` also checks `tsconfig.tools.json`, which owns Node
 browser-automation scripts and their explicitly typed page callbacks.
 The separate TypeScript configurations keep browser globals
@@ -343,7 +402,7 @@ from silently acquiring Node declarations from test or build code. The root
 and tooling projects. CLI checks target `tsconfig.app.json`,
 `tsconfig.tests.json` and `tsconfig.node.json` directly; both Svelte configurations
 stay at the repository root so native checking preserves component prop types. Run
-`npm run check:asset-dump` and `npm run test:asset-dump` for the .NET generator;
+`vpr check:asset-dump` and `vpr test:asset-dump` for the .NET generator;
 these use synthetic fixtures and require no game installation. The native
 TypeScript 7 compiler is installed as `@typescript/native`; the TypeScript 6 SDK
 remains installed for integrations that need its JavaScript compiler API. Scripts
@@ -351,11 +410,11 @@ use an explicit native compiler path to avoid ambiguous `tsc` executable names.
 
 Game-data codec fixtures are committed. Their maintained consumers participate in
 ordinary linting and tooling type checks without .NET or a generation step.
-`npm run test:game-data` exercises the codecs using Node alone. After changing the
-compiler or catalog fixtures, run `npm run game-data:fixtures` to refresh the codec
-fixtures; `npm run check:game-data:fixtures` verifies that they match the generator
+`vpr test:game-data` exercises the codecs using Node alone. After changing the
+compiler or catalog fixtures, run `vpr game-data:fixtures` to refresh the codec
+fixtures; `vpr check:game-data:fixtures` verifies that they match the generator
 without overwriting them. These maintenance commands and
-`npm run test:game-data:compiler` require the .NET 10 SDK. Generated fixture source
+`vpr test:game-data:compiler` require the .NET 10 SDK. Generated fixture source
 is excluded from linting and formatting, while its types are checked.
 
 Dependency installation configures Vite+ and patches the compiler integrations
@@ -365,8 +424,8 @@ and use the workspace TypeScript SDK; native TypeScript checking uses the separa
 Effect code, also inspect the complete diagnostic stream:
 
 ```bash
-npm run effect:diagnostics:tests
-npm run check
+vpr effect:diagnostics:tests
+vpr check
 npm test -- tests/engine
 ```
 
@@ -400,7 +459,7 @@ compiler SDK intentionally point to different installations.
 
 ### Toolchain timings
 
-Run `npm run benchmark:toolchain -- /tmp/stardew-toolchain-benchmark` to record
+Run `vpr benchmark:toolchain /tmp/stardew-toolchain-benchmark` to record
 sequential wall times and command logs. The test probe uses the same 34 tests and
 two workers on both revisions. A separate `test-full-save` probe exercises the
 public-save import/export preservation cases with one worker. It uses each
@@ -457,8 +516,11 @@ generated production polyfills.
   `workspace` (the editor shell).
 - `src/lib/save-format`: XML runtime for the generated save codec.
 - `src/lib/ui`: reusable controls, artwork, frames, and viewport primitives.
+- `src/lib/game`: game-domain constants and helpers shared across features,
+  such as the item catalog's coded values.
+- `src/types`: type declarations for generated resources and the item catalog
+  (`$types/`).
 - `tools/xnbhack`: game-data extraction and catalog generation.
-- `codegen`: application-facing catalog types.
 - `generated`: committed game-data output.
 
 Use UI-friendly immutable domain views rather than exposing raw save records to

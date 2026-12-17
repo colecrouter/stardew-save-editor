@@ -7,6 +7,7 @@
 	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import { guidanceItem } from "../inventory/item-guidance.ts";
+	import type { ItemMetadata } from "../inventory/item-metadata.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import type { CommunityBundleDomain } from "./community-domain.ts";
 	import {
@@ -22,9 +23,10 @@
 
 	interface Props {
 		bundle: CommunityBundleDomain;
+		catalog: ItemMetadata;
 		disabled?: boolean;
 	}
-	let { bundle, disabled = false }: Props = $props();
+	let { bundle, catalog, disabled = false }: Props = $props();
 	interface DraftRow {
 		id: number;
 		sourceIndex?: number;
@@ -61,8 +63,9 @@
 	let nextId = 0;
 	let apply: CommunityBundleDomain["editRequirements"];
 	const vault = $derived(bundle.room === 4);
+	const availableIngredients = $derived(ingredientChoices(catalog.objects));
 	const choices = $derived(
-		ingredientChoices
+		availableIngredients
 			.filter((row) =>
 				`${row.name} ${row.id}`
 					.toLowerCase()
@@ -112,7 +115,7 @@
 		const reordered = rows.filter((row) => row.id !== id);
 		reordered.splice(target, 0, moving);
 		rows = reordered;
-		announcement = `${ingredientName(moving.itemId)} moved to requirement ${target + 1} of ${rows.length}.`;
+		announcement = `${ingredientName(moving.itemId, catalog.objects)} moved to requirement ${target + 1} of ${rows.length}.`;
 	}
 	function reorderKey(
 		event: KeyboardEvent & { currentTarget: HTMLButtonElement },
@@ -236,7 +239,7 @@
 			</p>
 			<div class="rows">
 				{#each rows as row, index (row.id)}
-					{@const object = ingredientObject(row.itemId)}
+					{@const object = ingredientObject(row.itemId, catalog.objects)}
 					<div
 						class="ingredient"
 						class:drop-target={dropTarget === row.id && dragging !== row.id}
@@ -249,14 +252,14 @@
 							dropTarget = undefined;
 							dragBlocked = false;
 						}}
-						aria-label={`Requirement ${index + 1}: ${ingredientName(row.itemId)}`}
+						aria-label={`Requirement ${index + 1}: ${ingredientName(row.itemId, catalog.objects)}`}
 						ondragover={(event) => dragOver(event, row.id)}
 						ondrop={(event) => drop(event, index)}
 					>
 						<button
 							type="button"
 							class="handle"
-							aria-label={`Reorder requirement ${index + 1}: ${ingredientName(row.itemId)}`}
+							aria-label={`Reorder requirement ${index + 1}: ${ingredientName(row.itemId, catalog.objects)}`}
 							aria-describedby={reorderHelpId}
 							aria-keyshortcuts="ArrowUp ArrowDown"
 							onkeydown={(event) => reorderKey(event, row, index)}
@@ -276,9 +279,11 @@
 
 						<div class="identity">
 							<BackpackItemVisual
-								visual={object ? guidanceItem(object.name).visual : undefined}
+								visual={object
+									? guidanceItem(object.name, catalog).visual
+									: undefined}
 							/>
-							<span>{ingredientName(row.itemId)}</span>
+							<span>{ingredientName(row.itemId, catalog.objects)}</span>
 						</div>
 
 						<label class="amount">
@@ -303,7 +308,8 @@
 								{#each [...BUNDLE_QUALITIES] as [quality, label] (quality)}
 									<option
 										value={quality}
-										disabled={quality > 0 && !canHaveQuality(row.itemId)}
+										disabled={quality > 0 &&
+											!canHaveQuality(row.itemId, catalog.objects)}
 									>
 										{label}
 									</option>
@@ -349,14 +355,16 @@
 
 					<div class="choices">
 						{#each choices as choice (choice.id)}
-							{@const object = ingredientObject(choice.id)}
+							{@const object = ingredientObject(choice.id, catalog.objects)}
 							<button
 								type="button"
 								class="study-button"
 								onclick={() => choose(choice.id)}
 							>
 								<BackpackItemVisual
-									visual={object ? guidanceItem(object.name).visual : undefined}
+									visual={object
+										? guidanceItem(object.name, catalog).visual
+										: undefined}
 								/>
 								{choice.name}
 							</button>

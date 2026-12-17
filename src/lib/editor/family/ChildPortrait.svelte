@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { dynamicAsset } from "../../ui/art/dynamicAsset.ts";
+	import { asset } from "$app/paths";
+
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import type { ChildView } from "./children-data.ts";
 
 	let { child }: { child: ChildView } = $props();
+	let failedSource = $state<string>();
 	// Use Child.reloadSprite's vanilla sheets and a representative front frame.
 	// Crawlers use doSetState(2)'s frame 24 (row 6), rather than reloadSprite's
 	// frame 32 facing away. Each Baby row contains four 22-pixel-wide frames.
@@ -18,16 +20,19 @@
 		)
 			return undefined;
 		const toddler = child.stage === 3;
-		const sheet = `${toddler ? `Toddler${child.gender === "Female" ? "_girl" : ""}` : "Baby"}${child.darkSkinned ? "_dark" : ""}`;
-		const source = dynamicAsset(`assets/${sheet}.png`);
-		return source
-			? {
-					source,
-					width: toddler ? 16 : 22,
-					height: toddler || child.stage === 1 ? 32 : 16,
-					y: child.stage === 1 ? 32 : child.stage === 2 ? 96 : 0,
-				}
-			: undefined;
+		// Every supported stage, gender and skin combination names a shipped sheet.
+		const sheet = toddler
+			? child.gender === "Female"
+				? "Toddler_girl"
+				: "Toddler"
+			: "Baby";
+		const skinSuffix = child.darkSkinned ? "_dark" : "";
+		return {
+			source: asset(`assets/${sheet}${skinSuffix}.png`),
+			width: toddler ? 16 : 22,
+			height: toddler || child.stage === 1 ? 32 : 16,
+			y: child.stage === 1 ? 32 : child.stage === 2 ? 96 : 0,
+		};
 	});
 	const hat = $derived(child.stage === 3 ? child.hat.visual : undefined);
 	// The game retains the lower 17 pixels of a toddler's first frame when a
@@ -39,7 +44,7 @@
 	class="portrait"
 	aria-hidden="true"
 >
-	{#if frame}
+	{#if frame && frame.source !== failedSource}
 		<div
 			class="scene"
 			style:width={`${frame.width * 3}px`}
@@ -50,11 +55,18 @@
 				style:top={`${hairCrop * 3}px`}
 				style:height={`${(frame.height - hairCrop) * 3}px`}
 			>
-				<img
-					src={frame.source}
-					alt=""
-					style:top={`${-(frame.y + hairCrop) * 3}px`}
-				/>
+				{#key frame.source}
+					<img
+						src={frame.source}
+						alt=""
+						style:top={`${-(frame.y + hairCrop) * 3}px`}
+						onerror={(event) => {
+							// Keying the image preserves its URL if an old request fails.
+							failedSource =
+								event.currentTarget.getAttribute("src") ?? undefined;
+						}}
+					/>
+				{/key}
 			</div>
 
 			{#if hat}

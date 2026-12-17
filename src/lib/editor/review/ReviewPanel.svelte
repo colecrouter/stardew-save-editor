@@ -6,9 +6,18 @@
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
+	import {
+		type QiOrderTemplates,
+		qiOrderTemplatesResource,
+	} from "../quests/qi-order-templates.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
-	import type { ReviewFeature, ReviewView } from "./review-contract.ts";
+	import type {
+		ReviewChange,
+		ReviewFeature,
+		ReviewView,
+	} from "./review-contract.ts";
 	import { presentReviewChange } from "./review-presentation.ts";
 	import ReviewRawChange from "./ReviewRawChange.svelte";
 
@@ -49,15 +58,16 @@
 	// A hidden review screen must not build comparisons on every keystroke in
 	// another editor. Ignore late reads after navigation or a newer revision.
 	$effect(() => {
-		const revision = view.current?.revision;
+		// Metadata can enrich the projection without changing its revision. Keep
+		// the previous comparison visible while the artwork is refreshed.
+		const snapshot = view.current;
 		void retry;
-		if (!active || revision === undefined || comparison?.revision === revision)
-			return;
+		if (!active || !snapshot) return;
 		let current = true;
 		loading = true;
 		failed = false;
 		void model.commands.review().then((result) => {
-			if (!current || view.current?.revision !== revision) return undefined;
+			if (!current || view.current !== snapshot) return undefined;
 			if (result && Result.isSuccess(result)) comparison = result.success;
 			else failed = true;
 			loading = false;
@@ -103,6 +113,10 @@
 	>
 		<h2>Changes in this export</h2>
 
+		{#if active && view.current.net.length}
+			<ItemMetadataStatus {model} />
+		{/if}
+
 		{#if failed}
 			<StudyAlert
 				title="Comparison unavailable"
@@ -112,7 +126,7 @@
 			</StudyAlert>
 
 			<StudyButton onclick={() => retry++}>Retry comparison</StudyButton>
-		{:else if loading || comparison?.revision !== view.current.revision}
+		{:else if comparison?.revision !== view.current.revision}
 			<p role="status">Updating comparison…</p>
 		{:else if view.current.net.length === 0}
 			<StudyAlert
@@ -135,29 +149,19 @@
 						{group.label}
 					</h3>
 
-					<table>
-						<thead>
-							<tr>
-								<th scope="col">Change</th>
-								<th scope="col">Before</th>
-								<th scope="col">After</th>
-							</tr>
-						</thead>
-
-						<tbody>
-							{#each group.changes as change, index (index)}
-								{@const row = presentReviewChange(change)}
-								<tr>
-									<th scope="row">
-										{row.label}
-										<span class="context">{row.context}</span>
-									</th>
-									<td class="before">{row.before}</td>
-									<td class="after">{row.after}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
+					{#if group.feature === "qi"}
+						<!-- Keep the comparison available while this section resolves
+						     known challenge names. Imported names remain the fallback. -->
+						{#await qiOrderTemplatesResource.promise}
+							{@render reviewTable(group.changes, undefined)}
+						{:then templates}
+							{@render reviewTable(group.changes, templates)}
+						{:catch}
+							{@render reviewTable(group.changes, undefined)}
+						{/await}
+					{:else}
+						{@render reviewTable(group.changes, undefined)}
+					{/if}
 				</section>
 			{/each}
 
@@ -272,6 +276,35 @@
 		</StudyAlert>
 	{/if}
 {/if}
+
+{#snippet reviewTable(
+	changes: readonly ReviewChange[],
+	templates: QiOrderTemplates | undefined,
+)}
+	<table>
+		<thead>
+			<tr>
+				<th scope="col">Change</th>
+				<th scope="col">Before</th>
+				<th scope="col">After</th>
+			</tr>
+		</thead>
+
+		<tbody>
+			{#each changes as change, index (index)}
+				{@const row = presentReviewChange(change, templates)}
+				<tr>
+					<th scope="row">
+						{row.label}
+						<span class="context">{row.context}</span>
+					</th>
+					<td class="before">{row.before}</td>
+					<td class="after">{row.after}</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{/snippet}
 
 <style>
 	.review-heading {

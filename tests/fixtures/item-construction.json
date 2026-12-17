@@ -1,0 +1,647 @@
+{
+	"Weeds": {
+		"edibility": -300,
+		"price": 0
+	},
+	"Wild Horseradish": {
+		"edibility": 5,
+		"price": 50
+	},
+	"Daffodil": {
+		"edibility": 0,
+		"price": 30
+	},
+	"Leek": {
+		"edibility": 16,
+		"price": 60
+	},
+	"Dandelion": {
+		"edibility": 10,
+		"price": 40
+	},
+	"Parsnip": {
+		"edibility": 10,
+		"price": 35
+	},
+	"Aquamarine": {
+		"edibility": -300,
+		"price": 180
+	},
+	"Ruby": {
+		"edibility": -300,
+		"price": 250
+	},
+	"Amethyst": {
+		"edibility": -300,
+		"price": 100
+	},
+	"Topaz": {
+		"edibility": -300,
+		"price": 80
+	},
+	"Diamond": {
+		"edibility": -300,
+		"price": 750
+	},
+	"Prismatic Shard": {
+		"edibility": -300,
+		"price": 2000
+	},
+	"Cave Carrot": {
+		"edibility": 12,
+		"price": 25
+	},
+	"Earth Crystal": {
+		"edibility": -300,
+		"price": 50
+	},
+	"Coconut": {
+		"edibility": -300,
+		"price": 100
+	},
+	"Cactus Fruit": {
+		"edibility": 30,
+		"price": 75
+	},
+	"Banana": {
+		"edibility": 30,
+		"price": 150
+	},
+	"Sap": {
+		"edibility": -1,
+		"price": 2
+	},
+	"Torch": {
+		"edibility": -300,
+		"price": 5
+	},
+	"Dwarf Scroll IV": {
+		"edibility": -300,
+		"price": 1
+	},
+	"Arrowhead": {
+		"edibility": -300,
+		"price": 40
+	},
+	"Chewing Stick": {
+		"edibility": -300,
+		"price": 50
+	},
+	"Strange Doll": {
+		"edibility": -300,
+		"price": 1000
+	},
+	"Pufferfish": {
+		"edibility": -40,
+		"price": 200
+	},
+	"Tuna": {
+		"edibility": 15,
+		"price": 100
+	},
+	"Largemouth Bass": {
+		"edibility": 15,
+		"price": 100
+	},
+	"Smallmouth Bass": {
+		"edibility": 10,
+		"price": 50
+	},
+	"Salmon": {
+		"edibility": 15,
+		"price": 75
+	},
+	"Sunfish": {
+		"edibility": 5,
+		"price": 30
+	},
+	"Legend": {
+		"edibility": 200,
+		"price": 5000
+	},
+	"Joja Cola": {
+		"edibility": 5,
+		"price": 25
+	},
+	"Trash": {
+		"edibility": -300,
+		"price": 0
+	},
+	"Egg": {
+		"edibility": 10,
+		"price": 50
+	},
+	"Hay": {
+		"edibility": -300,
+		"price": 0
+	},
+	"Milk": {
+		"edibility": 15,
+		"price": 125
+	},
+	"Potato": {
+		"edibility": 10,
+		"price": 80
+	},
+	"Fried Egg": {
+		"edibility": 20,
+		"price": 35
+	},
+	"Glazed Yams": {
+		"edibility": 80,
+		"price": 200
+	},
+	"Carp Surprise": {
+		"edibility": 36,
+		"price": 150
+	},
+	"Pancakes": {
+		"edibility": 36,
+		"price": 80
+	},
+	"Pepper Poppers": {
+		"edibility": 52,
+		"price": 200
+	},
+	"Cookie": {
+		"edibility": 36,
+		"price": 140
+	},
+	"Rice Pudding": {
+		"edibility": 46,
+		"price": 260
+	},
+	"Garlic": {
+		"edibility": 8,
+		"price": 60
+	},
+	"Melon": {
+		"edibility": 45,
+		"price": 250
+	},
+	"Tomato": {
+		"edibility": 8,
+		"price": 60
+	},
+	"Morel": {
+		"edibility": 8,
+		"price": 150
+	},
+	"Blueberry": {
+		"edibility": 10,
+		"price": 50
+	},
+	"Fiddlehead Fern": {
+		"edibility": 10,
+		"price": 90
+	},
+	"Pumpkin": {
+		"edibility": -300,
+		"price": 320
+	},
+	"Chanterelle": {
+		"edibility": 30,
+		"price": 160
+	},
+	"Twig": {
+		"edibility": -300,
+		"price": 0
+	},
+	"Wood Fence": {
+		"edibility": -300,
+		"price": 1
+	},
+	"Iron Fence": {
+		"edibility": -300,
+		"price": 6
+	},
+	"Gate": {
+		"edibility": -300,
+		"price": 4
+	},
+	"Wood Floor": {
+		"edibility": -300,
+		"price": 1
+	},
+	"Clay": {
+		"edibility": -300,
+		"price": 20
+	},
+	"Copper Bar": {
+		"edibility": -300,
+		"price": 60
+	},
+	"Wine": {
+		"edibility": 20,
+		"price": 400
+	},
+	"Basic Fertilizer": {
+		"edibility": -300,
+		"price": 2
+	},
+	"Clam": {
+		"edibility": -300,
+		"price": 50
+	},
+	"Poppy": {
+		"edibility": 18,
+		"price": 140
+	},
+	"Copper Ore": {
+		"edibility": -300,
+		"price": 5
+	},
+	"Coal": {
+		"edibility": -300,
+		"price": 15
+	},
+	"Wood": {
+		"edibility": -300,
+		"price": 2
+	},
+	"Stone": {
+		"edibility": -300,
+		"price": 2
+	},
+	"Coral": {
+		"edibility": -300,
+		"price": 80
+	},
+	"Sea Urchin": {
+		"edibility": -300,
+		"price": 160
+	},
+	"Common Mushroom": {
+		"edibility": 15,
+		"price": 40
+	},
+	"Small Glow Ring": {
+		"edibility": -300,
+		"price": 100
+	},
+	"Glow Ring": {
+		"edibility": -300,
+		"price": 200
+	},
+	"Small Magnet Ring": {
+		"edibility": -300,
+		"price": 100
+	},
+	"Magnet Ring": {
+		"edibility": -300,
+		"price": 200
+	},
+	"Topaz Ring": {
+		"edibility": -300,
+		"price": 200
+	},
+	"Geode": {
+		"edibility": -300,
+		"price": 50
+	},
+	"Artifact Spot": {
+		"edibility": -300,
+		"price": 0
+	},
+	"Sprinkler": {
+		"edibility": -300,
+		"price": 100
+	},
+	"Apple": {
+		"edibility": 15,
+		"price": 100
+	},
+	"Quality Sprinkler": {
+		"edibility": -300,
+		"price": 450
+	},
+	"Cherry": {
+		"edibility": 15,
+		"price": 80
+	},
+	"Iridium Sprinkler": {
+		"edibility": -300,
+		"price": 1000
+	},
+	"Chub": {
+		"edibility": 10,
+		"price": 50
+	},
+	"Hardwood": {
+		"edibility": -300,
+		"price": 15
+	},
+	"Crab Pot": {
+		"edibility": -300,
+		"price": 50
+	},
+	"Mussel": {
+		"edibility": -300,
+		"price": 30
+	},
+	"Oak Resin": {
+		"edibility": -300,
+		"price": 150
+	},
+	"Fiber": {
+		"edibility": -300,
+		"price": 1
+	},
+	"Wedding Ring": {
+		"edibility": -300,
+		"price": 2000
+	},
+	"Roe": {
+		"edibility": 20,
+		"price": 30
+	},
+	"Glowstone Ring": {
+		"edibility": -300,
+		"price": 200
+	},
+	"Enricher": {
+		"edibility": -300,
+		"price": 200
+	},
+	"Deluxe Bait": {
+		"edibility": -300,
+		"price": 1
+	},
+	"Stardrop Tea": {
+		"edibility": -300,
+		"price": 77
+	},
+	"Prize Ticket": {
+		"edibility": -300,
+		"price": 1
+	},
+	"Powdermelon": {
+		"edibility": 25,
+		"price": 60
+	},
+	"Goby": {
+		"edibility": -25,
+		"price": 150
+	},
+	"Keg": {
+		"price": 50
+	},
+	"Furnace": {
+		"price": 50
+	},
+	"Preserves Jar": {
+		"price": 50
+	},
+	"Cheese Press": {
+		"price": 50
+	},
+	"Mayonnaise Machine": {
+		"price": 50
+	},
+	"Stone Junimo": {
+		"price": 50
+	},
+	"Garden Pot": {
+		"price": 1000
+	},
+	"Boulder": {
+		"price": 0
+	},
+	"Feed Hopper": {
+		"price": 0
+	},
+	"Incubator": {
+		"price": 0
+	},
+	"Rarecrow": {
+		"price": 0
+	},
+	"Chest": {
+		"price": 0
+	},
+	"Campfire": {
+		"price": 0
+	},
+	"Cask": {
+		"price": 0
+	},
+	"Item Pedestal": {
+		"price": 0
+	},
+	"Stone Chest": {
+		"price": 0
+	},
+	"Junimo Chest": {
+		"price": 0
+	},
+	"Hopper": {
+		"price": 0
+	},
+	"Big Chest": {
+		"price": 0
+	},
+	"Big Stone Chest": {
+		"price": 0
+	},
+	"Sneakers": {
+		"defense": 1,
+		"immunity": 0
+	},
+	"Classic Overalls": {
+		"price": 50
+	},
+	"Plain Shirt (F)": {
+		"price": 50
+	},
+	"Shirt": {
+		"price": 50
+	},
+	"Basic Pullover (M)": {
+		"price": 50
+	},
+	"Sports Shirt": {
+		"price": 50
+	},
+	"Cardigan": {
+		"price": 50
+	},
+	"Yellow Suit": {
+		"price": 50
+	},
+	"Farmer Pants": {
+		"price": 50
+	},
+	"Shorts": {
+		"price": 50
+	},
+	"Polka Dot Shorts": {
+		"price": 50
+	},
+	"Oak Bench": {
+		"rotations": 4,
+		"price": 750
+	},
+	"Oak Table": {
+		"rotations": 1,
+		"price": 750
+	},
+	"Walnut Tea-Table": {
+		"rotations": 1,
+		"price": 750
+	},
+	"Indoor Palm": {
+		"boundingBoxSize": {
+			"width": 1,
+			"height": 1
+		},
+		"rotations": 1,
+		"price": 600
+	},
+	"Small Crystal": {
+		"boundingBoxSize": {
+			"width": 1,
+			"height": 1
+		},
+		"rotations": 1,
+		"price": 750
+	},
+	"Basic Window": {
+		"rotations": 1,
+		"price": 300
+	},
+	"Floor TV": {
+		"boundingBoxSize": {
+			"width": 2,
+			"height": 1
+		},
+		"rotations": 1,
+		"price": 700
+	},
+	"Burlap Rug": {
+		"boundingBoxSize": {
+			"width": 2,
+			"height": 2
+		},
+		"rotations": 1,
+		"price": 350
+	},
+	"Metal Window": {
+		"rotations": 1,
+		"price": 800
+	},
+	"Candle Lamp": {
+		"rotations": 1,
+		"price": 1000
+	},
+	"Miner's Crest": {
+		"boundingBoxSize": {
+			"width": 2,
+			"height": 2
+		},
+		"rotations": 1,
+		"price": 1000
+	},
+	"Bamboo Mat": {
+		"boundingBoxSize": {
+			"width": 2,
+			"height": 1
+		},
+		"rotations": 2,
+		"price": 250
+	},
+	"Stone Fireplace": {
+		"rotations": 1,
+		"price": 1500
+	},
+	"Stove Fireplace": {
+		"rotations": 1,
+		"price": 3000
+	},
+	"Bed": {
+		"boundingBoxSize": {
+			"width": 2,
+			"height": 3
+		},
+		"rotations": 1,
+		"price": 5000
+	},
+	"CommunityCenter": {
+		"boundingBoxSize": {
+			"width": 4,
+			"height": 2
+		},
+		"rotations": 1,
+		"price": 999
+	},
+	"Rusty Sword": {
+		"defense": 0,
+		"minDamage": 2,
+		"maxDamage": 5,
+		"speed": 0,
+		"knockback": 1,
+		"critChance": 0.02,
+		"critMultiplier": 3,
+		"areaOfEffect": 0,
+		"precision": 0
+	},
+	"Slingshot": {
+		"defense": 0,
+		"minDamage": 1,
+		"maxDamage": 3,
+		"speed": 308,
+		"knockback": 1,
+		"critChance": 0.02,
+		"critMultiplier": 3,
+		"areaOfEffect": 0,
+		"precision": 0
+	},
+	"Scythe": {
+		"defense": 0,
+		"minDamage": 1,
+		"maxDamage": 3,
+		"speed": 0,
+		"knockback": 1,
+		"critChance": 0.02,
+		"critMultiplier": 3,
+		"areaOfEffect": 0,
+		"precision": 0
+	},
+	"Bamboo Pole": {
+		"attachmentSlots": 0
+	},
+	"Advanced Iridium Rod": {
+		"attachmentSlots": 3
+	},
+	"Smoked Pufferfish": {
+		"edibility": 0,
+		"price": 400
+	},
+	"Smoked Salmon": {
+		"edibility": 22,
+		"price": 150
+	},
+	"Smoked Goby": {
+		"edibility": 0,
+		"price": 300
+	},
+	"Blueberry Wine": {
+		"edibility": 17,
+		"price": 150
+	},
+	"Powdermelon Wine": {
+		"edibility": 43,
+		"price": 180
+	},
+	"Rabbit's Foot": {
+		"edibility": -300,
+		"price": 565
+	},
+	"Book of Mysteries": {
+		"edibility": -300,
+		"price": 3000
+	},
+	"Monster Compendium": {
+		"edibility": -300,
+		"price": 2000
+	}
+}

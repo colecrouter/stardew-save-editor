@@ -1,17 +1,49 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { readChildren } from "../../src/lib/editor/family/children-data.ts";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
+import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture } from "./children-fixture.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";
 
-it("searches catalog hats, previews a replacement privately and restores focus on Cancel", async () => {
-	const opened = await renderBrowserWorkspace(
-		childrenFixture(),
-		"Relationships",
-	);
+it("retries a failed dependency without losing the hat search or child draft", async () => {
+	// Hold the first shared request before mounting either metadata consumer.
+	// The model starts without its usual preloaded test catalog.
+	const metadata =
+		Promise.withResolvers<Awaited<typeof itemMetadataResource.promise>>();
+	const giftTastes = await giftTastesResource.promise;
+	const pendingTastes = Promise.withResolvers<typeof giftTastes>();
+	const resource = vi
+		.spyOn(itemMetadataResource, "promise", "get")
+		.mockReturnValue(metadata.promise);
+	const tastesResource = vi
+		.spyOn(giftTastesResource, "promise", "get")
+		.mockReturnValue(pendingTastes.promise);
+	let opened: Awaited<ReturnType<typeof renderBrowserWorkspace>> | undefined;
 	try {
+		opened = await renderBrowserWorkspace(childrenFixture(), "Relationships", {
+			deferItemMetadata: true,
+		});
 		const { page, model } = opened;
+		await expect
+			.element(page.getByText("Loading gift recommendations…"))
+			.toBeVisible();
+		// A gift-only query has no name matches while its taste table is pending.
+		await page
+			.getByRole("searchbox", { name: "Search villagers or gifts" })
+			.fill("Amethyst");
+		await expect
+			.element(page.getByRole("region", { name: "Abigail relationship" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(page.getByText("No villagers match your search"))
+			.not.toBeInTheDocument();
+		pendingTastes.reject(new Error("Gift tastes unavailable"));
+		await expect
+			.element(page.getByText(/Gift search is unavailable/))
+			.toBeVisible();
 		await page.getByRole("tab", { name: "Children (2)" }).click();
 		const card = page.getByRole("region", { name: "Juniper child" });
 		const trigger = card.getByRole("button", { name: "Edit child" });
@@ -20,19 +52,49 @@ it("searches catalog hats, previews a replacement privately and restores focus o
 			.element(card.getByRole("textbox", { name: "New name for Juniper" }))
 			.toHaveFocus();
 		const hats = card.getByRole("combobox", { name: "Hat", exact: true });
-		await hats.click();
-		// Establish catalog readiness before filtering. Each locator assertion retries
-		// the expected outcome under the shared assertion deadline.
+		await expect.element(card.getByText("Loading hats…")).toBeVisible();
+		const days = card.getByRole("spinbutton", { name: "Days old" });
+		await days.fill("120");
+		await hats.fill("Straw");
+		metadata.reject(new Error("Item metadata unavailable"));
 		await expect
-			.element(page.getByRole("option", { name: /Straw Hat/ }))
+			.element(card.getByText("The hat catalog could not be loaded."))
 			.toBeVisible();
+		await expect.element(hats).toHaveValue("Straw");
+		await expect
+			.element(page.getByText(/Game item data could not be loaded/))
+			.toBeVisible();
+		expect(
+			model.atomBindings.registry.get(model.atomBindings.itemMetadata),
+		).toBeUndefined();
+
+		// Retry while the child editor stays mounted. Success must publish the
+		// metadata for existing items as well as populate the replacement list.
+		resource.mockRestore();
+		tastesResource.mockRestore();
+		await card.getByRole("button", { name: "Try again" }).click();
+		await expect
+			.element(page.getByText(/Game item data could not be loaded/))
+			.not.toBeInTheDocument();
+		await expect
+			.poll(() =>
+				model.atomBindings.registry.get(model.atomBindings.itemMetadata),
+			)
+			.toBe(testItemMetadata);
+		await expect
+			.element(card.getByText("The hat catalog could not be loaded."))
+			.not.toBeInTheDocument();
+		// Retry returns focus to the original, still-filtered input.
+		await expect.element(hats).toHaveFocus();
+		await expect.element(hats).toHaveValue("Straw");
+		await expect.element(days).toHaveValue(120);
+		const strawHat = page.getByRole("option", { name: /Straw Hat/ });
+		await expect.element(strawHat).toBeVisible();
 		await hats.fill("no matching hats");
 		await expect.element(page.getByText("No hats found.")).toBeVisible();
-		await expect
-			.element(page.getByRole("option", { name: /Straw Hat/ }))
-			.not.toBeInTheDocument();
 		await hats.fill("Straw");
-		await page.getByRole("option", { name: /Straw Hat/ }).click();
+		await expect.element(strawHat).toBeVisible();
+		await strawHat.click();
 		await expect.element(hats).toHaveValue("Straw Hat");
 		// The portrait is decorative and hidden from accessibility queries. Inspect
 		// its metadata to verify that the replacement is previewed before Apply.
@@ -45,13 +107,15 @@ it("searches catalog hats, previews a replacement privately and restores focus o
 			)
 			.toBe("Straw Hat");
 		expect(
-			readChildren((await model.snapshot()).document)[0]?.hat.name,
+			readChildren((await model.snapshot()).document, testItemMetadata)[0]?.hat
+				.name,
 		).not.toBe("Straw Hat");
 		await card.getByRole("button", { name: "Apply child changes" }).click();
 		await expect
 			.poll(
 				async () =>
-					readChildren((await model.snapshot()).document)[0]?.hat.name,
+					readChildren((await model.snapshot()).document, testItemMetadata)[0]
+						?.hat.name,
 			)
 			.toBe("Straw Hat");
 		expect((await model.snapshot()).entries).toHaveLength(1);
@@ -59,10 +123,32 @@ it("searches catalog hats, previews a replacement privately and restores focus o
 		await expect.element(trigger).toHaveFocus();
 		await model.commands.undo();
 		expect(
-			readChildren((await model.snapshot()).document)[0]?.hat.name,
+			readChildren((await model.snapshot()).document, testItemMetadata)[0]?.hat
+				.name,
 		).not.toBe("Straw Hat");
+		// Friendships stays mounted while editing children. Its gift art
+		// should recover from the same metadata retry without a remount.
+		await page.getByRole("tab", { name: "Friendships" }).click();
+		await expect
+			.element(
+				page.getByRole("searchbox", { name: "Search villagers or gifts" }),
+			)
+			.toHaveValue("Amethyst");
+		await expect
+			.element(page.getByText(/Gift search is unavailable/))
+			.not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole("img", { name: "Amethyst" }).first())
+			.toBeVisible();
+		await expect
+			.element(page.getByRole("region", { name: "Alex relationship" }))
+			.not.toBeInTheDocument();
 	} finally {
-		await opened.dispose();
+		metadata.resolve(testItemMetadata);
+		pendingTastes.resolve(giftTastes);
+		resource.mockRestore();
+		tastesResource.mockRestore();
+		await opened?.dispose();
 	}
 });
 
@@ -90,7 +176,9 @@ it("previews appearance and age privately, then applies the combined child edit 
 			.toHaveValue(13);
 		await expect.element(card.getByText("Baby", { exact: true })).toBeVisible();
 		await expect.element(card.getByText("13 days old")).toBeVisible();
-		expect(readChildren((await model.snapshot()).document)[0]).toMatchObject({
+		expect(
+			readChildren((await model.snapshot()).document, testItemMetadata)[0],
+		).toMatchObject({
 			gender: "Female",
 			daysOld: 64,
 		});
@@ -105,7 +193,10 @@ it("previews appearance and age privately, then applies the combined child edit 
 			.not.toBeInTheDocument();
 		await card.getByRole("button", { name: "Apply child changes" }).click();
 		await expect
-			.poll(async () => readChildren((await model.snapshot()).document)[0])
+			.poll(
+				async () =>
+					readChildren((await model.snapshot()).document, testItemMetadata)[0],
+			)
 			.toMatchObject({
 				gender: "Male",
 				darkSkinned: false,
@@ -115,7 +206,9 @@ it("previews appearance and age privately, then applies the combined child edit 
 			});
 		expect((await model.snapshot()).entries).toHaveLength(1);
 		await model.commands.undo();
-		expect(readChildren((await model.snapshot()).document)[0]).toMatchObject({
+		expect(
+			readChildren((await model.snapshot()).document, testItemMetadata)[0],
+		).toMatchObject({
 			gender: "Female",
 			darkSkinned: true,
 			daysOld: 64,
@@ -186,9 +279,10 @@ it("keeps typing private, applies one rename, and restores it with Undo/Redo", a
 		const input = page.getByRole("textbox", { name: "New name for Juniper" });
 		await input.fill("Hazel");
 		const original = input.element();
-		expect(readChildren((await model.snapshot()).document)[0]?.name).toBe(
-			"Juniper",
-		);
+		expect(
+			readChildren((await model.snapshot()).document, testItemMetadata)[0]
+				?.name,
+		).toBe("Juniper");
 		await page
 			.getByRole("region", { name: "Juniper child" })
 			.getByRole("button", { name: "Apply child changes" })
@@ -261,7 +355,7 @@ it("rejects a draft after another edit rather than refreshing its captured revis
 		await first.getByRole("button", { name: "Apply child changes" }).click();
 		await expect.element(first.getByRole("status")).not.toBeEmptyDOMElement();
 		expect(
-			readChildren((await model.snapshot()).document).map(
+			readChildren((await model.snapshot()).document, testItemMetadata).map(
 				(child) => child.name,
 			),
 		).toEqual(["Juniper", "Willow"]);

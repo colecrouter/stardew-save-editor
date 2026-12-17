@@ -13,6 +13,7 @@ import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { requireRecord } from "../helpers/assertions.ts";
 import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 // Small documents exercise capability boundaries independently of XML/catalog
 // size. Opaque sibling data must remain exact through field edits and history.
@@ -57,7 +58,7 @@ describe("bounded backpack edits", () => {
 				const original = fixture();
 				const session = yield* makeHistorySession(original);
 				const before = yield* session.snapshot;
-				const view = readBackpacks(before);
+				const view = readBackpacks(before, testItemMetadata);
 				const slot = required(required(view[0]).slots[0]);
 				const entityId = slot.entityId;
 				Object.assign(slot, { quantity: 900 });
@@ -197,8 +198,9 @@ describe("bounded backpack edits", () => {
 					}),
 				);
 				expect(
-					readBackpacks(edited).find((view) => view.ownerId === "2")?.slots[0]
-						?.quantity,
+					readBackpacks(edited, testItemMetadata).find(
+						(view) => view.ownerId === "2",
+					)?.slots[0]?.quantity,
 				).toBe(7);
 				yield* session.undo;
 				const restored = yield* session.undo;
@@ -411,9 +413,11 @@ describe("bounded backpack edits", () => {
 				const session = yield* makeHistorySession(document);
 				const before = yield* session.snapshot;
 				expect(before.identities).toEqual({});
-				expect(readBackpacks(before).every((view) => !view.supported)).toBe(
-					true,
-				);
+				expect(
+					readBackpacks(before, testItemMetadata).every(
+						(view) => !view.supported,
+					),
+				).toBe(true);
 				const after = yield* session.execute([
 					{ type: "farm-name", value: "New farm" },
 				]);
@@ -511,11 +515,9 @@ describe("bounded backpack edits", () => {
 				const session = yield* makeHistorySession(document);
 				const before = yield* session.snapshot;
 				expect(Object.keys(before.identities)).toEqual(["1"]);
-				expect(readBackpacks(before).map((view) => view.supported)).toEqual([
-					true,
-					false,
-					false,
-				]);
+				expect(
+					readBackpacks(before, testItemMetadata).map((view) => view.supported),
+				).toEqual([true, false, false]);
 				const after = yield* session.transact(
 					setInventoryItem({
 						ownerId: "1",
@@ -608,10 +610,13 @@ it("projects opaque item identifiers without invoking their conversion fields", 
 		name: "Opaque ID",
 	};
 	const before = structuredClone(document);
-	const view = readBackpacks({
-		document,
-		identities: { "1": ["a", "b", "c"] },
-	});
+	const view = readBackpacks(
+		{
+			document,
+			identities: { "1": ["a", "b", "c"] },
+		},
+		testItemMetadata,
+	);
 	expect(view[0]?.slots[0]?.itemId).toBe("");
 	expect(view[0]?.slots[0]).not.toHaveProperty("raw");
 	expect(document).toEqual(before);

@@ -1,3 +1,4 @@
+import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
 	readItemVisual,
@@ -93,7 +94,15 @@ export function objectMapTile(
 		: undefined;
 }
 
-export function readLocations(document: SaveDocument): LocationInspection[] {
+/** Inspect saved locations, map positions, and storage links.
+ * Pass the item catalog to resolve object sprites and check furniture frames
+ * against their sheets. Omitting it leaves those sprites out while preserving
+ * saved positions, collision information, and storage links.
+ */
+export function readLocations(
+	document: SaveDocument,
+	catalog?: ItemMetadata,
+): LocationInspection[] {
 	const locations: LocationInspection[] = [];
 	let sharedChestEndpoints:
 		| Readonly<Partial<Record<string, number>>>
@@ -161,7 +170,7 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 											...bounds,
 											index,
 											name: item.name ?? item.itemId ?? "Furniture",
-											sprite: readFurnitureSprite(item),
+											sprite: readFurnitureSprite(item, catalog),
 										},
 									]
 								: [];
@@ -198,7 +207,8 @@ export function readLocations(document: SaveDocument): LocationInspection[] {
 					chestOwnerId: storage
 						? chestOwnerId(placedObjectPath(path, index) + storage.suffix)
 						: undefined,
-					visual: farmMap === undefined ? undefined : readItemVisual(value),
+					visual:
+						farmMap === undefined ? undefined : readItemVisual(value, catalog),
 					worldFrame:
 						farmMap !== undefined && value.$type === "StardewValley.Fence"
 							? fenceFrame(value.itemId, value.whichType, value.isGate === true)
@@ -241,8 +251,8 @@ type Furniture = Exclude<
 >;
 
 /** Project the saved world frame only when it matches the shipped vanilla sheet. */
-function readFurnitureSprite(item: Furniture) {
-	const visual = readItemVisual(item);
+function readFurnitureSprite(item: Furniture, catalog?: ItemMetadata) {
+	const visual = readItemVisual(item, catalog);
 	const box = item.boundingBox;
 	const { X, Y, Width, Height } = item.sourceRect ?? {};
 	if (

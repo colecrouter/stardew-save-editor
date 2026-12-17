@@ -1,11 +1,12 @@
 import { Sprite } from "../../ui/art/Sprite.svelte.ts";
-import { ItemData, ItemDescription } from "../inventory/ItemData.ts";
+import { itemDescriptionKey } from "../inventory/item-description-key.ts";
+import type { itemMetadataResource } from "../inventory/item-metadata.ts";
 
 /** Display-only output metadata, independent of raw save records and legacy proxies. */
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
 export interface RecipePresentation {
-	description?: string | undefined;
+	descriptionKey?: string;
 	sprite?:
 		| {
 				sheet: string;
@@ -18,18 +19,24 @@ export interface RecipePresentation {
 		  }
 		| undefined;
 }
-const cache = new Map<string, RecipePresentation>();
-/** Resolve static catalog metadata once; unsupported outputs retain a visible fallback. */
+/** Resolve presentation from the catalog passed by the awaiting recipe panel. */
 export function recipePresentation(
-	outputName: string | undefined,
+	outputId: string | undefined,
+	metadata: Awaited<typeof itemMetadataResource.promise>,
 ): RecipePresentation {
-	if (!(outputName != null && outputName !== "")) return {};
-	const existing = cache.get(outputName);
-	if (existing) return existing;
-	const info = ItemData.get(outputName);
+	// Object and big-craftable keys overlap. Use the generated family as well
+	// as the ID so an output never borrows another item's art or text.
+	if (outputId === undefined) return {};
+	const info = outputId.startsWith("(O)")
+		? metadata.objects.get(outputId.slice(3))
+		: outputId.startsWith("(BC)")
+			? metadata.bigCraftables.get(outputId.slice(4))
+			: undefined;
 	if (!info) return {};
 	const sprite = new Sprite(info);
-	const result: RecipePresentation = { description: ItemDescription(info) };
+	const result: RecipePresentation = {
+		descriptionKey: itemDescriptionKey(info),
+	};
 	// A catalog entry can exist without a supported sheet rectangle. Never draw
 	// another cell as a substitute for a missing recipe picture.
 	if (sprite.sourceRect.width > 0 && sprite.sourceRect.height > 0) {
@@ -40,6 +47,5 @@ export function recipePresentation(
 			...sprite.sourceRect,
 		};
 	}
-	cache.set(outputName, result);
 	return result;
 }

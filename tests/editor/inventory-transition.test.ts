@@ -7,7 +7,7 @@ import {
 	readBackpacks,
 	readChests,
 } from "../../src/lib/editor/inventory/inventory-views";
-import * as itemCatalog from "../../src/lib/editor/inventory/ItemData";
+import * as itemCatalog from "../../src/lib/editor/inventory/item-identity";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import {
 	coreOperations,
@@ -144,7 +144,7 @@ describe("prepared inventory transitions", () => {
 					itemId: "24",
 				};
 				const spy = vi
-					.spyOn(itemCatalog, "ResolveItemData")
+					.spyOn(itemCatalog, "resolveCatalogItem")
 					.mockImplementation(() => {
 						throw new Error("catalog defect");
 					});

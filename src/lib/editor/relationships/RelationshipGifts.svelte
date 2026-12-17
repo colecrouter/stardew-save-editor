@@ -1,17 +1,25 @@
 <script lang="ts">
 	import StudyTooltip from "../../ui/kit/StudyTooltip.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import type { ItemMetadata } from "../inventory/item-metadata.ts";
+	import type { GiftTastes } from "./gift-tastes.ts";
 	import { relationshipGifts } from "./relationship-gifts.ts";
 
-	interface Props {
+	let {
+		name,
+		catalog,
+		tastes,
+	}: {
 		name: string;
-	}
-	let { name }: Props = $props();
-	const gifts = $derived(relationshipGifts(name));
+		catalog: ItemMetadata;
+		tastes: GiftTastes;
+	} = $props();
+
+	const gifts = $derived(relationshipGifts(name, catalog, tastes));
 </script>
 
 <!-- Recommendations are catalog data, including for missing saved friendships.
-     Focusable tooltip triggers make the same names reachable without hovering. -->
+	     Focusable tooltip triggers make the same names reachable without hovering. -->
 {#if gifts.loves.length || gifts.universalLoves.length}
 	<div
 		class="gift-guidance"

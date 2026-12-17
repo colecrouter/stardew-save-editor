@@ -19,7 +19,8 @@
 		type InventorySlot,
 		isEquipmentSlot as isEquipment,
 	} from "./inventory-slot.ts";
-	import { catalogChoices } from "./item-catalog.ts";
+	import { itemConstructionResource } from "./item-construction.svelte.ts";
+	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -101,6 +102,15 @@
 	const selectedOwner = $derived(selection.selectedOwner);
 	const selected = $derived(selection.selected);
 	const browsing = $derived(selected?.empty && !isEquipment(selected));
+
+	function canFocusPicker() {
+		// A late load can complete after focus has moved to another control.
+		// Transfer focus only from the empty slot that still owns this picker.
+		return (
+			document.activeElement?.getAttribute("data-inventory-entity") ===
+			selected?.entityId
+		);
+	}
 	type SlotChange = { kind: "add"; catalogId: string } | { kind: "remove" };
 	// Keep clothing and footwear together before accessories in the grid.
 	const equipmentOrder = [
@@ -225,7 +235,13 @@
 			: slotLabel(item)}
 		disabled={moving}
 		draggable={!item.empty && !moving}
-		onclick={(event) => drag.click(event, item)}
+		onclick={(event) => {
+			// Safari does not focus clicked buttons. Establish the slot as the
+			// focus owner so the picker can hand off without stealing focus later.
+			if (item.empty && !isEquipment(item))
+				event.currentTarget.focus({ preventScroll: true });
+			drag.click(event, item);
+		}}
 		onpointerdown={(event) => drag.pointerDown(event, item)}
 		onpointermove={drag.pointerMove}
 		onpointerup={drag.pointerUp}
@@ -293,6 +309,7 @@
 				class="possessions"
 				bind:this={possessions}
 			>
+				<ItemMetadataStatus {model} />
 				{#if backpack?.supported}
 					<section
 						aria-label={`${backpack.name}'s equipment`}
@@ -454,15 +471,38 @@
 						</p>
 					</section>
 				{:else if selected?.empty}
-					<BackpackItemPicker
-						slot={selected.slot}
-						inventoryKind={selectedOwner?.kind === "chest"
-							? "chest"
-							: "backpack"}
-						entries={catalogChoices}
-						error={operationError}
-						onadd={(id) => changeSlot({ kind: "add", catalogId: id })}
-					/>
+					{#await itemConstructionResource.catalogPromise}
+						<div class="empty-detail">
+							<p role="status">Loading items…</p>
+						</div>
+					{:then catalog}
+						<BackpackItemPicker
+							entries={catalog.catalogChoices}
+							slot={selected.slot}
+							inventoryKind={selectedOwner?.kind === "chest"
+								? "chest"
+								: "backpack"}
+							error={operationError}
+							canFocusSearch={canFocusPicker}
+							onadd={(id) => changeSlot({ kind: "add", catalogId: id })}
+						/>
+					{:catch}
+						<div class="empty-detail">
+							<p role="status">Could not load the item picker.</p>
+
+							<p>
+								If retrying fails, export any edits before reloading the editor.
+							</p>
+
+							<button
+								type="button"
+								class="study-button"
+								onclick={() => itemConstructionResource.retryCatalog()}
+							>
+								Try again
+							</button>
+						</div>
+					{/await}
 				{:else}
 					<p role="status">
 						The selected item is no longer available. Select another slot.

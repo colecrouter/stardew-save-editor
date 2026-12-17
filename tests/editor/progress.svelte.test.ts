@@ -1,6 +1,13 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
+import { get } from "svelte/store";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import {
+	type ProgressDiagnosticData,
+	progressDiagnosticsResource,
+} from "../../src/lib/editor/progress/progress-diagnostics.ts";
+import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
+import { setShipment } from "../../src/lib/editor/progress/shipment-operations.ts";
 import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
@@ -13,6 +20,57 @@ afterEach(() =>
 	localStorage.removeItem("stardew-editor:hide-progress-spoilers"),
 );
 
+it("keeps collection controls available while diagnostics are loading", async () => {
+	const diagnostics = await progressDiagnosticsResource.promise;
+	const request = Promise.withResolvers<ProgressDiagnosticData>();
+	const resource = vi
+		.spyOn(progressDiagnosticsResource, "promise", "get")
+		.mockReturnValue(request.promise);
+	const document = tinyEditorFixture();
+	document.SaveGame.player.basicShipped = [];
+	let opened: Awaited<ReturnType<typeof renderTestWorkspace>> | undefined;
+	try {
+		opened = await renderTestWorkspace(document, "Progress");
+		const { page, model } = opened;
+		await page.findByText("Loading Perfection requirements…");
+		const before = get(model.view)?.revision ?? -1;
+		const projection = model.loadProgress(before);
+		await fireEvent.click(
+			page.getByRole("tab", { name: "Shipping collection" }),
+		);
+		const collection = within(
+			page.getByRole("region", { name: "Shipping collection" }),
+		);
+		expect(collection.getAllByRole("spinbutton")[0]).toHaveProperty(
+			"disabled",
+			false,
+		);
+		// A committed edit can advance the revision without waiting for the
+		// diagnostics. Both revisions share the pending read of the latest save.
+		await model.commands.transact(
+			setShipment({
+				farmerId: String(document.SaveGame.player.UniqueMultiplayerID),
+				itemId: "24",
+				count: 1,
+			}),
+		);
+		const after = get(model.view)?.revision ?? -1;
+		expect(after).toBeGreaterThan(before);
+		expect(model.loadProgress(after)).toBe(projection);
+		request.resolve(diagnostics);
+		await projection;
+		expect(model.loadProgress(after)).toBe(projection);
+		await fireEvent.click(page.getByRole("tab", { name: "Perfection" }));
+		expect(
+			await page.findByRole("heading", { name: "Farm Perfection" }),
+		).toBeTruthy();
+	} finally {
+		request.resolve(diagnostics);
+		await opened?.dispose();
+		resource.mockRestore();
+	}
+});
+
 it("opens both progress views and navigates to recipe editing without changing the save", async () => {
 	const document = tinyEditorFixture();
 	Object.assign(document.SaveGame.player, {
@@ -24,10 +82,11 @@ it("opens both progress views and navigates to recipe editing without changing t
 	try {
 		const { page, model } = opened;
 		expect(
-			page.getByRole("heading", { name: "Cooking recipes made" }),
+			await page.findByRole("heading", { name: "Cooking recipes made" }),
 		).toBeTruthy();
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
-		expect(page.getByText("Gourmet Chef")).toBeTruthy();
+		await page.findByRole("searchbox", { name: "Search achievements" });
+		expect(await page.findByText("Gourmet Chef")).toBeTruthy();
 		await fireEvent.click(page.getByRole("button", { name: "Edit recipes" }));
 		expect(page.getByRole("heading", { name: /^Recipes$/ })).toBeTruthy();
 		expect((await model.snapshot()).entries).toHaveLength(0);
@@ -48,11 +107,16 @@ it("updates completion after an edit and Undo while retaining saved award status
 	const opened = await renderTestWorkspace(document, "Progress");
 	try {
 		const { page, model } = opened;
+		await page.findByRole("region", {
+			name: "Cooking recipes made requirements",
+		});
 		const cooking = () =>
 			within(
 				page.getByRole("region", { name: "Cooking recipes made requirements" }),
 			);
-		expect(cooking().getByText(/0 \/ 81 complete/)).toBeTruthy();
+		// The progress total comes from the fixture catalog for this build.
+		const recipeCount = recipeDefinitions("cooking").length;
+		expect(cooking().getByText(`0 / ${recipeCount} complete`)).toBeTruthy();
 		await fireEvent.click(page.getByRole("button", { name: "Edit recipes" }));
 		await fireEvent.input(
 			page.getByRole("spinbutton", { name: "Fried Egg cooked" }),
@@ -61,19 +125,20 @@ it("updates completion after an edit and Undo while retaining saved award status
 		await fireEvent.click(page.getByRole("link", { name: /^Progress$/ }));
 		await model.snapshot();
 		await waitFor(() =>
-			expect(cooking().getByText(/1 \/ 81 complete/)).toBeTruthy(),
+			expect(cooking().getByText(`1 / ${recipeCount} complete`)).toBeTruthy(),
 		);
 		expect(
 			cooking().getByRole("progressbar").getAttribute("aria-valuenow"),
 		).toBe("1");
 		await model.commands.undo();
 		await waitFor(() =>
-			expect(cooking().getByText(/0 \/ 81 complete/)).toBeTruthy(),
+			expect(cooking().getByText(`0 / ${recipeCount} complete`)).toBeTruthy(),
 		);
 		expect(
 			cooking().getByRole("progressbar").getAttribute("aria-valuenow"),
 		).toBe("0");
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
+		await page.findByRole("searchbox", { name: "Search achievements" });
 		await fireEvent.input(
 			page.getByRole("searchbox", { name: "Search achievements" }),
 			{ target: { value: "Cook 10" } },
@@ -92,6 +157,7 @@ it("keeps achievement searches across tab changes and separates recorded awards 
 	try {
 		const { page, model } = opened;
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
+		await page.findByRole("searchbox", { name: "Search achievements" });
 		expect(
 			page
 				.getByRole("progressbar", { name: "Recorded achievements" })
@@ -107,6 +173,7 @@ it("keeps achievement searches across tab changes and separates recorded awards 
 		);
 		await fireEvent.click(page.getByRole("tab", { name: "Perfection" }));
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
+		await page.findByRole("searchbox", { name: "Search achievements" });
 		expect(
 			page.getByRole("searchbox", { name: "Search achievements" }),
 		).toHaveProperty("value", "Cook 10");
@@ -123,6 +190,7 @@ it("explains historical-only festival evidence instead of showing an invented sc
 	try {
 		const { page } = opened;
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
+		await page.findByRole("searchbox", { name: "Search achievements" });
 		await fireEvent.input(
 			page.getByRole("searchbox", { name: "Search achievements" }),
 			{ target: { value: "Blue Ribbon" } },
@@ -147,6 +215,7 @@ it("hides spoilers by default while retaining totals and allowing an explicit op
 	try {
 		const { page, model } = opened;
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
+		await page.findByRole("searchbox", { name: "Search achievements" });
 		expect(page.queryByRole("heading", { name: "A Distant Shore" })).toBeNull();
 		expect(
 			page.getByRole("checkbox", { name: "Hide spoilers" }),
@@ -194,9 +263,10 @@ it.each(["true", "false", "invalid"])(
 				page.getByRole("checkbox", { name: "Hide spoilers" }),
 			).toHaveProperty("checked", hidden);
 			expect(
-				page.getByRole("heading", { name: "Cooking recipes made" }),
+				await page.findByRole("heading", { name: "Cooking recipes made" }),
 			).toBeTruthy();
 			await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
+			await page.findByRole("searchbox", { name: "Search achievements" });
 			expect(
 				page.queryAllByRole("heading", { name: "A Distant Shore" }),
 			).toHaveLength(hidden ? 0 : 1);
@@ -260,6 +330,7 @@ it("keeps spoilers hidden and the session usable when browser storage is blocked
 		opened = await renderTestWorkspace(tinyEditorFixture(), "Progress");
 		const { page, model } = opened;
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
+		await page.findByRole("searchbox", { name: "Search achievements" });
 		expect(
 			page.getByRole("checkbox", { name: "Hide spoilers" }),
 		).toHaveProperty("checked", true);

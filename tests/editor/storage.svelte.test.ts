@@ -2,7 +2,8 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestDocument } from "../helpers/open-editor.ts";
 import { fixtureXml, parser } from "./fixtures";
 import StorageHarness from "./StorageHarness.svelte";
@@ -67,7 +68,7 @@ it("searches across chests, picks eligible items and changes quality with one Un
 		await fireEvent.click(page.getByRole("button", { name: "Gold" }));
 		await waitFor(async () =>
 			expect(
-				readChests(await opened.model.snapshot())
+				readChests(await opened.model.snapshot(), testItemMetadata)
 					.filter(
 						(owner) =>
 							owner.name.includes("Apple Storage") ||
@@ -80,7 +81,7 @@ it("searches across chests, picks eligible items and changes quality with one Un
 		await opened.model.commands.undo();
 		await waitFor(async () =>
 			expect(
-				readChests(await opened.model.snapshot())
+				readChests(await opened.model.snapshot(), testItemMetadata)
 					.filter(
 						(owner) =>
 							owner.name.includes("Apple Storage") ||

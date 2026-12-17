@@ -1,10 +1,13 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import { createCatalogItem } from "../../src/lib/editor/inventory/item-catalog";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
+import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { installSyntheticPointerCapture } from "../helpers/synthetic-pointer-capture.ts";
+import {
+	dispatchDragPointer,
+	installSyntheticPointerCapture,
+} from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
 import { exportDocument, fixtureXml, parser } from "./fixtures";
 
@@ -193,7 +196,7 @@ describe("placed chest inventory controls", () => {
 				page.getByRole("button", { name: "Chest slot 70: Empty" }),
 			);
 			await fireEvent.input(
-				page.getByRole("searchbox", { name: "Search items" }),
+				await page.findByRole("searchbox", { name: "Search items" }),
 				{ target: { value: "Parsnip" } },
 			);
 			await fireEvent.click(
@@ -260,13 +263,13 @@ describe("placed chest inventory controls", () => {
 		const source = page.getByRole("button", { name: "Chest slot 1: Wood" });
 		const hit = vi.spyOn(document, "elementFromPoint").mockReturnValue(source);
 		try {
-			await fireEvent.pointerDown(source, {
+			dispatchDragPointer(source, "pointerdown", {
 				pointerId: 12,
 				pointerType: "touch",
 				clientX: 30,
 				clientY: 140,
 			});
-			await fireEvent.pointerMove(source, {
+			dispatchDragPointer(source, "pointermove", {
 				pointerId: 12,
 				pointerType: "touch",
 				clientX: 30,
@@ -278,20 +281,20 @@ describe("placed chest inventory controls", () => {
 			// unknown so they cannot weaken the surrounding saved-data assertions.
 			expect(scroll).toHaveBeenCalledWith(0, expect.any(Number) as unknown);
 			expect(scroll.mock.calls[0]?.[1]).toBeLessThan(0);
-			await fireEvent.pointerCancel(source, {
+			dispatchDragPointer(source, "pointercancel", {
 				pointerId: 12,
 				pointerType: "touch",
 			});
 			expect(cancel).toHaveBeenCalledWith(42);
 			expect((await opened.model.snapshot()).entries).toHaveLength(0);
 			// Destruction also owns cleanup if the view disappears mid-gesture.
-			await fireEvent.pointerDown(source, {
+			dispatchDragPointer(source, "pointerdown", {
 				pointerId: 13,
 				pointerType: "touch",
 				clientX: 30,
 				clientY: 140,
 			});
-			await fireEvent.pointerMove(source, {
+			dispatchDragPointer(source, "pointermove", {
 				pointerId: 13,
 				pointerType: "touch",
 				clientX: 30,

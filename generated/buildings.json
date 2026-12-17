@@ -5,30 +5,9 @@
 			"X": 3,
 			"Y": 2
 		},
-		"texture": "Junimo Hut.png",
-		"textureSize": {
-			"X": 256,
-			"Y": 64
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Junimos will harvest crops around the hut for you.",
-		"buildCost": 20000,
-		"buildMaterials": [
-			{
-				"item": "Stone",
-				"amount": 200
-			},
-			{
-				"item": "Starfruit",
-				"amount": 9
-			},
-			{
-				"item": "Fiber",
-				"amount": 100
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Earth Obelisk",
@@ -36,26 +15,9 @@
 			"X": 3,
 			"Y": 2
 		},
-		"texture": "Earth Obelisk.png",
-		"textureSize": {
-			"X": 48,
-			"Y": 128
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Warps you to the mountains.",
-		"buildCost": 500000,
-		"buildMaterials": [
-			{
-				"item": "Iridium Bar",
-				"amount": 10
-			},
-			{
-				"item": "Earth Crystal",
-				"amount": 10
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Water Obelisk",
@@ -63,30 +25,9 @@
 			"X": 3,
 			"Y": 2
 		},
-		"texture": "Water Obelisk.png",
-		"textureSize": {
-			"X": 48,
-			"Y": 128
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Warps you to the beach.",
-		"buildCost": 500000,
-		"buildMaterials": [
-			{
-				"item": "Iridium Bar",
-				"amount": 5
-			},
-			{
-				"item": "Clam",
-				"amount": 10
-			},
-			{
-				"item": "Coral",
-				"amount": 10
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Desert Obelisk",
@@ -94,30 +35,9 @@
 			"X": 3,
 			"Y": 2
 		},
-		"texture": "Desert Obelisk.png",
-		"textureSize": {
-			"X": 48,
-			"Y": 128
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Warps you to the desert.",
-		"buildCost": 1000000,
-		"buildMaterials": [
-			{
-				"item": "Iridium Bar",
-				"amount": 20
-			},
-			{
-				"item": "Coconut",
-				"amount": 10
-			},
-			{
-				"item": "Cactus Fruit",
-				"amount": 10
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Island Obelisk",
@@ -125,30 +45,9 @@
 			"X": 3,
 			"Y": 2
 		},
-		"texture": "Island Obelisk.png",
-		"textureSize": {
-			"X": 48,
-			"Y": 128
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Warps you to Ginger Island.",
-		"buildCost": 1000000,
-		"buildMaterials": [
-			{
-				"item": "Iridium Bar",
-				"amount": 10
-			},
-			{
-				"item": "Dragon Tooth",
-				"amount": 10
-			},
-			{
-				"item": "Banana",
-				"amount": 10
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Gold Clock",
@@ -156,17 +55,9 @@
 			"X": 3,
 			"Y": 2
 		},
-		"texture": "Gold Clock.png",
-		"textureSize": {
-			"X": 48,
-			"Y": 80
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Prevents debris from appearing on your farm. Keeps fences from decaying.",
-		"buildCost": 10000000,
-		"buildMaterials": []
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Coop",
@@ -174,21 +65,9 @@
 			"X": 6,
 			"Y": 3
 		},
-		"texture": "Coop.png",
-		"textureSize": {
-			"X": 96,
-			"Y": 112
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 96,
-			"Height": 112
-		},
 		"maxOccupants": 4,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "Houses 4 coop-dwelling animals.",
 		"validOccupantTypes": [
 			"Coop"
 		],
@@ -210,17 +89,6 @@
 				},
 				"indestructible": true
 			}
-		],
-		"buildCost": 4000,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 300
-			},
-			{
-				"item": "Stone",
-				"amount": 100
-			}
 		]
 	},
 	{
@@ -229,21 +97,9 @@
 			"X": 7,
 			"Y": 4
 		},
-		"texture": "Barn.png",
-		"textureSize": {
-			"X": 112,
-			"Y": 112
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 112,
-			"Height": 112
-		},
 		"maxOccupants": 4,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "Houses 4 barn-dwelling animals.",
 		"validOccupantTypes": [
 			"Barn"
 		],
@@ -265,17 +121,6 @@
 				},
 				"indestructible": true
 			}
-		],
-		"buildCost": 6000,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 350
-			},
-			{
-				"item": "Stone",
-				"amount": 150
-			}
 		]
 	},
 	{
@@ -284,22 +129,9 @@
 			"X": 3,
 			"Y": 3
 		},
-		"texture": "Well.png",
-		"textureSize": {
-			"X": 48,
-			"Y": 80
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": false,
-		"description": "Provides a place for you to refill your watering can.",
-		"buildCost": 1000,
-		"buildMaterials": [
-			{
-				"item": "Stone",
-				"amount": 75
-			}
-		]
+		"allowsFlooringUnderneath": false
 	},
 	{
 		"name": "Silo",
@@ -307,30 +139,9 @@
 			"X": 3,
 			"Y": 3
 		},
-		"texture": "Silo.png",
-		"textureSize": {
-			"X": 48,
-			"Y": 128
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 240,
-		"allowsFlooringUnderneath": true,
-		"description": "Allows you to cut and store grass for feed.",
-		"buildCost": 100,
-		"buildMaterials": [
-			{
-				"item": "Stone",
-				"amount": 100
-			},
-			{
-				"item": "Clay",
-				"amount": 10
-			},
-			{
-				"item": "Copper Bar",
-				"amount": 5
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Mill",
@@ -338,36 +149,9 @@
 			"X": 4,
 			"Y": 2
 		},
-		"texture": "Mill.png",
-		"textureSize": {
-			"X": 64,
-			"Y": 128
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 64,
-			"Height": 128
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Allows you to mill wheat, beets and rice.",
-		"buildCost": 2500,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 150
-			},
-			{
-				"item": "Stone",
-				"amount": 50
-			},
-			{
-				"item": "Cloth",
-				"amount": 4
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Shed",
@@ -375,26 +159,13 @@
 			"X": 7,
 			"Y": 3
 		},
-		"texture": "Shed.png",
-		"textureSize": {
-			"X": 112,
-			"Y": 128
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "An empty building. Fill it with whatever you like! The interior can be decorated.",
 		"humanDoor": {
 			"X": 3,
 			"Y": 2
-		},
-		"buildCost": 15000,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 300
-			}
-		]
+		}
 	},
 	{
 		"name": "Fish Pond",
@@ -402,30 +173,9 @@
 			"X": 5,
 			"Y": 5
 		},
-		"texture": "Fish Pond.png",
-		"textureSize": {
-			"X": 160,
-			"Y": 176
-		},
 		"maxOccupants": -1,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Raise fish and harvest their produce. Fish multiply over time.",
-		"buildCost": 5000,
-		"buildMaterials": [
-			{
-				"item": "Stone",
-				"amount": 200
-			},
-			{
-				"item": "Seaweed",
-				"amount": 5
-			},
-			{
-				"item": "Green Algae",
-				"amount": 5
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Cabin",
@@ -433,27 +183,13 @@
 			"X": 5,
 			"Y": 3
 		},
-		"texture": "Stone Cabin.png",
-		"textureSize": {
-			"X": 80,
-			"Y": 112
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 80,
-			"Height": 112
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "A home for a friend! Subsidized by the town agricultural fund.",
 		"humanDoor": {
 			"X": 2,
 			"Y": 1
-		},
-		"buildCost": 100,
-		"buildMaterials": []
+		}
 	},
 	{
 		"name": "Pet Bowl",
@@ -461,28 +197,9 @@
 			"X": 2,
 			"Y": 2
 		},
-		"texture": "Pet Bowl.png",
-		"textureSize": {
-			"X": 32,
-			"Y": 32
-		},
-		"sourceRect": {
-			"X": 32,
-			"Y": 0,
-			"Width": 32,
-			"Height": 32
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Provides a dedicated home for one pet.",
-		"buildCost": 5000,
-		"buildMaterials": [
-			{
-				"item": "Hardwood",
-				"amount": 25
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Stable",
@@ -490,26 +207,9 @@
 			"X": 4,
 			"Y": 2
 		},
-		"texture": "Stable.png",
-		"textureSize": {
-			"X": 64,
-			"Y": 96
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Allows you to keep and ride a horse. Horse included.",
-		"buildCost": 10000,
-		"buildMaterials": [
-			{
-				"item": "Hardwood",
-				"amount": 100
-			},
-			{
-				"item": "Iron Bar",
-				"amount": 5
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Slime Hutch",
@@ -517,21 +217,9 @@
 			"X": 7,
 			"Y": 4
 		},
-		"texture": "Slime Hutch.png",
-		"textureSize": {
-			"X": 112,
-			"Y": 112
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 112,
-			"Height": 112
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "Raise up to 20 slimes. Fill water troughs and slimes will create slime balls.",
 		"validOccupantTypes": [
 			"Slime"
 		],
@@ -548,21 +236,6 @@
 					"Y": 4
 				}
 			}
-		],
-		"buildCost": 10000,
-		"buildMaterials": [
-			{
-				"item": "Stone",
-				"amount": 500
-			},
-			{
-				"item": "Refined Quartz",
-				"amount": 10
-			},
-			{
-				"item": "Iridium Bar",
-				"amount": 1
-			}
 		]
 	},
 	{
@@ -571,21 +244,9 @@
 			"X": 6,
 			"Y": 3
 		},
-		"texture": "Big Coop.png",
-		"textureSize": {
-			"X": 96,
-			"Y": 112
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 96,
-			"Height": 112
-		},
 		"maxOccupants": 8,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "Houses 8 coop-dwelling animals. Comes with an incubator. Unlocks ducks.",
 		"buildingToUpgrade": "Coop",
 		"validOccupantTypes": [
 			"Coop"
@@ -653,17 +314,6 @@
 		],
 		"addMailOnBuild": [
 			"incubator"
-		],
-		"buildCost": 10000,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 400
-			},
-			{
-				"item": "Stone",
-				"amount": 150
-			}
 		]
 	},
 	{
@@ -672,21 +322,9 @@
 			"X": 6,
 			"Y": 3
 		},
-		"texture": "Deluxe Coop.png",
-		"textureSize": {
-			"X": 96,
-			"Y": 112
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 96,
-			"Height": 112
-		},
 		"maxOccupants": 12,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "Houses 12 coop-dwelling animals. Comes with an auto-feed system. Unlocks rabbits.",
 		"buildingToUpgrade": "Big Coop",
 		"validOccupantTypes": [
 			"Coop"
@@ -753,17 +391,6 @@
 		],
 		"addMailOnBuild": [
 			"incubator"
-		],
-		"buildCost": 20000,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 500
-			},
-			{
-				"item": "Stone",
-				"amount": 200
-			}
 		]
 	},
 	{
@@ -772,21 +399,9 @@
 			"X": 7,
 			"Y": 4
 		},
-		"texture": "Big Barn.png",
-		"textureSize": {
-			"X": 112,
-			"Y": 112
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 112,
-			"Height": 112
-		},
 		"maxOccupants": 8,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "Houses 8 barn-dwelling animals. Allows animals to give birth. Unlocks goats.",
 		"buildingToUpgrade": "Barn",
 		"validOccupantTypes": [
 			"Barn"
@@ -855,17 +470,6 @@
 					"Y": 9
 				}
 			}
-		],
-		"buildCost": 12000,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 450
-			},
-			{
-				"item": "Stone",
-				"amount": 200
-			}
 		]
 	},
 	{
@@ -874,21 +478,9 @@
 			"X": 7,
 			"Y": 4
 		},
-		"texture": "Deluxe Barn.png",
-		"textureSize": {
-			"X": 112,
-			"Y": 112
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 112,
-			"Height": 112
-		},
 		"maxOccupants": 12,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "Houses 12 barn-dwelling animals. Comes with an auto-feed system. Unlocks sheep and pigs.",
 		"buildingToUpgrade": "Big Barn",
 		"validOccupantTypes": [
 			"Barn"
@@ -967,17 +559,6 @@
 					"Y": 13
 				}
 			}
-		],
-		"buildCost": 25000,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 550
-			},
-			{
-				"item": "Stone",
-				"amount": 300
-			}
 		]
 	},
 	{
@@ -986,31 +567,14 @@
 			"X": 7,
 			"Y": 3
 		},
-		"texture": "Big Shed.png",
-		"textureSize": {
-			"X": 112,
-			"Y": 128
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
 		"allowsFlooringUnderneath": true,
-		"description": "Doubles the size of the shed. The interior can be decorated.",
 		"buildingToUpgrade": "Shed",
 		"humanDoor": {
 			"X": 3,
 			"Y": 2
-		},
-		"buildCost": 20000,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 550
-			},
-			{
-				"item": "Stone",
-				"amount": 300
-			}
-		]
+		}
 	},
 	{
 		"name": "Shipping Bin",
@@ -1018,39 +582,15 @@
 			"X": 2,
 			"Y": 1
 		},
-		"texture": "Shipping Bin.png",
-		"textureSize": {
-			"X": 32,
-			"Y": 32
-		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
-		"allowsFlooringUnderneath": true,
-		"description": "Throw items inside to sell them overnight.",
-		"buildCost": 250,
-		"buildMaterials": [
-			{
-				"item": "Wood",
-				"amount": 150
-			}
-		]
+		"allowsFlooringUnderneath": true
 	},
 	{
 		"name": "Farmhouse",
 		"footprint": {
 			"X": 9,
 			"Y": 5
-		},
-		"texture": "houses.png",
-		"textureSize": {
-			"X": 160,
-			"Y": 144
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 0,
-			"Width": 160,
-			"Height": 144
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
@@ -1075,29 +615,16 @@
 				"passable": true
 			}
 		],
-		"description": "Farmhouse",
 		"humanDoor": {
 			"X": 5,
 			"Y": 2
-		},
-		"buildMaterials": []
+		}
 	},
 	{
 		"name": "Greenhouse",
 		"footprint": {
 			"X": 7,
 			"Y": 6
-		},
-		"texture": "Greenhouse.png",
-		"textureSize": {
-			"X": 112,
-			"Y": 160
-		},
-		"sourceRect": {
-			"X": 0,
-			"Y": 160,
-			"Width": 112,
-			"Height": 160
 		},
 		"maxOccupants": 20,
 		"hayCapacity": 0,
@@ -1113,11 +640,9 @@
 				"passable": true
 			}
 		],
-		"description": "A place to grow crops from any season, year round!",
 		"humanDoor": {
 			"X": 3,
 			"Y": 5
-		},
-		"buildMaterials": []
+		}
 	}
 ]

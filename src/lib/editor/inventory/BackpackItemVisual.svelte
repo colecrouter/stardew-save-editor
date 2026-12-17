@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { asset } from "$app/paths";
-	import { dynamicAsset } from "$lib/ui/art/dynamicAsset.ts";
+	import { resolveShippedAsset } from "$lib/ui/art/resolveShippedAsset.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
 	import type { ItemVisual } from "./item-presentation.ts";
@@ -24,7 +24,9 @@
 			case "Craftables.png":
 				return asset(uiAtlases.craftables.path);
 			default:
-				return drawing ? dynamicAsset(`assets/${drawing.sheet}`) : undefined;
+				return drawing
+					? resolveShippedAsset(`assets/${drawing.sheet}`)
+					: undefined;
 		}
 	});
 	// Domain drawing instructions already include instance-specific colors and

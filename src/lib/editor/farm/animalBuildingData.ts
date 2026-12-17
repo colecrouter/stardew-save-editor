@@ -1,10 +1,16 @@
 /** Catalog-only rules for animal homes and building tiers. Importing these does not load the item factory. */
-import buildings from "$generated/buildings.json";
-import farmAnimals from "$generated/farmanimals.json";
-import type { BuildingUpgradeData } from "$types/buildingUpgrade";
+import buildings from "$resources/buildings";
+import type { BuildingUpgradeData } from "$types/building-upgrade";
+
+import type { FarmAnimals } from "./farm-animals.ts";
 
 export type BuildingInfo = (typeof buildings)[number] & BuildingUpgradeData;
-const allBuildings = buildings as BuildingInfo[];
+const buildingsByName = new Map(buildings.map((row) => [row.name, row]));
+
+/** Placement, housing and upgrade checks use the same synchronous building geometry. */
+export function farmBuildingData(name: string) {
+	return buildingsByName.get(name);
+}
 
 /**
     Every tier of the building family `type` belongs to, from the first one
@@ -12,14 +18,14 @@ const allBuildings = buildings as BuildingInfo[];
     names the one it upgrades (`BuildingToUpgrade` in Data/Buildings).
 */
 export function upgradeTiers(type: string | undefined): BuildingInfo[] {
-	const first = allBuildings.find((b) => b.name === type);
+	const first = type === undefined ? undefined : farmBuildingData(type);
 	if (!first) return [];
 	let base: BuildingInfo = first;
 	const tiers = [base];
 	while (base.buildingToUpgrade != null && base.buildingToUpgrade !== "") {
 		// Capture this tier before the next loop iteration changes the cursor.
 		const predecessor: string = base.buildingToUpgrade;
-		const previous: BuildingInfo | undefined = allBuildings.find(
+		const previous: BuildingInfo | undefined = buildings.find(
 			(building) => building.name === predecessor,
 		);
 		if (!previous || tiers.includes(previous)) break;
@@ -28,7 +34,7 @@ export function upgradeTiers(type: string | undefined): BuildingInfo[] {
 	}
 	for (;;) {
 		const top = tiers.at(-1);
-		const next = allBuildings.find((b) => b.buildingToUpgrade === top?.name);
+		const next = buildings.find((b) => b.buildingToUpgrade === top?.name);
 		if (!next || tiers.includes(next)) break;
 		tiers.push(next);
 	}
@@ -52,10 +58,11 @@ export interface AnimalOption {
 export function animalOptions(
 	tiers: readonly BuildingInfo[],
 	current: string | undefined,
+	farmAnimals: FarmAnimals,
 ): AnimalOption[] {
 	const tier = tiers.findIndex((t) => t.name === current);
 	const houses = tiers[tier]?.validOccupantTypes ?? [];
-	return farmAnimals
+	return Array.from(farmAnimals.values())
 		.filter((animal) => houses.includes(animal.house))
 		.map((animal) => {
 			const required = animal.requiredBuilding ?? tiers[0]?.name;

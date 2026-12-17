@@ -1,11 +1,16 @@
 <script lang="ts">
+	import { untrack } from "svelte";
+
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
-	import { type CatalogChoice, searchCatalog } from "./item-catalog.ts";
+	import { searchCatalogChoices } from "./catalog-search.ts";
+	import type { CatalogChoice } from "./item-construction.svelte.ts";
+	import { itemDescriptionsResource } from "./item-descriptions.ts";
 
 	interface Props {
 		slot: number;
 		inventoryKind?: "backpack" | "chest";
 		entries: readonly CatalogChoice[];
+		canFocusSearch?: () => boolean;
 		onadd: (id: string) => Promise<boolean>;
 		oncancel?: () => void;
 		error?: string;
@@ -13,6 +18,7 @@
 	let {
 		slot,
 		entries,
+		canFocusSearch,
 		onadd,
 		oncancel,
 		error,
@@ -47,7 +53,7 @@
 	);
 	// Share name/ID matching and ranking with catalog callers, while pagination
 	// keeps every match reachable without rendering the entire catalog at once.
-	const results = $derived(searchCatalog(query, kind, entries));
+	const results = $derived(searchCatalogChoices(query, kind, entries));
 	const pages = $derived(Math.max(1, Math.ceil(results.length / pageSize)));
 	const currentPage = $derived(Math.min(page, pages - 1));
 	const start = $derived(currentPage * pageSize);
@@ -57,12 +63,13 @@
 	const selected = $derived(
 		visible.find((entry) => entry.id === selectedId) ?? visible[0],
 	);
+
 	$effect(() => {
 		// Opening an empty slot leads straight to search; later result updates do
 		// not move focus away from the control or item the user is exploring.
 		// A stacked phone inspector may be offscreen. Keep focus on the chosen
 		// slot there; the explicit Selected item link reveals its details on demand.
-		if (!searchInput) return;
+		if (!searchInput || untrack(() => canFocusSearch?.()) === false) return;
 		const bounds = searchInput.getBoundingClientRect();
 		if (bounds.top >= 0 && bounds.bottom <= window.innerHeight)
 			searchInput.focus({ preventScroll: true });
@@ -255,17 +262,28 @@
 
 					<p class="kind">{kindLabels[selected.kind] ?? selected.kind}</p>
 
-					<!-- An empty description keeps the same reading area, so browsing
-                     a terse item cannot pull Add out from under the pointer. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex (The fixed reading area needs keyboard scrolling.) -->
-					<div
-						class="description"
-						role="region"
-						aria-label={`${selected.name} description`}
-						tabindex={selected.description ? 0 : undefined}
-					>
-						{selected.description ?? ""}
-					</div>
+					<!-- Reserve the reading area so text arriving cannot move Add. -->
+					{#snippet description(text: string | undefined)}
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex (The fixed reading area needs keyboard scrolling.) -->
+						<div
+							class="description"
+							role="region"
+							aria-label={`${selected?.name ?? ""} description`}
+							tabindex={text ? 0 : undefined}
+						>
+							{text ?? ""}
+						</div>
+					{/snippet}
+
+					{#await itemDescriptionsResource.promise}
+						{@render description(undefined)}
+					{:then catalog}
+						{@render description(
+							selected && catalog.get(selected.descriptionKey),
+						)}
+					{:catch}
+						{@render description(undefined)}
+					{/await}
 
 					<p class="addition-note">New items start with quantity 1.</p>
 

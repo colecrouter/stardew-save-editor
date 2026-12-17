@@ -64,9 +64,25 @@ async function verifyRouting(
 	// Keep real document and history navigation outside the runner iframe.
 	const page = await context.newPage();
 	const errors: string[] = [];
+	// The real app tab gets its catalog through the test server's fixture alias.
+	// Count requests there to verify the app has not preloaded the catalog.
+	const itemMetadataPath = "/tests/fixtures/iteminfo.json";
+	let itemMetadataRequests = 0;
+	const releaseMetadata = Promise.withResolvers<void>();
+	page.on("request", (request) => {
+		if (new URL(request.url()).pathname === itemMetadataPath)
+			itemMetadataRequests += 1;
+	});
 	try {
 		page.setDefaultTimeout(testTimeouts.assertion);
 		await page.setViewportSize({ width: 390, height: 900 });
+		await page.route(
+			(url) => url.pathname === itemMetadataPath,
+			async (route) => {
+				await releaseMetadata.promise;
+				await route.abort();
+			},
+		);
 		await page.route(/sentry\.io/, (route) => route.abort());
 		page.on("pageerror", (error) => errors.push(error.message));
 		// One listener answers every dialog for the page's whole life. Per-step
@@ -133,8 +149,10 @@ async function verifyRouting(
 		};
 		// The client-rendered file picker is the readiness check. Commit the
 		// document first. Give compilation and hydration one startup budget
-		// for the cold dev server. Later interactions keep their own deadline.
-		const startupDeadline = Date.now() + testTimeouts.test / 2;
+		// for the cold dev server. Reserve one assertion interval for the
+		// interactions once the picker has hydrated.
+		const startupDeadline =
+			Date.now() + testTimeouts.test - testTimeouts.assertion;
 		const startupTimeLeft = () => Math.max(1, startupDeadline - Date.now());
 		await page.goto(new URL("/editor/calendar", origin).href, {
 			waitUntil: "commit",
@@ -142,7 +160,10 @@ async function verifyRouting(
 		});
 		// The caller supplies XML so Vite's Node configuration never imports
 		// the app's fixture dependency graph. The page still uses its real worker.
-		await page.getByLabel("Save file", { exact: true }).setInputFiles(
+		const picker = page.getByLabel("Save file", { exact: true });
+		await picker.waitFor({ timeout: startupTimeLeft() });
+		const itemMetadataBeforeOpen = itemMetadataRequests;
+		await picker.setInputFiles(
 			{
 				name: "RouteTest_1",
 				mimeType: "application/octet-stream",
@@ -155,6 +176,7 @@ async function verifyRouting(
 		const summary = menu.locator("summary");
 		const year = page.getByRole("spinbutton", { name: "Year", exact: true });
 		const originalYear = await year.inputValue();
+		const itemMetadataAfterOpen = itemMetadataRequests;
 		const editedYear = String(Number(originalYear) + 1);
 		await year.fill(editedYear);
 		await summary.click();
@@ -212,7 +234,44 @@ async function verifyRouting(
 		await page.goBack();
 		await page.waitForURL("**/editor/reconstruct");
 
+		const guideStepRetained = await step.isChecked();
+
+		// Saved inventory controls render while the catalog request is held, and
+		// a catalog failure leaves those controls usable on the same open save.
+		await summary.click();
+		await menu.getByRole("link", { name: "Inventory", exact: true }).click();
+		await page
+			.getByRole("status")
+			.filter({ hasText: "Loading game item data…" })
+			.waitFor();
+		const backpack = page.getByRole("button", { name: "Organize backpack" });
+		await backpack.waitFor();
+		const savedSlot = page.getByRole("button", {
+			name: "Slot 3: Secret Note #1",
+			exact: true,
+		});
+		await savedSlot.waitFor();
+		const backpackReadyWhileLoading = await backpack.isEnabled();
+		releaseMetadata.resolve();
+		const metadataFailure = page
+			.getByRole("alert")
+			.filter({ hasText: "Game item data could not be loaded." });
+		await metadataFailure.waitFor();
+		const inventoryMetadataFailed = itemMetadataRequests === 1;
+		const backpackReadyAfterFailure =
+			(await backpack.isEnabled()) && (await savedSlot.isVisible());
+		await summary.click();
+		await menu
+			.getByRole("link", { name: "Date and weather", exact: true })
+			.click();
+		await year.waitFor();
+
 		return {
+			itemMetadataBeforeOpen,
+			itemMetadataAfterOpen,
+			inventoryMetadataFailed,
+			backpackReadyWhileLoading,
+			backpackReadyAfterFailure,
 			warning,
 			reloadWarning,
 			editedYear,
@@ -220,10 +279,11 @@ async function verifyRouting(
 			canceled,
 			restoredYear,
 			restoredFarmName,
-			guideStepRetained: await step.isChecked(),
+			guideStepRetained,
 			errors,
 		};
 	} finally {
+		releaseMetadata.resolve();
 		await page.close();
 	}
 }

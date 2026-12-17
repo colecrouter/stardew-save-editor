@@ -2,6 +2,7 @@
 	import { asset } from "$app/paths";
 
 	import { readBuildingSprite } from "./building-sprite.ts";
+	import { buildingSpritesResource } from "./building-sprites.ts";
 
 	interface Props {
 		/** The sprite only needs these display properties from a building. */
@@ -15,15 +16,6 @@
 
 	let { building, size = 64 }: Props = $props();
 	const frameSize = $derived(Number.isFinite(size) && size > 0 ? size : 64);
-	const sprite = $derived(
-		readBuildingSprite(building?.name, building?.repaired),
-	);
-	const width = $derived(sprite?.width);
-	const height = $derived(sprite?.height);
-	const scale = $derived(frameSize / Math.max(width ?? 1, height ?? 1));
-	// Negative offsets move the chosen source pixels into the crop. Sprite and
-	// scenery URLs both include the deployment base, including GitHub Pages paths.
-	const spriteUrl = $derived(sprite ? `url("${sprite.url}")` : "none");
 	const sceneryUrl = `url("${asset("assets/daybg.png")}")`;
 </script>
 
@@ -37,21 +29,33 @@
 		style:--scenery={sceneryUrl}
 	>
 		<div class="clip">
-			{#if sprite}
-				<div
-					class="item"
-					style:width={`${width}px`}
-					style:height={`${height}px`}
-					style:left={`${(frameSize - (width ?? 1) * scale) / 2}px`}
-					style:top={`${(frameSize - (height ?? 1) * scale) / 2}px`}
-					style:--scale={scale}
-					style:--x={`${-sprite.x}px`}
-					style:--y={`${-sprite.y}px`}
-					style:--sprite={spriteUrl}
-				></div>
-			{:else}
+			{#await buildingSpritesResource.promise then catalog}
+				{@const sprite = readBuildingSprite(
+					catalog,
+					building.name,
+					building.repaired,
+				)}
+				{@const scale = sprite
+					? frameSize / Math.max(sprite.width, sprite.height)
+					: 1}
+				{#if sprite}
+					<div
+						class="item"
+						style:width={`${sprite.width}px`}
+						style:height={`${sprite.height}px`}
+						style:left={`${(frameSize - sprite.width * scale) / 2}px`}
+						style:top={`${(frameSize - sprite.height * scale) / 2}px`}
+						style:--scale={scale}
+						style:--x={`${-sprite.x}px`}
+						style:--y={`${-sprite.y}px`}
+						style:--sprite={`url("${sprite.url}")`}
+					></div>
+				{:else}
+					<span class="fallback" title="Preview unavailable">?</span>
+				{/if}
+			{:catch}
 				<span class="fallback" title="Preview unavailable">?</span>
-			{/if}
+			{/await}
 		</div>
 	</div>
 {/if}

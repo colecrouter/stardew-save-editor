@@ -2,6 +2,7 @@
 	import { untrack } from "svelte";
 
 	import { createAppearanceDomain } from "../../src/lib/editor/appearance/appearance-domain.ts";
+	import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.ts";
 	import StepperField from "../../src/lib/editor/fields/StepperField.svelte";
 	import type { EditorModel } from "../../src/lib/editor/session/editor-model.ts";
 
@@ -28,11 +29,14 @@
 			? createAppearanceDomain(view.appearances[0], model)
 			: undefined,
 	);
-	const field = $derived(
-		domain?.numbers.find((entry) => entry.label === "Skin"),
-	);
 </script>
 
-{#if field}
-	<StepperField {field} />
-{/if}
+{#await farmerAppearanceResource.promise then catalog}
+	{@const field = domain
+		?.numbers(catalog)
+		.find((entry) => entry.label === "Skin")}
+
+	{#if field}
+		<StepperField {field} />
+	{/if}
+{/await}

@@ -2,6 +2,7 @@
 	import { useAtomValue } from "effect-atom-svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
+	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ChildCard from "./ChildCard.svelte";
 
@@ -28,6 +29,10 @@
 				: "children"}
 		</p>
 	</header>
+
+	{#if view.current?.children.length}
+		<ItemMetadataStatus {model} />
+	{/if}
 
 	<div class="child-list">
 		{#each view.current?.children ?? [] as child (child.key)}

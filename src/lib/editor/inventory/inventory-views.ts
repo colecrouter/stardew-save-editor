@@ -25,13 +25,14 @@ import {
 	objectMetadataAllowsEdits,
 } from "./inventory-operations.ts";
 import { isSavedItem, type SavedItem } from "./inventory-values.ts";
+import type { ItemMetadata } from "./item-metadata.ts";
 import {
 	type ItemPresentation,
 	readItemPresentation,
 	resolveItemMetadata,
 } from "./item-presentation.ts";
 import { readItemPropertyContext } from "./item-properties.ts";
-import { CategoriesWithQuality } from "./ItemData.ts";
+import { CategoriesWithQuality } from "./item-quality.ts";
 import type { TrinketRollContext } from "./TrinketStats.ts";
 
 // Keep presentation/catalog imports out of the mutation/history runtime graph.
@@ -91,11 +92,12 @@ export interface InventoryView {
 /** Combine metadata-backed editing policy with UI-owned presentation fields. */
 function projectInventoryItem(
 	item: SavedItem | undefined,
+	catalog: ItemMetadata | undefined,
 	context?: TrinketRollContext,
 ) {
-	const metadata = resolveItemMetadata(item);
+	const metadata = resolveItemMetadata(item, catalog);
 	return {
-		...readItemPresentation(item, context, metadata),
+		...readItemPresentation(item, catalog, context, metadata),
 		...getInventoryItemCapabilities(
 			item,
 			objectMetadataAllowsEdits(item, metadata),
@@ -106,11 +108,15 @@ function projectInventoryItem(
 	};
 }
 
-/** Project supported arrays without normalizing any imported item representation. */
+/** Project supported backpack and equipment slots from the saved arrays.
+ * Pass the catalog for item art, descriptions, and family-specific controls.
+ * When omitted, item presentation and eligibility fall back to saved fields.
+ */
 export function readBackpacks(
 	state: Pick<HistoryState, "document" | "identities"> & {
 		equipmentIdentities?: EquipmentIdentities;
 	},
+	catalog?: ItemMetadata,
 ): InventoryView[] {
 	const all = backpackFarmers(state.document);
 	const containers = new Map(
@@ -157,7 +163,7 @@ export function readBackpacks(
 							typeof raw?.itemId === "string" || typeof raw?.itemId === "number"
 								? String(raw.itemId)
 								: "",
-						...readItemPresentation(raw, context),
+						...readItemPresentation(raw, catalog, context),
 						canStack: false,
 						canQuality: false,
 						...itemCounts(raw),
@@ -194,7 +200,7 @@ export function readBackpacks(
 										? String(raw.itemId)
 										: "",
 								...itemCounts(raw),
-								...projectInventoryItem(raw, context),
+								...projectInventoryItem(raw, catalog, context),
 								...(empty ? { name: "Empty slot" } : {}),
 							};
 						})
@@ -232,12 +238,10 @@ function chestProjectionInputs(
 }
 
 type ChestInput = ReturnType<typeof chestProjectionInputs>[number];
-function projectChestView({
-	chest,
-	ids,
-	supported,
-	reason,
-}: ChestInput): InventoryView {
+function projectChestView(
+	{ chest, ids, supported, reason }: ChestInput,
+	catalog: ItemMetadata | undefined,
+): InventoryView {
 	// Chests have no farmer RNG/property context. Project only supported item
 	// controls; raw storage and mod data remain solely in the saved document.
 	return {
@@ -264,7 +268,7 @@ function projectChestView({
 								typeof raw?.itemId === "number"
 									? String(raw.itemId)
 									: "",
-							...projectInventoryItem(raw),
+							...projectInventoryItem(raw, catalog),
 							...(empty ? { name: "Empty slot" } : {}),
 							...itemCounts(raw),
 						};
@@ -274,17 +278,23 @@ function projectChestView({
 }
 
 /** Project placed storage separately from farmer navigation into fresh detached
- * views, retaining the mutable reader contract for independent engine snapshots. */
+ * views, retaining the mutable reader contract for independent engine snapshots.
+ * An omitted catalog uses the same saved-field fallback as `readBackpacks`.
+ */
 export function readChests(
 	state: Pick<HistoryState, "document" | "identities">,
+	catalog?: ItemMetadata,
 ): InventoryView[] {
-	return chestProjectionInputs(state).map(projectChestView);
+	return chestProjectionInputs(state).map((input) =>
+		projectChestView(input, catalog),
+	);
 }
 
 /** One current generation of immutable chest views. The lookup uses weak source
  * keys and retains presentation values only, never saved records or identity arrays.
  * This capability belongs to the model; components receive only its views. */
 export interface ChestProjection {
+	readonly catalog: ItemMetadata | undefined;
 	readonly views: ImmutableView<InventoryView[]>;
 	readonly lookup: (
 		source: object,
@@ -297,8 +307,10 @@ export interface ChestProjection {
 function chestProjectionGeneration(
 	views: ImmutableView<InventoryView[]>,
 	index: WeakMap<object, Map<string, ImmutableView<InventoryView>>>,
+	catalog: ItemMetadata | undefined,
 ): ChestProjection {
 	return {
+		catalog,
 		views,
 		lookup: (source, ownerId) => index.get(source)?.get(ownerId),
 	};
@@ -306,10 +318,13 @@ function chestProjectionGeneration(
 
 /** Project immutable committed inputs, reusing unchanged current chest views.
  * Build a new generation without mutating the published cache; the model installs
- * it only after successful publication. Never pass a mutable snapshot for reuse. */
+ * it only after successful publication. Never pass a mutable snapshot for reuse.
+ * A newly available or replaced catalog invalidates cached slot presentation.
+ */
 export function projectChests(
 	state: Pick<HistoryState, "document" | "identities">,
 	previous?: ChestProjection,
+	catalog?: ItemMetadata,
 ): ChestProjection {
 	const index = new WeakMap<
 		object,
@@ -317,7 +332,11 @@ export function projectChests(
 	>();
 	const candidates = chestProjectionInputs(state).map((input) => {
 		const { chest, ids, supported, reason } = input;
-		const cached = previous?.lookup(chest.container, chest.id);
+		// Slot art and edit policy also depend on this catalog version.
+		const cached =
+			previous?.catalog === catalog
+				? previous?.lookup(chest.container, chest.id)
+				: undefined;
 		// Labels and eligibility also depend on ancestors and other owners. Slot
 		// IDs are already presentation values, so compare them without retaining
 		// an authoritative identity array as a cache dependency.
@@ -335,7 +354,9 @@ export function projectChests(
 						(slot, position) => slot.entityId === (ids[position] ?? ""),
 					)));
 		const view =
-			reusable === true ? cached : immutableView(projectChestView(input));
+			reusable === true
+				? cached
+				: immutableView(projectChestView(input, catalog));
 		// A shared raw chest can appear at multiple placed paths. Give every
 		// current owner its own entry, with fresh buckets even on a cache hit.
 		let bucket = index.get(chest.container);
@@ -354,5 +375,5 @@ export function projectChests(
 		candidates.every((view, position) => view === previous.views[position])
 			? previous.views
 			: immutableView(candidates);
-	return chestProjectionGeneration(views, index);
+	return chestProjectionGeneration(views, index, catalog);
 }

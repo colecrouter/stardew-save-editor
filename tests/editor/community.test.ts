@@ -14,13 +14,14 @@ import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { record } from "../../src/lib/editor/session/plain-data";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 const required = <T>(value: T | undefined): T => {
 	if (value === undefined) throw new Error("Missing fixture value");
 	return value;
 };
-const fixture = () => parser.parse(fixtureXml);
+const fixture = () => parser.parse(fullSaveXml);
 
 it("projects every saved bundle without import writes and retains string IDs/tails", () => {
 	const document = fixture(),

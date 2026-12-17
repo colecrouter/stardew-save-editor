@@ -8,8 +8,8 @@ import type {
 	SaveDocument,
 } from "../../src/lib/editor/session/domain.ts";
 import { requireRecord } from "../helpers/assertions.ts";
+import { parser } from "../integration/helpers/codec.ts";
 import { openDocument } from "./editor-model.ts";
-import { parser } from "./fixture.ts";
 
 type FullDocument = SaveDocument;
 type Center = Extract<

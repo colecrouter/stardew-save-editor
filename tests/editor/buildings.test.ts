@@ -29,11 +29,11 @@ import {
 	PLAYER_ID,
 	SHED_ID,
 	shedXml,
-	withAnimalBuildings,
 } from "../helpers/animalBuildings";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
+import { animalBuildingSaveXml } from "../integration/helpers/animal-building-save.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
-const baseline = parser.parse(withAnimalBuildings(fixtureXml));
+const baseline = parser.parse(animalBuildingSaveXml());
 const fixture = () => structuredClone(baseline);
 const required = <T>(value: T | undefined): T => {
 	if (value === undefined) throw new Error("Missing fixture value");
@@ -271,7 +271,7 @@ describe("v2 buildings and animals", () => {
 		() =>
 			Effect.gen(function* () {
 				const document = parser.parse(
-					withAnimalBuildings(fixtureXml, [
+					animalBuildingSaveXml([
 						coopXml({
 							type: "Big Coop",
 							limit: 8,
@@ -311,7 +311,7 @@ describe("v2 buildings and animals", () => {
 		() =>
 			Effect.gen(function* () {
 				const document = parser.parse(
-					withAnimalBuildings(fixtureXml, [coopXml(), barnXml(), shedXml()]),
+					animalBuildingSaveXml([coopXml(), barnXml(), shedXml()]),
 				);
 				const shed = required(
 					inspectBuildings(document).buildings.find(
@@ -428,7 +428,7 @@ describe("v2 buildings and animals", () => {
 								}),
 							];
 				const document = parser.parse(
-					withAnimalBuildings(fixtureXml, [
+					animalBuildingSaveXml([
 						coopXml({
 							type: direction === "upgrade" ? "Coop" : "Big Coop",
 							limit: direction === "upgrade" ? 4 : 8,
@@ -500,7 +500,7 @@ describe("v2 buildings and animals", () => {
 		() =>
 			Effect.gen(function* () {
 				const document = parser.parse(
-					withAnimalBuildings(fixtureXml, [coopXml(), coopXml()]),
+					animalBuildingSaveXml([coopXml(), coopXml()]),
 				);
 				const view = readBuildings(document),
 					coops = view.buildings.filter((row) => row.id === COOP_ID);

@@ -1,6 +1,6 @@
 import type { SavedPet } from "../../src/lib/editor/pets/pet-data.ts";
 import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
-import { tinyFixture } from "./fixtures.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 export const catId = "8a408e26-a044-4cba-ade7-1b53565265d0";
 export const dogId = "8a408e26-a044-4cba-ade7-1b53565265d1";
@@ -50,7 +50,7 @@ export function savedPet(guid = catId, name = "Miso"): SavedPet {
 	};
 }
 
-export function withPets(document: SaveDocument = tinyFixture()) {
+export function withPets(document: SaveDocument = documentFixture()) {
 	// Cover outdoor and nested indoor pets with identical names and distinct IDs.
 	// Unknown fields on known classes remain extension data through the codec.
 	document.SaveGame.locations = [

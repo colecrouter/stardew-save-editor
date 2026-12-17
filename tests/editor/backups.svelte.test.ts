@@ -18,13 +18,11 @@ import {
 } from "../../src/lib/editor/files/saveBackups";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
-import {
-	exportDocument,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 
 // Backup ownership depends on original bytes, not on the size of the farm.
-const fixtureXml = exportDocument(tinyEditorFixture());
+const fullSaveXml = exportDocument(editorFixture());
 beforeEach(async () => {
 	const db = await openOriginalBackupStore();
 	try {
@@ -175,9 +173,9 @@ it("downloads and opens a legacy archive entry without appending a duplicate bac
 	try {
 		await db.add("files", {
 			name: "ArchivedFarm",
-			data: fixtureXml,
+			data: fullSaveXml,
 			type: "text/xml",
-			size: new TextEncoder().encode(fixtureXml).length,
+			size: new TextEncoder().encode(fullSaveXml).length,
 			lastModified: 12,
 		});
 	} finally {
@@ -199,7 +197,7 @@ it("downloads and opens a legacy archive entry without appending a duplicate bac
 		await waitFor(() => expect(download).toHaveBeenCalledOnce());
 		const [file, filename] = requireDefined(download.mock.calls[0]);
 		expect(filename).toBe("ArchivedFarm");
-		expect(await file.text()).toBe(fixtureXml);
+		expect(await file.text()).toBe(fullSaveXml);
 		await fireEvent.click(page.getByRole("button", { name: "Open original" }));
 		await page.findByRole("button", { name: "Export save" });
 		expect(backup).not.toHaveBeenCalled();
@@ -339,7 +337,7 @@ it.each(["browser", "defect"] as const)(
 		});
 		try {
 			await fireEvent.change(page.getByLabelText("Save file"), {
-				target: { files: [new File([fixtureXml], "Farm_123")] },
+				target: { files: [new File([fullSaveXml], "Farm_123")] },
 			});
 			await page.findByRole("button", { name: "Export save" });
 			await page.findByText(

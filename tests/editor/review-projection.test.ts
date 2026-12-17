@@ -12,9 +12,10 @@ import {
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
-import { fixtureXml, parser } from "./fixtures.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
-const fixture = () => parser.parse(fixtureXml);
+const fixture = () => parser.parse(fullSaveXml);
 
 it.effect(
 	"compares the final gold value with import rather than replaying intermediate edits",

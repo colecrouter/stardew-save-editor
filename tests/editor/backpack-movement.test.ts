@@ -10,18 +10,18 @@ import {
 	requireStoredSlot,
 } from "../helpers/assertions.ts";
 import {
+	documentFixture,
+	editorFixture,
 	malformedFixture,
-	tinyEditorFixture,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+} from "../helpers/fixtures/document.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 
 const required = <A>(value: A | undefined): A => {
 	if (value === undefined) throw Error("Missing fixture handle");
 	return value;
 };
 function fixture(hostSlots = 12, guestSlots = 24) {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const nil = (_index: number) => null;
 	// Imported/modded arrays define the actual addressable slots; maxItems is
 	// preserved metadata rather than authority to invent or truncate records.
@@ -268,8 +268,8 @@ describe("backpack moving and swapping", () => {
 
 it("returns the committed destination owner before queued Undo changes the current view", async () => {
 	// Queue ordering is independent of XML and full-farm projection costs.
-	const document = tinyEditorFixture();
-	const opened = await openTestDocument(document);
+	const document = editorFixture();
+	const opened = await openTestEditor(document);
 	try {
 		const initial = await opened.model.snapshot();
 		const farmerId = String(

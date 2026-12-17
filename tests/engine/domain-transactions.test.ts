@@ -18,9 +18,9 @@ import {
 	withReviewMetadata,
 } from "../../src/lib/editor/session/transaction-annotations.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
-import { malformedFixture } from "../helpers/editor-document.ts";
+import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
 import { editorResources, openDocument, openEditor } from "./editor-model.ts";
-import { parser } from "./fixture.ts";
 import { inventoryFixture } from "./inventory-model.ts";
 
 const fixtureBytes = () =>
@@ -128,7 +128,7 @@ it.effect(
 );
 
 it("bundle domain failures retain unsupported-data and late-mail tags", async () => {
-	const document = parser.parse(new TextDecoder().decode(await fixtureBytes()));
+	const document = communityCenterFixture();
 	const game = document.SaveGame;
 	const definition = game.bundleData?.find(
 		(entry) => entry.key === "Crafts Room/13",
@@ -401,7 +401,7 @@ it("calendar and bundle domain programs commit and export as one annotated group
 });
 
 it("a typed calendar failure after staged bundle writes rolls back the entire group", async () => {
-	const opened = await openEditor(await fixtureBytes());
+	const opened = await openDocument(communityCenterFixture());
 	try {
 		const before = await opened.model.snapshot();
 		await expect(

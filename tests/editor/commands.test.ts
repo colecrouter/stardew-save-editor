@@ -6,10 +6,10 @@ import {
 	setCalendarDate,
 	setCalendarWeather,
 } from "../../src/lib/editor/calendar/calendar-operations.ts";
-import { openTestEditor as openEditor } from "../helpers/open-editor.ts";
-import { fixtureXml } from "./fixtures";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { openTestEditorFromBytes as openEditor } from "../integration/helpers/import-save.ts";
 
-const input = () => Promise.resolve(new TextEncoder().encode(fixtureXml));
+const input = () => Promise.resolve(new TextEncoder().encode(fullSaveXml));
 
 it("command results retain expected errors without reporting defects", async () => {
 	const report = vi.spyOn(console, "error").mockImplementation(() => {});

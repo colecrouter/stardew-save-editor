@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 
 import { requireInstance } from "../helpers/assertions.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";
 
 // Exercise real fields and commands: shortcuts must restore the actual save,
@@ -13,7 +13,7 @@ it.each([false, true])(
 			.spyOn(navigator, "platform", "get")
 			.mockReturnValue(apple ? "MacIntel" : "Win32");
 		const opened = await renderBrowserWorkspace(
-			tinyEditorFixture(),
+			editorFixture(),
 			"Farm settings",
 		);
 		const chord = {

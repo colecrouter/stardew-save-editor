@@ -8,10 +8,10 @@ import {
 } from "../../src/lib/editor/relationships/relationship-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 function fixture() {
-	const document = tinyFixture();
+	const document = documentFixture();
 	Object.assign(document.SaveGame.player, {
 		friendshipData: [
 			{

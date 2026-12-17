@@ -16,8 +16,12 @@ import {
 	withReviewMetadata,
 } from "../../src/lib/editor/session/transaction-annotations";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
-import { fixtureXml, parser, tinyFixture } from "./fixtures";
+import {
+	documentFixture,
+	editorFixture,
+} from "../helpers/fixtures/document.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 const fullHistoryCopies = (calls: unknown[][]) =>
 	calls.filter(
@@ -33,7 +37,7 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(parser.parse(fixtureXml));
+				const session = yield* makeHistorySession(parser.parse(fullSaveXml));
 				const model = yield* makeEditorModel(
 					session,
 					makeSaveProcessor(yield* SaveCodec),
@@ -119,7 +123,7 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(parser.parse(fixtureXml));
+				const session = yield* makeHistorySession(parser.parse(fullSaveXml));
 				const model = yield* makeEditorModel(
 					session,
 					makeSaveProcessor(yield* SaveCodec),
@@ -183,7 +187,7 @@ it.effect(
 	"projects captured results and treats projection defects separately from committed writes",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture());
+			const session = yield* makeHistorySession(documentFixture());
 			const projected = session.forProjection((state) => ({
 				revision: state.revision,
 				name: state.document.SaveGame.player.farmName,
@@ -212,7 +216,7 @@ it.effect(
 it.effect("reuses location views until their saved inputs change", () =>
 	Effect.scoped(
 		Effect.gen(function* () {
-			const document = tinyEditorFixture();
+			const document = editorFixture();
 			document.SaveGame.locations = [
 				{ $type: "StardewValley.Farm", name: "Farm" },
 			];
@@ -250,7 +254,7 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const document = tinyEditorFixture();
+				const document = editorFixture();
 				document.SaveGame.player.items = [
 					{ $type: "StardewValley.Object", name: "Wood", itemId: "388" },
 				];

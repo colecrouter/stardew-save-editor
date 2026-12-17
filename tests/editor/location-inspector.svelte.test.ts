@@ -3,8 +3,8 @@ import { expect, it, vi } from "vitest";
 
 import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.ts";
 import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import LocationHarness from "./LocationHarness.svelte";
 
 const mapLoad = vi.hoisted(() => ({
@@ -39,10 +39,10 @@ vi.mock(import("../../src/lib/editor/locations/map.ts"), () => ({
 it.each([360, 1150])(
 	"keeps the map frame in place while loading at %ipx",
 	async (width) => {
-		const save = tinyEditorFixture();
+		const save = editorFixture();
 		save.SaveGame.whichFarm = "0";
 		save.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
-		const opened = await openTestDocument(save, {}, { includeProofs: true });
+		const opened = await openTestEditor(save, {}, { includeProofs: true });
 		const pending = Promise.withResolvers<void>();
 		mapLoad.delay = pending.promise;
 		const page = render(LocationHarness, { model: opened.model });
@@ -71,7 +71,7 @@ it.each([360, 1150])(
 );
 
 it("reaches overlapping records by keyboard and returns focus from storage", async () => {
-	const save = tinyEditorFixture();
+	const save = editorFixture();
 	save.SaveGame.whichFarm = "0";
 	save.SaveGame.locations = [
 		{
@@ -113,7 +113,7 @@ it("reaches overlapping records by keyboard and returns focus from storage", asy
 			],
 		},
 	];
-	const opened = await openTestDocument(save, {}, { includeProofs: true });
+	const opened = await openTestEditor(save, {}, { includeProofs: true });
 	const page = render(LocationHarness, { model: opened.model });
 	try {
 		const map = await page.findByRole("application", { name: "Farm map" });
@@ -166,7 +166,7 @@ it("selects saved footprints before building art loads and roof tiles after", as
 	const request = vi
 		.spyOn(buildingSpritesResource, "promise", "get")
 		.mockReturnValue(pending.promise);
-	const save = tinyEditorFixture();
+	const save = editorFixture();
 	save.SaveGame.whichFarm = "0";
 	save.SaveGame.locations = [
 		{
@@ -190,7 +190,7 @@ it("selects saved footprints before building art loads and roof tiles after", as
 			],
 		},
 	];
-	const opened = await openTestDocument(save, {}, { includeProofs: true });
+	const opened = await openTestEditor(save, {}, { includeProofs: true });
 	const page = render(LocationHarness, { model: opened.model });
 	try {
 		const map = await page.findByRole("application", { name: "Farm map" });
@@ -245,8 +245,8 @@ it("switches placement previews with one active catalog choice", async () => {
 	const seedRequest = vi
 		.spyOn(farmSeedsResource, "promise", "get")
 		.mockReturnValue(seeds.promise);
-	const save = tinyEditorFixture();
-	const opened = await openTestDocument(save);
+	const save = editorFixture();
+	const opened = await openTestEditor(save);
 	const page = render(LocationHarness, { model: opened.model });
 	try {
 		const map = await page.findByRole("application", { name: "Farm map" });

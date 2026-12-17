@@ -4,12 +4,12 @@ import { expect, it, vi } from "vitest";
 import { itemDescriptionsResource } from "../../src/lib/editor/inventory/item-descriptions.ts";
 import { readRecipes } from "../../src/lib/editor/progress/recipe-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
 async function openRecipes() {
 	// Recipe controls need two farmers and their dictionaries, not a full world.
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	const host = document.SaveGame.player;
 	Object.assign(host, {
 		cookingRecipes: [{ key: "Fried Egg", value: 77 }],

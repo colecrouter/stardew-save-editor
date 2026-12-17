@@ -14,7 +14,7 @@ import {
 } from "../../src/lib/editor/review/review-inventory";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 
@@ -74,7 +74,7 @@ function item(name = "Parsnip") {
 	return required(createCatalogItem(name));
 }
 function fixture() {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.player.name = "Host";
 	document.SaveGame.player.items = [
 		{ ...item(), stack: 3, quality: 0, customModData: { opaque: "007" } },

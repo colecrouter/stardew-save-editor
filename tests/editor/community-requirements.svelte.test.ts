@@ -5,12 +5,14 @@ import { readCommunity } from "../../src/lib/editor/community/community-data";
 import { ingredientName } from "../../src/lib/editor/community/community-ingredients";
 import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
-import { openTestEditor } from "../helpers/open-editor.ts";
-import { fixtureXml } from "./fixtures";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { openTestEditorFromBytes } from "../integration/helpers/import-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 it("keeps requirement drafts cancellable and commits one undoable transaction", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditorFromBytes(
+		new TextEncoder().encode(fullSaveXml),
+	);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(
@@ -83,7 +85,9 @@ it("keeps requirement drafts cancellable and commits one undoable transaction", 
 });
 
 it("reorders whole draft requirements by keyboard and dragging, then adds/removes without losing donation ownership", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditorFromBytes(
+		new TextEncoder().encode(fullSaveXml),
+	);
 	const initial = readCommunity(
 		(await opened.model.snapshot()).document,
 	).bundles.find((row) => row.id === 13);

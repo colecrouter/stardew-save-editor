@@ -3,7 +3,8 @@ import { Effect } from "effect";
 import { get, type Readable } from "svelte/store";
 
 import { requireRecord } from "../helpers/assertions.ts";
-import { exportDocument, loadFixture, parser } from "./fixture.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { loadFullSaveFixture } from "./fixture.ts";
 import { makeAtomInventory } from "./inventory-atoms.ts";
 import { type InventoryModel, openInventory } from "./inventory-model.ts";
 import { makeStoreInventory } from "./inventory-stores.ts";
@@ -39,7 +40,7 @@ for (const [name, factory] of [
 		`${name}: real-save item edit exports only the intended change`,
 		() =>
 			Effect.gen(function* () {
-				const baseline = yield* Effect.promise(loadFixture);
+				const baseline = yield* Effect.promise(loadFullSaveFixture);
 				const opened = yield* Effect.promise(() =>
 					openInventory(factory, baseline),
 				);

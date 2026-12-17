@@ -7,7 +7,8 @@ import {
 	storyQuestsResource,
 } from "../../src/lib/editor/quests/story-quests.ts";
 import { requireInstance } from "../helpers/assertions.ts";
-import { fixtureXml, parser } from "./fixtures.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
 const quest = (extra: Record<string, unknown> = {}) => ({
@@ -27,7 +28,7 @@ const quest = (extra: Record<string, unknown> = {}) => ({
 	...extra,
 });
 async function open(quests = [quest()], extra: Record<string, unknown> = {}) {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	const host = document.SaveGame.player;
 	Object.assign(host, { questLog: quests, ...extra });
 	const guest = structuredClone(host);

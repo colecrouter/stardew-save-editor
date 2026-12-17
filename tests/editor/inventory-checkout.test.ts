@@ -7,7 +7,7 @@ import type * as ItemCatalog from "../../src/lib/editor/inventory/item-identity.
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { setStorageQuality } from "../../src/lib/editor/storage/storage-operations";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 // Catalog resolution happens after checkout and can yield on module loading.
 // Intercept that boundary to exercise interleaved writes deterministically.
@@ -33,7 +33,7 @@ vi.mock(
 );
 
 function fixture() {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.player.items = [
 		{
 			$type: "StardewValley.Object",

@@ -5,11 +5,11 @@ import {
 	presentProgressCategory,
 } from "../../src/lib/editor/progress/progress-spoilers.ts";
 import { requireDefined } from "../helpers/assertions.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { readProgress } from "../helpers/progress-diagnostics.ts";
 
 it("conceals secret awards unless this farmer has a recorded award", () => {
-	const view = readProgress(tinyEditorFixture());
+	const view = readProgress(editorFixture());
 	const awards = requireDefined(view.farmers[0]).achievements;
 	const secret = requireDefined(awards.find((award) => award.id === 40));
 	expect(concealedAchievement({ ...secret, recorded: false }, true)).toBe(true);
@@ -27,7 +27,7 @@ it("conceals secret awards unless this farmer has a recorded award", () => {
 });
 
 it("conceals uncertain endgame identities without changing scores or collection checklists", () => {
-	const view = readProgress(tinyEditorFixture());
+	const view = readProgress(editorFixture());
 	const clock = requireDefined(
 		view.shared.find((category) => category.id === "clock"),
 	);

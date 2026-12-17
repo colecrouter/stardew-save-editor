@@ -203,6 +203,37 @@ export const lintPolicy = {
 	],
 	overrides: [
 		{
+			// Enforce the boundary on fixture builders and migrated rule/component suites.
+			files: [
+				"tests/helpers/fixtures/**",
+				"tests/editor/farm.test.ts",
+				"tests/editor/children-fixture.ts",
+				"tests/editor/children.svelte.test.ts",
+				"tests/editor/backpack.svelte.test.ts",
+				"tests/editor/farm.svelte.test.ts",
+				"tests/editor/workflow.svelte.test.ts",
+			],
+			rules: {
+				"no-restricted-imports": [
+					"error",
+					{
+						patterns: [
+							{
+								group: [
+									"**/TestSave",
+									"**/TestSave?raw",
+									"**/integration/helpers/full-save*",
+									"**/integration/helpers/import-save.ts",
+								],
+								message:
+									"Use a synthetic fixture here. Public-save and production codec coverage belongs in integration suites.",
+							},
+						],
+					},
+				],
+			},
+		},
+		{
 			files: ["tests/engine/worker-service.ts", "tests/engine/xml-worker.ts"],
 			// These are Node worker_threads messages; their API has no browser targetOrigin.
 			rules: { "unicorn/require-post-message-target-origin": "off" },

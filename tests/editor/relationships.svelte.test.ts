@@ -3,14 +3,15 @@ import { expect, it, vi } from "vitest";
 
 import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
 import { requireInstance } from "../helpers/assertions.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
-import { fixtureXml, parser } from "./fixtures";
+import { openTestEditor } from "../helpers/open-editor.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 // Exercise real full-save projections, the shared farmer selector, and grouped
 // field edits together: pending work must never migrate to the next farmer.
 it("groups relationship typing and shares selection with Character without retargeting edits", async () => {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	const host = document.SaveGame.player;
 	Object.assign(host, {
 		friendshipData: [
@@ -32,7 +33,7 @@ it("groups relationship typing and shares selection with Character without retar
 		],
 	});
 	document.SaveGame.farmhands = [guest];
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Relationships" }));
@@ -163,9 +164,9 @@ it("groups relationship typing and shares selection with Character without retar
 
 // Missing rows are an explicit editor choice, never opening-time save defaults.
 it("keeps absent villagers disabled until added and confirms individual removal", async () => {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	Object.assign(document.SaveGame.player, { friendshipData: [] });
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Relationships" }));

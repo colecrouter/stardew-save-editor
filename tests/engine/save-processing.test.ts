@@ -7,8 +7,8 @@ import { Effect, Result } from "effect";
 
 import { SaveProcessor } from "../../src/lib/editor/files/save-processing.ts";
 import { openEditor } from "../../src/lib/editor/session/editor-model.ts";
-import { parser } from "../helpers/editor-document.ts";
 import { SaveProcessingNode } from "../helpers/save-processing-node.ts";
+import { parser } from "../integration/helpers/codec.ts";
 
 const input = () => readFile(new URL("../TestSave", import.meta.url));
 

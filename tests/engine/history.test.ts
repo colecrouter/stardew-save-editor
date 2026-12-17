@@ -4,7 +4,8 @@ import { Effect, Exit } from "effect";
 import type { MutationRequest } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireArray } from "../helpers/assertions.ts";
-import { loadFixture, tinyFixture } from "./fixture.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { loadFullSaveFixture } from "./fixture.ts";
 
 const money = (value: number): MutationRequest => ({
 	type: "money",
@@ -14,7 +15,7 @@ const money = (value: number): MutationRequest => ({
 
 it.effect("undo and redo restore a compound action as one entry", () =>
 	Effect.gen(function* () {
-		const baseline = tinyFixture();
+		const baseline = documentFixture();
 		const session = yield* makeHistorySession(baseline);
 		const actions = [
 			money(99),
@@ -33,7 +34,7 @@ it.effect(
 	"a failed compound action leaves document, cursor, entries and redo intact",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture());
+			const session = yield* makeHistorySession(documentFixture());
 			yield* session.execute([money(50)]);
 			yield* session.undo;
 			const before = yield* session.snapshot;
@@ -61,7 +62,7 @@ it.effect(
 	"an outer Effect transaction rolls back multiple history updates together",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture());
+			const session = yield* makeHistorySession(documentFixture());
 			const before = yield* session.snapshot;
 			const result = yield* Effect.tx(
 				Effect.gen(function* () {
@@ -78,7 +79,7 @@ it.effect(
 
 it.effect("a new edit after undo discards redo while no-ops preserve it", () =>
 	Effect.gen(function* () {
-		const session = yield* makeHistorySession(tinyFixture());
+		const session = yield* makeHistorySession(documentFixture());
 		yield* session.execute([money(50)]);
 		yield* session.undo;
 		yield* session.execute([money(10)]);
@@ -93,7 +94,7 @@ it.effect("a new edit after undo discards redo while no-ops preserve it", () =>
 
 it.effect("quiet reorder remains undoable and inspectable in net review", () =>
 	Effect.gen(function* () {
-		const baseline = tinyFixture();
+		const baseline = documentFixture();
 		const session = yield* makeHistorySession(baseline);
 		yield* session.execute([
 			{ type: "reorder", ownerId: "1", order: [2, 1, 0] },
@@ -110,7 +111,7 @@ it.effect(
 	"eviction limits undo depth without changing original-import net review",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture(), 2);
+			const session = yield* makeHistorySession(documentFixture(), 2);
 			for (const value of [20, 30, 40]) yield* session.execute([money(value)]);
 			const state = yield* session.snapshot;
 			expect(state.entries.length).toBe(2);
@@ -134,7 +135,7 @@ it.effect(
 	"concurrent edits retain all entries and returning to baseline has empty net review",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture());
+			const session = yield* makeHistorySession(documentFixture());
 			yield* Effect.forEach(
 				[20, 30, 40],
 				(value) => session.execute([money(value)]),
@@ -149,7 +150,7 @@ it.effect(
 
 it.effect("full parsed save can be undone and redone without lost fields", () =>
 	Effect.gen(function* () {
-		const baseline = yield* Effect.promise(loadFixture);
+		const baseline = yield* Effect.promise(loadFullSaveFixture);
 		const session = yield* makeHistorySession(baseline);
 		const action: MutationRequest = {
 			type: "money",
@@ -168,10 +169,10 @@ it.effect(
 		Effect.gen(function* () {
 			expect(
 				Exit.isFailure(
-					yield* Effect.exit(makeHistorySession(tinyFixture(), 0)),
+					yield* Effect.exit(makeHistorySession(documentFixture(), 0)),
 				),
 			).toBe(true);
-			const invalid = tinyFixture();
+			const invalid = documentFixture();
 			// BigInt is a valid saved scalar now; class instances remain unsupported.
 			Object.assign(invalid.SaveGame, { unsupported: new Map() });
 			expect(
@@ -179,7 +180,7 @@ it.effect(
 			).toBe(true);
 			const escaped = yield* Effect.scoped(
 				Effect.gen(function* () {
-					const session = yield* makeHistorySession(tinyFixture());
+					const session = yield* makeHistorySession(documentFixture());
 					yield* session.execute([money(20)]);
 					const snapshot = yield* session.snapshot;
 					snapshot.document.SaveGame.player.money = 999;

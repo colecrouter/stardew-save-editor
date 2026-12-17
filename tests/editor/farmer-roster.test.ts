@@ -14,14 +14,16 @@ import { openEditor } from "../../src/lib/editor/session/editor-model";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
-import { exportDocument, fixtureXml, parser, tinyFixture } from "./fixtures";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 const required = <T>(value: T | undefined): T => {
 	if (value === undefined) throw new Error("Missing fixture value");
 	return value;
 };
 function fixture() {
-	const document = tinyFixture(),
+	const document = documentFixture(),
 		host = document.SaveGame.player;
 	const hands = document.SaveGame.farmhands;
 	if (!Array.isArray(hands)) throw new Error("Missing guest");
@@ -232,7 +234,7 @@ describe("farmer slot reassignment", () => {
 			}),
 	);
 	it("preserves the selected farmer identity and exports a promoted host on a full save", async () => {
-		const document = parser.parse(fixtureXml),
+		const document = parser.parse(fullSaveXml),
 			host = document.SaveGame.player,
 			guest = structuredClone(host);
 		const hostId = String(host.UniqueMultiplayerID);

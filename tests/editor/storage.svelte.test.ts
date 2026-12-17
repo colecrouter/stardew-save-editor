@@ -4,12 +4,13 @@ import { expect, it } from "vitest";
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
-import { fixtureXml, parser } from "./fixtures";
+import { openTestEditor } from "../helpers/open-editor.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import StorageHarness from "./StorageHarness.svelte";
 
 it("searches across chests, picks eligible items and changes quality with one Undo", async () => {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	const item = (name: string) => {
 		const value = createCatalogItem(name);
 		if (!value) throw new Error("Missing fixture item");
@@ -45,7 +46,7 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			value: raw,
 		})),
 	});
-	const opened = await openTestDocument(document),
+	const opened = await openTestEditor(document),
 		page = render(StorageHarness, { model: opened.model });
 	try {
 		await fireEvent.input(

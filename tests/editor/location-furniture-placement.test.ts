@@ -7,18 +7,15 @@ import {
 	previewFarmFurniture,
 } from "../../src/lib/editor/locations/furniture-placement.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 it.effect(
 	"rotates a bench footprint and round-trips its saved art and collision box",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",

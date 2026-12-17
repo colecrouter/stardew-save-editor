@@ -12,13 +12,16 @@ import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { requireRecord } from "../helpers/assertions.ts";
-import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
+import {
+	documentFixture,
+	malformedFixture,
+} from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 // Small documents exercise capability boundaries independently of XML/catalog
 // size. Opaque sibling data must remain exact through field edits and history.
 const fixture = () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.player.items = [
 		{
 			$type: "StardewValley.Object",
@@ -602,7 +605,7 @@ describe("bounded backpack edits", () => {
 });
 
 it("projects opaque item identifiers without invoking their conversion fields", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.player.items[0] = {
 		$type: "$unknown",
 		$xmlType: { name: "ModItem", namespace: "" },

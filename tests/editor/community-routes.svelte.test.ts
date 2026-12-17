@@ -5,21 +5,22 @@ import { expect, it, vi } from "vitest";
 import { readCommunity } from "../../src/lib/editor/community/community-data";
 import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
 import { MutationError } from "../../src/lib/editor/session/mutation-error";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 // Preserve the real Center and bundle definitions while removing unrelated world
 // entities; these scenarios own route state and dialog lifecycle, not world I/O.
 function communityFixture() {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	document.SaveGame.locations = (document.SaveGame.locations ?? []).filter(
 		(location) => location?.name === "CommunityCenter",
 	);
 	return document;
 }
-const openCommunity = () => openTestDocument(communityFixture());
+const openCommunity = () => openTestEditor(communityFixture());
 
 it("shows only the saved route and preserves donations, rewards and room across membership history", async () => {
 	const opened = await openCommunity();
@@ -162,7 +163,7 @@ it("keeps a stale membership confirmation open without reversing a newer route",
 });
 
 it("rejects a malformed membership list at the typed import boundary", () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame.player, { mailReceived: true });
 	expect(() => exportDocument(document)).toThrow(/mailReceived/);
 });
@@ -321,7 +322,7 @@ it.each(["failure", "noncompletion"] as const)(
 		Object.assign(document.SaveGame.player, {
 			mailReceived: ["JojaMember", "ccMovieTheater", "ccMovieTheaterJoja"],
 		});
-		const opened = await openTestDocument(document);
+		const opened = await openTestEditor(document);
 		const page = render(WorkspaceHarness, { model: opened.model });
 		const transact = vi
 			.spyOn(opened.model.commands, "transact")

@@ -2,10 +2,12 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import { createCatalogItem } from "../helpers/item-catalog.ts";
-import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import { installSyntheticPointerCapture } from "../helpers/synthetic-pointer-capture.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { openTestEditorFromBytes } from "../integration/helpers/import-save.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { fixtureXml, parser } from "./fixtures";
 
 // Native DragEvent requires a real transfer object. Dispatch DragEvent directly:
 // Testing Library's convenience factory clones it and loses its MIME payload.
@@ -48,7 +50,9 @@ async function drag(source: HTMLElement, target: HTMLElement) {
 // Full-save copies and export projections need a bounded CI integration budget.
 describe("inventory drag and equipment controls", () => {
 	it("shows equipment beside the backpack and moves/swaps through dragging without Move mode", async () => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditorFromBytes(
+			new TextEncoder().encode(fullSaveXml),
+		);
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			const before = await opened.model.snapshot();
@@ -109,11 +113,11 @@ describe("inventory drag and equipment controls", () => {
 		}
 	});
 	it("equips boots by dragging, follows selection across equipment Undo/Redo, and rejects incompatible equipment", async () => {
-		const document = parser.parse(fixtureXml);
+		const document = parser.parse(fullSaveXml);
 		const boots = createCatalogItem("Sneakers");
 		if (!boots) throw Error("Expected catalog boots");
 		document.SaveGame.player.items[3] = boots;
-		const opened = await openTestDocument(document);
+		const opened = await openTestEditor(document);
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			const before = await opened.model.snapshot();
@@ -182,7 +186,9 @@ describe("inventory drag and equipment controls", () => {
 		}
 	});
 	it("uses touch pointer dragging without Move mode and cancels interrupted gestures without writes", async () => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditorFromBytes(
+			new TextEncoder().encode(fullSaveXml),
+		);
 		const page = render(BackpackHarness, { model: opened.model });
 		const hit = vi.spyOn(document, "elementFromPoint");
 		try {
@@ -251,7 +257,9 @@ describe("inventory drag and equipment controls", () => {
 	});
 
 	it("ignores outside drops and preserves add/remove selection lineage through drag Undo", async () => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditorFromBytes(
+			new TextEncoder().encode(fullSaveXml),
+		);
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			const before = (await opened.model.snapshot()).document;

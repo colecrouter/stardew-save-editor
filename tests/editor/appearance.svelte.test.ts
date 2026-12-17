@@ -7,8 +7,10 @@ import AppearanceFigure from "../../src/lib/editor/appearance/AppearanceFigure.s
 import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { requireInstance } from "../helpers/assertions.ts";
-import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
-import { fixtureXml, parser } from "./fixtures.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { openTestEditorFromBytes } from "../integration/helpers/import-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 const farmerAppearance = await farmerAppearanceResource.promise;
@@ -17,7 +19,7 @@ const appearanceLayers = (farmer: Parameters<typeof projectAppearance>[0]) =>
 	projectAppearance(farmer, metadata, farmerAppearance);
 
 it("groups appearance input and preserves the captured farmer when selection changes", async () => {
-	const document = parser.parse(fixtureXml),
+	const document = parser.parse(fullSaveXml),
 		host = document.SaveGame.player;
 	Object.assign(host, {
 		favoriteThing: "Host favorite",
@@ -28,7 +30,7 @@ it("groups appearance input and preserves the captured farmer when selection cha
 	guest.name = "Guest";
 	Object.assign(guest, { favoriteThing: "Guest favorite" });
 	document.SaveGame.farmhands = [guest];
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		// Unvisited editors must not mount their controls or subscriptions.
@@ -121,7 +123,9 @@ it("keeps identity and colors available while style and portrait data load", asy
 	const request = vi
 		.spyOn(farmerAppearanceResource, "promise", "get")
 		.mockReturnValue(styles.promise);
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditorFromBytes(
+		new TextEncoder().encode(fullSaveXml),
+	);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		expect(request).not.toHaveBeenCalled();
@@ -147,7 +151,9 @@ it("keeps identity and colors available while style and portrait data load", asy
 });
 
 it("keeps profile edits across internal tabs and links clothing to Inventory", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditorFromBytes(
+		new TextEncoder().encode(fullSaveXml),
+	);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Character" }));

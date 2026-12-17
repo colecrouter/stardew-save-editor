@@ -7,7 +7,9 @@ import {
 } from "../../src/lib/editor/calendar/calendar-events.ts";
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason.ts";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
-import { fixtureXml, parser, tinyFixture } from "./fixtures.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 const context: CalendarEventContext = {
 	random: { seed: 390176213, legacy: false },
@@ -17,7 +19,7 @@ const context: CalendarEventContext = {
 };
 
 it("projects saved birthdays without modifying the import", () => {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	const before = structuredClone(document);
 	const saved = readCalendarEventContext(document);
 	const spring = calendarEventsForMonth(
@@ -99,7 +101,7 @@ it("makes Bookseller dates deterministic and independent across month visits and
 });
 
 it("deduplicates identical residents, hides secret unmet birthdays and omits conflicting or custom records", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const npc = (name: string, day: number) => ({
 		name,
 		birthday_Day: day,
@@ -137,7 +139,7 @@ it("deduplicates identical residents, hides secret unmet birthdays and omits con
 });
 
 it("omits unsupported deterministic inputs instead of silently choosing a seed", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	Object.assign(document.SaveGame, {
 		uniqueIDForThisGame: "9007199254740993",
 		useLegacyRandom: false,
@@ -183,7 +185,7 @@ it("matches the reference Bookseller pair for legacy save 0 in Spring year 1", (
 it.each([390176213n, 9007199254740993n])(
 	"checks bigint RNG seed precision for %s",
 	(id) => {
-		const document = tinyFixture();
+		const document = documentFixture();
 		Object.assign(document.SaveGame, {
 			uniqueIDForThisGame: id,
 			useLegacyRandom: false,

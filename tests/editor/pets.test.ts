@@ -11,7 +11,8 @@ import { projectReview } from "../../src/lib/editor/review/review-projection.ts"
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
-import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import {
 	catId,
 	dogId,
@@ -55,7 +56,7 @@ describe("existing pet editing", () => {
 				// Review integrates the other feature projectors, so use one full-save
 				// case here; isolated boundary cases below keep their minimal fixtures.
 				const document = parser.parse(
-					exportDocument(withPets(parser.parse(fixtureXml))),
+					exportDocument(withPets(parser.parse(fullSaveXml))),
 				);
 				const session = yield* makeHistorySession(document);
 				const before = yield* session.snapshot;

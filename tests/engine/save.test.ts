@@ -20,8 +20,8 @@ import {
 	SaveReadError,
 } from "../../src/lib/editor/files/save-service.ts";
 import { farmers } from "../../src/lib/editor/session/domain.ts";
+import { scenarios } from "../helpers/fixtures/document.ts";
 import { makeEffectSession } from "./effect.ts";
-import { scenarios } from "./fixture.ts";
 import { editFile } from "./platform.ts";
 import { workerCodecLayer } from "./worker-service.ts";
 

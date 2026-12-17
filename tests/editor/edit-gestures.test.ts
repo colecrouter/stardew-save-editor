@@ -9,7 +9,7 @@ import {
 	EditorOperations,
 } from "../../src/lib/editor/session/operations.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 const money = (value: number) =>
 	Effect.gen(function* () {
@@ -24,7 +24,7 @@ describe("atomic editing gestures", () => {
 		"publishes every valid value but groups one complete undo and redo",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture());
+				const session = yield* makeHistorySession(documentFixture());
 				const original = yield* session.snapshot;
 				for (const value of [11, 12, 13]) {
 					yield* session.transact(money(value), undefined, "host:money:1");
@@ -45,7 +45,7 @@ describe("atomic editing gestures", () => {
 		"returning to the original value restores the previous redo tail",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture());
+				const session = yield* makeHistorySession(documentFixture());
 				yield* session.transact(money(20));
 				yield* session.undo;
 				const before = yield* session.snapshot;
@@ -67,7 +67,7 @@ describe("atomic editing gestures", () => {
 		"a standalone rejection closes the old group but a field rejection does not",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture());
+				const session = yield* makeHistorySession(documentFixture());
 				yield* session.transact(money(11), undefined, "same-focus");
 				const rejected = yield* Effect.result(
 					session.transact(
@@ -94,7 +94,7 @@ describe("atomic editing gestures", () => {
 		"a different field's %s attempt ends the previous group",
 		(mode) =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture());
+				const session = yield* makeHistorySession(documentFixture());
 				yield* session.transact(money(11), undefined, "A");
 				const other =
 					mode === "rejected"
@@ -113,7 +113,7 @@ describe("atomic editing gestures", () => {
 		"a stale blur cannot close another field and no-op edits preserve redo",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture());
+				const session = yield* makeHistorySession(documentFixture());
 				yield* session.transact(money(11), undefined, "first");
 				yield* session.transact(money(12), undefined, "second");
 				yield* session.endEdit("first");
@@ -130,7 +130,7 @@ describe("atomic editing gestures", () => {
 		"recomputes one entry under retention limits instead of evicting on every keystroke",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture(), {
+				const session = yield* makeHistorySession(documentFixture(), {
 					entries: 1,
 				});
 				yield* session.transact(money(11));
@@ -152,7 +152,9 @@ it.effect(
 	"rejects an oversized extension without losing the last valid grouped edit",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture(), { bytes: 4000 });
+			const session = yield* makeHistorySession(documentFixture(), {
+				bytes: 4000,
+			});
 			const name = (value: string) =>
 				Effect.gen(function* () {
 					const draft = yield* TransactionDraft;
@@ -177,12 +179,15 @@ it.effect(
 );
 
 it("groups field commands while shared farmer selection and export create explicit boundaries", async () => {
-	const { openEditor } = await import("../helpers/open-editor.ts");
+	const { importTestSave: openEditor } =
+		await import("../integration/helpers/import-save.ts");
 	const { setCharacter } =
 		await import("../../src/lib/editor/character/character-operations.ts");
 	const { get } = await import("svelte/store");
-	const { parser, fixtureXml, exportDocument } = await import("./fixtures.ts");
-	const document = parser.parse(fixtureXml);
+	const { fullSaveXml } = await import("../integration/helpers/full-save.ts");
+	const { parser, exportDocument } =
+		await import("../integration/helpers/codec.ts");
+	const document = parser.parse(fullSaveXml);
 	const hostId = String(document.SaveGame.player.UniqueMultiplayerID);
 	const guest = structuredClone(document.SaveGame.player);
 	guest.UniqueMultiplayerID = 2n;
@@ -241,7 +246,7 @@ it.effect(
 		Effect.gen(function* () {
 			const entered = yield* Deferred.make<void>();
 			const release = yield* Deferred.make<void>();
-			const session = yield* makeHistorySession(tinyFixture()).pipe(
+			const session = yield* makeHistorySession(documentFixture()).pipe(
 				Effect.provideService(EditorOperations, {
 					prepare: (state, action) =>
 						Effect.gen(function* () {

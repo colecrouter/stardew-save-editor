@@ -3,11 +3,11 @@ import { expect, it } from "vitest";
 
 import { collectionsCatalog as catalog } from "../../src/lib/editor/progress/collection-catalog.ts";
 import { requireInstance } from "../helpers/assertions.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
 it("summarizes the complete catalog, filters records and keeps other shipments read-only and outside the total", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.basicShipped = [
 		{ key: "24", value: 0 },
 		{ key: "128", value: 9 },
@@ -58,7 +58,7 @@ it("summarizes the complete catalog, filters records and keeps other shipments r
 });
 
 it("retains an edited missing fish until blur and updates the summary through Undo", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.fishCaught = [];
 	const opened = await renderTestWorkspace(document, "Progress");
 	try {
@@ -107,7 +107,7 @@ it("retains an edited missing fish until blur and updates the summary through Un
 });
 
 it("searches beyond mounted rows and restores search and filters across tabs", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.basicShipped = [];
 	document.SaveGame.player.fishCaught = [];
 	const opened = await renderTestWorkspace(document, "Progress");

@@ -8,22 +8,19 @@ import {
 } from "../../src/lib/editor/inventory/TrinketStats";
 import type { SaveDocument } from "../../src/lib/editor/session/domain";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
-import {
-	catalogFixture,
-	exportDocument,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
+import { catalogFixture, editorFixture } from "../helpers/fixtures/document.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { fixtureXml, parser } from "./fixtures";
 
 function catalog(id: string) {
 	const item = createCatalogItem(id);
 	if (!item) throw Error(`Missing catalog fixture: ${id}`);
 	// Property controls edit saved instances. Decode a small catalog seed once so
 	// extension fields have their XML text representation before the edit begins.
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.items = [item];
 	const saved = parser.parse(exportDocument(document)).SaveGame.player.items[0];
 	if (!saved) throw Error(`Missing decoded catalog fixture: ${id}`);
@@ -31,11 +28,11 @@ function catalog(id: string) {
 }
 async function open(mutate: (document: SaveDocument) => void) {
 	// Keep the real inventory records while omitting unrelated world entities.
-	const document = tinyEditorFixture();
-	document.SaveGame.player = parser.parse(fixtureXml).SaveGame.player;
+	const document = editorFixture();
+	document.SaveGame.player = parser.parse(fullSaveXml).SaveGame.player;
 	document.SaveGame.farmhands = [];
 	mutate(document);
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = render(BackpackHarness, { model: opened.model });
 	return {
 		...opened,

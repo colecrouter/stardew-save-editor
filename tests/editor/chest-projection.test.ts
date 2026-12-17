@@ -10,12 +10,12 @@ import {
 import { freezeDraftState } from "../../src/lib/editor/session/draft-state";
 import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage";
 import {
+	documentFixture,
+	editorFixture,
 	malformedFixture,
-	tinyEditorFixture,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+} from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 
 const chest = (name = "Chest") => ({
 	$type: "StardewValley.Objects.Chest",
@@ -37,7 +37,7 @@ function state(
 	raws: object[],
 	options: { name?: string; x?: number; farmerId?: string } = {},
 ) {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.player.UniqueMultiplayerID = malformedFixture(
 		options.farmerId ?? "1",
 	);
@@ -165,13 +165,13 @@ it("keeps aliased raw chests distinct by placed owner path", () => {
 
 it("reuses sibling views from the first item edit through Undo/Redo in the model", async () => {
 	// Two placed chests are sufficient to exercise sibling cache identity.
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame, {
 		locations: structuredClone(
 			state([chest(), chest("Neighbor")]).document.SaveGame.locations,
 		),
 	});
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	try {
 		const original = required(get(opened.model.view)).chests;
 		const selected = required(original[0]),

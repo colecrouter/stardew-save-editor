@@ -16,11 +16,9 @@ import {
 import { editorResources } from "../../src/lib/editor/session/editor-model.ts";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireInstance } from "../helpers/assertions.ts";
-import {
-	exportDocument,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
-import { fixtureXml, parser } from "./fixtures.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 // Cancellation can happen while the processing layer itself is still being
 // acquired, before import() exists. Release acquired resources and permit retry.
@@ -48,7 +46,7 @@ it("cancels processing-layer acquisition and opens a fresh session on retry", as
 			HTMLInputElement,
 		);
 		// Layer acquisition/retry owns a real codec, but needs no populated world.
-		const file = new File([exportDocument(tinyEditorFixture())], "Farm_123");
+		const file = new File([exportDocument(editorFixture())], "Farm_123");
 		await fireEvent.change(input, { target: { files: [file] } });
 		await waitFor(() => expect(acquiring).toHaveBeenCalledOnce());
 		expect(page.getByText("Opening save…")).toBeTruthy();
@@ -83,7 +81,7 @@ it("announces reading and processing, disables duplicate imports and cancels pen
 			() => Effect.sync(released),
 		),
 	);
-	const file = new File([fixtureXml], "Farm_123");
+	const file = new File([fullSaveXml], "Farm_123");
 	const page = render(EditorApp, { processingLayer });
 	try {
 		const input = requireInstance(
@@ -117,7 +115,7 @@ it("announces reading and processing, disables duplicate imports and cancels pen
 		});
 		// A delayed transport response cannot revive the canceled file.
 		decoded.resolve({
-			document: parser.parse(fixtureXml),
+			document: parser.parse(fullSaveXml),
 			validation: { valid: true, errors: [], warnings: [] },
 		});
 		await decoded.promise;
@@ -126,7 +124,7 @@ it("announces reading and processing, disables duplicate imports and cancels pen
 	} finally {
 		page.unmount();
 		decoded.resolve({
-			document: parser.parse(fixtureXml),
+			document: parser.parse(fullSaveXml),
 			validation: { valid: true, errors: [], warnings: [] },
 		});
 	}

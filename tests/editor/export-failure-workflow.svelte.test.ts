@@ -5,11 +5,8 @@ import { expect, it, vi } from "vitest";
 import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
 import { editorResources } from "../../src/lib/editor/session/editor-model";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
-import {
-	exportDocument,
-	parser,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 // Keep real scope isolation while replacing the ESM logger namespace's sink.
 // No test needs a configured client or a network connection to inspect outcomes.
@@ -129,7 +126,7 @@ it.each([
 		try {
 			await fireEvent.change(page.getByLabelText("Save file"), {
 				target: {
-					files: [new File([exportDocument(tinyEditorFixture())], "Farm_123")],
+					files: [new File([exportDocument(editorFixture())], "Farm_123")],
 				},
 			});
 			const exportButton = await page.findByRole("button", {

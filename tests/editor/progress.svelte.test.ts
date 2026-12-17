@@ -8,7 +8,7 @@ import {
 } from "../../src/lib/editor/progress/progress-diagnostics.ts";
 import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
 import { setShipment } from "../../src/lib/editor/progress/shipment-operations.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
 // Each workspace may persist its default on mount. Keep that browser preference
@@ -26,7 +26,7 @@ it("keeps collection controls available while diagnostics are loading", async ()
 	const resource = vi
 		.spyOn(progressDiagnosticsResource, "promise", "get")
 		.mockReturnValue(request.promise);
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.basicShipped = [];
 	let opened: Awaited<ReturnType<typeof renderTestWorkspace>> | undefined;
 	try {
@@ -77,7 +77,7 @@ it("keeps collection controls available while diagnostics are loading", async ()
 });
 
 it("opens both progress views and navigates to recipe editing without changing the save", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame.player, {
 		cookingRecipes: [],
 		recipesCooked: [],
@@ -101,7 +101,7 @@ it("opens both progress views and navigates to recipe editing without changing t
 });
 
 it("updates completion after an edit and Undo while retaining saved award status", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame.player, {
 		cookingRecipes: [{ key: "Fried Egg", value: 0 }],
 		recipesCooked: [],
@@ -154,7 +154,7 @@ it("updates completion after an edit and Undo while retaining saved award status
 });
 
 it("keeps achievement searches across tab changes and separates recorded awards from requirement progress", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.achievements = [15];
 	const opened = await renderTestWorkspace(document, "Progress");
 	try {
@@ -187,7 +187,7 @@ it("keeps achievement searches across tab changes and separates recorded awards 
 });
 
 it("explains historical-only festival evidence instead of showing an invented score", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.achievements = [];
 	const opened = await renderTestWorkspace(document, "Progress");
 	try {
@@ -211,7 +211,7 @@ it("explains historical-only festival evidence instead of showing an invented sc
 
 it("hides spoilers by default while retaining totals and allowing an explicit opt-out", async () => {
 	localStorage.removeItem("stardew-editor:hide-progress-spoilers");
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.achievements = [36];
 	const opened = await renderTestWorkspace(document, "Progress");
 	try {
@@ -255,7 +255,7 @@ it.each(["true", "false", "invalid"])(
 	"restores spoiler preference %s for a new editor session",
 	async (preference) => {
 		localStorage.setItem("stardew-editor:hide-progress-spoilers", preference);
-		const document = tinyEditorFixture();
+		const document = editorFixture();
 		document.SaveGame.player.achievements = [];
 		const opened = await renderTestWorkspace(document, "Progress");
 		try {
@@ -301,7 +301,7 @@ it("reads the saved spoiler preference before inserting any Progress markup", as
 		});
 	let opened: Awaited<ReturnType<typeof renderTestWorkspace>> | undefined;
 	try {
-		opened = await renderTestWorkspace(tinyEditorFixture(), "Progress");
+		opened = await renderTestWorkspace(editorFixture(), "Progress");
 		expect(markupAtRead.length).toBeGreaterThan(0);
 		expect(markupAtRead).not.toContain(true);
 		expect(
@@ -329,7 +329,7 @@ it("keeps spoilers hidden and the session usable when browser storage is blocked
 	const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
 	let opened: Awaited<ReturnType<typeof renderTestWorkspace>> | undefined;
 	try {
-		opened = await renderTestWorkspace(tinyEditorFixture(), "Progress");
+		opened = await renderTestWorkspace(editorFixture(), "Progress");
 		const { page, model } = opened;
 		await fireEvent.click(page.getByRole("tab", { name: "Achievements" }));
 		await page.findByRole("searchbox", { name: "Search achievements" });

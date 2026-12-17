@@ -12,18 +12,17 @@ import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metada
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { requireRecord } from "../helpers/assertions.ts";
 import {
-	exportDocument,
+	documentFixture,
+	editorFixture,
 	malformedFixture,
-	parser,
-	tinyEditorFixture,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+} from "../helpers/fixtures/document.ts";
 import {
 	catalogChoices,
 	createCatalogItem,
 	searchCatalog,
 } from "../helpers/item-catalog.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 function required<A>(value: A | undefined): A {
 	if (value === undefined) throw Error("Missing fixture handle");
@@ -192,7 +191,7 @@ describe("backpack creation and removal", () => {
 		"adds only into the selected empty entity, exports exact defaults and restores original nil representation on Undo",
 		() =>
 			Effect.gen(function* () {
-				const document = tinyFixture();
+				const document = documentFixture();
 				document.SaveGame.player.items[1] = null;
 				const session = yield* makeHistorySession(document);
 				const before = yield* session.snapshot;
@@ -230,7 +229,7 @@ describe("backpack creation and removal", () => {
 		"removes opaque items as a whole and Undo restores every field and identity",
 		() =>
 			Effect.gen(function* () {
-				const document = tinyFixture();
+				const document = documentFixture();
 				document.SaveGame.player.items[0] = {
 					$type: "$unknown",
 					$xmlType: { name: "ModdedItem", namespace: "" },
@@ -259,7 +258,7 @@ describe("backpack creation and removal", () => {
 		"rejects occupied, stale, wrong-owner and unknown-catalog requests without touching history or redo",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture());
+				const session = yield* makeHistorySession(documentFixture());
 				const before = yield* session.snapshot;
 				const empty = required(before.identities["1"]?.[1]);
 				const occupied = required(before.identities["1"]?.[0]);
@@ -338,7 +337,7 @@ describe("backpack creation and removal", () => {
 		"resolves empty and occupied handles through reorder and preserves malformed unrelated owners",
 		() =>
 			Effect.gen(function* () {
-				const document = tinyFixture();
+				const document = documentFixture();
 				document.SaveGame.farmhands = [
 					malformedFixture<never>([
 						null,
@@ -382,7 +381,7 @@ describe("backpack creation and removal", () => {
 		"validates own schema fields and rolls back a compound request if a later slot operation fails",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture());
+				const session = yield* makeHistorySession(documentFixture());
 				const before = yield* session.snapshot;
 				const empty = required(before.identities["1"]?.[1]);
 				const inherited = requireRecord(
@@ -431,17 +430,13 @@ describe("backpack creation and removal", () => {
 // queued behind it. UI selection can follow that lineage without a racy reread.
 // A minimal projected document isolates queue ordering from XML import costs.
 it("returns exact replacement lineage before a queued Undo and preserves raw instances", async () => {
-	const original = tinyEditorFixture();
+	const original = editorFixture();
 	const farmerId = String(original.SaveGame.player.UniqueMultiplayerID);
 	const slot = original.SaveGame.player.items.findIndex(
 		(item) => item === null,
 	);
 	if (slot < 0) throw Error("Expected empty fixture slot");
-	const opened = await openTestDocument(
-		original,
-		{},
-		{ validateExport: false },
-	);
+	const opened = await openTestEditor(original, {}, { validateExport: false });
 	try {
 		const before = await opened.model.snapshot();
 		const empty = required(before.identities[farmerId]?.[slot]);

@@ -6,7 +6,8 @@ import {
 } from "$lib/editor/files/save-validation.ts";
 import type { Farmer, SaveDocument } from "$lib/editor/session/domain.ts";
 
-import { malformedFixture, parser } from "../helpers/editor-document.ts";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
+import { parser } from "../integration/helpers/codec.ts";
 import publicSaveXml from "../TestSave?raw";
 
 // Read the same arrays and dictionary entries the editor receives from the codec.

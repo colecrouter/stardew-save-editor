@@ -27,7 +27,6 @@ const browserProject = (tests: NonNullable<UserWorkspaceConfig["test"]>) =>
 		test: {
 			...tests,
 			setupFiles: [
-				"./tests/helpers/fixture-browser-setup.ts",
 				"@testing-library/svelte/vitest",
 				"./tests/helpers/setup-dom.ts",
 				"./tests/helpers/setup.ts",
@@ -66,7 +65,6 @@ export const test = {
 				environment: "node",
 				// Keep rendering tests in the Svelte project and preserve runner exclusions.
 				exclude: [...configDefaults.exclude, "**/*.svelte.test.ts"],
-				setupFiles: ["./tests/helpers/fixture-setup.ts"],
 			},
 		},
 		browserProject({
@@ -87,9 +85,6 @@ export const test = {
 			sequence: { groupOrder: 2 },
 		}),
 	],
-	// Preparation stays in Node; each runtime loads a private decoded baseline
-	// through its own filesystem adapter while preserving bigint values.
-	globalSetup: ["./tests/helpers/global-setup.ts"],
 	// Required for SvelteKit with Vite 7+
 	// Ensures that SvelteKit's virtual modules ($app, __sveltekit) are properly resolved
 	server: {

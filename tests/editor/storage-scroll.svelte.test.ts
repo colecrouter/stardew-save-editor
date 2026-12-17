@@ -2,16 +2,17 @@ import { render } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { createCatalogItem } from "../helpers/item-catalog.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import {
 	dispatchDragPointer,
 	installSyntheticPointerCapture,
 } from "../helpers/synthetic-pointer-capture.ts";
-import { fixtureXml, parser } from "./fixtures";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import StorageHarness from "./StorageHarness.svelte";
 
 it("scrolls a held Storage drag at pane edges and cancels without editing the save", async () => {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	const wood = createCatalogItem("Wood");
 	if (!wood) throw new Error("Missing Wood fixture item");
 	// One placed chest gives the actual Storage panel an occupied drag source;
@@ -38,7 +39,7 @@ it("scrolls a held Storage drag at pane edges and cancels without editing the sa
 			},
 		],
 	});
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = render(StorageHarness, { model: opened.model });
 	const source = page.getByRole("button", { name: "Slot 1: Wood" });
 	const pane = source.closest<HTMLDivElement>(".containers");

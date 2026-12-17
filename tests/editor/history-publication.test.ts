@@ -9,7 +9,10 @@ import {
 	EditorOperations,
 } from "../../src/lib/editor/session/operations";
 import { requireRecord } from "../helpers/assertions.ts";
-import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
+import {
+	documentFixture,
+	malformedFixture,
+} from "../helpers/fixtures/document.ts";
 
 it.effect(
 	"isolates retained adapter drafts and public patches while preserving exact nested Undo/Redo",
@@ -19,7 +22,7 @@ it.effect(
 			// values. Publication must own those values rather than trusting the adapter.
 			let retained: SessionState | undefined;
 			const inserted = { children: ["kept"] };
-			const session = yield* makeHistorySession(tinyFixture()).pipe(
+			const session = yield* makeHistorySession(documentFixture()).pipe(
 				Effect.provideService(EditorOperations, {
 					prepare: (state, action) =>
 						coreOperations.prepare(state, action).pipe(

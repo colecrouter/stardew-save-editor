@@ -8,14 +8,11 @@ import {
 } from "../../src/lib/editor/family/pregnancy-data.ts";
 import { setPregnancy } from "../../src/lib/editor/family/pregnancy-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 function fixture() {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const friendship = {
 		Status: "Married",
 		Points: 2500,

@@ -8,7 +8,10 @@ import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage";
 import { searchStorage } from "../../src/lib/editor/storage/storage-domain";
 import { setStorageQuality } from "../../src/lib/editor/storage/storage-operations";
-import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
+import {
+	documentFixture,
+	malformedFixture,
+} from "../helpers/fixtures/document.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 
@@ -20,7 +23,7 @@ const item = (name: string) => required(createCatalogItem(name));
 function fixture(
 	contents: unknown[][] = [[item("Parsnip"), item("Wood")], [item("Parsnip")]],
 ) {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const chests = contents.map((items) => ({
 		$type: "StardewValley.Objects.Chest" as const,
 		playerChest: true,

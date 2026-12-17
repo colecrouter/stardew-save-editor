@@ -5,12 +5,12 @@ import { createCharacterDomain } from "../../src/lib/editor/character/character-
 import { readCharacters } from "../../src/lib/editor/character/character-operations.ts";
 import { createFarmFields } from "../../src/lib/editor/farm/farm-domain.ts";
 import { readFarmSettings } from "../../src/lib/editor/farm/farm-operations.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 
 // Field grouping needs populated skill counters, not a complete imported farm.
 function fixture() {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.experiencePoints = [0, 0, 0, 0, 0, 0];
 	return document;
 }
@@ -24,7 +24,7 @@ function required<T>(value: T | undefined): T {
 // ordinary fields while those fields own coordinated game writes and grouping.
 describe("domain-owned field adapters", () => {
 	it("groups repeated skill edits and restores the original document with one Undo", async () => {
-		const opened = await openTestDocument(fixture());
+		const opened = await openTestEditor(fixture());
 		try {
 			const before = await opened.model.snapshot();
 			const character = createCharacterDomain(
@@ -64,7 +64,7 @@ describe("domain-owned field adapters", () => {
 		guest.UniqueMultiplayerID = 2n;
 		guest.name = "Guest";
 		document.SaveGame.farmhands = [guest];
-		const opened = await openTestDocument(document);
+		const opened = await openTestEditor(document);
 		try {
 			const before = await opened.model.snapshot();
 			const host = createCharacterDomain(
@@ -89,7 +89,7 @@ describe("domain-owned field adapters", () => {
 	});
 
 	it("groups farm text changes and removes the net Undo entry when the original value returns", async () => {
-		const opened = await openTestDocument(fixture());
+		const opened = await openTestEditor(fixture());
 		try {
 			const before = await opened.model.snapshot();
 			const field = createFarmFields(

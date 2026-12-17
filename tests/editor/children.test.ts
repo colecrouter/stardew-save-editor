@@ -11,8 +11,8 @@ import { projectReview } from "../../src/lib/editor/review/review-projection.ts"
 import { farmers } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireDefined } from "../helpers/assertions.ts";
-import { exportDocument, parser } from "../helpers/editor-document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import { childrenFixture, renameRequest } from "./children-fixture.ts";
 
 describe("existing child renaming", () => {
@@ -94,7 +94,11 @@ describe("existing child renaming", () => {
 				const after = yield* session.snapshot;
 				expect(after.document).toEqual(expected);
 				expect(after.entries).toHaveLength(1);
-				expect(parser.parse(exportDocument(after.document))).toEqual(expected);
+				// Compare both decoded exports so XML defaults do not hide a mutation
+				// to an unrelated field in the expected synthetic document.
+				expect(parser.parse(exportDocument(after.document))).toEqual(
+					parser.parse(exportDocument(expected)),
+				);
 				// Vitest types asymmetric matchers as any. Keep expected matcher values
 				// unknown so they cannot weaken the surrounding saved-data assertions.
 				expect(

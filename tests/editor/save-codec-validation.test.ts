@@ -6,12 +6,12 @@ import {
 	SaveCodec,
 	SaveCodecLive,
 } from "../../src/lib/editor/files/save-service.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 
 it.each(["text", "1.5", "NaN", "2147483648"])(
 	"rejects invalid Int32 progress evidence at import: %s",
 	async (value) => {
-		const document = tinyEditorFixture();
+		const document = editorFixture();
 		document.SaveGame.player.farmingLevel = 0;
 		// Corrupt serialized input before import, rather than passing an invalid
 		// in-memory number to a projection that consumes decoded SaveDocuments.
@@ -32,7 +32,7 @@ it.each(["text", "1.5", "NaN", "2147483648"])(
 );
 
 it("rejects malformed mail containers in the decoded schema", () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	// This external value deliberately violates the generated container type.
 	// Validation belongs to that schema, before constructing a SaveDocument.
 	const external = {

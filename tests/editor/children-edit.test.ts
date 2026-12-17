@@ -13,9 +13,9 @@ import {
 import { farmers } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireDefined } from "../helpers/assertions.ts";
-import { exportDocument, parser } from "../helpers/editor-document.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import { childrenFixture, renameRequest } from "./children-fixture.ts";
 
 it.effect("rejects equipping a catalog hat on an existing baby", () =>

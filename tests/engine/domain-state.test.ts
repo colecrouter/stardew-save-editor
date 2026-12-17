@@ -15,8 +15,11 @@ import {
 } from "../../src/lib/editor/session/operations.ts";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { jsonRoundTrip, partialFixture } from "../helpers/assertions.ts";
-import { malformedFixture } from "../helpers/editor-document.ts";
-import { exportDocument, tinyFixture } from "./fixture.ts";
+import {
+	documentFixture,
+	malformedFixture,
+} from "../helpers/fixtures/document.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 
 const money = (value: number) =>
 	({ type: "money", farmerId: "1", value }) as const;
@@ -54,7 +57,7 @@ it.effect(
 					Exit.isFailure(
 						yield* Effect.exit(
 							makeHistorySession(
-								tinyFixture(),
+								documentFixture(),
 								{},
 								malformedFixture<DomainState>(invalid),
 							),
@@ -70,7 +73,7 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			const initial = structuredClone(ordinary);
-			const baseline = tinyFixture();
+			const baseline = documentFixture();
 			const session = yield* makeHistorySession(baseline, {}, initial);
 			initial["calendar"] = { changedOutsideSession: true };
 			expect((yield* session.snapshot).domainState).toEqual(ordinary);
@@ -116,7 +119,11 @@ it.effect(
 				}),
 		};
 		return Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture(), {}, ordinary);
+			const session = yield* makeHistorySession(
+				documentFixture(),
+				{},
+				ordinary,
+			);
 			const before = yield* session.snapshot;
 			const after = yield* session.execute([money(10)]);
 			expect(after.entries).toHaveLength(1);
@@ -150,7 +157,11 @@ it.effect(
 				}),
 		};
 		return Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture(), {}, ordinary);
+			const session = yield* makeHistorySession(
+				documentFixture(),
+				{},
+				ordinary,
+			);
 			const before = yield* session.snapshot;
 			const result = yield* Effect.exit(
 				session.execute([money(50), { type: "farm-name", value: "Rejected" }]),
@@ -175,7 +186,11 @@ it.effect(
 				),
 		};
 		return Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture(), {}, ordinary);
+			const session = yield* makeHistorySession(
+				documentFixture(),
+				{},
+				ordinary,
+			);
 			const after = yield* session.execute([money(50)]);
 			if (!retained) throw new Error("No adapter draft");
 			retained.document.SaveGame.player.money = 777;
@@ -200,7 +215,11 @@ it.effect(
 					.pipe(Effect.map(({ document, history }) => ({ document, history }))),
 		};
 		return Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture(), {}, ordinary);
+			const session = yield* makeHistorySession(
+				documentFixture(),
+				{},
+				ordinary,
+			);
 			expect((yield* session.execute([money(50)])).domainState).toEqual(
 				ordinary,
 			);
@@ -225,10 +244,16 @@ it.effect(
 		return Effect.gen(function* () {
 			expect(
 				Exit.isFailure(
-					yield* Effect.exit(makeHistorySession(tinyFixture(), {}, invalid)),
+					yield* Effect.exit(
+						makeHistorySession(documentFixture(), {}, invalid),
+					),
 				),
 			).toBe(true);
-			const session = yield* makeHistorySession(tinyFixture(), {}, ordinary);
+			const session = yield* makeHistorySession(
+				documentFixture(),
+				{},
+				ordinary,
+			);
 			const before = yield* session.snapshot;
 			expect(
 				Exit.isFailure(yield* Effect.exit(session.execute([money(50)]))),
@@ -256,9 +281,9 @@ it.effect(
 				),
 		};
 		return Effect.gen(function* () {
-			const reference = yield* makeHistorySession(tinyFixture());
+			const reference = yield* makeHistorySession(documentFixture());
 			const first = yield* reference.execute([money(20)]);
-			const session = yield* makeHistorySession(tinyFixture(), {
+			const session = yield* makeHistorySession(documentFixture(), {
 				bytes: first.retainedBytes + 100,
 			});
 			yield* session.execute([money(20)]);
@@ -293,7 +318,7 @@ it.effect(
 				raining: true,
 			});
 			const session = yield* makeHistorySession(
-				tinyFixture(),
+				documentFixture(),
 				{},
 				{ watering: prepared.provenance },
 			);
@@ -307,7 +332,11 @@ it.effect(
 	"an outer transaction rolls back document and domain state across successful history updates",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture(), {}, ordinary);
+			const session = yield* makeHistorySession(
+				documentFixture(),
+				{},
+				ordinary,
+			);
 			const before = yield* session.snapshot;
 			const result = yield* Effect.exit(
 				Effect.tx(
@@ -335,7 +364,7 @@ it.effect(
 			prepare: (state) => Effect.succeed({ ...state, domainState: metadata }),
 		};
 		return Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture());
+			const session = yield* makeHistorySession(documentFixture());
 			const after = yield* session.execute([money(10)]);
 			expect(after.entries).toHaveLength(1);
 			expect(Object.hasOwn(after.domainState, "__proto__")).toBe(true);

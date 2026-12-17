@@ -8,18 +8,15 @@ import {
 } from "../../src/lib/editor/progress/fishing-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireDefined } from "../helpers/assertions.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 import { readProgress } from "../helpers/progress-diagnostics.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 it.effect(
 	"changes a farmhand count while preserving sizes, opaque records and rewards through history and XML",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const guest = requireDefined(document.SaveGame.farmhands[0]);
 			guest.fishCaught = [
 				{ key: "(O)128", value: [4, 31], mod: "keep" },
@@ -53,7 +50,7 @@ it.effect(
 	"adds and removes membership evidence without granting awards or mail",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.player.fishCaught = [];
 			document.SaveGame.player.achievements = [];
 			const session = yield* makeHistorySession(document);
@@ -102,7 +99,7 @@ it.effect(
 				"fraction",
 				"overflow",
 			] as const) {
-				const document = tinyFixture();
+				const document = documentFixture();
 				document.SaveGame.player.fishCaught = [];
 				const session = yield* makeHistorySession(document);
 				yield* session.transact(
@@ -111,7 +108,7 @@ it.effect(
 				yield* session.undo;
 				// Use the initial document for malformed cases in a separate session; the
 				// history checks below still apply to validation failures on the valid one.
-				const malformed = tinyFixture();
+				const malformed = documentFixture();
 				malformed.SaveGame.player.fishCaught =
 					problem === "duplicate"
 						? [
@@ -162,7 +159,7 @@ it.effect(
 	"removes imported zero-count membership and ignores absent-zero and unchanged edits",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.player.fishCaught = [{ key: "(O)128", value: [0, 20] }];
 			expect(
 				readFishing(document.SaveGame.player).find((row) => row.id === "128"),

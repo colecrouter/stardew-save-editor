@@ -15,7 +15,8 @@ import { projectReview } from "../../src/lib/editor/review/review-projection.ts"
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
-import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import { catId, dogId, fixturePet, withPets } from "./pet-fixtures.ts";
 
 const appearance = (petType: string, breedId: string): PetChange => ({
@@ -67,7 +68,7 @@ describe("pet appearance operations", () => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* makeHistorySession(
-					withPets(parser.parse(fixtureXml)),
+					withPets(parser.parse(fullSaveXml)),
 				);
 				const before = yield* session.snapshot;
 				yield* session.transact(setPet(appearance("Dog", "4")));

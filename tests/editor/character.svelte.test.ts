@@ -7,13 +7,14 @@ import {
 	requireInstance,
 	requireRecord,
 } from "../helpers/assertions.ts";
-import { malformedFixture } from "../helpers/editor-document.ts";
-import { fixtureXml, parser } from "./fixtures";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
 const committed = (check: () => Promise<void>) => waitFor(check);
 async function open(mutate: (document: SaveDocument) => void = () => {}) {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	mutate(document);
 	const opened = await renderTestWorkspace(document, "Character");
 	try {

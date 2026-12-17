@@ -3,7 +3,7 @@ import { Effect, Exit } from "effect";
 
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
-import { malformedFixture } from "../helpers/editor-document.ts";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
 import { inventoryFixture } from "./inventory-model.ts";
 
 const money = (value: number) =>

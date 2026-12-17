@@ -14,13 +14,15 @@ import {
 	type HistoryState,
 	makeHistorySession,
 } from "../../src/lib/editor/session/history";
-import { fixtureXml, parser, tinyFixture } from "./fixtures";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 it.effect(
 	"skips acknowledged snapshots before cloning while ordinary subscribers retain detached changes",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture());
+			const session = yield* makeHistorySession(documentFixture());
 			let acknowledged = 0;
 			const filtered: HistoryState[] = [];
 			const ordinary: HistoryState[] = [];
@@ -106,7 +108,7 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(parser.parse(fixtureXml));
+				const session = yield* makeHistorySession(parser.parse(fullSaveXml));
 				const codec = yield* SaveCodec;
 				const first = yield* makeEditorModel(session, makeSaveProcessor(codec));
 				const second = yield* makeEditorModel(
@@ -162,7 +164,9 @@ it.effect(
 			try {
 				yield* Effect.scoped(
 					Effect.gen(function* () {
-						const session = yield* makeHistorySession(parser.parse(fixtureXml));
+						const session = yield* makeHistorySession(
+							parser.parse(fullSaveXml),
+						);
 						const model = yield* makeEditorModel(
 							session,
 							makeSaveProcessor(yield* SaveCodec),

@@ -4,12 +4,13 @@ import { expect, it } from "vitest";
 import { readEvents } from "../../src/lib/editor/events/event-operations.ts";
 import { VanillaEvents } from "../../src/lib/editor/events/Events.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
-import { fixtureXml, parser } from "./fixtures.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
+import { parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 async function openEvents() {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	const host = document.SaveGame.player;
 	Object.assign(host, {
 		eventsSeen: ["1", "Mod.Host_Event"],
@@ -23,7 +24,7 @@ async function openEvents() {
 		testMetadataeventsSeen: { opaque: "2" },
 	});
 	document.SaveGame.farmhands = [guest];
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	await fireEvent.click(page.getByRole("link", { name: "Events" }));
 	return {

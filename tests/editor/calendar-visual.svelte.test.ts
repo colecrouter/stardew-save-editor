@@ -5,12 +5,14 @@ import { expect, it, vi } from "vitest";
 import { calendarEventsForMonth } from "../../src/lib/editor/calendar/calendar-events";
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason";
 import { requireInstance } from "../helpers/assertions.ts";
-import { openTestEditor } from "../helpers/open-editor.ts";
-import { fixtureXml } from "./fixtures";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { openTestEditorFromBytes } from "../integration/helpers/import-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 it("previews calendar events without writing until Apply and restores the saved date with Undo", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditorFromBytes(
+		new TextEncoder().encode(fullSaveXml),
+	);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Date and weather" }));
@@ -96,7 +98,9 @@ it("previews calendar events without writing until Apply and restores the saved 
 it.each(["failure", "noncompletion"] as const)(
 	"restores committed weather after %s",
 	async (outcome) => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditorFromBytes(
+			new TextEncoder().encode(fullSaveXml),
+		);
 		const page = render(WorkspaceHarness, { model: opened.model });
 		try {
 			await fireEvent.click(

@@ -10,8 +10,8 @@ import {
 import { farmMapArtResource } from "../../src/lib/editor/locations/farm-map-art.ts";
 import { readLocations } from "../../src/lib/editor/locations/inspection.ts";
 import { loadFarmMap } from "../../src/lib/editor/locations/map.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
 import { rulesForMap } from "../helpers/farm-map-rules.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 // The synthetic layout modules exercise the same imports and renderer as
@@ -56,7 +56,7 @@ it.each([
 	["6", "Farm_Island"],
 	["MeadowlandsFarm", "Farm_Ranching"],
 ])("selects the map key for farm layout %s", (layout, expected) => {
-	const save = tinyEditorFixture();
+	const save = editorFixture();
 	save.SaveGame.whichFarm = layout;
 	save.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
 	expect(readLocations(save, testItemMetadata)[0]?.farmMap).toBe(expected);
@@ -72,7 +72,7 @@ it.each([
 ])(
 	"selects the saved greenhouse map key for farm layout %s",
 	(layout, expected) => {
-		const save = tinyEditorFixture();
+		const save = editorFixture();
 		save.SaveGame.whichFarm = layout;
 		save.SaveGame.locations = [
 			{ $type: "StardewValley.Farm", name: "Farm", greenhouseMoved: true },

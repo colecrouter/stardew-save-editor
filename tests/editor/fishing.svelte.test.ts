@@ -1,11 +1,11 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
 it("clears imported zero-count credit directly and adds shipping credit with a positive count", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.fishCaught = [{ key: "(O)128", value: [0, 31] }];
 	document.SaveGame.player.basicShipped = [{ key: "16", value: 0 }];
 	const opened = await renderTestWorkspace(document, "Progress");
@@ -58,7 +58,7 @@ it("clears imported zero-count credit directly and adds shipping credit with a p
 });
 
 it("edits fishing collection credit, preserves size, and restores the record through Undo and Redo", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.fishCaught = [{ key: "(O)128", value: [4, 31] }];
 	const opened = await renderTestWorkspace(document, "Progress");
 	try {
@@ -100,7 +100,7 @@ it("edits fishing collection credit, preserves size, and restores the record thr
 });
 
 it("keeps unsupported fishing records read-only and retains search across tabs", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.fishCaught = [{ key: "(O)128", value: [4, 31, 99] }];
 	const opened = await renderTestWorkspace(document, "Progress");
 	try {

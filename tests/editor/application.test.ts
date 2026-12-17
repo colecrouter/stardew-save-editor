@@ -8,8 +8,9 @@ import {
 } from "../../src/lib/editor/calendar/calendar-operations";
 import { editorResources } from "../../src/lib/editor/session/editor-model";
 import { requireRecord } from "../helpers/assertions.ts";
-import { openEditor } from "../helpers/open-editor.ts";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { importTestSave as openEditor } from "../integration/helpers/import-save.ts";
 
 const bytes = (xml: string) => new TextEncoder().encode(xml);
 
@@ -17,7 +18,7 @@ const bytes = (xml: string) => new TextEncoder().encode(xml);
 // verifies data integrity under the shared full-save test deadline.
 describe("full-save application calendar", () => {
 	it("the application calendar preserves unsupported inventory and bundle data without constructing those features", async () => {
-		const document = parser.parse(fixtureXml);
+		const document = parser.parse(fullSaveXml);
 		const raw = requireRecord(document.SaveGame);
 		delete raw["bundleData"];
 		raw["player"] = {
@@ -61,7 +62,7 @@ describe("full-save application calendar", () => {
 	});
 
 	it("the application validates exact exported bytes and blocks existing definite errors without mutating the baseline", async () => {
-		const document = parser.parse(fixtureXml);
+		const document = parser.parse(fullSaveXml);
 		// Structurally valid XML can still contain gameplay-invalid state.
 		const locations = document.SaveGame.locations ?? [];
 		document.SaveGame.locations = locations.filter(
@@ -86,7 +87,7 @@ describe("full-save application calendar", () => {
 	// and reimport. Scale this correctness guard with that work; benchmark timings
 	// qualify latency separately without moving work outside the test.
 	it("application date/weather export reimports with unknown fields and coordinated multiplayer dates intact", async () => {
-		const document = parser.parse(fixtureXml);
+		const document = parser.parse(fullSaveXml);
 		const game = document.SaveGame;
 		document.SaveGame.farmhands = [
 			{

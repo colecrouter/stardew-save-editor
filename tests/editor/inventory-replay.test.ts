@@ -7,10 +7,10 @@ import { MutationError } from "../../src/lib/editor/session/domain";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 function fixture() {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const item = {
 		$type: "StardewValley.Object" as const,
 		itemId: "24",

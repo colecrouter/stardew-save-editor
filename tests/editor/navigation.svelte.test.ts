@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { page as browser } from "vitest/browser";
 
 import { requireInstance } from "../helpers/assertions.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";
 
 // A select does not dispatch the sidebar's click handler. Exercise lazy mounting
@@ -10,7 +10,7 @@ import { renderBrowserWorkspace } from "./workspace-browser.ts";
 it("navigates with the section picker and retains one Undo entry for a completed field gesture", async () => {
 	// The picker is the phone navigation control; desktop uses sidebar links.
 	await browser.viewport(600, 900);
-	const opened = await renderBrowserWorkspace(tinyEditorFixture());
+	const opened = await renderBrowserWorkspace(editorFixture());
 	try {
 		const { page, model } = opened;
 		const picker = page.getByLabelText("Section", { exact: true });

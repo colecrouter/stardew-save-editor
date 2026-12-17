@@ -11,10 +11,11 @@ import { setCommunityProgress } from "../../src/lib/editor/community/community-o
 import { farmers } from "../../src/lib/editor/session/domain";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { record } from "../../src/lib/editor/session/plain-data";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 function fixture() {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	// Start before Bulletin restoration while preserving every other room as loaded.
 	const bulletin = readCommunity(document).bundles.filter(
 		(row) => row.room === 5,

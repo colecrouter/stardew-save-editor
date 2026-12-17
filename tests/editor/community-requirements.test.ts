@@ -16,8 +16,9 @@ import {
 } from "../../src/lib/editor/community/community-requirements";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { record } from "../../src/lib/editor/session/plain-data";
-import { malformedFixture } from "../helpers/editor-document.ts";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 const required = <T>(value: T | undefined): T => {
 	if (value === undefined) throw new Error("Missing fixture value");
@@ -53,7 +54,7 @@ it.effect(
 	"edits a coordinated definition preserving donation credit, reward, opaque tail and exact Undo/Redo/XML",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(fixtureXml);
+			const document = parser.parse(fullSaveXml);
 			const bundle = required(
 				readCommunity(document).bundles.find((row) => row.id === 13),
 			);
@@ -121,7 +122,7 @@ it.effect(
 	"keeps source-row donations when removing requirements and sizes structural slots to the game layout",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(fixtureXml);
+			const document = parser.parse(fullSaveXml);
 			const progress = required(
 				inspectCommunity(document).progress.entries.find(
 					(row) => progressId(row) === 13,
@@ -171,7 +172,7 @@ it.effect(
 	"rejects completion-changing drafts and stale donation state without partial writes",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(parser.parse(fixtureXml));
+			const session = yield* makeHistorySession(parser.parse(fullSaveXml));
 			const bundle = required(
 				readCommunity((yield* session.snapshot).document).bundles.find(
 					(row) => row.id === 13,
@@ -214,7 +215,7 @@ it.effect(
 	"retains unknown imported IDs but rejects new unknown IDs and impossible quality",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(fixtureXml);
+			const document = parser.parse(fullSaveXml);
 			const definition = required(
 				inspectCommunity(document).definitions.entries.find(
 					(row) => record(row) && row.key === "Crafts Room/13",
@@ -285,7 +286,7 @@ it.effect(
 	"updates a Vault price's dual quantity/quality encoding while preserving every other requirement",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(parser.parse(fixtureXml));
+			const session = yield* makeHistorySession(parser.parse(fullSaveXml));
 			const bundle = required(
 				readCommunity((yield* session.snapshot).document).bundles.find(
 					(row) => row.room === 4,
@@ -309,7 +310,7 @@ it.effect(
 	"adds a known category to a completed bundle as satisfied without changing reward or restoration",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(parser.parse(fixtureXml));
+			const session = yield* makeHistorySession(parser.parse(fullSaveXml));
 			const initial = required(
 				readCommunity((yield* session.snapshot).document).bundles.find(
 					(row) => row.id === 13,
@@ -363,7 +364,7 @@ it.effect(
 	"does not truncate unfamiliar surplus donation slots during a structural edit",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(fixtureXml);
+			const document = parser.parse(fullSaveXml);
 			const progress = inspectCommunity(document).progress.entries.find(
 				(row) => progressId(row) === 13,
 			);
@@ -397,7 +398,7 @@ it.effect(
 	"retains an implicit donation count after adding a requirement and exporting",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(fixtureXml);
+			const document = parser.parse(fullSaveXml);
 			const definition = inspectCommunity(document).definitions.entries.find(
 				(row) => record(row) && row.key === "Crafts Room/13",
 			);
@@ -445,7 +446,7 @@ it.effect(
 	"completes/reopens a whole room in one history entry and rolls back unsupported rows",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(parser.parse(fixtureXml));
+			const session = yield* makeHistorySession(parser.parse(fullSaveXml));
 			const before = yield* session.snapshot;
 			yield* session.transact(
 				setCommunityProgress({ type: "room", room: 1, value: true }),
@@ -478,7 +479,7 @@ it.effect(
 				readCommunity(reopened.document).rooms.find((row) => row.id === 1)
 					?.restored,
 			).toBe(false);
-			const malformed = parser.parse(fixtureXml);
+			const malformed = parser.parse(fullSaveXml);
 			const progress = inspectCommunity(malformed).progress.entries.find(
 				(row) => progressId(row) === 13,
 			);

@@ -9,14 +9,13 @@ import {
 import type { HistoryLimits } from "../../src/lib/editor/session/history.ts";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import {
-	exportDocument,
+	documentFixture,
+	editorFixture,
 	malformedFixture,
-	parser,
-	tinyEditorFixture,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
-import { openEditor as openApplicationEditor } from "../helpers/open-editor.ts";
-import { fixtureXml } from "./fixtures";
+} from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { importTestSave as openApplicationEditor } from "../integration/helpers/import-save.ts";
 
 const openEditor = (bytes: Uint8Array, limits: HistoryLimits = {}) =>
 	openApplicationEditor(bytes, limits, {
@@ -24,7 +23,7 @@ const openEditor = (bytes: Uint8Array, limits: HistoryLimits = {}) =>
 		validateExport: false,
 	});
 
-const input = () => Promise.resolve(new TextEncoder().encode(fixtureXml));
+const input = () => Promise.resolve(new TextEncoder().encode(fullSaveXml));
 const parseBytes = (bytes: Uint8Array) =>
 	parser.parse(new TextDecoder().decode(bytes));
 
@@ -206,7 +205,7 @@ describe("full-save calendar session", () => {
 	});
 
 	it("failed construction and repeated session closure release registries/streams and reject retained handles", async () => {
-		const malformed = tinyFixture();
+		const malformed = documentFixture();
 		Object.assign(malformed.SaveGame, { gameVersion: "1.6.15" });
 		await expect(
 			openEditor(new TextEncoder().encode(exportDocument(malformed))),
@@ -214,7 +213,7 @@ describe("full-save calendar session", () => {
 		expect(editorResources()).toEqual({ models: 0, registries: 0, streams: 0 });
 		// Repeated acquisition/closure needs the real codec and registry lifecycle,
 		// but unrelated world records only make leak detection more expensive.
-		const valid = tinyEditorFixture();
+		const valid = editorFixture();
 		valid.SaveGame.player.stats = { Values: [] };
 		const bytes = new TextEncoder().encode(exportDocument(valid));
 		for (let i = 0; i < 4; i++) {

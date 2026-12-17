@@ -13,7 +13,7 @@ import {
 	coreOperations,
 	EditorOperations,
 } from "../../src/lib/editor/session/operations";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 // Fail fixture setup explicitly rather than allowing absent handles to weaken assertions.
 const required = <A>(value: A | undefined): A => {
@@ -28,7 +28,7 @@ describe("prepared inventory transitions", () => {
 			Effect.gen(function* () {
 				// An adapter may refine an intent. History must publish its prepared result,
 				// rather than interpreting the original request a second time for handles.
-				const session = yield* makeHistorySession(tinyFixture()).pipe(
+				const session = yield* makeHistorySession(documentFixture()).pipe(
 					Effect.provideService(EditorOperations, {
 						prepare: (state, action) =>
 							coreOperations.prepare(
@@ -60,7 +60,7 @@ describe("prepared inventory transitions", () => {
 		"records identity-only permutations when serialized empty records are identical",
 		() =>
 			Effect.gen(function* () {
-				const document = tinyFixture();
+				const document = documentFixture();
 				document.SaveGame.player.items = [null, null];
 				const session = yield* makeHistorySession(document);
 				const before = yield* session.snapshot;
@@ -83,7 +83,7 @@ describe("prepared inventory transitions", () => {
 		"rejects an adapter that discards paired identities without publishing its draft",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture()).pipe(
+				const session = yield* makeHistorySession(documentFixture()).pipe(
 					Effect.provideService(EditorOperations, {
 						prepare: (state, action) =>
 							coreOperations
@@ -106,7 +106,7 @@ describe("prepared inventory transitions", () => {
 		"treats malformed imported metadata as unavailable while preserving catalog defects",
 		() =>
 			Effect.gen(function* () {
-				const document = tinyFixture();
+				const document = documentFixture();
 				const importedItem = {
 					$type: "$unknown" as const,
 					$xmlType: { name: "ModItem", namespace: "" },
@@ -179,7 +179,7 @@ describe("prepared inventory transitions", () => {
 		"detaches nested raw records from the save and from later backpack and chest projections",
 		() =>
 			Effect.gen(function* () {
-				const document = tinyFixture();
+				const document = documentFixture();
 				document.SaveGame.locations = [
 					{
 						$type: "StardewValley.Farm",

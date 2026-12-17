@@ -3,18 +3,19 @@ import { describe, expect, it, vi } from "vitest";
 
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
-import { openTestEditor } from "../helpers/open-editor.ts";
 import {
 	dispatchDragPointer,
 	installSyntheticPointerCapture,
 } from "../helpers/synthetic-pointer-capture.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { openTestEditorFromBytes } from "../integration/helpers/import-save.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
 
 // Use production XML and actual app subscriptions: chest slots are session views
 // over compact lists, so assertions exercise publication rather than local grids.
 function chestFixture() {
-	const document = parser.parse(fixtureXml);
+	const document = parser.parse(fullSaveXml);
 	const game = requireRecord(document.SaveGame);
 	game["locations"] = [
 		{
@@ -89,7 +90,7 @@ async function drag(source: HTMLElement, target: HTMLElement) {
 
 describe("placed chest inventory controls", () => {
 	it("edits and drags between a chest and backpack while selection follows Undo", async () => {
-		const opened = await openTestEditor(
+		const opened = await openTestEditorFromBytes(
 			new TextEncoder().encode(chestFixture()),
 		);
 		const page = render(BackpackHarness, { model: opened.model });
@@ -177,7 +178,7 @@ describe("placed chest inventory controls", () => {
 	});
 
 	it("finds chests by location and reuses the catalog/removal inspector for virtual slots", async () => {
-		const opened = await openTestEditor(
+		const opened = await openTestEditorFromBytes(
 			new TextEncoder().encode(chestFixture()),
 		);
 		const page = render(BackpackHarness, { model: opened.model });
@@ -245,7 +246,7 @@ describe("placed chest inventory controls", () => {
 		}
 	});
 	it("scrolls held touch drags at the viewport edge and cancels the frame without writes", async () => {
-		const opened = await openTestEditor(
+		const opened = await openTestEditorFromBytes(
 			new TextEncoder().encode(chestFixture()),
 		);
 		const page = render(BackpackHarness, { model: opened.model });

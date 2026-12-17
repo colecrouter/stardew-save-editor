@@ -7,13 +7,14 @@ import {
 } from "../../src/lib/editor/pets/pet-appearance.ts";
 import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
 import { requireInstance } from "../helpers/assertions.ts";
-import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import { catId, dogId, fixturePet, withPets } from "./pet-fixtures.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
 it("groups pet name typing, keeps same-name pets distinct, and round-trips friendship", async () => {
 	const opened = await renderTestWorkspace(
-		withPets(parser.parse(fixtureXml)),
+		withPets(parser.parse(fullSaveXml)),
 		"Pets",
 	);
 	const { page, model } = opened;
@@ -79,7 +80,7 @@ it("groups pet name typing, keeps same-name pets distinct, and round-trips frien
 });
 
 it("disables a missing name while keeping independent pet fields editable", async () => {
-	const document = withPets(parser.parse(fixtureXml));
+	const document = withPets(parser.parse(fullSaveXml));
 	const pet = fixturePet(document);
 	delete pet.name;
 	const opened = await renderTestWorkspace(document, "Pets");
@@ -108,7 +109,7 @@ it("disables a missing name while keeping independent pet fields editable", asyn
 
 it("changes appearance for two same-name pets independently and restores a custom breed on Undo", async () => {
 	const opened = await renderTestWorkspace(
-		withPets(parser.parse(fixtureXml)),
+		withPets(parser.parse(fullSaveXml)),
 		"Pets",
 	);
 	const { page, model } = opened;
@@ -161,7 +162,7 @@ it("changes appearance for two same-name pets independently and restores a custo
 });
 
 it("shows a missing appearance without implying the first vanilla choice is selected", async () => {
-	const document = withPets(parser.parse(fixtureXml));
+	const document = withPets(parser.parse(fullSaveXml));
 	delete fixturePet(document).whichBreed;
 	const opened = await renderTestWorkspace(document, "Pets");
 	try {
@@ -195,7 +196,7 @@ it("keeps saved pet fields available while breed choices and icons load", async 
 	let opened: Awaited<ReturnType<typeof renderTestWorkspace>> | undefined;
 	try {
 		// Observe requests from the initial mount as well as tab navigation.
-		opened = await renderTestWorkspace(withPets(parser.parse(fixtureXml)));
+		opened = await renderTestWorkspace(withPets(parser.parse(fullSaveXml)));
 		const { page } = opened;
 		expect(request).not.toHaveBeenCalled();
 		await fireEvent.click(page.getByRole("link", { name: "Pets" }));

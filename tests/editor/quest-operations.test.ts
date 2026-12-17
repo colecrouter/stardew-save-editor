@@ -15,11 +15,8 @@ import {
 import type { ReviewJournal } from "../../src/lib/editor/session/transaction-annotations.ts";
 import type { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { requireDefined } from "../helpers/assertions.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 const baseQuest = (extra: Record<string, unknown> = {}) =>
 	Object.fromEntries(
@@ -41,7 +38,7 @@ const baseQuest = (extra: Record<string, unknown> = {}) =>
 		}).filter(([, value]) => value !== undefined),
 	);
 function fixture(quests: unknown[] = [baseQuest()]) {
-	const document = tinyFixture();
+	const document = documentFixture();
 	Object.assign(document.SaveGame.player, {
 		questLog: quests,
 		testMetadataquestLog: { opaque: "journal" },

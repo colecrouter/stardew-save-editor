@@ -8,11 +8,13 @@ import {
 	setFarmSettings,
 } from "../../src/lib/editor/farm/farm-operations";
 import { requireRecord } from "../helpers/assertions.ts";
-import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
-import { openEditor, openTestDocument } from "../helpers/open-editor.ts";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
-
-const bytes = (text: string) => new TextEncoder().encode(text);
+import {
+	documentFixture,
+	editorFixture,
+	malformedFixture,
+} from "../helpers/fixtures/document.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 
 // Known-field decoding rejects malformed layout values on import. The defensive
 // read model must still distinguish opaque values from named modded maps without
@@ -38,7 +40,7 @@ it.each([
 ])(
 	"projects layout $value as $label without mutating it",
 	({ value, label }) => {
-		const document = tinyFixture();
+		const document = documentFixture();
 		Object.assign(document.SaveGame, { whichFarm: value });
 		const baseline = structuredClone(document);
 		expect(
@@ -50,90 +52,9 @@ it.each([
 	},
 );
 
-// These integration scenarios repeatedly parse or export the 6.6 MB save fixture.
-// These full-save assertions verify preservation and workflow, not latency.
-// The shared runner deadline covers codec work under normal test concurrency.
-describe("full-save farm operations", () => {
-	it("farm settings update multiplayer copies atomically and preserve opaque records through undo/export", async () => {
-		const document = parser.parse(fixtureXml);
-		const game = document.SaveGame;
-		// Include an unclaimed cabin record: shared farm copies belong to serialized
-		// farmers even when the legacy presentation does not list that farmer by name.
-		const guest = {
-			...structuredClone(game.player),
-			name: "",
-			UniqueMultiplayerID: 123456789n,
-		};
-		Object.assign(game.player, { customModData: { opaque: "007" } });
-		Object.assign(guest, { customModData: { opaque: ["2", "0007"] } });
-		game.farmhands = [guest];
-		const opened = await openEditor(bytes(exportDocument(document)));
-		try {
-			const before = await opened.model.snapshot();
-			const result = await opened.model.commands.transact(
-				setFarmSettings({
-					name: "New Farm",
-					profitPercent: 75,
-					monsters: true,
-					mineRewards: "Remixed",
-				}),
-			);
-			expect(result && Result.isSuccess(result)).toBe(true);
-			const after = await opened.model.snapshot();
-			const edited = after.document.SaveGame;
-			expect(edited.player.farmName).toBe("New Farm");
-			expect(edited.player.difficultyModifier).toBe(0.75);
-			expect.assert(
-				edited.farmhands.length > 0,
-				"Expected the edited farmhand copy",
-			);
-			expect(edited.farmhands[0]?.farmName).toBe("New Farm");
-			expect(edited.farmhands[0]?.difficultyModifier).toBe(0.75);
-			expect(edited.shouldSpawnMonsters).toBe(true);
-			expect(edited.shuffleMineChests).toBe("Remixed");
-			expect(after.domainState).toEqual(before.domainState);
-			expect(after.entries).toHaveLength(1);
-			expect(after.entries[0]?.annotations[0]?.tags).toContain("farm");
-			const expected = structuredClone(before.document);
-			const expectedGame = expected.SaveGame;
-			expectedGame.player.farmName = "New Farm";
-			expectedGame.player.difficultyModifier = 0.75;
-			if (!Array.isArray(expectedGame.farmhands))
-				throw Error("Expected the fixture farmhand container");
-			const expectedGuest = expectedGame.farmhands[0];
-			if (!expectedGuest) throw Error("Expected the fixture farmhand copy");
-			expectedGuest.farmName = "New Farm";
-			expectedGuest.difficultyModifier = 0.75;
-			expectedGame.shouldSpawnMonsters = true;
-			expectedGame.shuffleMineChests = "Remixed";
-			expect(after.document).toEqual(expected);
-			await opened.model.commands.undo();
-			expect((await opened.model.snapshot()).document).toEqual(before.document);
-			await opened.model.commands.redo();
-			expect((await opened.model.snapshot()).document).toEqual(expected);
-			const output = await opened.model.commands.export();
-			expect(output && Result.isSuccess(output)).toBe(true);
-			if (!output || Result.isFailure(output))
-				throw Error("Expected a valid exported farm save");
-			const reloaded = await openEditor(output.success);
-			try {
-				expect(get(reloaded.model.view)?.farm).toMatchObject({
-					name: "New Farm",
-					profitPercent: 75,
-					monsters: true,
-					mineRewards: "Remixed",
-				});
-				expect(get(reloaded.model.view)?.net).toEqual([]);
-			} finally {
-				await reloaded.close();
-			}
-		} finally {
-			await opened.close();
-		}
-	});
-
+describe("farm settings", () => {
 	it("a failed grouped farm edit leaves the document, calendar state and redo branch unchanged", async () => {
-		const opened = await openEditor(bytes(fixtureXml));
+		const opened = await openTestEditor(calendarFarmFixture());
 		try {
 			await opened.model.commands.transact(
 				setFarmSettings({ name: "Redo Farm" }),
@@ -161,7 +82,7 @@ describe("full-save farm operations", () => {
 	});
 
 	it("display defaults and custom mine modes do not become writes when another farm field changes", async () => {
-		const document = parser.parse(fixtureXml);
+		const document = editorFixture();
 		const game = requireRecord(document.SaveGame);
 		const player = requireRecord(game["player"]);
 		delete player["difficultyModifier"];
@@ -174,7 +95,7 @@ describe("full-save farm operations", () => {
 		expect(initial.profitPercent).toBe(100);
 		expect(initial.monsters).toBe(false);
 		expect(initial.mineRewards).toBe("ModdedRewardMode");
-		const opened = await openTestDocument(document);
+		const opened = await openTestEditor(document);
 		try {
 			await opened.model.commands.transact(
 				setFarmSettings({ name: "Only Name" }),
@@ -193,36 +114,8 @@ describe("full-save farm operations", () => {
 		}
 	});
 
-	it("an imported out-of-range multiplier survives edits to other fields", async () => {
-		const document = parser.parse(fixtureXml);
-		const game = document.SaveGame;
-		// Request validation governs deliberate edits, not normalization of an
-		// imported modded baseline that the user has not chosen to replace.
-		game.player.difficultyModifier = 12.345;
-		const opened = await openEditor(bytes(exportDocument(document)));
-		try {
-			const before = await opened.model.snapshot();
-			const result = await opened.model.commands.transact(
-				setFarmSettings({
-					monsters: !readFarmSettings(before.document).monsters,
-				}),
-			);
-			expect(result && Result.isSuccess(result)).toBe(true);
-			const after = await opened.model.snapshot();
-			expect(after.document.SaveGame.player.difficultyModifier).toBe(
-				Math.fround(12.345),
-			);
-			const expected = structuredClone(before.document);
-			expected.SaveGame.shouldSpawnMonsters = !readFarmSettings(before.document)
-				.monsters;
-			expect(after.document).toEqual(expected);
-		} finally {
-			await opened.close();
-		}
-	});
-
 	it("farm no-ops retain no action and an explicit stale revision cannot overwrite newer calendar edits", async () => {
-		const opened = await openEditor(bytes(fixtureXml));
+		const opened = await openTestEditor(calendarFarmFixture());
 		try {
 			const initial = await opened.model.snapshot();
 			await opened.model.commands.transact(setFarmSettings({}));
@@ -250,11 +143,13 @@ describe("full-save farm operations", () => {
 	});
 
 	it("inherited monster settings do not become edits alongside an own farm name", async () => {
-		const document = parser.parse(fixtureXml);
+		const document = editorFixture();
 		// Force a baseline opposite the prototype value so a leaked inherited edit
 		// cannot pass simply because the fixture already had monsters enabled.
 		document.SaveGame.shouldSpawnMonsters = false;
-		const opened = await openEditor(bytes(exportDocument(document)));
+		// Isolate the prototype check from the separate multiplayer-copy guarantee.
+		document.SaveGame.farmhands = [];
+		const opened = await openTestEditor(document);
 		try {
 			const before = await opened.model.snapshot();
 			const request: unknown = Object.assign(
@@ -304,7 +199,7 @@ describe("full-save farm operations", () => {
 	])(
 		"invalid farm request %j preserves all committed state",
 		async (change) => {
-			const opened = await openEditor(bytes(fixtureXml));
+			const opened = await openTestEditor(editorFixture());
 			try {
 				const before = await opened.model.snapshot();
 				const result = await opened.model.commands.transact(

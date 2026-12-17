@@ -10,7 +10,7 @@ import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { setStorageQuality } from "../../src/lib/editor/storage/storage-operations";
 import { requireDefined } from "../helpers/assertions.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 const item = () => ({
 	$type: "StardewValley.Object" as const,
@@ -23,7 +23,7 @@ const item = () => ({
 	customModData: { opaque: "007" },
 });
 function fixture(count = 2) {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.player.items = Array.from({ length: count }, item);
 	return document;
 }

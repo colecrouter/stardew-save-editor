@@ -23,8 +23,8 @@ vpr check
 | Full-save integration         | Use the public save when the guarantee depends on real-world compatibility or broad round-trip preservation.                             |
 | Worker and production browser | Exercise transport, cancellation, lifecycle and deployment behavior at the real boundary.                                                |
 
-For a money-rule test, set the starting balance on `tinyFixture().SaveGame.player`.
-For an editor interaction, pass `tinyEditorFixture()` to `openTestDocument`,
+For a money-rule test, use `documentFixture({ player: farmerFixture({ money: 100 }) })`.
+For an editor interaction, pass `editorFixture()` to `openTestEditor`,
 then unmount the component before closing the editor. For a preservation test,
 include an unrelated record and compare it after the edit. Export and reimport
 when preservation through XML is the guarantee. A public-save compatibility
@@ -47,11 +47,26 @@ adds an independent guarantee.
 ### Timing reference
 
 The [successful baseline CI run](https://github.com/colecrouter/stardew-save-editor/actions/runs/50182029235)
-on `d2f6e525` spent 4 minutes 7 seconds in `npm test`. A local focused run
-of the nine invalid-farm cases on that base with the bounded runner reported
-35.75 seconds in Vitest. Record the revision, worker limits, Node version and
-machine load when comparing runs. These observations are references and do not
-establish acceptance thresholds.
+on `d2f6e525` spent 4 minutes 7 seconds in `npm test`. Before the fixture
+migration, the bounded local suite passed 1,218 tests in 461.77 seconds wall time
+on Node 24.18.0. It used 3.17 GiB peak sampled aggregate RSS, including
+Chromium, and 861 child CPU seconds (186% of one logical CPU). Host swap counters
+increased by 1,745 pages in and 751 pages out while other processes were active.
+The nine invalid-farm cases reported 35.75 seconds in a separate focused run.
+
+The table compares Vitest’s reported per-file test execution times. Startup,
+import and browser setup also contribute to an end-to-end focused command.
+
+| Suite                                                                       |  Before |  After |
+| --------------------------------------------------------------------------- | ------: | -----: |
+| Farm domain, with two preservation scenarios moved to full-save integration | 54.04 s | 0.17 s |
+| Buildings domain                                                            | 25.29 s | 0.55 s |
+| Buildings component                                                         |  3.49 s | 1.05 s |
+| Farm component                                                              |  9.93 s | 0.72 s |
+| Application file workflow                                                   |  5.73 s | 0.60 s |
+
+Record the revision, worker limits, Node version and machine load when comparing
+runs. These observations are references and do not establish acceptance thresholds.
 
 For a local run with per-file timings, use both Vitest reporters:
 
@@ -100,18 +115,17 @@ suite against a real Kit server. DOM-only policy tests use the Svelte suffix to
 select the browser. Use `npm test -- --project node` or `vpr test:browser`
 to run one runtime.
 
-Browser tests use real Chromium globals, workers and IndexedDB. Existing Testing
-Library render/fireEvent tests run alongside `vitest-browser-svelte` locator tests.
-Shared setup installs component cleanup, Kit page-state mocks and the common
-assertion budget. The browser reads the decoded fixture through Vitest's file
-command; no Node filesystem or V8 APIs enter the browser bundle.
-Use `vpr test:browser --headless=false` to inspect tests locally.
+Browser tests use real Chromium globals, workers and IndexedDB. Testing
+Library render/fireEvent tests run alongside vitest-browser-svelte locator tests.
+Shared setup installs component cleanup, Kit page-state mocks and the assertion
+budget. Use `vpr test:browser --headless=false` to inspect tests locally.
 
-Vitest processes keep Kit runtime modules and Vite dependency caches under `.svelte-kit/vitest/<pid>`.
-Other test runs, checks and dev servers can resolve config concurrently without
-overwriting a browser's asset manifest. The ordinary app and type generation
-continue using `.svelte-kit`. `tests/tools/config-isolation.test.ts` checks this
-boundary with separate config-resolution subprocesses.
+Vitest keeps generated Kit modules, Vite dependency caches and its public-save
+snapshot in a process-owned directory under `.svelte-kit/vitest`. Normal exit
+removes that directory, and the next run reaps owned directories whose processes
+have exited. The app and type generation continue to use `.svelte-kit`. The
+configuration isolation test checks that cleanup leaves another process's active
+files intact.
 
 `tests/helpers/timeouts.ts` owns the shared test (120 seconds), hook (30 seconds),
 and assertion (30 seconds) deadlines. Vitest projects inherit these limits, and
@@ -123,20 +137,22 @@ uses the same assertion budget as Browser Mode. Use
 by default; use a regular expression for partial names and `toMatchTextContent`
 for partial text assertions. Await browser unmount before closing the file-owned model.
 
-Shared fixture builders live in `tests/helpers/editor-document.ts`; engine tests
-read the public save from disk and share the same decoded baseline. The root
-runner decodes the public save once in global setup, writes a temporary devalue snapshot (preserving bigint and undefined), and gives
-each isolated file its own baseline. Every fixture request returns a fresh
-`structuredClone`; edited XML still goes through the real decoder. The snapshot lives under ignored `.svelte-kit/fixtures`, is removed at teardown
-and is never committed. The default run uses two Node workers, then one Chromium page at a time.
+Synthetic builders live in `tests/helpers/fixtures`. They return fresh decoded
+documents without importing the public save or codec. Public-save suites import
+`tests/integration/helpers/full-save.ts` explicitly. Vite prepares a devalue
+snapshot on demand, preserving bigint and undefined. Chromium reads it through
+Vitest's Node-side file command. Each isolated consumer gets independent mutable
+copies, and modified XML continues through the production codec.
+
+The default run uses two Node workers, then one Chromium page at a time.
 Routed navigation runs last with one page. To benchmark a different limit, run
 `STARDEW_TEST_NODE_WORKERS=1 STARDEW_TEST_BROWSER_WORKERS=1 npm test`.
 Both overrides accept positive integers. Keep unrelated heavyweight processes
 idle when comparing timings.
 
 `tests/editor/workspace.ts` owns common workspace setup and unmount-before-file-close cleanup. Keep feature assertions and
-special cancellation/lifetime setup explicit. Use `tinyFixture` for rule tests and
-`tinyEditorFixture` when a model also needs a calendar projection. Retain full-save
+special cancellation/lifetime setup explicit. Use `documentFixture` for rule tests and
+`editorFixture` when a model also needs a calendar projection. Retain full-save
 cases for preservation. All Vitest suites inherit the shared runner deadlines,
 including full import/export work with the event-based codec. Individual tests
 and async assertions do not override them. These budgets detect stuck
@@ -162,8 +178,7 @@ Import `vi` directly from `vitest` so its hoisted mocks are recognized by Vitest
 its worker opens the Blob stream locally. `openEditor(processingLayer, bytes, ...)`
 retains the byte-based API for existing tools and fixtures. Both require an
 explicit execution choice.
-The app supplies `SaveProcessingBrowser`. Component/unit fixtures and CPU-only
-profiling select `SaveProcessingSync`; tests that only need a failure or pending
+The app supplies `SaveProcessingBrowser`. Component and unit fixtures select `SaveProcessingSync`; tests that only need a failure or pending
 operation can supply a mock layer. Engine application integration tests select
 `SaveProcessingNode` from `tests/helpers/save-processing-node.ts`, exercising real
 worker threads with the same RPC client and handlers as the browser. The Node
@@ -192,7 +207,8 @@ To investigate native save-picker activation, run an existing dev server and the
 node tools/probe-save-picker-browser.mjs --output /tmp/save-picker-probe.json
 ```
 
-This uses installed Chrome and the public `TestSave` fixture at
+This covers the native trusted-click picker behavior that the mocked component tests cannot observe.
+It uses installed Chrome and the public `TestSave` fixture at
 1×, 6× and 20× CPU throttling. It records activation at the trusted click and
 picker call, picker acquisition latency, and Chrome's native rejection. Headless
 `AbortError` means the picker request was canceled; `SecurityError` with inactive

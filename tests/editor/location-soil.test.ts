@@ -10,18 +10,15 @@ import {
 	planFarmSoilEdit,
 } from "../../src/lib/editor/locations/soil.ts";
 import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 it.effect(
 	"tills only clear diggable ground, waters saved soil and protects planted or special soil from untilling",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",
@@ -147,7 +144,7 @@ it.effect(
 	"plants eligible seasonal seeds as fresh crops without changing soil moisture or fertilizer",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.currentSeason = "1";
 			document.SaveGame.player.professions = [5];
 			const dirt = { $type: "StardewValley.TerrainFeatures.HoeDirt" } as const;
@@ -259,7 +256,7 @@ it.effect(
 	"round-trips trellises, paddy crops, seasonal forage and mixed flowers",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.currentSeason = "spring";
 			const farm = {
 				$type: "StardewValley.Farm",
@@ -356,7 +353,7 @@ it.effect(
 	"removes crops without disturbing soil and rejects protected tiles atomically",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const soil = {
 				$type: "StardewValley.TerrainFeatures.HoeDirt",
 				state: 1,
@@ -429,7 +426,7 @@ it.effect(
 	"plants grass and wild tree seeds separately from placing spaced mature trees",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",
@@ -559,7 +556,7 @@ it.effect(
 	"places fruit saplings and empty mature fruit trees at vanilla stages",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",
@@ -678,7 +675,7 @@ it.effect(
 
 it.effect("places clumps only where all four tiles fit and are clear", () =>
 	Effect.gen(function* () {
-		const document = tinyFixture();
+		const document = documentFixture();
 		const farm = {
 			$type: "StardewValley.Farm",
 			name: "Farm",

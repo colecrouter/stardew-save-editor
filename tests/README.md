@@ -41,7 +41,7 @@ adds an independent guarantee.
 | Compressed import, byte/stream parity and malformed inputs | [Blob import](engine/blob-import.test.ts)                                |
 | Export cleanup, cancellation and serialization failure     | [Save lifecycle](engine/save.test.ts)                                    |
 | Multiple domains in one export and rollback on failure     | [Domain transactions](engine/domain-transactions.test.ts)                |
-| Undo/redo, review and import retry through the editor      | [Editor workflow](editor/workflow.svelte.test.ts)                        |
+| Undo, review and import retry through the editor           | [Editor workflow](editor/workflow.svelte.test.ts)                        |
 | Browser export failure and retry                           | [Export failure workflow](editor/export-failure-workflow.svelte.test.ts) |
 
 ### Timing reference

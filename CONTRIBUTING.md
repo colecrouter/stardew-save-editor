@@ -40,7 +40,8 @@ Use `vp dev --mode fixtures` to run with synthetic resources from a clean checko
 
 ### Validation without a game dump
 
-Run `vpr check` and `npm test` with the checked-in save codec and test
+Use the [change-based validation policy](AGENTS.md#test-validation) to choose
+local checks. `vpr check` and `npm test` use the checked-in save codec and test
 fixtures. The Vite resource aliases select synthetic catalogs in Vitest and
 when building with `vp build --mode fixtures`. CI uses that build for
 its browser smoke test. Checks and fixture builds use a separate asset tree with

@@ -54,16 +54,35 @@ Chromium, and 861 child CPU seconds (186% of one logical CPU). Host swap counter
 increased by 1,745 pages in and 751 pages out while other processes were active.
 The nine invalid-farm cases reported 35.75 seconds in a separate focused run.
 
+The post-migration run on `d6af99b5` also passed 1,218 tests, in 377.92
+seconds wall time. It used 3.49 GiB peak sampled aggregate RSS and 765 child CPU
+seconds (202% of one logical CPU). Host swap counters increased by 2,077 pages
+in and 2,999 pages out. Both local runs used two Node workers and one Chromium
+page. The proposed full-suite target remains unmet.
+
+| First-to-last test span by project |  Before |   After |
+| ---------------------------------- | ------: | ------: |
+| Node                               | 265.7 s | 237.8 s |
+| Chromium components                | 138.2 s |  87.1 s |
+| Routed navigation                  |  24.8 s |  23.3 s |
+
+The longest files in the post-migration run were the engine save contracts
+(41.94 s), editor session (32.33 s), full-save app workflows (25.10 s), and
+worker save processing (24.82 s). A subsequent targeted run separated the
+session preservation case from ordinary session rules.
+
 The table compares Vitest’s reported per-file test execution times. Startup,
 import and browser setup also contribute to an end-to-end focused command.
 
-| Suite                                                                       |  Before |  After |
-| --------------------------------------------------------------------------- | ------: | -----: |
-| Farm domain, with two preservation scenarios moved to full-save integration | 54.04 s | 0.17 s |
-| Buildings domain                                                            | 25.29 s | 0.55 s |
-| Buildings component                                                         |  3.49 s | 1.05 s |
-| Farm component                                                              |  9.93 s | 0.72 s |
-| Application file workflow                                                   |  5.73 s | 0.60 s |
+| Suite                                                                         |  Before |  After |
+| ----------------------------------------------------------------------------- | ------: | -----: |
+| Farm domain, with two preservation scenarios moved to full-save integration   | 54.04 s | 0.17 s |
+| Buildings domain                                                              | 25.29 s | 0.55 s |
+| Buildings component                                                           |  3.49 s | 1.05 s |
+| Farm component                                                                |  9.93 s | 0.72 s |
+| Application file workflow                                                     |  5.73 s | 0.60 s |
+| Backpack component                                                            | 14.85 s | 0.72 s |
+| Editor session rules, with the unmodified save round trip kept in integration | 31.87 s | 0.37 s |
 
 Record the revision, worker limits, Node version and machine load when comparing
 runs. These observations are references and do not establish acceptance thresholds.
@@ -79,6 +98,31 @@ Run each configuration separately. Measure elapsed time and CPU over the full
 command. Sample memory across the whole process tree, including Chromium, and
 record swap-in and swap-out deltas. Compare the project output and JSON timings
 to see whether a small number of suites account for the difference.
+
+The concurrency comparison uses the same six files in each run:
+
+```text
+tests/editor/farm.test.ts
+tests/editor/buildings.test.ts
+tests/editor/inventory-operations.test.ts
+tests/editor/backpack.svelte.test.ts
+tests/editor/farm.svelte.test.ts
+tests/editor/workflow.svelte.test.ts
+```
+
+| Node workers | Chromium pages |    Wall | Peak RSS |  CPU | Swap in/out pages | Node span | Chromium span |
+| -----------: | -------------: | ------: | -------: | ---: | ----------------: | --------: | ------------: |
+|            1 |              1 | 26.64 s | 2.31 GiB | 153% |            80 / 0 |    3.87 s |        3.08 s |
+|            2 |              1 | 24.62 s | 2.01 GiB | 175% |            79 / 0 |    2.20 s |        3.17 s |
+|            3 |              1 | 23.58 s | 2.08 GiB | 186% |           108 / 0 |    0.95 s |        3.16 s |
+|            2 |              2 | 24.64 s | 2.39 GiB | 180% |            81 / 0 |    2.16 s |        2.06 s |
+
+All four configurations passed 81 tests. These are sequential observations on
+a loaded workstation with separate Vite caches and a warm filesystem cache.
+CPU uses one logical CPU as 100%. The project spans measure first-to-last tests
+and exclude project startup. Host swap counters include other processes. The
+two-worker, one-page default keeps concurrency bounded. The focused timings
+alone cannot establish how the expensive full-save suites scale beyond it.
 
 ## Commands
 

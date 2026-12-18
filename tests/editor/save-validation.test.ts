@@ -461,6 +461,42 @@ describe("validateSave", () => {
 		expect(validateSave(parsed).valid).toBe(true);
 	});
 
+	it.each(["farmhands", "locations"] as const)(
+		"rejects nil entries in %s",
+		(field) => {
+			const parsed = loadParsed();
+			parsed.SaveGame[field]?.push(null);
+			expect(validateSave(parsed).errors[0]).toContain("nil");
+		},
+	);
+
+	it("checks the spouse friendship only during legacy wedding migration", () => {
+		const parsed = loadParsed();
+		parsed.SaveGame.player.spouse = "Leah";
+		parsed.SaveGame.player.friendshipData = [];
+		expect(validateSave(parsed).valid).toBe(true);
+		parsed.SaveGame.countdownToWedding = 2;
+		expect(validateSave(parsed).errors[0]).toContain("spouse friendship");
+		parsed.SaveGame.player.friendshipData.push({ key: "Leah", value: {} });
+		expect(validateSave(parsed).valid).toBe(true);
+	});
+
+	it.each([
+		["Pantry/99", null],
+		["Pantry/99", "Missing fields"],
+		["Pantry/invalid", "Crops/O 74 1/24 1 0"],
+		["Pantry/2147483648", "Crops/O 74 1/24 1 0"],
+		// The Crafts Room already owns 13 under another dictionary key.
+		["Pantry/13", "Crops/O 74 1/24 1 0"],
+	] as const)(
+		"rejects unreadable or conflicting bundle %s (%s)",
+		(key, value) => {
+			const parsed = loadParsed();
+			parsed.SaveGame.bundleData?.push({ key, value });
+			expect(validateSave(parsed).errors[0]).toContain("bundle definition");
+		},
+	);
+
 	it("accepts unclaimed cabins, whose farmhands have no name", () => {
 		const parsed = loadParsed();
 		const unclaimed = { ...structuredClone(parsed.SaveGame.player), name: "" };

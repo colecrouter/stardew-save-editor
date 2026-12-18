@@ -183,8 +183,29 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 		if (!((scalarText(player["farmName"]) ?? "").trim() !== ""))
 			warnings.push("The farm has no name");
 
-		// Unclaimed cabins have a farmhand with no name, which is normal
-		const farmhands = savedList(game["farmhands"]).filter(isObject);
+		// Legacy wedding migration indexes the host's friendship dictionary only
+		// when both the countdown and spouse are set. Modern marriages skip it.
+		const countdown = toInt32(game["countdownToWedding"]);
+		const spouse = player["spouse"];
+		if (
+			countdown !== undefined &&
+			countdown !== 0 &&
+			typeof spouse === "string" &&
+			spouse !== "" &&
+			!savedList(player["friendshipData"]).some(
+				(entry) => isObject(entry) && entry["key"] === spouse,
+			)
+		)
+			errors.push(
+				"The wedding countdown points to a missing spouse friendship",
+			);
+
+		// SaveGame reads every farmhand's ID. An unnamed cabin occupant is a
+		// real farmer, but a nil entry has no ID to read.
+		const roster = savedList(game["farmhands"]);
+		if (roster.includes(null))
+			errors.push("The farmhand list contains a nil farmer");
+		const farmhands = roster.filter(isObject);
 		for (const [i, farmer] of [player, ...farmhands].entries()) {
 			const savedName = (scalarText(farmer["name"]) ?? "").trim();
 			const label =
@@ -220,14 +241,36 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 		}
 	}
 
-	// Locations
-	const locations = savedList(game["locations"]).filter(isObject);
+	// The loader reads every location's name, even after it finds the farm.
+	const savedLocations = savedList(game["locations"]);
+	if (savedLocations.includes(null))
+		errors.push("The location list contains a nil location");
+	const locations = savedLocations.filter(isObject);
 	if (locations.length === 0) {
 		errors.push("The save has no locations");
 	} else {
 		const names = new Set(locations.map((l) => l["name"]));
 		for (const required of ["Farm", "FarmHouse"])
 			if (!names.has(required)) errors.push(`Missing the ${required} location`);
+	}
+
+	// SetBundleData reads the numeric suffix and third value field before
+	// loading locations. The Community Center also indexes IDs across rooms.
+	const bundleIds = new Set<number>();
+	for (const bundle of savedList(game["bundleData"]).filter(isObject)) {
+		const key = scalarText(bundle["key"]) ?? "";
+		const suffix = key.split("/")[1]?.trim() ?? "";
+		const id = /^[+-]?\d+$/.test(suffix) ? toInt32(Number(suffix)) : undefined;
+		const value = bundle["value"];
+		if (
+			id === undefined ||
+			typeof value !== "string" ||
+			value.split("/").length < 3
+		)
+			errors.push(`The game cannot read bundle definition "${key}"`);
+		else if (bundleIds.has(id))
+			errors.push(`Multiple bundle definitions use ID ${id}`);
+		else bundleIds.add(id);
 	}
 
 	// Community Center

@@ -166,7 +166,11 @@ export function supportsConstruction(
 		return !specializedCraftables.has(data._key);
 	if (data._type === "Tool")
 		return data.class !== "GenericTool" && data.class !== "Lantern";
-	if (data._type === "Weapon") return data._key !== "32" && data._key !== "33"; // Slingshots require attachments.
+	// Slingshots are their own saved class with an ammunition slot, not melee
+	// weapons. Built here, one would be saved as a MeleeWeapon of type 4, which
+	// the game cannot use. Every slingshot is excluded by its type (4), so the
+	// Galaxy Slingshot is caught along with the Slingshot and Master Slingshot.
+	if (data._type === "Weapon") return data.type !== 4;
 	if (data._type === "Furniture") {
 		return (
 			![
@@ -256,6 +260,15 @@ export function constructCatalogItem(
 	// explicit fields from metadata instead of depending on proxy construction.
 	if (data._type === "Weapon") {
 		Object.assign(item, {
+			// The swing animation is chosen by the saved type, so it must be written.
+			// A missing element loads as 0, the stabbing-sword type. The game has no
+			// animation for that type, so a farmer who swings it freezes in place.
+			// Weapon data still lists many swords as 0 (Dragontooth Cutlass,
+			// Tempered Broadsword, Scythe), but the game turns those into slashing
+			// swords (3) when it creates them. Saves made by the game show 3 for
+			// these swords, so a new sword matches that. The other types (1 dagger,
+			// 2 club or hammer) are saved exactly as the data lists them.
+			type: data.type === 0 ? 3 : data.type,
 			minDamage: defaults?.minDamage,
 			maxDamage: defaults?.maxDamage,
 			speed: defaults?.speed,

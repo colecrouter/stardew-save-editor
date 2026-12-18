@@ -163,8 +163,20 @@ export function wrapped<A>(
 
 // CLR NetField wrappers serialize zero or one child, but represent one logical
 // value. Empty reference wrappers decode to null; present values need no array.
+//
+// When the child itself can be nil (a NetString holds a nullable string), the
+// game writes a null value as one nil child, `<skinId><string xsi:nil="true"
+// /></skinId>`, never as an empty wrapper. Decoding folds both shapes into the
+// same null, so encoding must choose the game's shape: an empty `<skinId>`
+// wrapper is read back by the game as something other than null and crashes
+// end-of-day processing. Wrappers whose child cannot be nil keep the empty form.
 export function single<A>(codec: Codec<A>, itemName: string): Codec<A | null> {
 	const nestedSequence = wrapped(codec, itemName, 1);
+	// Ask the child's own decoded schema whether null is one of its values, so
+	// this follows the generated codec instead of a list of NetField names. The
+	// answer is computed on first write: generated codecs reference each other
+	// through lazy schemas that cannot be resolved while modules are loading.
+	let isChildValue: ((input: unknown) => input is A) | undefined;
 	return attach(
 		Schema.NullOr(Schema.toType(codec)),
 		(header) =>
@@ -181,8 +193,20 @@ export function single<A>(codec: Codec<A>, itemName: string): Codec<A | null> {
 						}),
 				};
 			}),
-		(name, value, attributes) =>
-			nestedSequence.write(name, value === null ? [] : [value], attributes),
+		(name, value, attributes) => {
+			// A present value is the wrapper's one child. A null value becomes a nil
+			// child when the child codec can express it, and otherwise no child.
+			if (value !== null)
+				return nestedSequence.write(name, [value], attributes);
+			isChildValue ??= Schema.is(Schema.toType(codec));
+			// The guard narrows null to the child type, so the nil child needs no cast.
+			const nil = null;
+			return nestedSequence.write(
+				name,
+				isChildValue(nil) ? [nil] : [],
+				attributes,
+			);
+		},
 	);
 }
 

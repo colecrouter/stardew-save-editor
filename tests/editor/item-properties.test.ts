@@ -9,6 +9,9 @@ import {
 	setInventoryItem,
 	setInventoryItemProperty,
 } from "../../src/lib/editor/inventory/inventory-operations";
+import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte";
+import { supportsConstruction } from "../../src/lib/editor/inventory/item-factory";
+import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata";
 import {
 	decodeItemPropertyChange,
 	getItemPropertyFields,
@@ -581,6 +584,17 @@ it("keeps unknown namespaced item classes opaque", () => {
 	});
 });
 
+// A weapon saved without <type> loads as type 0, the stabbing sword. The game
+// cannot animate that type, so the farmer freezes on the first swing. The
+// game turns data type 0 into 3 (slashing sword) when it creates the weapon,
+// and saves made by the game show the converted value.
+it("saves each new weapon with the type the game itself would save", () => {
+	// Weapon data lists the Scythe as 0. The game saves it as slashing (3).
+	expect(requireRecord(item("Scythe"))["type"]).toBe(3);
+	// Weapons already listed as slashing swords are left unchanged.
+	expect(requireRecord(item("Rusty Sword"))["type"]).toBe(3);
+});
+
 // Before 1.6.9 the game keyed ring light sources on uniqueID. 1.6.15 no longer
 // saves it, but older 1.6 saves still need distinct IDs, so each new ring gets
 // its own, even when it is the same kind as another.
@@ -601,4 +615,20 @@ it("gives each new ring its own legacy uniqueID", () => {
 	const preview = catalogChoices.find((entry) => entry.id === "Glow Ring");
 	expect(preview).toBeDefined();
 	expect(preview).not.toHaveProperty("raw");
+});
+
+// Slingshots are saved as their own class, so the editor must not build any of
+// them as a melee weapon. A key list once caught the Slingshot (32) and Master
+// Slingshot (33) but missed the Galaxy Slingshot (34).
+it("never builds a slingshot as a melee weapon", async () => {
+	expect(createCatalogItem("Slingshot")).toBeUndefined();
+	// The test item data only lists the Slingshot, so the Galaxy Slingshot is
+	// built from it using the game's own key and name. Its weapon type is also 4.
+	const [metadata, { defaults }] = await Promise.all([
+		itemMetadataResource.promise,
+		itemConstructionResource.indoorItemsPromise,
+	]);
+	const slingshot = requireDefined(metadata.byName.get("Slingshot"));
+	const galaxy = { ...slingshot, _key: "34", name: "Galaxy Slingshot" };
+	expect(supportsConstruction(galaxy, defaults.get(galaxy.name))).toBe(false);
 });

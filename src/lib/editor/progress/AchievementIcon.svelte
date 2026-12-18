@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { resolveShippedAsset } from "$lib/ui/art/resolveShippedAsset.ts";
-
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
+	import achievementArtwork from "./achievement-artwork.json";
+
+	// Index artwork by the game's saved IDs so Steam display order is irrelevant.
+	const artworkById = new Map(Object.entries(achievementArtwork.achievements));
 
 	let {
 		id,
@@ -29,12 +31,11 @@
 		if (concealed && sourceImage && mosaic) paintMosaic();
 	});
 	let failedUrl = $state<string>();
-	// Local filenames use saved game IDs, not Steam's ordering or achievement
-	// count. The manifest validates deployment-aware URLs without contacting Steam.
+	// The save chooses the CDN variant. Unknown IDs have no artwork and use
+	// the same fallback as an unavailable image.
 	const imageUrl = $derived(
-		resolveShippedAsset(
-			`assets/achievements/${id}${recorded === true ? "" : "-locked"}.jpg`,
-		),
+		artworkById.get(String(id))?.[recorded === true ? "unlocked" : "locked"]
+			.url,
 	);
 </script>
 
@@ -45,12 +46,15 @@
 	class:concealed
 	aria-hidden="true"
 >
-	<!-- Separate image nodes keep an old request's URL intact for late errors. -->
+	<!-- Separate image nodes keep an old request's URL intact for late errors.
+	     Fetch anonymously so the spoiler canvas can sample Steam's CORS-enabled art. -->
 	{#key imageUrl}
 		{#if imageUrl && failedUrl !== imageUrl}
 			<img
 				bind:this={sourceImage}
 				onload={paintMosaic}
+				crossorigin="anonymous"
+				referrerpolicy="no-referrer"
 				src={imageUrl}
 				alt=""
 				width="48"

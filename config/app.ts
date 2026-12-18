@@ -121,9 +121,14 @@ const editorConfig = (
 						"connect-src": ["self", "*.sentry.io", "*.ingest.us.sentry.io"],
 						"script-src": ["self", "unsafe-inline"],
 						"worker-src": ["self", "blob:"],
-						// Images (CSS ones included) only come from the site itself, so text from an
-						// uploaded save can never make the page fetch an image from another host
-						"img-src": ["self", "data:", "blob:"],
+						// Allow the Steam CDN for achievement icons and keep other remote
+						// hosts outside the image policy.
+						"img-src": [
+							"self",
+							"data:",
+							"blob:",
+							"https://shared.fastly.steamstatic.com",
+						],
 					},
 				},
 				// Rendering tests use the normal CSS pipeline, including asset URLs.

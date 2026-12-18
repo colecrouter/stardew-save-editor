@@ -14,7 +14,7 @@ for a single run.
 
 The destination contains `generated/` catalogs and `static/assets/` textures
 from the game installation. Raw unpacked files are temporary. The checkout’s
-save codec, Steam artwork, and other separately maintained files stay in the
+save codec and other separately maintained files stay in the
 checkout. Use a new destination when exporting another version. The exporter
 publishes the directory after both generated trees are complete.
 

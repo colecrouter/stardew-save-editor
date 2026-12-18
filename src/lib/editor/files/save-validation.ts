@@ -260,17 +260,19 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 	for (const bundle of savedList(game["bundleData"]).filter(isObject)) {
 		const key = scalarText(bundle["key"]) ?? "";
 		const suffix = key.split("/")[1]?.trim() ?? "";
-		const id = /^[+-]?\d+$/.test(suffix) ? toInt32(Number(suffix)) : undefined;
+		const bundleId = /^[+-]?\d+$/.test(suffix)
+			? toInt32(Number(suffix))
+			: undefined;
 		const value = bundle["value"];
 		if (
-			id === undefined ||
+			bundleId === undefined ||
 			typeof value !== "string" ||
 			value.split("/").length < 3
 		)
 			errors.push(`The game cannot read bundle definition "${key}"`);
-		else if (bundleIds.has(id))
-			errors.push(`Multiple bundle definitions use ID ${id}`);
-		else bundleIds.add(id);
+		else if (bundleIds.has(bundleId))
+			errors.push(`Multiple bundle definitions use ID ${bundleId}`);
+		else bundleIds.add(bundleId);
 	}
 
 	// Community Center

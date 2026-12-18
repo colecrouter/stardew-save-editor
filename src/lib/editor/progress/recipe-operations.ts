@@ -1,5 +1,6 @@
 import { Data, Effect, Result, Schema } from "effect";
 
+import { readCommunity, recipeRewardId } from "../community/community-data.ts";
 import { type Farmer, farmers, type SaveDocument } from "../session/domain.ts";
 import {
 	recordAnnotatedOperation,
@@ -213,6 +214,20 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 			)
 				return yield* new RecipeInvalid({
 					message: "Unknown recipes cannot be created.",
+				});
+			// Learning a recipe after enabling its bundle reward would create
+			// the same null reward. Let the player clear the pending flag first.
+			if (
+				row.qualifiedOutputId !== undefined &&
+				readCommunity(snapshot.state.document).bundles.some(
+					(bundle) =>
+						bundle.rewardAvailable &&
+						recipeRewardId(bundle.reward) === row.qualifiedOutputId,
+				)
+			)
+				return yield* new RecipeInvalid({
+					message:
+						"Mark this recipe's Community Center reward collected before learning it.",
 				});
 			replaceEntries(owner, property, data, [
 				...data.entries,

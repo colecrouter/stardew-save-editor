@@ -174,6 +174,8 @@
 
 			{#if bundle.id === 36}
 				<span class="bundle-note">No claimable item reward</span>
+			{:else if bundle.knownRecipe && !bundle.rewardAvailable}
+				<span class="bundle-note">Recipe already known</span>
 			{:else}
 				<label class="availability">
 					<input

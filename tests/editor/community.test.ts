@@ -10,6 +10,7 @@ import {
 } from "../../src/lib/editor/community/community-data";
 import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
 import { communityRooms } from "../../src/lib/editor/community/communityCenterData";
+import { setRecipe } from "../../src/lib/editor/progress/recipe-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { record } from "../../src/lib/editor/session/plain-data";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
@@ -334,45 +335,50 @@ it.effect(
 		}),
 );
 
-it.effect.each(["BAD 388 1", "O 388 2147483648"])(
-	"never makes unsafe reward %s claimable",
-	(reward) =>
-		Effect.gen(function* () {
-			const document = communityCenterFixture(),
-				data = inspectCommunity(document);
-			const entry = data.definitions.entries.find(
-				(row) => record(row) && row.key === "Crafts Room/13",
-			);
-			if (
-				!record(entry) ||
-				typeof entry.value !== "string" ||
-				typeof entry.value !== "string"
-			)
-				throw new Error("Missing Spring bundle definition");
-			const parts = entry.value.split("/");
-			parts[1] = reward;
-			entry.value = parts.join("/");
-			const session = yield* makeHistorySession(document),
-				before = yield* session.snapshot;
-			expect(
-				readCommunity(document).bundles.find((row) => row.id === 13)
-					?.rewardSupported,
-			).toBe(false);
-			expect(
-				Result.isFailure(
-					yield* Effect.result(
-						session.transact(
-							setCommunityProgress({
-								type: "bundle",
-								bundleKey: "Crafts Room/13",
-								value: true,
-							}),
-						),
+it.effect.each([
+	"BAD 388 1",
+	"O 388 2147483648",
+	"O 495  30",
+	"O\t495 30",
+	" O 495 30",
+	"O  1",
+])("never makes unsafe reward %s claimable", (reward) =>
+	Effect.gen(function* () {
+		const document = communityCenterFixture(),
+			data = inspectCommunity(document);
+		const entry = data.definitions.entries.find(
+			(row) => record(row) && row.key === "Crafts Room/13",
+		);
+		if (
+			!record(entry) ||
+			typeof entry.value !== "string" ||
+			typeof entry.value !== "string"
+		)
+			throw new Error("Missing Spring bundle definition");
+		const parts = entry.value.split("/");
+		parts[1] = reward;
+		entry.value = parts.join("/");
+		const session = yield* makeHistorySession(document),
+			before = yield* session.snapshot;
+		expect(
+			readCommunity(document).bundles.find((row) => row.id === 13)
+				?.rewardSupported,
+		).toBe(false);
+		expect(
+			Result.isFailure(
+				yield* Effect.result(
+					session.transact(
+						setCommunityProgress({
+							type: "bundle",
+							bundleKey: "Crafts Room/13",
+							value: true,
+						}),
 					),
 				),
-			).toBe(true);
-			expect(yield* session.snapshot).toEqual(before);
-		}),
+			),
+		).toBe(true);
+		expect(yield* session.snapshot).toEqual(before);
+	}),
 );
 it.effect(
 	"keeps unclaimed cabin placeholders byte-equivalent through membership and project completion",
@@ -448,4 +454,76 @@ it.each([
 		expect(bundle.color).toBe(color);
 		expect(document).toEqual(before);
 	},
+);
+
+it.effect("completes a room without offering a recipe a farmhand knows", () =>
+	Effect.gen(function* () {
+		const document = communityCenterFixture();
+		const entry = required(document.SaveGame.bundleData?.[0]);
+		entry.value = "Spring Foraging/BBL 130 1/16 1 0/0";
+		required(document.SaveGame.farmhands[0]).craftingRecipes = [
+			{ key: "Chest", value: 0 },
+		];
+		const session = yield* makeHistorySession(document);
+		yield* session.transact(
+			setCommunityProgress({ type: "room", room: 1, value: true }),
+		);
+		// A zero crafting count still means the recipe is known. The other
+		// bundles in this room continue to grant their ordinary rewards.
+		const saved = parser.parse(
+			exportDocument((yield* session.snapshot).document),
+		);
+		const bundles = readCommunity(saved).bundles;
+		expect(bundles.find((row) => row.id === 13)).toMatchObject({
+			completed: true,
+			rewardAvailable: false,
+		});
+		expect(bundles.find((row) => row.id === 14)?.rewardAvailable).toBe(true);
+		const enable = setCommunityProgress({
+			type: "reward",
+			bundleKey: entry.key,
+			value: true,
+		});
+		expect(
+			Result.isFailure(yield* Effect.result(session.transact(enable))),
+		).toBe(true);
+	}),
+);
+
+it.effect("allows learning a recipe once its pending reward is collected", () =>
+	Effect.gen(function* () {
+		const document = communityCenterFixture();
+		const entry = required(document.SaveGame.bundleData?.[0]);
+		entry.value = "Spring Foraging/BL 93 1/16 1 0/0";
+		document.SaveGame.player.craftingRecipes = [];
+		const session = yield* makeHistorySession(document);
+		yield* session.transact(
+			setCommunityProgress({
+				type: "bundle",
+				bundleKey: entry.key,
+				value: true,
+			}),
+		);
+		const learn = setRecipe({
+			kind: "known",
+			farmerId: "1",
+			recipeKind: "crafting",
+			name: "Torch",
+			value: true,
+		});
+		expect(
+			Result.isFailure(yield* Effect.result(session.transact(learn))),
+		).toBe(true);
+		yield* session.transact(
+			setCommunityProgress({
+				type: "reward",
+				bundleKey: entry.key,
+				value: false,
+			}),
+		);
+		yield* session.transact(learn);
+		expect(
+			(yield* session.snapshot).document.SaveGame.player.craftingRecipes,
+		).toEqual([{ key: "Torch", value: 0 }]);
+	}),
 );

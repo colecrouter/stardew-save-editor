@@ -222,7 +222,13 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 				!bundle.rewardSupported
 			)
 				return yield* invalid("This bundle's reward flags are unsupported.");
-			if (value && (bundle.id === 36 || !bundle.completed || !bundle.reward))
+			if (
+				value &&
+				(bundle.id === 36 ||
+					bundle.knownRecipe === true ||
+					!bundle.completed ||
+					!bundle.reward)
+			)
 				return yield* invalid(
 					"This bundle has no safe reward to make available.",
 				);
@@ -255,7 +261,12 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			if (!after.rewardSupported)
 				return yield* invalid("This bundle's reward flags are unsupported.");
 			const pending =
-				after.completed && after.id !== 36 && Boolean(after.reward);
+				// Completing a room can still award its other items. Only suppress
+				// the recipe the game would discard before assigning its bundle ID.
+				after.completed &&
+				after.id !== 36 &&
+				after.knownRecipe !== true &&
+				Boolean(after.reward);
 			if (entry) entry.value = pending;
 			else if (pending)
 				center.bundleRewards = [

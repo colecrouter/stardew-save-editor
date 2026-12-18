@@ -1,3 +1,5 @@
+import { farmers } from "../farmers/saved-farmers.ts";
+import { recipeDefinitions } from "../progress/recipe-data.ts";
 import type { Farmer, SaveDocument } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import { CCRoom, communityRooms } from "./communityCenterData.ts";
@@ -32,6 +34,7 @@ export interface CommunityBundleView {
 		| undefined;
 	rewardAvailable: boolean;
 	rewardSupported: boolean;
+	knownRecipe?: boolean;
 }
 export interface CommunityView {
 	supported: boolean;
@@ -140,10 +143,13 @@ function definition(key: string, value: string) {
 			: requirements.length;
 	supported &&=
 		needed !== undefined && needed > 0 && needed <= requirements.length;
-	const rewardTokens = parts[1]?.trim().split(/\s+/) ?? [];
+	// Utility splits on one literal space and reads the first three positions.
+	// Collapsing whitespace could turn an empty stack token into a valid reward.
+	const rewardTokens = parts[1]?.trimEnd().split(" ") ?? [];
 	const rewardQuantity = nonnegative(rewardTokens[2]);
 	const reward =
 		rewardTokens.length === 3 &&
+		Boolean(rewardTokens[1]) &&
 		rewardQuantity !== undefined &&
 		rewardQuantity > 0 &&
 		rewardQuantity <= 2147483647 &&
@@ -162,7 +168,7 @@ function definition(key: string, value: string) {
 		requirements,
 		needed: needed ?? 0,
 		reward,
-		rewardMalformed: Boolean(parts[1]?.trim()) && !reward,
+		rewardMalformed: Boolean(parts[1]) && !reward,
 		supported,
 	};
 }
@@ -194,6 +200,43 @@ export function submissionFlags(
 ): boolean[] | undefined {
 	return entry?.value;
 }
+// Recipe rewards use object or big-craftable IDs, while the farmer stores
+// recipe names. Resolve through the same output catalog as the Recipes panel.
+export function recipeRewardId(reward: CommunityBundleView["reward"]) {
+	if (reward?.type === "BL") return `(O)${reward.itemId}`;
+	if (reward?.type === "BBL") return `(BC)${reward.itemId}`;
+	return undefined;
+}
+
+// Combine the static catalogs once. A single output may have multiple recipe
+// keys, and Farmer.knowsRecipe searches both saved knowledge dictionaries.
+const recipes = [
+	...recipeDefinitions("crafting"),
+	...recipeDefinitions("cooking"),
+];
+
+function alreadyKnown(
+	document: SaveDocument,
+	reward: CommunityBundleView["reward"],
+) {
+	const id = recipeRewardId(reward);
+	if (id === undefined) return false;
+	// Any farmer can open the rewards menu. The game returns null for a known
+	// blueprint and then tries to assign the bundle ID to that missing item.
+	const recipients = farmers(document);
+	return recipes.some(
+		(recipe) =>
+			recipe.qualifiedOutputId === id &&
+			recipients.some(
+				(farmer) =>
+					farmer.craftingRecipes?.some((entry) => entry.key === recipe.name) ===
+						true ||
+					farmer.cookingRecipes?.some((entry) => entry.key === recipe.name) ===
+						true,
+			),
+	);
+}
+
 /** Loading does not repair rewards, normalize bundle strings or recompute world unlocks. */
 export function readCommunity(document: SaveDocument): CommunityView {
 	const data = inspectCommunity(document),
@@ -246,6 +289,7 @@ export function readCommunity(document: SaveDocument): CommunityView {
 			submitted,
 			completed: supported && submitted >= (parsed?.needed ?? 0),
 			reward: parsed?.reward,
+			knownRecipe: alreadyKnown(document, parsed?.reward),
 			rewardAvailable: pending === true,
 			rewardSupported:
 				!parsed?.rewardMalformed &&

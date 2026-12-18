@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import sources from "../../static/assets/achievements/sources.json";
+import sources from "../../src/lib/editor/progress/achievement-artwork.json";
 import { catalog } from "../helpers/progress-diagnostics.ts";
 
 it("maps both Steam artwork variants to their saved achievement IDs", () => {

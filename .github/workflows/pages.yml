@@ -42,7 +42,6 @@ jobs:
           cache: true
           run-install: false
       - run: npm ci
-      - run: node tools/verify-steam-artwork.mts
       - uses: actions/setup-dotnet@v6
         if: ${{ hashFiles('game-resources.lock.json') != '' }}
         with:

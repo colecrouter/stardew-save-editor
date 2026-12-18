@@ -62,9 +62,6 @@ internal sealed class ContentWorkspace : IDisposable
         string source = Path.Combine(projectRoot, "generated");
         Directory.CreateDirectory(GeneratedDirectory);
         CopyExistingTree(source, GeneratedDirectory);
-        // Steam achievement images are maintained separately from game extraction.
-        // Preserve only that owned folder; stale extracted assets must still expire.
-        CopyExistingTree(Path.Combine(projectRoot, "static", "assets", "achievements"), Path.Combine(AssetsDirectory, "achievements"));
     }
 
     private static void CopyExistingTree(string source, string destination)

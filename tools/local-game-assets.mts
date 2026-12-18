@@ -1,4 +1,4 @@
-import { cpSync, existsSync, statSync } from "node:fs";
+import { cpSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { resourceInputs } from "./resource-inputs.mts";
@@ -36,14 +36,6 @@ export function loadLocalGameAssets(path: string | undefined) {
 			filter: (source) => resolve(source) !== checkoutTextures,
 		});
 		cpSync(textures, join(directory, "assets"), { recursive: true });
-
-		// Achievement JPEGs are still maintained independently of the game dump.
-		const achievements = join(checkoutTextures, "achievements");
-		if (existsSync(achievements)) {
-			cpSync(achievements, join(directory, "assets/achievements"), {
-				recursive: true,
-			});
-		}
 	});
 	return { generated, assets };
 }

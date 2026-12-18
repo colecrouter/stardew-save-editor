@@ -4,7 +4,6 @@ import { crc32, deflateSync } from "node:zlib";
 
 import { characters } from "../../src/lib/editor/relationships/NPCs.ts";
 import atlasSizes from "../../src/lib/ui/art/ui-atlas-sizes.json";
-import achievementSources from "../../static/assets/achievements/sources.json";
 import { stageAssets } from "../../tools/staged-assets.mts";
 // This setup pairs fixture images with fixture catalogs before the app runs.
 // oxlint-disable-next-line resource-imports/generated-inputs
@@ -151,10 +150,4 @@ function writeFixtureAssets(root: string) {
 	}
 	// Palette 1 samples column 7 of the first row.
 	writeFileSync(destination("assets/daybg.png"), fixturePng(8, 2, true));
-	for (const { locked, unlocked } of Object.values(
-		achievementSources.achievements,
-	)) {
-		jpeg(`assets/achievements/${locked.file}`);
-		jpeg(`assets/achievements/${unlocked.file}`);
-	}
 }

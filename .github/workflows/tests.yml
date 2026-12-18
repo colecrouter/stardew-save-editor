@@ -51,7 +51,6 @@ jobs:
       - run: dotnet build tools/xnbhack/restore/ResourceRestore.csproj
       - run: dotnet run --project tools/xnbhack/tests/WorkspaceTests.csproj
       # Fixture browser tests use synthetic images. Verify the checked-in JPEGs here.
-      - run: node tools/verify-steam-artwork.mts
 
   tests:
     runs-on: ubuntu-latest

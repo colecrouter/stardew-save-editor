@@ -22,8 +22,6 @@ foreach (string scenario in new[]
     Directory.CreateDirectory(Path.Combine(project, "static", "assets"));
     File.WriteAllText(Path.Combine(project, "generated", "old.json"), "{}");
     File.WriteAllText(Path.Combine(project, "static", "assets", "old.png"), "previous asset");
-    Directory.CreateDirectory(Path.Combine(project, "static", "assets", "achievements"));
-    File.WriteAllText(Path.Combine(project, "static", "assets", "achievements", "0.jpg"), "maintained Steam artwork");
     File.WriteAllText(Path.Combine(game, "Content", "source.txt"), "source");
     File.WriteAllText(Path.Combine(project, "content", "old.txt"), "old");
     try
@@ -92,15 +90,14 @@ foreach (string scenario in new[]
         Assert(File.Exists(Path.Combine(project, "content", expected)), $"{scenario} should retain {expected}");
         Assert(scenario == "success" || File.Exists(Path.Combine(project, "generated", "old.json")), "catalog rollback should restore the previous output");
         Assert(scenario == "success" || File.Exists(Path.Combine(project, "static", "assets", "old.png")), "asset rollback should preserve the previous images");
-        Assert(scenario != "success" || !File.Exists(Path.Combine(project, "static", "assets", "old.png")), "preserving maintained artwork must not retain stale extracted assets");
-        Assert(File.ReadAllText(Path.Combine(project, "static", "assets", "achievements", "0.jpg")) == "maintained Steam artwork", "asset publication and rollback must preserve maintained Steam artwork");
+        Assert(scenario != "success" || !File.Exists(Path.Combine(project, "static", "assets", "old.png")), "a successful checkout update must remove stale extracted assets");
         Assert(File.ReadAllText(Path.Combine(project, "generated", "save-format", "save.ts")) == "preserve schema", "asset generation must preserve the typed save codec");
         string legacyStaging = Path.Combine(project, ".cache", "xnbhack");
         Assert(!Directory.Exists(legacyStaging) || !Directory.EnumerateDirectories(legacyStaging).Any(), "temporary workspace should be removed");
         if (separateExport)
         {
             // Separate exports preserve checkout inputs, discard the raw unpack,
-            // and never inherit the save codec or the maintained Steam artwork.
+            // and never inherit the save codec.
             Assert(!Directory.EnumerateDirectories(Path.GetDirectoryName(export)!, ".xnbhack-*").Any(), "export staging should be removed");
             if (scenario == "directory-export")
             {

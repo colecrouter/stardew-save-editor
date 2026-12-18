@@ -99,7 +99,7 @@ export function dictionary(
 		comparison === "ordinalIgnoreCase" || comparison === "statsDictionary";
 	const identityFields =
 		comparison != null && !caseInsensitive
-			? Object.keys(keyIdentities[comparison].fields)
+			? Object.entries(keyIdentities[comparison].fields)
 			: undefined;
 	// An empty identity would give every key an empty path, which the index walk
 	// never records, so all keys would pass as unique. The pairwise check this
@@ -117,7 +117,12 @@ export function dictionary(
 			// The filter runs after the key codec's object schema has accepted the
 			// key, so record() sees an object here even for a single-entry dictionary.
 			const fields = record(keyValue);
-			const parts = identityFields.map((field) => fields[field]);
+			// XmlSerializer starts each struct at its CLR default. An omitted
+			// coordinate or farmer ID therefore collides with an explicit zero.
+			// Only normalize the comparison, preserving the original XML fields.
+			const parts = identityFields.map(
+				([field, type]) => fields[field] ?? (type === "System.Int64" ? 0n : 0),
+			);
 			return parts.some((part) => Number.isNaN(part)) ? undefined : parts;
 		}
 		// Plain keys use === except that NaN matches NaN. Map lookup already uses

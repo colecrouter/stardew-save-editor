@@ -25,7 +25,7 @@ const value = scalar("System.String");
 describe("Vector2 keys", () => {
 	const vector = object({
 		X: { xmlName: "X", codec: scalar("System.Single") },
-		Y: { xmlName: "Y", codec: scalar("System.Single") },
+		Y: { xmlName: "Y", codec: scalar("System.Single"), optional: true },
 	});
 	const codec = dictionary(
 		vector,
@@ -60,6 +60,11 @@ describe("Vector2 keys", () => {
 		]);
 	});
 
+	it("compares an omitted coordinate as zero", () => {
+		rejects(codec, [{ X: 1 }, { X: 1, Y: 0 }]);
+		accepts(codec, [{ X: 1 }, { X: 1, Y: 2 }]);
+	});
+
 	it("treats both signs of zero as the same field value", () => {
 		// Field comparison uses ===, under which -0 equals +0.
 		rejects(codec, [
@@ -82,7 +87,11 @@ describe("Vector2 keys", () => {
 describe("FarmerPair keys", () => {
 	const pair = object({
 		Farmer1: { xmlName: "Farmer1", codec: scalar("System.Int64") },
-		Farmer2: { xmlName: "Farmer2", codec: scalar("System.Int64") },
+		Farmer2: {
+			xmlName: "Farmer2",
+			codec: scalar("System.Int64"),
+			optional: true,
+		},
 	});
 	const codec = dictionary(
 		pair,
@@ -91,6 +100,11 @@ describe("FarmerPair keys", () => {
 		"string",
 		"StardewValley.FarmerPair",
 	);
+
+	it("compares an omitted farmer ID as Int64 zero", () => {
+		rejects(codec, [{ Farmer1: 1n }, { Farmer1: 1n, Farmer2: 0n }]);
+		accepts(codec, [{ Farmer1: 1n }, { Farmer1: 1n, Farmer2: 2n }]);
+	});
 
 	it("accepts distinct pairs and rejects a repeated pair", () => {
 		accepts(codec, [

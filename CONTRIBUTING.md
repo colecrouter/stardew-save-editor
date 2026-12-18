@@ -33,8 +33,8 @@ Both commands use `.cache/xnbhack/resources` by default. Set
 including one outside the checkout. On PowerShell, set
 `$env:STARDEW_RESOURCE_PATH`. Use a new directory when exporting another version,
 then restart the dev server with that path. Dev uses checkout copies of
-separately maintained artwork such as farmer layers, weather sprites, and
-achievement icons.
+separately maintained artwork such as farmer layers and weather sprites.
+Achievement icons load from Steam.
 
 Use `vp dev --mode fixtures` to run with synthetic resources from a clean checkout.
 
@@ -74,11 +74,10 @@ so it needs a working graphics display; on headless Linux, run
 `xvfb-run -a vpr dump` with Mesa available.
 
 The dump stages unpacking and publishes the generated catalogs and selected
-textures to the local dev directory. It discards the raw unpack. Use
-`vpr dump:checkout` to refresh the inputs for a standard checkout build. That
-command replaces `content`, `generated`, and `static/assets` together and rolls
-back if publication fails. Pages restores the bundle selected by
-`game-resources.lock.json`. Build outputs stay under
+textures to the local export directory. It discards the raw unpack. Both
+`vp dev` and `vp build` read this export. Use `vpr build:game-resources`
+to build from a temporary export. Pages restores the
+bundle selected by `game-resources.lock.json`. Build outputs stay under
 `tools/xnbhack/bin` and `obj`.
 The upstream source is pinned as the `tools/xnbhack/upstream` Git submodule; its
 MIT license is included there. Only running the asset dump requires initializing
@@ -196,8 +195,8 @@ Other editor sections can still expose spoilers.
 ### Collection editing
 
 Progress's Shipping collection and Fishing tabs edit the selected farmer's vanilla collection
-records. The committed `generated/progress-collections.json` catalog bounds both projections
-and commands. Shipping covers the complete vanilla shipping collection, including
+records. The game export supplies `generated/progress-collections.json` to bound both
+projections and commands. Shipping covers the complete vanilla shipping collection, including
 forage and animal products as well as the crop achievement lists. Unknown entries
 and unrelated saved data remain intact. Missing dictionaries and ambiguous farmer
 identifiers are read-only; duplicate target keys are rejected atomically.
@@ -502,6 +501,6 @@ commands; unmount consumers before releasing their registry.
 
 ## Game assets
 
-Game-derived output belongs in `generated` or `static/assets`. Avoid committing
-unchanged source game assets so they can be removed if required. Attribution and
-use constraints belong with the maintained assets, not migration reports.
+The game export contains catalogs under `generated` and textures under
+`static/assets`. Keep those export files out of Git. The checked-in
+`generated/save-format` directory holds the separately generated save codec.

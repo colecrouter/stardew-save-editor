@@ -24,8 +24,7 @@ const checkToolingTypes = [
 export const run = {
 	tasks: {
 		"build:game-resources": {
-			command: "vp build",
-			dependsOn: ["dump:checkout"],
+			command: "node tools/build-game-resources.mts",
 			// A production build can upload Sentry source maps.
 			cache: false,
 		},
@@ -41,11 +40,6 @@ export const run = {
 		},
 		"assets:publish": {
 			command: "node tools/publish-game-assets.mts",
-			cache: false,
-		},
-		"dump:checkout": {
-			command: "dotnet run --project tools/xnbhack/AssetDump.csproj --checkout",
-			// Refresh the checkout from the local game installation.
 			cache: false,
 		},
 		"test:asset-dump":

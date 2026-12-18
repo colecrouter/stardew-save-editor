@@ -16,11 +16,13 @@ const runningTests = (process.env["VITEST"] ?? "").length > 0;
 
 const editorConfig = (
 	mode: string,
-	useFixtures: boolean,
-	game?: ReturnType<typeof loadLocalGameAssets>,
-	stagedAssets = game?.assets,
-) =>
-	({
+	resources:
+		| { fixtures: true; assets: string }
+		| ({ fixtures: false } & ReturnType<typeof loadLocalGameAssets>),
+) => {
+	const useFixtures = resources.fixtures;
+	const stagedAssets = resources.assets;
+	return {
 		// Parallel browser runs must not replace each other's optimized dependency
 		// URLs. Keep test caches with their process-owned Kit output; app caching stays
 		// conventional for development and builds.
@@ -45,17 +47,15 @@ const editorConfig = (
 			: {}),
 
 		plugins: [
-			stagedAssets === undefined
-				? undefined
-				: {
-						name: "release-staged-dev-assets",
-						apply: "serve",
-						// A dev restart creates a new tree before closing the old
-						// server. The old config owns its own copy and can release it.
-						closeBundle() {
-							releaseStagedAssets(stagedAssets);
-						},
-					},
+			{
+				name: "release-staged-dev-assets",
+				apply: "serve",
+				// A dev restart creates a new tree before closing the old
+				// server. The old config owns its own copy and can release it.
+				closeBundle() {
+					releaseStagedAssets(stagedAssets);
+				},
+			},
 			mode === "production" || mode === "fixtures" || mode === "game-release"
 				? sentrySvelteKit({
 						// The fixture build still needs the plugin's Kit 3 client
@@ -86,7 +86,7 @@ const editorConfig = (
 				// keeps the conventional output and generated type locations.
 				outDir: runningTests ? testWorkspace() : ".svelte-kit",
 				// Fixtures and real exports each supply Kit a complete asset manifest.
-				...(stagedAssets !== undefined && { files: { assets: stagedAssets } }),
+				files: { assets: stagedAssets },
 				// Preserve the static GitHub Pages deployment while Kit owns its Vite configuration.
 				adapter: adapter(),
 				alias: {
@@ -100,9 +100,7 @@ const editorConfig = (
 							`$resources/${name}`,
 							useFixtures
 								? `./tests/fixtures/${input.fixture === true ? `${name}.json` : input.fixture}`
-								: game
-									? join(game.generated, `${name}.json`)
-									: `./generated/${name}.json`,
+								: join(resources.generated, `${name}.json`),
 						]),
 					),
 				},
@@ -151,7 +149,7 @@ const editorConfig = (
 			fs: {
 				// Allow external catalog imports from the selected export only. The
 				// public art is already staged inside the project for Kit's manifest.
-				allow: game ? [".", game.generated] : ["."],
+				allow: resources.fixtures ? ["."] : [".", resources.generated],
 			},
 		},
 		optimizeDeps: {
@@ -189,7 +187,8 @@ const editorConfig = (
 				"pako",
 			],
 		},
-	}) satisfies ViteUserConfig;
+	} satisfies ViteUserConfig;
+};
 
 // Select the asset source before Kit resolves aliases and generates its manifest.
 export async function appConfig({
@@ -198,44 +197,35 @@ export async function appConfig({
 	isPreview,
 }: ConfigEnv): Promise<ViteUserConfig> {
 	const useFixtures = runningTests || mode === "fixtures";
-	// Pages selects the restored export explicitly after verifying the pin.
+	// Pages explicitly requires the pinned export even during config resolution.
 	if (command === "build" && mode === "game-release" && !useFixtures) {
-		return editorConfig(
-			mode,
-			false,
-			loadLocalGameAssets(process.env["STARDEW_RESOURCE_PATH"]),
-		);
+		return editorConfig(mode, {
+			fixtures: false,
+			...loadLocalGameAssets(process.env["STARDEW_RESOURCE_PATH"]),
+		});
 	}
-	// The dev server reads the same directory that the exporter writes.
-	// Fixture and test runs supply their own catalogs and asset manifest.
-	const localGame = command === "serve" && isPreview !== true && !useFixtures;
-	if (!localGame) {
-		// Only fixture runs load the synthetic catalogs and image generator.
-		if (!useFixtures) return editorConfig(mode, false);
+	if (useFixtures || isPreview === true) {
 		const { makeFixtureAssets } =
 			await import("../tests/helpers/fixture-assets.ts");
-		return editorConfig(
-			mode,
-			true,
-			undefined,
-			makeFixtureAssets(".svelte-kit"),
-		);
+		return editorConfig(mode, {
+			fixtures: true,
+			assets: makeFixtureAssets(".svelte-kit"),
+		});
 	}
 
 	try {
-		return editorConfig(
-			mode,
-			false,
-			loadLocalGameAssets(process.env["STARDEW_RESOURCE_PATH"]),
-		);
+		return editorConfig(mode, {
+			fixtures: false,
+			...loadLocalGameAssets(process.env["STARDEW_RESOURCE_PATH"]),
+		});
 	} catch (cause) {
-		// Svelte's language tools also resolve the serve config. Give them a
-		// complete fixture config and report the missing export when a dev
-		// server actually starts.
+		// Tooling and Kit's fixture postbuild analysis also resolve the default
+		// config. Give config-only callers a complete manifest, and surface the
+		// export error when an actual dev server or production build starts.
 		const { makeFixtureAssets } =
 			await import("../tests/helpers/fixture-assets.ts");
 		const assets = makeFixtureAssets(".svelte-kit");
-		const config = editorConfig(mode, true, undefined, assets);
+		const config = editorConfig(mode, { fixtures: true, assets });
 		const error =
 			cause instanceof Error
 				? cause
@@ -248,6 +238,10 @@ export async function appConfig({
 					name: "require-local-game-export",
 					configureServer() {
 						// A failed restart never reaches the replacement’s close hook.
+						releaseStagedAssets(assets);
+						throw error;
+					},
+					buildStart() {
 						releaseStagedAssets(assets);
 						throw error;
 					},

@@ -43,28 +43,17 @@ jobs:
           run-install: false
       - run: npm ci
       - uses: actions/setup-dotnet@v6
-        if: ${{ hashFiles('game-resources.lock.json') != '' }}
         with:
           dotnet-version: "8.0.x"
       - name: Restore pinned game resources
-        if: ${{ hashFiles('game-resources.lock.json') != '' }}
         env:
           AGE_IDENTITY: ${{ secrets.AGE_IDENTITY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: vpr assets:restore --output "${{ runner.temp }}/game-resources"
       - name: Build with pinned game resources
-        if: ${{ hashFiles('game-resources.lock.json') != '' }}
         env:
           STARDEW_RESOURCE_PATH: ${{ runner.temp }}/game-resources
         run: vp build --mode game-release
-      - name: Require a bundle pin for a build-only run
-        if: ${{ (github.ref != 'refs/heads/main' || inputs.build_only) && hashFiles('game-resources.lock.json') == '' }}
-        run: |
-          echo "::error::Build-only verification requires game-resources.lock.json."
-          exit 1
-      - name: Build from checkout assets
-        if: ${{ !(github.ref != 'refs/heads/main' || inputs.build_only) && hashFiles('game-resources.lock.json') == '' }}
-        run: vp build
       - name: Upload artifact
         if: ${{ github.ref == 'refs/heads/main' && !inputs.build_only }}
         uses: actions/upload-pages-artifact@v5

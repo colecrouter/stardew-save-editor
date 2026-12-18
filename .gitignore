@@ -24,3 +24,7 @@ content
 /.cache/xnbhack/
 /tools/xnbhack/**/bin/
 /tools/xnbhack/**/obj/
+
+# Game export payloads written into the checkout by the exporter
+/generated/*.json
+/static/assets/

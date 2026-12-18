@@ -18,8 +18,8 @@ save codec and other separately maintained files stay in the
 checkout. Use a new destination when exporting another version. The exporter
 publishes the directory after both generated trees are complete.
 
-`vpr build:game-resources` runs `vpr dump:checkout` before the standard static
-build. On a headless Linux host, run the combined command under `xvfb-run -a`.
+`vpr build:game-resources` creates a temporary game export for the static
+build and cleans it up afterward. On a headless Linux host, run the combined command under `xvfb-run -a`.
 
 ## Encrypted resource archives
 

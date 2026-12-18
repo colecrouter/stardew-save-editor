@@ -23,10 +23,10 @@ import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import {
 	catalogFixture,
+	documentFixture,
 	malformedFixture,
-} from "../helpers/editor-document.ts";
+} from "../helpers/fixtures/document.ts";
 import { catalogChoices, createCatalogItem } from "../helpers/item-catalog.ts";
-import { fixtureXml, parser, tinyFixture } from "./fixtures";
 
 function required<A>(value: A | undefined): A {
 	if (value === undefined) throw Error("Missing fixture value");
@@ -36,7 +36,7 @@ function item(name: string) {
 	return required(createCatalogItem(name));
 }
 function fixture() {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.player.items = [
 		catalogFixture(item("Sneakers"), "StardewValley.Objects.Boots"),
 		item("Rusty Sword"),
@@ -49,9 +49,14 @@ function fixture() {
 		customModData: { tailored: "007" },
 		immunityBonus: 777,
 	};
-	document.SaveGame.player.shirtItem = structuredClone(
-		requireDefined(parser.parse(fixtureXml).SaveGame.player.shirtItem),
-	);
+	// Color editing needs a saved clothing instance with a catalog identity.
+	document.SaveGame.player.shirtItem = {
+		$type: "StardewValley.Objects.Clothing",
+		itemId: "1097",
+		name: "Shirt",
+		indexInTileSheet: 97,
+		clothesType: "SHIRT",
+	};
 	return document;
 }
 const change = (

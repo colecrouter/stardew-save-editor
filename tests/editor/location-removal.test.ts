@@ -12,15 +12,15 @@ import {
 } from "../../src/lib/editor/locations/removal.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 it.effect(
 	"clears only matching full footprints and keeps reindexed chest handles through Undo",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const chest = {
 				$type: "StardewValley.Objects.Chest",
 				name: "Chest",
@@ -116,7 +116,7 @@ it.effect(
 	"removes flooring under a chest without touching the chest or adjacent paths",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const tile = { X: 2, Y: 3 };
 			const floor = {
 				$type: "StardewValley.TerrainFeatures.Flooring",
@@ -169,7 +169,7 @@ it.effect(
 	"discards owned state only after confirmation and preserves flooring and custom objects",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const machine = {
 				$type: "StardewValley.Object",
 				name: "Keg",
@@ -273,7 +273,7 @@ it.effect(
 	"preserves team storage when the last placed endpoint is removed",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const chest = {
 				$type: "StardewValley.Objects.Chest",
 				itemId: "256",
@@ -329,7 +329,7 @@ it.effect(
 	"removes complete furniture footprints and confirms owned contents",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const held = {
 				$type: "StardewValley.Object",
 				itemId: "388",
@@ -399,7 +399,7 @@ it.effect(
 	"opens sprinkler storage, preserves it on replacement and confirms its loss",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const fertilizer = {
 				$type: "StardewValley.Object",
 				itemId: "368",
@@ -509,7 +509,7 @@ it.effect(
 	"removes outdoor fruit trees, saved bushes and giant crops with their established footprint rules",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",
@@ -594,7 +594,7 @@ it.effect(
 	"reclaims vanilla boulders and logs from either save collection",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const boulder = {
 				$type: "StardewValley.TerrainFeatures.ResourceClump",
 				parentSheetIndex: 672,
@@ -649,7 +649,7 @@ it.effect(
 	"protects wallet-specific chest contents on replacement and removal",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const chest = {
 				$type: "StardewValley.Objects.Chest",
 				itemId: "130",

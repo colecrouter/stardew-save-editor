@@ -7,14 +7,14 @@ import {
 	makeTransactionDraft,
 	makeTransactionDraftFromCommitted,
 } from "../../src/lib/editor/session/transaction-draft";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 it.effect(
 	"borrows committed branches privately while isolating reads and submitted patch values",
 	() =>
 		Effect.gen(function* () {
 			const initial: SessionState = {
-				document: tinyFixture(),
+				document: documentFixture(),
 				history: [],
 				domainState: {},
 			};
@@ -60,7 +60,10 @@ it.effect(
 	"keeps the general constructor detached and preserves conflict/no-op version semantics",
 	() =>
 		Effect.gen(function* () {
-			const initial: SessionState = { document: tinyFixture(), history: [] };
+			const initial: SessionState = {
+				document: documentFixture(),
+				history: [],
+			};
 			const original = structuredClone(initial);
 			const draft = makeTransactionDraft(initial);
 			initial.document.SaveGame.player.name = "External mutation";

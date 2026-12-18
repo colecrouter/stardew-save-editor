@@ -13,13 +13,12 @@ import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft
 import { discoverPlacedChests } from "../../src/lib/editor/storage/chest-storage";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import {
-	exportDocument,
+	documentFixture,
 	malformedFixture,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+} from "../helpers/fixtures/document.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 const required = <A>(value: A | undefined): A => {
 	if (value === undefined) throw Error("Missing fixture value");
@@ -30,7 +29,7 @@ const item = (name = "Parsnip") => required(createCatalogItem(name));
 function fixture(
 	contents: unknown = [item(), { ...item("Sneakers"), opaque: { mod: "007" } }],
 ) {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.player.items = [item("Rusty Sword"), nil, nil];
 	document.SaveGame.locations = [
 		{

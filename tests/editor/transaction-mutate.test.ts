@@ -13,10 +13,10 @@ import {
 	makeTransactionDraftFromCommitted,
 } from "../../src/lib/editor/session/transaction-draft";
 import { requireArray, requireRecord } from "../helpers/assertions.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 const initial = (): SessionState => ({
-	document: tinyFixture(),
+	document: documentFixture(),
 	history: [],
 	domainState: {},
 });
@@ -207,7 +207,7 @@ it.effect(
 	"rolls back valid farm mutations on failure/interruption and retries against a fresh committed state",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture());
+			const session = yield* makeHistorySession(documentFixture());
 			const before = yield* session.snapshot;
 			const failure = yield* Effect.result(
 				session.transact(

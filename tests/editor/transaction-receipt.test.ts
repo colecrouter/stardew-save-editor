@@ -3,15 +3,15 @@ import { expect, it } from "vitest";
 
 import { MutationError } from "../../src/lib/editor/session/domain.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 
 // A receipt describes its own committed action, even if a queued Undo has already
 // restored the document before its caller next reads the editor projection.
 it("returns the committed domain receipt and never exposes one from a rejected transaction", async () => {
 	// Receipt ordering and rejection need a real session, but no XML import.
-	const before = tinyEditorFixture();
-	const opened = await openTestDocument(before);
+	const before = editorFixture();
+	const opened = await openTestEditor(before);
 	try {
 		const program = Effect.gen(function* () {
 			const draft = yield* TransactionDraft;

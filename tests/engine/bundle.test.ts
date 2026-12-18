@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-
 import { expect, it } from "@effect/vitest";
 import { get } from "svelte/store";
 
@@ -8,8 +6,9 @@ import type {
 	SaveDocument,
 } from "../../src/lib/editor/session/domain.ts";
 import { requireRecord } from "../helpers/assertions.ts";
+import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import { openDocument } from "./editor-model.ts";
-import { parser } from "./fixture.ts";
 
 type FullDocument = SaveDocument;
 type Center = Extract<
@@ -27,7 +26,7 @@ const isPopulatedCenter = (value: Location): value is PopulatedCenter =>
 	value.areasComplete !== undefined;
 
 it("a late room-mail failure rolls back staged donations and rewards", async () => {
-	const document = await fixture();
+	const document = communityCenterFixture();
 	for (const entry of center(document).bundles)
 		if ([14, 15, 16, 17, 19].includes(entry.key)) entry.value.fill(true);
 	// Nil mail slots are valid decoded data but cannot support a room repair.
@@ -44,10 +43,6 @@ it("a late room-mail failure rolls back staged donations and rewards", async () 
 		await opened.close();
 	}
 });
-const fixture = async () =>
-	parser.parse(
-		await readFile(new URL("../../tests/TestSave", import.meta.url), "utf8"),
-	);
 function must<T>(value: T | undefined | null): NonNullable<T> {
 	if (value == null) throw new Error("Required fixture field is absent");
 	return value;
@@ -66,7 +61,7 @@ const progress = (document: FullDocument) =>
 	must(center(document).bundles.find((entry) => entry.key === 13)).value;
 
 it("bundle completion is one compound history entry, preserves opaque fields and unused slots, and roundtrips", async () => {
-	const document = await fixture();
+	const document = communityCenterFixture();
 	const cc = center(document);
 	progress(document)[11] = true;
 	Object.assign(cc, { opaqueModData: { value: "retain" } });
@@ -91,14 +86,18 @@ it("bundle completion is one compound history entry, preserves opaque fields and
 		await opened.model.undo();
 		expect((await opened.model.snapshot()).document).toEqual(document);
 		await opened.model.redo();
-		expect((await opened.model.snapshot()).document).toEqual(after);
+		// Compare decoded exports after redo so absent fields can acquire the
+		// codec's normal defaults without masking changes to authored values.
+		expect(
+			parser.parse(exportDocument((await opened.model.snapshot()).document)),
+		).toEqual(after);
 	} finally {
 		await opened.close();
 	}
 });
 
 it("last Crafts Room bundle includes room and multiplayer completion mail in the same reversible action", async () => {
-	const document = await fixture();
+	const document = communityCenterFixture();
 	const cc = center(document);
 	for (const entry of cc.bundles)
 		if ([14, 15, 16, 17, 19].includes(entry.key)) entry.value.fill(true);
@@ -144,7 +143,7 @@ it("last Crafts Room bundle includes room and multiplayer completion mail in the
 });
 
 it("claimed rewards remain claimed and unsupported definitions cannot partially commit another domain", async () => {
-	const document = await fixture();
+	const document = communityCenterFixture();
 	progress(document).fill(true);
 	const opened = await openDocument(document);
 	try {

@@ -1,11 +1,11 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
 it("follows the reconstruction guide to edit a crop shipment in the public editor", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	// An empty collection is a valid starting point for a new farm.
 	document.SaveGame.player.basicShipped = [];
 	const opened = await renderTestWorkspace(document, "Rebuild lost progress");

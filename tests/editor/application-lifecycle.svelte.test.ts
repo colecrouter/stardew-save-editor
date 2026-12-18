@@ -6,15 +6,13 @@ import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.t
 import * as editor from "../../src/lib/editor/session/editor-model";
 import { editorResources } from "../../src/lib/editor/session/editor-model";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
-import {
-	exportDocument,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 
 // These races require real sessions and export I/O, but no populated farm.
-const fixtureXml = exportDocument(tinyEditorFixture());
+const fixtureXml = exportDocument(editorFixture());
 
-// These assertions wait on full-save import/export as well as browser promises.
+// These assertions wait on synthetic import/export as well as browser promises.
 const waitForIO = <T>(assertion: () => T) => waitFor(assertion);
 
 const released = () =>

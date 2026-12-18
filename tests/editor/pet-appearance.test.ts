@@ -14,8 +14,9 @@ import {
 import { projectReview } from "../../src/lib/editor/review/review-projection.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
-import { exportDocument, fixtureXml, parser } from "./fixtures.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import { catId, dogId, fixturePet, withPets } from "./pet-fixtures.ts";
 
 const appearance = (petType: string, breedId: string): PetChange => ({
@@ -66,9 +67,8 @@ describe("pet appearance operations", () => {
 		"changes species and breed atomically, reviews both, and restores exact Undo/Redo",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(
-					withPets(parser.parse(fixtureXml)),
-				);
+				// Aggregate review also projects the calendar, which needs a valid date.
+				const session = yield* makeHistorySession(withPets(editorFixture()));
 				const before = yield* session.snapshot;
 				yield* session.transact(setPet(appearance("Dog", "4")));
 				const after = yield* session.snapshot;

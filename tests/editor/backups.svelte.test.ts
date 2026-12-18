@@ -18,13 +18,11 @@ import {
 } from "../../src/lib/editor/files/saveBackups";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
-import {
-	exportDocument,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 
 // Backup ownership depends on original bytes, not on the size of the farm.
-const fixtureXml = exportDocument(tinyEditorFixture());
+const fixtureXml = exportDocument(editorFixture());
 beforeEach(async () => {
 	const db = await openOriginalBackupStore();
 	try {

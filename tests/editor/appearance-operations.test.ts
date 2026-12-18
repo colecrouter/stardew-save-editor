@@ -14,7 +14,10 @@ import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metada
 import type { Farmer } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { packRgba } from "../../src/lib/shared/color.ts";
-import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
+import {
+	documentFixture,
+	malformedFixture,
+} from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 
 const farmerAppearance = await farmerAppearanceResource.promise;
@@ -35,7 +38,7 @@ const readAppearances = (
 	}));
 
 function fixture() {
-	const document = tinyFixture();
+	const document = documentFixture();
 	Object.assign(document.SaveGame.player, {
 		gender: "Female",
 		Gender: "Female",

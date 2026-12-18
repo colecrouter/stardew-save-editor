@@ -40,10 +40,11 @@ Use `vp dev --mode fixtures` to run with synthetic resources from a clean checko
 
 ### Validation without a game dump
 
-Run `vpr check` and `npm test` with the checked-in save codec and test
+Use the [change-based validation policy](AGENTS.md#test-validation) to choose
+local checks. `vpr check` and `vp test` use the checked-in save codec and test
 fixtures. The Vite resource aliases select synthetic catalogs in Vitest and
-when building with `vp build --mode fixtures`. CI uses that build for
-its browser smoke test. Checks and fixture builds use a separate asset tree with
+when building with `vp build --mode fixtures`. CI builds the fixture application
+and runs native worker tests in Vitest Browser Mode. Checks and fixture builds use a separate asset tree with
 synthetic PNGs and JPEGs at the paths the editor expects. The bundled forecast
 icons also use a stand-in in fixture mode. Keep new asset fixtures
 small and match the dimensions when tests exercise sprite crops. The standard
@@ -344,7 +345,7 @@ is meaningful.
 
 Vite+ supplies the development server, production build, Vitest, Oxlint, and
 Oxfmt through its local `vp` command. Use `vp dev` and `vp build` directly,
-`npm test` for the default suite, and `vpr lint` for both lint passes. Run `vp fmt --write .` to format
+`vp test` for the default suite, and `vpr lint` for both lint passes. Run `vp fmt --write .` to format
 TypeScript, Svelte, styles, and documentation, or `vp fmt --check .` to verify
 formatting. Generated game data and assets are excluded. Linting and formatting
 policies live in `config/lint.ts`, `config/rsvelte/lint.json` and `config/format.ts`.
@@ -394,7 +395,7 @@ item discriminator before accessing subtype fields.
 
 `vpr check` runs linting and Effect-patched tsrs checks for the app, tests,
 and tooling, including Svelte components. Run
-`npm test` to execute the test suite. Use `vpr check:types` or
+`vp test` to execute the test suite. Use `vpr check:types` or
 `vpr check:tooling` for the individual app and tooling scopes.
 `check:tooling` also checks `config/tsconfig.tools.json`, which owns Node
 browser-automation scripts and their explicitly typed page callbacks.
@@ -425,7 +426,7 @@ Effect code, also inspect the complete diagnostic stream:
 ```bash
 vpr effect:diagnostics:tests
 vpr check
-npm test -- tests/engine
+vp test tests/engine
 ```
 
 Warnings and suggestions need contextual review: application boundaries may

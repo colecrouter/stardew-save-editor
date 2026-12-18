@@ -1,12 +1,12 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { fixtureXml } from "./fixtures";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 it("builds review only while visible, shows final values and removes restored edits from export review", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditor(editorFixture());
 	const review = vi.spyOn(opened.model.commands, "review");
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
@@ -66,7 +66,7 @@ it("keeps unclassified saved data visible instead of reporting an empty export",
 	const { Effect } = await import("effect");
 	const { TransactionDraft } =
 		await import("../../src/lib/editor/session/transaction-draft");
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditor(editorFixture());
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await opened.model.commands.transact(
@@ -94,7 +94,7 @@ it("keeps unclassified saved data visible instead of reporting an empty export",
 });
 
 it("ignores a late comparison after a newer committed revision is displayed", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditor(editorFixture());
 	await opened.model.commands.execute([
 		{ type: "farm-name", value: "Juniper" },
 	]);

@@ -13,12 +13,12 @@ import {
 } from "../../src/lib/editor/session/operations";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import {
+	documentFixture,
+	editorFixture,
 	malformedFixture,
-	tinyEditorFixture,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+} from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 
 const locations = () => [
 	{
@@ -54,9 +54,9 @@ const required = <T>(value: T | undefined): T => {
 
 it("shares immutable chest views across unrelated edits and invalidates item edits and Undo/Redo", async () => {
 	// Cache identity depends on relevant edits, not the size of the imported save.
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame, { locations: locations() });
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	try {
 		const model = opened.model;
 		const original = required(get(model.view));
@@ -112,7 +112,7 @@ it.effect(
 	"versions actual committed inputs for custom writes, ID collisions and Undo",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			Object.assign(document.SaveGame, { locations: locations() });
 			const session = yield* makeHistorySession(document).pipe(
 				Effect.provideService(EditorOperations, {

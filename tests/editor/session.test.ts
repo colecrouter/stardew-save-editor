@@ -9,14 +9,14 @@ import {
 import type { HistoryLimits } from "../../src/lib/editor/session/history.ts";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import {
-	exportDocument,
+	documentFixture,
+	editorFixture,
 	malformedFixture,
-	parser,
-	tinyEditorFixture,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
-import { openEditor as openApplicationEditor } from "../helpers/open-editor.ts";
-import { fixtureXml } from "./fixtures";
+} from "../helpers/fixtures/document.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { importTestSave as openApplicationEditor } from "../integration/helpers/import-save.ts";
 
 const openEditor = (bytes: Uint8Array, limits: HistoryLimits = {}) =>
 	openApplicationEditor(bytes, limits, {
@@ -24,31 +24,18 @@ const openEditor = (bytes: Uint8Array, limits: HistoryLimits = {}) =>
 		validateExport: false,
 	});
 
-const input = () => Promise.resolve(new TextEncoder().encode(fixtureXml));
+// Use the production model and export service with a small, valid calendar.
+const openCalendar = (limits: HistoryLimits = {}) =>
+	openTestEditor(calendarFarmFixture(), limits, {
+		includeProofs: true,
+		validateExport: false,
+	});
 const parseBytes = (bytes: Uint8Array) =>
 	parser.parse(new TextDecoder().decode(bytes));
 
-// TestSave is a 6.6 MB preservation fixture. Encoding/reparsing it several times
-// verifies data integrity rather than latency. The shared runner deadline covers
-// this workload under normal CI concurrency.
-describe("full-save calendar session", () => {
-	it("calendar import/view/export preserves the full document before any edit", async () => {
-		const bytes = await input();
-		const opened = await openEditor(bytes);
-		try {
-			expect(get(opened.model.view)?.net).toEqual([]);
-			expect(parseBytes(await opened.model.export())).toEqual(
-				parseBytes(bytes),
-			);
-			expect(get(opened.model.view)?.entries).toEqual([]);
-		} finally {
-			await opened.close();
-		}
-		expect(editorResources()).toEqual({ models: 0, registries: 0, streams: 0 });
-	});
-
+describe("calendar and inventory session", () => {
 	it("date drafts survive external changes and undo until an explicit reload", async () => {
-		const opened = await openEditor(await input());
+		const opened = await openCalendar();
 		const draft = createDraft(opened.model.dateField);
 		const stop = draft.subscribe(() => {});
 		try {
@@ -92,7 +79,7 @@ describe("full-save calendar session", () => {
 	});
 
 	it("an invalid or failed compound edit preserves document, domain state, redo and draft text", async () => {
-		const opened = await openEditor(await input());
+		const opened = await openCalendar();
 		const draft = createDraft(opened.model.dateField);
 		const stop = draft.subscribe(() => {});
 		try {
@@ -119,7 +106,7 @@ describe("full-save calendar session", () => {
 	});
 
 	it("export queues behind commits and stale concurrent drafts cannot overwrite them", async () => {
-		const opened = await openEditor(await input());
+		const opened = await openCalendar();
 		try {
 			const edit = opened.model.execute([
 				{ type: "calendar-date", change: { year: 5, day: 8 } },
@@ -149,7 +136,7 @@ describe("full-save calendar session", () => {
 	});
 
 	it("compact reorder history remains inspectable after exported changes return to baseline", async () => {
-		const opened = await openEditor(await input());
+		const opened = await openCalendar();
 		try {
 			const view = get(opened.model.view);
 			if (!view) throw new Error("Missing editor view");
@@ -175,7 +162,7 @@ describe("full-save calendar session", () => {
 	});
 
 	it("net review survives history eviction and a remounted Atom consumer reads current values", async () => {
-		const opened = await openEditor(await input(), { entries: 1 });
+		const opened = await openCalendar({ entries: 1 });
 		try {
 			const stop = opened.model.view.subscribe(() => {});
 			stop();
@@ -206,7 +193,7 @@ describe("full-save calendar session", () => {
 	});
 
 	it("failed construction and repeated session closure release registries/streams and reject retained handles", async () => {
-		const malformed = tinyFixture();
+		const malformed = documentFixture();
 		Object.assign(malformed.SaveGame, { gameVersion: "1.6.15" });
 		await expect(
 			openEditor(new TextEncoder().encode(exportDocument(malformed))),
@@ -214,7 +201,7 @@ describe("full-save calendar session", () => {
 		expect(editorResources()).toEqual({ models: 0, registries: 0, streams: 0 });
 		// Repeated acquisition/closure needs the real codec and registry lifecycle,
 		// but unrelated world records only make leak detection more expensive.
-		const valid = tinyEditorFixture();
+		const valid = editorFixture();
 		valid.SaveGame.player.stats = { Values: [] };
 		const bytes = new TextEncoder().encode(exportDocument(valid));
 		for (let i = 0; i < 4; i++) {

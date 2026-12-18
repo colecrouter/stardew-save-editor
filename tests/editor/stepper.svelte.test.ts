@@ -4,17 +4,17 @@ import { userEvent } from "vitest/browser";
 
 import { readAppearances } from "../../src/lib/editor/appearance/appearance-operations.ts";
 import { requireInstance } from "../helpers/assertions.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import StepperHarness from "./StepperHarness.svelte";
 
 // Skin field behavior depends on its descriptor and history, not a populated
 // farm. Keep fixtures small while exercising real browser focus and input order.
 
 it("makes browsing discrete while preserving native typing and bounded imported values", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame.player, { skin: 0 });
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = await render(StepperHarness, { model: opened.model });
 	try {
 		await expect
@@ -85,9 +85,9 @@ it("makes browsing discrete while preserving native typing and bounded imported 
 });
 
 it("ignores repeated pending activation and disables browsing at the upper bound", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame.player, { skin: 22 });
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const realEdit = opened.model.commands.edit;
 	let release!: () => void;
 	const gate = new Promise<void>((resolve) => {
@@ -141,9 +141,9 @@ it("ignores repeated pending activation and disables browsing at the upper bound
 });
 
 it("keeps imported indices visible and editable without silently normalizing them", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame.player, { skin: 99 });
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = await render(StepperHarness, { model: opened.model });
 	try {
 		await expect
@@ -174,9 +174,9 @@ it("keeps imported indices visible and editable without silently normalizing the
 });
 
 it("applies an opposite arrow even when queued typing returns to the stale descriptor value", async () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame.player, { skin: 10 });
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const realEdit = opened.model.commands.edit;
 	let release!: () => void;
 	const gate = new Promise<void>((resolve) => {

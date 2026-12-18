@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit, Fiber } from "effect";
 import { get } from "svelte/store";
@@ -18,13 +16,11 @@ import {
 	withReviewMetadata,
 } from "../../src/lib/editor/session/transaction-annotations.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
-import { malformedFixture } from "../helpers/editor-document.ts";
+import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 import { editorResources, openDocument, openEditor } from "./editor-model.ts";
-import { parser } from "./fixture.ts";
 import { inventoryFixture } from "./inventory-model.ts";
-
-const fixtureBytes = () =>
-	readFile(new URL("../../tests/TestSave", import.meta.url));
 
 it.effect(
 	"captured transaction capabilities reject writes after their program finishes",
@@ -128,7 +124,7 @@ it.effect(
 );
 
 it("bundle domain failures retain unsupported-data and late-mail tags", async () => {
-	const document = parser.parse(new TextDecoder().decode(await fixtureBytes()));
+	const document = communityCenterFixture();
 	const game = document.SaveGame;
 	const definition = game.bundleData?.find(
 		(entry) => entry.key === "Crafts Room/13",
@@ -362,7 +358,9 @@ it.effect(
 );
 
 it("calendar and bundle domain programs commit and export as one annotated group", async () => {
-	const opened = await openEditor(await fixtureBytes());
+	const opened = await openEditor(
+		new TextEncoder().encode(exportDocument(communityCenterFixture())),
+	);
 	try {
 		await opened.model.transact(
 			Effect.gen(function* () {
@@ -401,7 +399,7 @@ it("calendar and bundle domain programs commit and export as one annotated group
 });
 
 it("a typed calendar failure after staged bundle writes rolls back the entire group", async () => {
-	const opened = await openEditor(await fixtureBytes());
+	const opened = await openDocument(communityCenterFixture());
 	try {
 		const before = await opened.model.snapshot();
 		await expect(

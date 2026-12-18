@@ -8,10 +8,14 @@ import {
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason.ts";
 import { getStatValue } from "../../src/lib/editor/character/player-stats.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
-import { fixtureGame, loadFixture } from "./fixture.ts";
+import {
+	calendarFarmFixture,
+	calendarSoilFixture,
+} from "../helpers/fixtures/farm.ts";
+import { fixtureGame } from "./fixture.ts";
 
 test("the complete Effect calendar history graph supports editing and undo", async () => {
-	const original = await loadFixture();
+	const original = calendarFarmFixture();
 	await Effect.runPromise(
 		Effect.scoped(
 			Effect.gen(function* () {
@@ -29,8 +33,8 @@ test("the complete Effect calendar history graph supports editing and undo", asy
 
 const gameOf = fixtureGame;
 
-test("calendar preparation stages every farmer's date without changing its source", async () => {
-	const source = await loadFixture();
+test("calendar preparation stages every farmer's date without changing its source", () => {
+	const source = calendarFarmFixture();
 	const before = structuredClone(source);
 	const game = gameOf(source);
 	const state = initializeCalendarDocument(game);
@@ -49,9 +53,8 @@ test("calendar preparation stages every farmer's date without changing its sourc
 		expect(player?.yearForSaveGame).toBe(2);
 });
 
-test("calendar preparation retains target bindings across document cloning and array reordering", async () => {
-	const source = await loadFixture();
-	const game = source.SaveGame;
+test("calendar preparation retains target bindings across document cloning and array reordering", () => {
+	const game = calendarSoilFixture().SaveGame;
 	const initial = initializeCalendarDocument(game);
 	const sunny = prepareCalendarDocument(game, initial, {
 		type: "calendar-weather",

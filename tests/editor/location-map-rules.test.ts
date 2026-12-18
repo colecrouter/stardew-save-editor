@@ -23,11 +23,11 @@ import {
 	prepareEffect,
 	type ResolvedMutation,
 } from "../../src/lib/editor/session/domain.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
 import { applyWithFarmRules, rulesForMap } from "../helpers/farm-map-rules.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 it("reserves the farmhouse mailbox outside the saved building rectangle", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.whichFarm = "0";
 	const farm = {
 		$type: "StardewValley.Farm",
@@ -97,7 +97,7 @@ it("reserves the farmhouse mailbox outside the saved building rectangle", () => 
 });
 
 it("protects sapling growth across farm tools while allowing bare tilling", async () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.currentSeason = "spring";
 	const farm = {
 		$type: "StardewValley.Farm",
@@ -218,7 +218,7 @@ it("protects sapling growth across farm tools while allowing bare tilling", asyn
 });
 
 it("validates direct farm commands against the saved layout before writing", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.whichFarm = "0";
 	document.SaveGame.locations = [
 		{
@@ -264,7 +264,7 @@ it("validates direct farm commands against the saved layout before writing", () 
 });
 
 it("allows tree seeds and blocks grass when the placement masks differ", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.whichFarm = "MeadowlandsFarm";
 	document.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
 	// The sample mask blocks grass here while leaving tree placement valid.
@@ -291,7 +291,7 @@ it("allows tree seeds and blocks grass when the placement masks differ", () => {
 });
 
 it("loads the matching rules for direct soil commands after greenhouse relocation", async () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.whichFarm = "0";
 	const farm = {
 		$type: "StardewValley.Farm",
@@ -314,7 +314,7 @@ it("loads the matching rules for direct soil commands after greenhouse relocatio
 });
 
 it("keeps unrelated edits independent of rules and rejects placement before drafting on load failure", async () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
 	const state = { document, history: [] };
 	const before = structuredClone(document);
@@ -351,7 +351,7 @@ it("keeps unrelated edits independent of rules and rejects placement before draf
 });
 
 it("loads seeds only for planting and leaves the draft untouched if the catalog fails", async () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.locations = [{ $type: "StardewValley.Farm", name: "Farm" }];
 	const state = { document, history: [] };
 	const before = structuredClone(document);

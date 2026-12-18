@@ -8,18 +8,15 @@ import {
 	upgradeBuilding,
 } from "../../src/lib/editor/farm/building-operations";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
-import {
-	COOP_ID,
-	PLAYER_ID,
-	withAnimalBuildings,
-} from "../helpers/animalBuildings";
-import { fixtureXml, parser } from "./fixtures";
+import { COOP_ID, PLAYER_ID } from "../helpers/animalBuildings";
+import { animalBuildingSaveXml } from "../integration/helpers/animal-building-save.ts";
+import { parser } from "../integration/helpers/codec.ts";
 
 it.effect(
 	"rejects a structural building change when raw storage aliases would collapse distinct handles",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(withAnimalBuildings(fixtureXml)),
+			const document = parser.parse(animalBuildingSaveXml()),
 				coop = inspectBuildings(document).buildings.find(
 					(row) => row.id === COOP_ID,
 				);
@@ -52,7 +49,7 @@ it.effect(
 	"leaves unnamed farmhand records untouched by building and adoption progression",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(withAnimalBuildings(fixtureXml)),
+			const document = parser.parse(animalBuildingSaveXml()),
 				ghost = structuredClone(document.SaveGame.player);
 			Object.assign(ghost, {
 				name: "",

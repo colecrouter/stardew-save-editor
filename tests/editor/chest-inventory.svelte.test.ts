@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
+import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import {
@@ -9,12 +10,11 @@ import {
 	installSyntheticPointerCapture,
 } from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
 
-// Use production XML and actual app subscriptions: chest slots are session views
-// over compact lists, so assertions exercise publication rather than local grids.
+// Place only the two chests used by the interaction tests. The real session
+// still publishes edits to their compact slot lists through the panel subscriptions.
 function chestFixture() {
-	const document = parser.parse(fixtureXml);
+	const document = backpackFixture();
 	const game = requireRecord(document.SaveGame);
 	game["locations"] = [
 		{
@@ -51,7 +51,7 @@ function chestFixture() {
 			],
 		},
 	];
-	return exportDocument(document);
+	return document;
 }
 // Native DragEvent requires a real transfer object. Dispatch DragEvent directly:
 // Testing Library's convenience factory clones it and loses its MIME payload.
@@ -89,13 +89,11 @@ async function drag(source: HTMLElement, target: HTMLElement) {
 
 describe("placed chest inventory controls", () => {
 	it("edits and drags between a chest and backpack while selection follows Undo", async () => {
-		const opened = await openTestEditor(
-			new TextEncoder().encode(chestFixture()),
-		);
+		const opened = await openTestEditor(chestFixture());
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			expect(
-				page.getByRole("region", { name: "Test's backpack" }),
+				page.getByRole("region", { name: "Host's backpack" }),
 			).toBeTruthy();
 			expect(
 				page.getByRole("region", { name: "Chest inventory" }).textContent,
@@ -177,9 +175,7 @@ describe("placed chest inventory controls", () => {
 	});
 
 	it("finds chests by location and reuses the catalog/removal inspector for virtual slots", async () => {
-		const opened = await openTestEditor(
-			new TextEncoder().encode(chestFixture()),
-		);
+		const opened = await openTestEditor(chestFixture());
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			await fireEvent.input(
@@ -245,9 +241,7 @@ describe("placed chest inventory controls", () => {
 		}
 	});
 	it("scrolls held touch drags at the viewport edge and cancels the frame without writes", async () => {
-		const opened = await openTestEditor(
-			new TextEncoder().encode(chestFixture()),
-		);
+		const opened = await openTestEditor(chestFixture());
 		const page = render(BackpackHarness, { model: opened.model });
 		let frame: FrameRequestCallback | undefined;
 		const schedule = vi

@@ -5,16 +5,12 @@ import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.t
 import { editorResources } from "../../src/lib/editor/session/editor-model";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireInstance } from "../helpers/assertions.ts";
-import {
-	exportDocument,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
-import { fixtureXml } from "./fixtures";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 
-// These integration scenarios repeatedly parse or export the 6.6 MB save fixture.
-// These full-save assertions verify preservation and workflow, not latency.
-// The shared runner deadline covers codec work under normal test concurrency.
-describe("full-save application workflow", () => {
+// Keep real file import, backup, export and retry with small save payloads.
+describe("application file workflow", () => {
 	it("the migrated UI imports, stages one date action, reviews, undoes and closes its session", async () => {
 		const backupOriginal = vi.fn<() => Promise<void>>(() => Promise.resolve());
 		const page = render(EditorApp, {
@@ -28,7 +24,10 @@ describe("full-save application workflow", () => {
 				page.getByLabelText("Save file"),
 				HTMLInputElement,
 			);
-			const file = new File([fixtureXml], "Farm_123");
+			const file = new File(
+				[exportDocument(calendarFarmFixture())],
+				"Farm_123",
+			);
 			await fireEvent.change(input, { target: { files: [file] } });
 			await waitFor(() =>
 				expect(page.getByRole("spinbutton", { name: "Year" })).toBeTruthy(),
@@ -157,9 +156,7 @@ describe("full-save application workflow", () => {
 				requireInstance(page.getByLabelText("Save file"), HTMLInputElement),
 				{
 					target: {
-						files: [
-							new File([exportDocument(tinyEditorFixture())], "Farm_123"),
-						],
+						files: [new File([exportDocument(editorFixture())], "Farm_123")],
 					},
 				},
 			);

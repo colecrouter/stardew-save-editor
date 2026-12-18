@@ -23,7 +23,7 @@ import {
 } from "$lib/editor/calendar/calendarSeason.ts";
 
 import { jsonRoundTrip } from "./helpers/assertions.ts";
-import { malformedFixture } from "./helpers/editor-document.ts";
+import { malformedFixture } from "./helpers/fixtures/document.ts";
 
 const date = (season: SeasonName, day: number, year = 1): GameDate => ({
 	year,

@@ -2,12 +2,26 @@ import { playwright } from "@vitest/browser-playwright";
 import type { ViteUserConfig } from "vite-plus";
 import { configDefaults, type UserWorkspaceConfig } from "vitest/config";
 
-import { checkEditorRouting } from "../tests/helpers/editor-routing-command.ts";
+import {
+	readSaveWorkerTransfers,
+	trackSaveWorkerTransfers,
+} from "../tests/helpers/save-worker-command.ts";
 import { testTimeouts } from "../tests/helpers/timeouts.ts";
 
-const routedNavigationTest = "tests/editor/routed-navigation.svelte.test.ts";
+// Keep the CPU-relative defaults while allowing reproducible per-project benchmarks.
+function workerLimit(variable: string, fallback: `${number}%`) {
+	const override = process.env[variable];
+	if (override === undefined) return fallback;
+	const limit = Number(override);
+	if (!Number.isSafeInteger(limit) || limit < 1)
+		throw new Error(`${variable} must be a positive integer`);
+	return limit;
+}
 
-// Keep component rendering and real routing on the same browser harness.
+const NODE_WORKERS = workerLimit("STARDEW_TEST_NODE_WORKERS", "50%");
+const BROWSER_WORKERS = workerLimit("STARDEW_TEST_BROWSER_WORKERS", "25%");
+
+// Run component and native worker tests in the same Chromium harness.
 const browserProject = (tests: NonNullable<UserWorkspaceConfig["test"]>) =>
 	({
 		extends: true,
@@ -15,7 +29,6 @@ const browserProject = (tests: NonNullable<UserWorkspaceConfig["test"]>) =>
 		test: {
 			...tests,
 			setupFiles: [
-				"./tests/helpers/fixture-browser-setup.ts",
 				"@testing-library/svelte/vitest",
 				"./tests/helpers/setup-dom.ts",
 				"./tests/helpers/setup.ts",
@@ -28,7 +41,10 @@ const browserProject = (tests: NonNullable<UserWorkspaceConfig["test"]>) =>
 				viewport: { width: 1280, height: 900 },
 				provider: playwright({ actionTimeout: testTimeouts.assertion }),
 				instances: [{ browser: "chromium" }],
-				commands: { checkEditorRouting },
+				commands: {
+					readSaveWorkerTransfers,
+					trackSaveWorkerTransfers,
+				},
 			},
 		},
 	}) satisfies UserWorkspaceConfig & { extends: true };
@@ -50,28 +66,21 @@ export const test = {
 			extends: true,
 			test: {
 				name: "node",
+				maxWorkers: NODE_WORKERS,
 				environment: "node",
 				// Keep rendering tests in the Svelte project and preserve runner exclusions.
 				exclude: [...configDefaults.exclude, "**/*.svelte.test.ts"],
-				setupFiles: ["./tests/helpers/fixture-setup.ts"],
 			},
 		},
 		browserProject({
 			name: "browser",
-			include: ["**/*.svelte.test.ts"],
-			exclude: [...configDefaults.exclude, routedNavigationTest],
-		}),
-		// Real routing boots a second Kit server on a cold cache. Run it
-		// after the parallel suites finish compiling their own modules.
-		browserProject({
-			name: "browser-routes",
-			include: [routedNavigationTest],
+			maxWorkers: BROWSER_WORKERS,
+			// Vitest requires identical worker limits within a group. Running
+			// Chromium after Node also bounds their combined resource use.
 			sequence: { groupOrder: 1 },
+			include: ["**/*.svelte.test.ts"],
 		}),
 	],
-	// Preparation stays in Node; each runtime loads a private decoded baseline
-	// through its own filesystem adapter while preserving bigint values.
-	globalSetup: ["./tests/helpers/global-setup.ts"],
 	// Required for SvelteKit with Vite 7+
 	// Ensures that SvelteKit's virtual modules ($app, __sveltekit) are properly resolved
 	server: {

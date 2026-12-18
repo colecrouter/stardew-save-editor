@@ -9,19 +9,12 @@ import {
 	readFarmMoveMembers,
 } from "../../src/lib/editor/locations/group-move.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
-import {
-	barnXml,
-	coopXml,
-	withAnimalBuildings,
-} from "../helpers/animalBuildings.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { barnXml, coopXml } from "../helpers/animalBuildings.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
 import { applyWithFarmRules } from "../helpers/farm-map-rules.ts";
-import { fixtureXml } from "./fixtures";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { animalBuildingSaveXml } from "../integration/helpers/animal-building-save.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 it("uses exterior claims only for building records, regardless of object names", () => {
 	const anchor = { x: 1, y: 1 };
@@ -43,9 +36,7 @@ it.effect(
 	"slides a coop, lit fence, processing machine and filled chest together and rejects a blocked member atomically",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(
-				withAnimalBuildings(fixtureXml, [coopXml()]),
-			);
+			const document = parser.parse(animalBuildingSaveXml([coopXml()]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(row) => row?.$type === "StardewValley.Farm",
@@ -168,9 +159,7 @@ it.effect(
 	"uses the selection corner and translates a barn, path, and furniture in one move",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(
-				withAnimalBuildings(fixtureXml, [barnXml()]),
-			);
+			const document = parser.parse(animalBuildingSaveXml([barnXml()]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(row) => row?.$type === "StardewValley.Farm",
@@ -256,7 +245,7 @@ it.effect(
 	"copies a fence and path together, blocking overlap and preserving the source through Undo",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(withAnimalBuildings(fixtureXml, []));
+			const document = parser.parse(animalBuildingSaveXml([]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(row) => row?.$type === "StardewValley.Farm",
@@ -322,9 +311,7 @@ it.effect(
 	"copies coop layout, storage and production state with fresh identities and no animals",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(
-				withAnimalBuildings(fixtureXml, [coopXml()]),
-			);
+			const document = parser.parse(animalBuildingSaveXml([coopXml()]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(row) => row?.$type === "StardewValley.Farm",
@@ -453,7 +440,7 @@ it.effect(
 	"moves and copies cultivated soil with crop state and keeps existing layers together",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const planted = {
 				$type: "StardewValley.TerrainFeatures.HoeDirt",
 				Tile: { X: 1, Y: 0 },
@@ -613,7 +600,7 @@ it.effect(
 	"moves and copies wild and fruit trees with their saved state and tapper",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const tapped = {
 				$type: "StardewValley.TerrainFeatures.Tree",
 				treeType: "1",
@@ -748,7 +735,7 @@ it.effect(
 	"moves and copies grass, bushes and large terrain using full footprints",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const bush = {
 				$type: "StardewValley.TerrainFeatures.Bush",
 				tilePosition: { X: 3, Y: 1 },
@@ -880,7 +867,7 @@ it.effect(
 	"copies portable décor, machine subtypes and owned furniture contents",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const chipper = {
 				$type: "StardewValley.Objects.WoodChipper",
 				itemId: "211",
@@ -987,7 +974,7 @@ it.effect(
 	"copies sprinklers, empty pots and jukeboxes under their farm rules",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const sprinkler = {
 				$type: "StardewValley.Object",
 				itemId: "645",
@@ -1106,7 +1093,7 @@ it.effect(
 	"moves and copies shared chest endpoints without writing team inventory contents",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const shared = [
 				{
 					key: "JunimoChests",
@@ -1199,7 +1186,7 @@ it.effect(
 );
 
 it("moves a shared chest with an attachment but rejects copying it", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.whichFarm = "0";
 	const value = {
 		$type: "StardewValley.Objects.Chest",
@@ -1244,7 +1231,7 @@ it("moves a shared chest with an attachment but rejects copying it", () => {
 });
 
 it("rejects Copy for wallet-specific chest contents on the farm and inside a coop", () => {
-	const document = parser.parse(withAnimalBuildings(fixtureXml, [coopXml()]));
+	const document = parser.parse(animalBuildingSaveXml([coopXml()]));
 	const locationIndex =
 		document.SaveGame.locations?.findIndex(
 			(row) => row?.$type === "StardewValley.Farm",

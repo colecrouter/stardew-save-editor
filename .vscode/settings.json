@@ -23,5 +23,6 @@
 	"js/ts.experimental.useTsgo": true,
 	"js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
 	"js/ts.tsdk.promptToUseWorkspaceVersion": true,
+	"oxc.path.tsgolint": "./node_modules/.bin/tsgolint",
 	"npm.scriptRunner": "vp"
 }

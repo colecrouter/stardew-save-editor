@@ -1,14 +1,10 @@
 import { readChildren } from "../../src/lib/editor/family/children-data.ts";
-import {
-	exportDocument,
-	parser,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 
-/** Two homes exercise host and offline-farmhand references without a full save.
- * Normalize through the production codec so equality checks include XML reality. */
+/** Two homes exercise host and offline-farmhand references in a decoded document. */
 export function childrenFixture() {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	const child = {
 		$type: "StardewValley.Characters.Child" as const,
 		name: "Juniper",
@@ -60,10 +56,13 @@ export function childrenFixture() {
 			{ key: "Juniper", value: [{ key: "194", value: 3 }] },
 		];
 	}
-	return parser.parse(exportDocument(document));
+	return document;
 }
 
-export function renameRequest(document = childrenFixture(), newName = "Hazel") {
+export function renameRequest(
+	document: SaveDocument = childrenFixture(),
+	newName = "Hazel",
+) {
 	const child = readChildren(document)[0];
 	if (child?.parentId == null || child.parentId.length === 0)
 		throw Error("Missing child fixture");

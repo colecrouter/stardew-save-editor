@@ -7,8 +7,8 @@ import AppearanceFigure from "../../src/lib/editor/appearance/AppearanceFigure.s
 import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { requireInstance } from "../helpers/assertions.ts";
-import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
-import { fixtureXml, parser } from "./fixtures.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 const farmerAppearance = await farmerAppearanceResource.promise;
@@ -17,8 +17,8 @@ const appearanceLayers = (farmer: Parameters<typeof projectAppearance>[0]) =>
 	projectAppearance(farmer, metadata, farmerAppearance);
 
 it("groups appearance input and preserves the captured farmer when selection changes", async () => {
-	const document = parser.parse(fixtureXml),
-		host = document.SaveGame.player;
+	const document = calendarFarmFixture();
+	const host = document.SaveGame.player;
 	Object.assign(host, {
 		favoriteThing: "Host favorite",
 		hairstyleColor: { R: 10, G: 20, B: 30, A: 255 },
@@ -28,7 +28,7 @@ it("groups appearance input and preserves the captured farmer when selection cha
 	guest.name = "Guest";
 	Object.assign(guest, { favoriteThing: "Guest favorite" });
 	document.SaveGame.farmhands = [guest];
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		// Unvisited editors must not mount their controls or subscriptions.
@@ -121,7 +121,7 @@ it("keeps identity and colors available while style and portrait data load", asy
 	const request = vi
 		.spyOn(farmerAppearanceResource, "promise", "get")
 		.mockReturnValue(styles.promise);
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditor(calendarFarmFixture());
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		expect(request).not.toHaveBeenCalled();
@@ -147,7 +147,14 @@ it("keeps identity and colors available while style and portrait data load", asy
 });
 
 it("keeps profile edits across internal tabs and links clothing to Inventory", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const document = calendarFarmFixture();
+	// Seed the editable profile field and the skill vector shown on the other tab.
+	Object.assign(document.SaveGame.player, {
+		favoriteThing: "Spring rain",
+		experiencePoints: [0, 0, 0, 0, 0, 0],
+		farmingLevel: 0,
+	});
+	const opened = await openTestEditor(document);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Character" }));

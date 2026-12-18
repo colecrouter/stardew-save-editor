@@ -5,27 +5,29 @@ import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.t
 import * as editorModel from "../../src/lib/editor/session/editor-model";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireInstance } from "../helpers/assertions.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { fixtureXml, parser } from "./fixtures";
+import { parser } from "../integration/helpers/codec.ts";
 
-// Each scenario imports the complete save and performs real history operations.
-// Use the shared runner deadline for this full-save preservation workload.
-describe("full-save farm workflow", () => {
+describe("farm editing workflow", () => {
 	const openFarm = async () => {
-		// Observe the real imported session; history is now collapsed/lazy in the UI.
-		const load = openTestEditor;
-		let loaded: Awaited<ReturnType<typeof load>> | undefined;
+		// Exercise app ownership and navigation while starting each interaction
+		// from an already decoded model. The export case still uses the real codec.
+		const document = calendarFarmFixture();
+		document.SaveGame.player.difficultyModifier = 1;
+		document.SaveGame.shouldSpawnMonsters = false;
+		document.SaveGame.shuffleMineChests = "Default";
+		let loaded: Awaited<ReturnType<typeof openTestEditor>> | undefined;
 		const opening = vi
 			.mocked(editorModel.openEditorBlob)
-			.mockImplementation(async (_processing, blob, ...args) => {
-				// Keep fixture decoding cheap while observing the app's Blob entry point.
-				loaded = await load(new Uint8Array(await blob.arrayBuffer()), ...args);
+			.mockImplementation(async (_processing, _blob, ...args) => {
+				loaded = await openTestEditor(document, ...args);
 				return loaded;
 			});
 		const page = render(EditorApp, { processingLayer: SaveProcessingSync });
 		try {
 			await fireEvent.change(page.getByLabelText("Save file"), {
-				target: { files: [new File([fixtureXml], "Farm_123")] },
+				target: { files: [new File(["fixture"], "Farm_123")] },
 			});
 			await waitFor(() =>
 				expect(page.getByRole("link", { name: "Farm settings" })).toBeTruthy(),

@@ -9,23 +9,18 @@ import {
 import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
 import { applyFarmGroupEdit } from "../../src/lib/editor/locations/group-move.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
-import { coopXml, withAnimalBuildings } from "../helpers/animalBuildings.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { coopXml } from "../helpers/animalBuildings.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
 import { rulesForSavedFarm } from "../helpers/farm-map-rules.ts";
-import { fixtureXml } from "./fixtures";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { animalBuildingSaveXml } from "../integration/helpers/animal-building-save.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 it.effect(
 	"moves an occupied coop as one edit and rejects a blocked door approach",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(
-				withAnimalBuildings(fixtureXml, [coopXml()]),
-			);
+			const document = parser.parse(animalBuildingSaveXml([coopXml()]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(location) => location?.$type === "StardewValley.Farm",
@@ -101,7 +96,7 @@ it.effect(
 	"places a finished coop with a fresh empty interior and charges no materials or gold",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = { $type: "StardewValley.Farm", name: "Farm" } as const;
 			document.SaveGame.locations = [farm];
 			const anchor = { x: 1, y: 1 };
@@ -163,7 +158,7 @@ it.effect(
 );
 
 it("keeps an existing coop's approach clear across Place and Move", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const farm = {
 		$type: "StardewValley.Farm",
 		name: "Farm",

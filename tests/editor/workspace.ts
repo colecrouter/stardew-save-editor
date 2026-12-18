@@ -1,7 +1,7 @@
 import { fireEvent, render } from "@testing-library/svelte";
 
 import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 /** Mount the production workspace with one file owner. Feature fixtures and
@@ -10,7 +10,7 @@ export async function renderTestWorkspace(
 	document: SaveDocument,
 	section?: string,
 ) {
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	let unmount: (() => void) | undefined;
 	const dispose = async () => {
 		// Consumers must release borrowed registry subscriptions before the file closes.

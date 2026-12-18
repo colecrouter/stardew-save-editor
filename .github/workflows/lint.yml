@@ -35,3 +35,16 @@ jobs:
         run: vpr effect:diagnostics
       - name: Check component-test Effect diagnostics
         run: vpr effect:diagnostics:tests
+
+      - run: npx playwright install --with-deps chromium
+      - name: Open and export through the built save worker
+        timeout-minutes: 5
+        run: |
+          setsid vp preview --host 127.0.0.1 --port 4269 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill -- "-$preview_pid" 2>/dev/null || true' EXIT
+          curl --retry 30 --retry-delay 1 --retry-connrefused --retry-max-time 30 --max-time 2 --fail --silent --output /dev/null http://127.0.0.1:4269/stardew-save-editor/
+          node tools/smoke-editor-browser.mjs --worker-only
+      - name: Show preview server output on failure
+        if: failure()
+        run: cat "$RUNNER_TEMP/preview.log" 2>/dev/null || true

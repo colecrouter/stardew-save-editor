@@ -1,7 +1,7 @@
 import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { openEditor as openApplicationEditor } from "../../src/lib/editor/session/editor-model.ts";
 import type { HistoryLimits } from "../../src/lib/editor/session/history.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import { SaveProcessingNode } from "../helpers/save-processing-node.ts";
 
 // Compatibility import for the original experiment; the application owns this implementation.
@@ -20,7 +20,7 @@ export const openDocument = (
 	document: SaveDocument,
 	limits: HistoryLimits = {},
 ) =>
-	openTestDocument(document, limits, {
+	openTestEditor(document, limits, {
 		includeProofs: true,
 		validateExport: false,
 	});

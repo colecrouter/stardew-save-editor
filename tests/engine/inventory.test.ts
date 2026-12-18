@@ -3,9 +3,14 @@ import { Effect } from "effect";
 import { get, type Readable } from "svelte/store";
 
 import { requireRecord } from "../helpers/assertions.ts";
-import { exportDocument, loadFixture, parser } from "./fixture.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { loadFullSaveFixture } from "./fixture.ts";
 import { makeAtomInventory } from "./inventory-atoms.ts";
-import { type InventoryModel, openInventory } from "./inventory-model.ts";
+import {
+	inventoryFixture,
+	type InventoryModel,
+	openInventory,
+} from "./inventory-model.ts";
 import { makeStoreInventory } from "./inventory-stores.ts";
 
 async function until(check: () => boolean) {
@@ -35,37 +40,38 @@ for (const [name, factory] of [
 	["Atom", makeAtomInventory],
 	["store", makeStoreInventory],
 ] as const) {
-	it.effect(
-		`${name}: real-save item edit exports only the intended change`,
-		() =>
-			Effect.gen(function* () {
-				const baseline = yield* Effect.promise(loadFixture);
-				const opened = yield* Effect.promise(() =>
-					openInventory(factory, baseline),
-				);
-				const stop = mount(opened.model);
-				yield* Effect.addFinalizer(() =>
-					Effect.promise(async () => {
-						stop();
-						await opened.close();
-					}),
-				);
-				const selected = get(opened.model.items).find((item) => item.editable);
-				if (!selected)
-					throw new Error("Fixture has no supported stackable object");
-				opened.model.chooseSlot(selected.slot);
-				const value = selected.stack < 999 ? selected.stack + 1 : 998;
-				opened.model.stack.set(value);
-				yield* Effect.promise(() => until(() => get(opened.model.count) === 1));
-				const state = yield* opened.session.snapshot;
-				const expected = structuredClone(baseline);
-				const item = requireRecord(
-					expected.SaveGame.player.items[selected.slot],
-				);
-				item["stack"] = value;
-				expect(state.document).toEqual(expected);
-				expect(parser.parse(exportDocument(state.document))).toEqual(expected);
-			}),
+	it.effect(`${name}: item edit exports only the intended change`, () =>
+		Effect.gen(function* () {
+			// Keep one public adapter round trip. The second adapter checks the
+			// same write and export behavior on a canonical synthetic inventory.
+			const baseline =
+				name === "Atom"
+					? yield* Effect.promise(loadFullSaveFixture)
+					: parser.parse(exportDocument(inventoryFixture()));
+			const opened = yield* Effect.promise(() =>
+				openInventory(factory, baseline),
+			);
+			const stop = mount(opened.model);
+			yield* Effect.addFinalizer(() =>
+				Effect.promise(async () => {
+					stop();
+					await opened.close();
+				}),
+			);
+			const selected = get(opened.model.items).find((item) => item.editable);
+			if (!selected)
+				throw new Error("Fixture has no supported stackable object");
+			opened.model.chooseSlot(selected.slot);
+			const value = selected.stack < 999 ? selected.stack + 1 : 998;
+			opened.model.stack.set(value);
+			yield* Effect.promise(() => until(() => get(opened.model.count) === 1));
+			const state = yield* opened.session.snapshot;
+			const expected = structuredClone(baseline);
+			const item = requireRecord(expected.SaveGame.player.items[selected.slot]);
+			item["stack"] = value;
+			expect(state.document).toEqual(expected);
+			expect(parser.parse(exportDocument(state.document))).toEqual(expected);
+		}),
 	);
 	it.effect(
 		`${name}: field writes, undo, redo and compact reorder preserve history`,

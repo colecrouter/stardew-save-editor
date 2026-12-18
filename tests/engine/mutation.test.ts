@@ -6,18 +6,20 @@ import {
 	farmers,
 	MutationError,
 } from "../../src/lib/editor/session/domain.ts";
-import { makeEffectSession } from "./effect.ts";
 import {
-	exportDocument,
-	loadFixture,
-	parser,
+	documentFixture,
+	editorFixture,
 	scenarios,
-	tinyFixture,
-} from "./fixture.ts";
+} from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { makeEffectSession } from "./effect.ts";
 import { PlainSession } from "./plain.ts";
 
-test("both executors produce identical state and receipts on a full real save", async () => {
-	const original = await loadFixture();
+test("both executors produce identical state and receipts across save mutations", async () => {
+	// Decode the synthetic seed so both executors start with canonical XML defaults.
+	const seed = editorFixture();
+	Object.assign(seed.SaveGame, { customModData: { opaque: "007" } });
+	const original = parser.parse(exportDocument(seed));
 	const before = structuredClone(original);
 	const plain = new PlainSession(original);
 	await Effect.runPromise(
@@ -47,7 +49,7 @@ test("both executors produce identical state and receipts on a full real save", 
 });
 
 test("compound failure after writes publishes neither partial state nor history", async () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const plain = new PlainSession(document);
 	const action = { type: "farm-name", value: "New" } as const;
 	const fail = () => {
@@ -71,7 +73,7 @@ test("compound failure after writes publishes neither partial state nor history"
 });
 
 test("compound success updates all farmers once and duplicate IDs are rejected", async () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const plain = new PlainSession(document);
 	const action = { type: "farm-name", value: "Together" } as const;
 	const expected = plain.execute(action);
@@ -88,7 +90,7 @@ test("compound success updates all farmers once and duplicate IDs are rejected",
 			}),
 		),
 	);
-	const duplicate = tinyFixture();
+	const duplicate = documentFixture();
 	// The tiny fixture must include a guest before testing duplicate farmer IDs.
 	const guest = farmers(duplicate)[1];
 	expect.assert(guest);
@@ -114,7 +116,7 @@ test("compound success updates all farmers once and duplicate IDs are rejected",
 });
 
 test("invalid IDs, money, and permutations fail without changes in both implementations", async () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const actions = [
 		{ type: "money", farmerId: "missing", value: 100 } as const,
 		{ type: "money", farmerId: "1", value: Number.NaN } as const,
@@ -141,7 +143,7 @@ test("invalid IDs, money, and permutations fail without changes in both implemen
 });
 
 test("reorder preserves opaque, empty, and hidden entries; no-op creates no history", async () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const plain = new PlainSession(document);
 	plain.execute({ type: "money", farmerId: "1", value: 10 });
 	expect(plain.snapshot().history.length).toBe(0);
@@ -170,7 +172,7 @@ test("reorder preserves opaque, empty, and hidden entries; no-op creates no hist
 });
 
 test("concurrent submissions serialize and closing a scope rejects future edits", async () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const escaped = await Effect.runPromise(
 		Effect.scoped(
 			Effect.gen(function* () {
@@ -205,7 +207,7 @@ test("concurrent submissions serialize and closing a scope rejects future edits"
 });
 
 test("changes outside the targeted farmer are absent, including farmhand money", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const plain = new PlainSession(document);
 	const state = plain.execute({ type: "money", farmerId: "2", value: 40 });
 	expect(state.document.SaveGame.player.money).toBe(10);
@@ -219,7 +221,7 @@ test("store contract emits synchronously, observes commits, and cleans up with s
 	const session = await Effect.runPromise(
 		Effect.scoped(
 			Effect.gen(function* () {
-				const candidateSession = yield* makeEffectSession(tinyFixture());
+				const candidateSession = yield* makeEffectSession(documentFixture());
 				const changed = yield* Deferred.make<void>();
 				const unsubscribe = candidateSession.subscribe((value) => {
 					notifications++;

@@ -3,10 +3,10 @@ import { expect, it } from "vitest";
 import { recipeProgress } from "../../src/lib/editor/progress/progress.ts";
 import { readRecipes } from "../../src/lib/editor/progress/recipe-operations.ts";
 import { requireDefined } from "../helpers/assertions.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 
 it("separates learned recipes from production and excludes the Wedding Ring", () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame.player, {
 		cookingRecipes: [{ key: "Fried Egg", value: 99 }],
 		recipesCooked: [{ key: "194", value: 0 }],
@@ -36,7 +36,7 @@ it("separates learned recipes from production and excludes the Wedding Ring", ()
 });
 
 it("keeps malformed counters uncertain instead of reporting missing or complete", () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	Object.assign(document.SaveGame.player, {
 		cookingRecipes: [{ key: "Fried Egg", value: 0 }],
 		recipesCooked: [
@@ -56,7 +56,7 @@ it("keeps malformed counters uncertain instead of reporting missing or complete"
 });
 
 it("keeps farmer progress separate and reports absent dictionaries as uncertain", () => {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	const host = document.SaveGame.player;
 	Object.assign(host, {
 		cookingRecipes: [{ key: "Fried Egg", value: 0 }],

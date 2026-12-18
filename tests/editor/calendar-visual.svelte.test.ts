@@ -5,12 +5,12 @@ import { expect, it, vi } from "vitest";
 import { calendarEventsForMonth } from "../../src/lib/editor/calendar/calendar-events";
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason";
 import { requireInstance } from "../helpers/assertions.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { fixtureXml } from "./fixtures";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 it("previews calendar events without writing until Apply and restores the saved date with Undo", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditor(calendarFarmFixture());
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Date and weather" }));
@@ -96,7 +96,13 @@ it("previews calendar events without writing until Apply and restores the saved 
 it.each(["failure", "noncompletion"] as const)(
 	"restores committed weather after %s",
 	async (outcome) => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		// Day one forces sun, so choose an ordinary spring day for weather edits.
+		const document = calendarFarmFixture();
+		document.SaveGame.dayOfMonth = 6;
+		document.SaveGame.player.stats = {
+			Values: [{ key: "daysPlayed", value: 6 }],
+		};
+		const opened = await openTestEditor(document);
 		const page = render(WorkspaceHarness, { model: opened.model });
 		try {
 			await fireEvent.click(

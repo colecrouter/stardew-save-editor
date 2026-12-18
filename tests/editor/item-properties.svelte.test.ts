@@ -8,34 +8,30 @@ import {
 } from "../../src/lib/editor/inventory/TrinketStats";
 import type { SaveDocument } from "../../src/lib/editor/session/domain";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
-import {
-	catalogFixture,
-	exportDocument,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
+import { catalogFixture, editorFixture } from "../helpers/fixtures/document.ts";
+import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { fixtureXml, parser } from "./fixtures";
 
 function catalog(id: string) {
 	const item = createCatalogItem(id);
 	if (!item) throw Error(`Missing catalog fixture: ${id}`);
 	// Property controls edit saved instances. Decode a small catalog seed once so
 	// extension fields have their XML text representation before the edit begins.
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.player.items = [item];
 	const saved = parser.parse(exportDocument(document)).SaveGame.player.items[0];
 	if (!saved) throw Error(`Missing decoded catalog fixture: ${id}`);
 	return saved;
 }
 async function open(mutate: (document: SaveDocument) => void) {
-	// Keep the real inventory records while omitting unrelated world entities.
-	const document = tinyEditorFixture();
-	document.SaveGame.player = parser.parse(fixtureXml).SaveGame.player;
+	// Start with a small inventory and add only the item each case edits.
+	const document = editorFixture();
 	document.SaveGame.farmhands = [];
 	mutate(document);
-	const opened = await openTestDocument(document);
+	const opened = await openTestEditor(document);
 	const page = render(BackpackHarness, { model: opened.model });
 	return {
 		...opened,
@@ -153,9 +149,17 @@ describe("item property controls", () => {
 
 	it("edits weapon decimals, object base values, and the bottomless flag as independent actions", async () => {
 		const opened = await open((document) => {
-			const can = requireRecord(document.SaveGame.player.items[2]);
-			can["isBottomless"] = false;
-			can["IsBottomless"] = false;
+			// Arrange the three editable item types in the same slots the controls select.
+			const items = backpackFixture().SaveGame.player.items;
+			requireRecord(items[0])["critChance"] = Math.fround(0.02);
+			items[2] = {
+				$type: "StardewValley.Tools.WateringCan",
+				itemId: "WateringCan",
+				name: "Watering Can",
+				isBottomless: false,
+				IsBottomless: false,
+			};
+			document.SaveGame.player.items = items;
 		});
 		try {
 			const before = (await opened.model.snapshot()).document;
@@ -224,14 +228,21 @@ describe("item property controls", () => {
 
 	it("edits clothing and colored-object RGB while preserving alpha and opaque color members", async () => {
 		const opened = await open((document) => {
-			const pants = requireRecord(document.SaveGame.player.pantsItem);
-			pants["clothesColor"] = {
-				R: 1,
-				G: 2,
-				B: 3,
-				A: 128,
-				PackedValue: 2147680769,
-				custom: "keep",
+			// Seed a saved clothing record so the color editor sees equipped pants.
+			document.SaveGame.player.pantsItem = {
+				$type: "StardewValley.Objects.Clothing",
+				itemId: "0",
+				name: "Farmer Pants",
+				indexInTileSheet: 0,
+				clothesType: "PANTS",
+				clothesColor: {
+					R: 1,
+					G: 2,
+					B: 3,
+					A: 128,
+					PackedValue: 2147680769,
+					custom: "keep",
+				},
 			};
 			document.SaveGame.player.items[3] = {
 				...catalogFixture(catalog("Parsnip"), "StardewValley.Object"),

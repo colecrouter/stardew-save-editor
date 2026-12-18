@@ -15,12 +15,11 @@ import { savedTypeId } from "../../src/lib/editor/session/saved-types";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { requireDefined, requireRecord } from "../helpers/assertions.ts";
 import {
-	exportDocument,
+	documentFixture,
 	malformedFixture,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+} from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 const raw = (type: string, extra: Record<string, unknown> = {}) =>
 	malformedFixture<Item>({
@@ -47,7 +46,7 @@ describe("equipment inventory boundaries", () => {
 	it.effect("imports and preserves the Iridium Pan hat from issue #101", () =>
 		Effect.gen(function* () {
 			// This 1.6 hat uses a string item ID and an explicit nil legacy index.
-			const xml = exportDocument(tinyFixture()).replace(
+			const xml = exportDocument(documentFixture()).replace(
 				"</player>",
 				'<hat><name>Iridium Pan</name><itemId>IridiumPanHat</itemId><which xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" /></hat></player>',
 			);
@@ -100,7 +99,7 @@ describe("equipment inventory boundaries", () => {
 		"moves into absent equipment without eager initialization and restores exact absence/identities on undo",
 		() =>
 			Effect.gen(function* () {
-				const doc = tinyFixture();
+				const doc = documentFixture();
 				doc.SaveGame.player.items[0] = raw("Clothing", {
 					clothesType: "SHIRT",
 					customModData: { opaque: "007" },
@@ -140,7 +139,7 @@ describe("equipment inventory boundaries", () => {
 		"checks both displaced records and preserves complete equipment/nil data",
 		() =>
 			Effect.gen(function* () {
-				const doc = tinyFixture();
+				const doc = documentFixture();
 				owner(doc)["boots"] = raw("Boots", { tailored: { defense: 8 } });
 				owner(doc)["hat"] = null;
 				doc.SaveGame.player.items[0] = raw("Hat", {
@@ -181,7 +180,7 @@ describe("equipment inventory boundaries", () => {
 	);
 	it.effect("swaps byte-identical equipped rings by identity", () =>
 		Effect.gen(function* () {
-			const doc = tinyFixture();
+			const doc = documentFixture();
 			owner(doc)["leftRing"] = raw("Ring", { combined: { opaque: 1 } });
 			owner(doc)["rightRing"] = structuredClone(owner(doc)["leftRing"]);
 			const session = yield* makeHistorySession(doc);
@@ -208,7 +207,7 @@ describe("equipment inventory boundaries", () => {
 		"rejects a captured equipment destination after its handle moves into a backpack",
 		() =>
 			Effect.gen(function* () {
-				const doc = tinyFixture();
+				const doc = documentFixture();
 				owner(doc)["hat"] = raw("Hat");
 				doc.SaveGame.player.items[0] = raw("Hat", { which: 1 });
 				const session = yield* makeHistorySession(doc);
@@ -238,7 +237,7 @@ describe("equipment inventory boundaries", () => {
 		"moves an equipped ring across owners and rejects its old owner handle",
 		() =>
 			Effect.gen(function* () {
-				const doc = tinyFixture();
+				const doc = documentFixture();
 				owner(doc)["leftRing"] = raw("CombinedRing", {
 					combinedRings: [raw("Ring"), raw("Ring")],
 				});
@@ -302,7 +301,7 @@ describe("equipment inventory boundaries", () => {
 		"respects the trinket unlock stat while allowing an imported equipped trinket to be removed",
 		() =>
 			Effect.gen(function* () {
-				const doc = tinyFixture();
+				const doc = documentFixture();
 				doc.SaveGame.player.items[0] = raw("Trinket", {
 					generationSeed: 42,
 				});
@@ -336,7 +335,7 @@ describe("equipment inventory boundaries", () => {
 				expect(
 					owner((yield* unlocked.snapshot).document)["trinketItem"],
 				).toEqual([doc.SaveGame.player.items[0]]);
-				const imported = tinyFixture();
+				const imported = documentFixture();
 				owner(imported)["trinketItem"] = [
 					raw("Trinket", { generationSeed: 789 }),
 				];
@@ -357,7 +356,7 @@ describe("equipment inventory boundaries", () => {
 		"rejects raw equipment writes and arbitrary internal farmer-field locations",
 		() =>
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(tinyFixture());
+				const session = yield* makeHistorySession(documentFixture());
 				const before = yield* session.snapshot;
 				const write = Effect.gen(function* () {
 					const draft = yield* TransactionDraft;

@@ -24,16 +24,16 @@ import {
 	requireRecord,
 } from "../helpers/assertions.ts";
 import {
+	documentFixture,
+	editorFixture,
 	malformedFixture,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
+} from "../helpers/fixtures/document.ts";
 import {
-	exportDocument,
-	fixtureGame,
-	loadFixture,
-	parser,
-	tinyFixture,
-} from "./fixture.ts";
+	calendarFarmFixture,
+	calendarSoilFixture,
+} from "../helpers/fixtures/farm.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
+import { fixtureGame, loadFullSaveFixture } from "./fixture.ts";
 
 const gameOf = fixtureGame;
 // Read only the serialized fields used by these assertions, checking their raw container.
@@ -54,7 +54,7 @@ it.effect(
 	"moves backward across a year boundary while preserving farm and farmhand records",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyEditorFixture();
+			const document = editorFixture();
 			const game = document.SaveGame;
 			// Start on Spring 1 of year two with an independently tracked farmhand.
 			game.year = 2;
@@ -108,7 +108,7 @@ it.effect(
 	"a real-save date transaction updates all farmers, exports unknown data and restores domain state with undo/redo",
 	() =>
 		Effect.gen(function* () {
-			const original = yield* Effect.promise(loadFixture);
+			const original = yield* Effect.promise(loadFullSaveFixture);
 			const game = gameOf(original);
 			game.farmhands = [
 				{
@@ -172,7 +172,7 @@ it.effect(
 	"rain provenance and ordinary choices survive weather undo/redo and a festival round trip",
 	() =>
 		Effect.gen(function* () {
-			const original = yield* Effect.promise(loadFixture);
+			const original = yield* Effect.promise(loadFullSaveFixture);
 			const farm = gameOf(original).locations.find(
 				(location) => location?.name === "Farm",
 			);
@@ -241,9 +241,7 @@ it.effect(
 	"a failed calendar group preserves the document, metadata, identities and redo branch",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(
-				yield* Effect.promise(loadFixture),
-			);
+			const session = yield* makeHistorySession(calendarFarmFixture());
 			yield* session.execute([today("Sun")]);
 			yield* session.undo;
 			const before = yield* session.snapshot;
@@ -284,9 +282,10 @@ it.effect(
 				),
 		};
 		return Effect.gen(function* () {
-			const session = yield* makeHistorySession(
-				yield* Effect.promise(loadFixture),
-			);
+			// The first weather change publishes bindings before the raw edit.
+			const document = calendarSoilFixture();
+			document.SaveGame.isRaining = true;
+			const session = yield* makeHistorySession(document);
 			yield* session.execute([today("Sun")]);
 			yield* session.execute([{ type: "farm-name", value: "Changed target" }]);
 			const before = yield* session.snapshot;
@@ -306,11 +305,19 @@ it.effect(
 	"mod weather names and original flags return after forced festival weather",
 	() =>
 		Effect.gen(function* () {
-			const original = yield* Effect.promise(loadFixture);
-			const weather = valleyWeather(gameOf(original));
-			if (!weather) throw new Error("Missing valley weather");
-			weather.Weather = "Mod.Meteors";
-			weather.weather = "Mod.Meteors";
+			// Pair the unknown weather name with saved rain flags before forcing a festival.
+			const original = calendarFarmFixture();
+			original.SaveGame.dayOfMonth = 6;
+			original.SaveGame.isRaining = true;
+			original.SaveGame.player.stats = {
+				Values: [{ key: "daysPlayed", value: 6 }],
+			};
+			original.SaveGame.locationWeather = [
+				{
+					key: "Default",
+					value: { Weather: "Mod.Meteors", weather: "Mod.Meteors" },
+				},
+			];
 			const session = yield* makeHistorySession(original);
 			yield* session.execute([day(13)]);
 			const restored = yield* session.execute([day(14)]);
@@ -326,7 +333,7 @@ it.effect(
 	"malformed calendar metadata and unsupported calendar documents fail before publication",
 	() =>
 		Effect.gen(function* () {
-			const fixture = yield* Effect.promise(loadFixture);
+			const fixture = calendarFarmFixture();
 			const session = yield* makeHistorySession(
 				fixture,
 				{},
@@ -337,7 +344,7 @@ it.effect(
 				Exit.isFailure(yield* Effect.exit(session.execute([day(8)]))),
 			).toBe(true);
 			expect(yield* session.snapshot).toEqual(before);
-			const tiny = yield* makeHistorySession(tinyFixture());
+			const tiny = yield* makeHistorySession(documentFixture());
 			const tinyBefore = yield* tiny.snapshot;
 			expect(Exit.isFailure(yield* Effect.exit(tiny.execute([day(8)])))).toBe(
 				true,
@@ -360,9 +367,15 @@ it.effect(
 
 it.effect("calendar no-ops don't initialize hidden history or metadata", () =>
 	Effect.gen(function* () {
-		const session = yield* makeHistorySession(
-			yield* Effect.promise(loadFixture),
-		);
+		// Use ordinary rain beyond the first-week weather locks, so writing
+		// the current weather exercises the same no-op as the public save.
+		const document = calendarFarmFixture();
+		document.SaveGame.dayOfMonth = 6;
+		document.SaveGame.isRaining = true;
+		document.SaveGame.player.stats = {
+			Values: [{ key: "daysPlayed", value: 6 }],
+		};
+		const session = yield* makeHistorySession(document);
 		const before = yield* session.snapshot;
 		const after = yield* session.execute([today("Rain")]);
 		expect(after).toEqual(before);
@@ -373,9 +386,15 @@ it.effect(
 	"green rain is a forecast choice rather than an ordinary current-weather shortcut",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(
-				yield* Effect.promise(loadFixture),
-			);
+			// Seed the valley mirror explicitly so both forecast representations are tested.
+			const document = calendarFarmFixture();
+			document.SaveGame.locationWeather = [
+				{
+					key: "Default",
+					value: { Weather: "Sun", WeatherForTomorrow: "Sun" },
+				},
+			];
+			const session = yield* makeHistorySession(document);
 			yield* session.execute([
 				{
 					type: "calendar-date",
@@ -405,7 +424,7 @@ it.effect(
 	"ambiguous bindings and orphaned watering marks fail before publication",
 	() =>
 		Effect.gen(function* () {
-			const fixture = yield* Effect.promise(loadFixture);
+			const fixture = calendarSoilFixture();
 			const initial = initializeCalendarDocument(gameOf(fixture));
 			const [first, second] = initial.targets;
 			if (!first || !second) throw new Error("Missing identity fixture");
@@ -441,7 +460,7 @@ it.effect(
 	"calendar and inventory operations share one transaction while preserving other domain state",
 	() =>
 		Effect.gen(function* () {
-			const fixture = yield* Effect.promise(loadFixture);
+			const fixture = calendarFarmFixture();
 			const initial: DomainState = { otherFeature: { retained: true } };
 			const session = yield* makeHistorySession(fixture, {}, initial);
 			const after = yield* session.execute(

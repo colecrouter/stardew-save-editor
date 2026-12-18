@@ -2,10 +2,10 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
-import { malformedFixture } from "../helpers/editor-document.ts";
-import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
+import { backpackFixture } from "../helpers/fixtures/inventory.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { fixtureXml, parser } from "./fixtures";
 
 // Real full-save UI projections need a bounded integration budget on CI.
 describe("backpack catalog workflow", () => {
@@ -14,13 +14,13 @@ describe("backpack catalog workflow", () => {
 		// catalog once the picker is ready, and other tests can load it directly.
 		const catalog = await itemConstructionResource.catalogPromise;
 		const loading = Promise.withResolvers<typeof catalog>();
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditor(backpackFixture());
 		const page = render(BackpackHarness, { model: opened.model });
 		const request = vi
 			.spyOn(itemConstructionResource, "catalogPromise", "get")
 			.mockReturnValue(loading.promise);
 		try {
-			const original = parser.parse(fixtureXml);
+			const original = backpackFixture();
 			await fireEvent.click(
 				page.getByRole("button", { name: "Slot 4: Empty" }),
 			);
@@ -93,7 +93,7 @@ describe("backpack catalog workflow", () => {
 	});
 
 	it("removes an opaque imported item and restores its complete data on undo", async () => {
-		const original = parser.parse(fixtureXml);
+		const original = backpackFixture();
 		original.SaveGame.player.items[3] = malformedFixture<never>({
 			$type: "$unknown",
 			$xmlType: { name: "ModdedItem", namespace: "" },
@@ -102,7 +102,7 @@ describe("backpack catalog workflow", () => {
 			stack: 7,
 			custom: { "@_version": "2", nested: [{ value: 0 }, { value: false }] },
 		});
-		const opened = await openTestDocument(original);
+		const opened = await openTestEditor(original);
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			const before = (await opened.model.snapshot()).document;

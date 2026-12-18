@@ -10,14 +10,11 @@ import {
 import { toEventId } from "../../src/lib/editor/events/eventId.ts";
 import type { Farmer } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 function fixture(events: Farmer["eventsSeen"] = ["1", "Mod.Event"]) {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.player.eventsSeen = events;
 	const guest = document.SaveGame.farmhands[0];
 	if (guest) Object.assign(guest, { eventsSeen: ["2"] });

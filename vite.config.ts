@@ -7,10 +7,13 @@ import { run } from "./config/tasks.ts";
 import { test } from "./config/test.ts";
 
 // Share tooling across every mode while the app selects its assets and plugins.
-export default defineConfig(async (env) => ({
-	...(await appConfig(env)),
-	fmt,
-	lint: lintPolicy,
-	run,
-	test,
-}));
+export default defineConfig(async (env) => {
+	const app = await appConfig(env);
+	return {
+		...app,
+		fmt,
+		lint: lintPolicy,
+		run,
+		test,
+	};
+});

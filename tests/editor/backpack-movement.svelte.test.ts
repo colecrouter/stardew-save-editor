@@ -1,11 +1,11 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
+import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
-import { openTestDocument, openTestEditor } from "../helpers/open-editor.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import { installSyntheticPointerCapture } from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { fixtureXml, parser } from "./fixtures";
 
 // Native DragEvent requires a real transfer object. Dispatch DragEvent directly:
 // Testing Library's convenience factory clones it and loses its MIME payload.
@@ -44,11 +44,32 @@ async function drag(source: HTMLElement, target: HTMLElement) {
 	);
 }
 
+// These drag scenarios need occupied equipment and an empty seventh drop target.
+function movementFixture() {
+	const document = backpackFixture();
+	document.SaveGame.player.shirtItem = {
+		$type: "StardewValley.Objects.Clothing",
+		itemId: "1097",
+		name: "Shirt",
+		indexInTileSheet: 97,
+		clothesType: "SHIRT",
+	};
+	document.SaveGame.player.pantsItem = {
+		$type: "StardewValley.Objects.Clothing",
+		itemId: "0",
+		name: "Farmer Pants",
+		indexInTileSheet: 0,
+		clothesType: "PANTS",
+	};
+	document.SaveGame.player.items.push(null);
+	return document;
+}
+
 // Exercise the same native drag path for positional and named equipment slots.
-// Full-save copies and export projections need a bounded CI integration budget.
 describe("inventory drag and equipment controls", () => {
 	it("shows equipment beside the backpack and moves/swaps through dragging without Move mode", async () => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const fixture = movementFixture();
+		const opened = await openTestEditor(fixture);
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			const before = await opened.model.snapshot();
@@ -56,7 +77,7 @@ describe("inventory drag and equipment controls", () => {
 				page.getByRole("heading", { name: "Inventory", level: 1 }),
 			).toBeTruthy();
 			expect(
-				page.getByRole("region", { name: "Test's equipment" }),
+				page.getByRole("region", { name: "Host's equipment" }),
 			).toBeTruthy();
 			expect(page.getByRole("button", { name: "Shirt: Shirt" })).toBeTruthy();
 			await fireEvent.click(
@@ -109,11 +130,11 @@ describe("inventory drag and equipment controls", () => {
 		}
 	});
 	it("equips boots by dragging, follows selection across equipment Undo/Redo, and rejects incompatible equipment", async () => {
-		const document = parser.parse(fixtureXml);
+		const document = movementFixture();
 		const boots = createCatalogItem("Sneakers");
 		if (!boots) throw Error("Expected catalog boots");
 		document.SaveGame.player.items[3] = boots;
-		const opened = await openTestDocument(document);
+		const opened = await openTestEditor(document);
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			const before = await opened.model.snapshot();
@@ -182,7 +203,7 @@ describe("inventory drag and equipment controls", () => {
 		}
 	});
 	it("uses touch pointer dragging without Move mode and cancels interrupted gestures without writes", async () => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditor(movementFixture());
 		const page = render(BackpackHarness, { model: opened.model });
 		const hit = vi.spyOn(document, "elementFromPoint");
 		try {
@@ -251,7 +272,7 @@ describe("inventory drag and equipment controls", () => {
 	});
 
 	it("ignores outside drops and preserves add/remove selection lineage through drag Undo", async () => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditor(movementFixture());
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			const before = (await opened.model.snapshot()).document;

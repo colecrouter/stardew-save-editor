@@ -10,11 +10,8 @@ import {
 } from "../../src/lib/editor/quests/qi-order-operations.ts";
 import { qiOrderTemplatesResource } from "../../src/lib/editor/quests/qi-order-templates.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 const definitions = await qiOrderTemplatesResource.promise;
 const readQiOrders = (document: Parameters<typeof readBoard>[0]) =>
@@ -24,7 +21,7 @@ function fixture(
 	board: EditorGame["availableSpecialOrders"] = [],
 	active: EditorGame["specialOrders"] = [],
 ) {
-	const document = tinyFixture();
+	const document = documentFixture();
 	Object.assign(document.SaveGame, {
 		year: 2,
 		currentSeason: "summer",

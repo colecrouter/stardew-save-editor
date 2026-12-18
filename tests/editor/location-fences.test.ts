@@ -5,16 +5,13 @@ import { expect } from "vitest";
 import { planFarmObjectPlacement } from "../../src/lib/editor/locations/object-placement.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { readRemovalTargets } from "../../src/lib/editor/locations/removal.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
 import { applyWithFarmRules, rulesForMap } from "../helpers/farm-map-rules.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 it("protects a fruit sapling from new object placement in Preview and Apply", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	document.SaveGame.whichFarm = "0";
 	const farm = {
 		$type: "StardewValley.Farm",
@@ -71,7 +68,7 @@ it.effect(
 	"places a fence over flooring and preserves occupied object slots through Undo",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",
@@ -142,7 +139,7 @@ it.effect(
 	"places independent idle machines over flooring and rejects blocked batches atomically",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",
@@ -243,7 +240,7 @@ it.effect(
 	"confirms a fence attachment discard before replacing the matching batch with gates",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const wood = {
 				$type: "StardewValley.Fence",
 				itemId: "322",
@@ -356,7 +353,7 @@ it.effect(
 	"replaces a decorated sign with a fresh sign after confirmation",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",
@@ -404,7 +401,7 @@ it.effect(
 	"places a local chest and preserves its contents and handles through replacement",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const color = { R: 128, G: 40, B: 80, A: 255 };
 			const items = Array.from({ length: 61 }, (_, slot) =>
 				slot === 60
@@ -532,7 +529,7 @@ it.effect(
 
 it.effect("places sprinklers and workbenches with their own save fields", () =>
 	Effect.gen(function* () {
-		const document = tinyFixture();
+		const document = documentFixture();
 		const farm = { $type: "StardewValley.Farm", name: "Farm" } as const;
 		document.SaveGame.locations = [farm];
 		const preview = planFarmObjectPlacement(
@@ -592,7 +589,7 @@ it.effect("places sprinklers and workbenches with their own save fields", () =>
 
 it.effect("places a vanilla torch and a rain-watered empty Garden Pot", () =>
 	Effect.gen(function* () {
-		const document = tinyFixture();
+		const document = documentFixture();
 		document.SaveGame.isRaining = true;
 		document.SaveGame.locations = [
 			{ $type: "StardewValley.Farm", name: "Farm" },
@@ -633,7 +630,7 @@ it.effect("places a vanilla torch and a rain-watered empty Garden Pot", () =>
 
 it.effect("places a Crab Pot only on a valid run of water", () =>
 	Effect.gen(function* () {
-		const document = tinyFixture();
+		const document = documentFixture();
 		const farm = { $type: "StardewValley.Farm", name: "Farm" } as const;
 		document.SaveGame.locations = [farm];
 		const preview = planFarmObjectPlacement(

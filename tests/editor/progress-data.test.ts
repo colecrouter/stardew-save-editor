@@ -4,13 +4,13 @@ import { collectionsCatalog } from "../../src/lib/editor/progress/collection-cat
 import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
 import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { requireDefined } from "../helpers/assertions.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { catalog, readProgress } from "../helpers/progress-diagnostics.ts";
 
 /** Every category is explicitly empty rather than absent. This distinguishes a
  * known zero from the uncertainty required for incomplete imported records. */
 function emptyProgress() {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.farmhands = [];
 	Object.assign(document.SaveGame, {
 		goldenWalnutsFound: 0,

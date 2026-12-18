@@ -5,7 +5,7 @@ import {
 	objectStorage,
 	writeChestSlots,
 } from "../../src/lib/editor/storage/chest-storage";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 const item = (name = "Parsnip") => ({
 	$type: "StardewValley.Object" as const,
@@ -25,7 +25,7 @@ const placed = (raw: unknown, x = 3) => ({
 	value: raw,
 });
 function fixture(locations: unknown) {
-	const document = tinyFixture();
+	const document = documentFixture();
 	Object.assign(document.SaveGame, {
 		locations: Array.isArray(locations) ? locations : [locations],
 	});

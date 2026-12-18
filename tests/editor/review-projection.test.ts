@@ -9,12 +9,13 @@ import {
 	isReviewPathCovered,
 	projectReview,
 } from "../../src/lib/editor/review/review-projection.ts";
+import type { SaveDocument } from "../../src/lib/editor/session/domain.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
-import { fixtureXml, parser } from "./fixtures.ts";
 
-const fixture = () => parser.parse(fixtureXml);
+const fixture = (): SaveDocument => calendarFarmFixture();
 
 it.effect(
 	"compares the final gold value with import rather than replaying intermediate edits",

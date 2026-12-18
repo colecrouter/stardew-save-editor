@@ -1,18 +1,18 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
+import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import {
 	dispatchDragPointer,
 	installSyntheticPointerCapture,
 } from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { fixtureXml } from "./fixtures";
 
 // DOM scroll state tests complement browser geometry measurements: selection
 // resets only its own detail viewport, while revisions preserve reading position.
 it("starts new slot details at the top without resetting inventory scroll or reading position on edits", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
 	try {
 		const inspector = page.getByRole("group", {
@@ -64,7 +64,7 @@ it("starts new slot details at the top without resetting inventory scroll or rea
 // The broad hit-test root contains the scrollable slot pane. A held finger must
 // scroll that descendant at its own edge, without moving the page when saturated.
 it("edge-scrolls the inventory pane inside the drag root and cancels cleanly", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
 	let frame: FrameRequestCallback | undefined;
 	const schedule = vi

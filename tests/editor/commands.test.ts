@@ -6,14 +6,12 @@ import {
 	setCalendarDate,
 	setCalendarWeather,
 } from "../../src/lib/editor/calendar/calendar-operations.ts";
-import { openTestEditor as openEditor } from "../helpers/open-editor.ts";
-import { fixtureXml } from "./fixtures";
-
-const input = () => Promise.resolve(new TextEncoder().encode(fixtureXml));
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 
 it("command results retain expected errors without reporting defects", async () => {
 	const report = vi.spyOn(console, "error").mockImplementation(() => {});
-	const opened = await openEditor(await input());
+	const opened = await openTestEditor(calendarFarmFixture());
 	try {
 		const before = await opened.model.snapshot();
 		const result = await opened.model.commands.transact(
@@ -32,7 +30,7 @@ it("command results retain expected errors without reporting defects", async () 
 
 it("a defect after staged writes reports once, clears pending and preserves redo; later edits work", async () => {
 	const report = vi.spyOn(console, "error").mockImplementation(() => {});
-	const opened = await openEditor(await input());
+	const opened = await openTestEditor(calendarFarmFixture());
 	try {
 		await opened.model.commands.transact(setCalendarDate({ year: 3 }));
 		await opened.model.commands.undo();
@@ -63,7 +61,7 @@ it("a defect after staged writes reports once, clears pending and preserves redo
 
 it("closing a session cancels running and queued UI commands without toasts or rejections", async () => {
 	const report = vi.spyOn(console, "error").mockImplementation(() => {});
-	const opened = await openEditor(await input());
+	const opened = await openTestEditor(calendarFarmFixture());
 	try {
 		// Closing must interrupt a running transaction, not merely reject work
 		// that has not started. Signal entry from inside the transaction itself.

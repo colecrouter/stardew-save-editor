@@ -1,14 +1,14 @@
 import { expect, it } from "vitest";
 
 import { requireDefined } from "../helpers/assertions.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import {
 	cropRequirements,
 	extraAchievementDiagnostics,
 } from "../helpers/progress-diagnostics.ts";
 
 function fixture() {
-	const document = tinyEditorFixture();
+	const document = editorFixture();
 	document.SaveGame.farmhands = [];
 	Object.assign(document.SaveGame.player, {
 		basicShipped: [],

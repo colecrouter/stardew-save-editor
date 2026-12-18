@@ -14,10 +14,10 @@ import {
 } from "../../src/lib/editor/character/character-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { requireArray, requireRecord } from "../helpers/assertions.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 function fixture() {
-	const document = tinyFixture();
+	const document = documentFixture();
 	Object.assign(document.SaveGame.player, {
 		experiencePoints: [0, 101, 777, 1300, 15000, 12345],
 		testMetadataexperiencePoints: { opaque: "007" },

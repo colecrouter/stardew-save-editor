@@ -8,11 +8,11 @@ import {
 	type SessionState,
 } from "../../src/lib/editor/session/domain.ts";
 import { patchValue } from "../../src/lib/editor/session/saved-data.ts";
-import { scenarios, tinyFixture } from "./fixture.ts";
+import { documentFixture, scenarios } from "../helpers/fixtures/document.ts";
 
 it.effect("Effect transactions commit document and receipt refs together", () =>
 	Effect.gen(function* () {
-		const original = tinyFixture();
+		const original = documentFixture();
 		const document = yield* TxRef.make<SaveDocument>(original);
 		const receipts = yield* TxRef.make<OperationChange[]>([]);
 		const rename = { type: "farm-name", value: "New farm" } as const;
@@ -44,7 +44,7 @@ it.effect(
 	"transactions cannot roll back mutations of objects read from a ref",
 	() =>
 		Effect.gen(function* () {
-			const original = tinyFixture();
+			const original = documentFixture();
 			const ref = yield* TxRef.make<SaveDocument>(original);
 			yield* Effect.tx(
 				Effect.gen(function* () {
@@ -62,7 +62,7 @@ it.effect(
 	"Effect JSON patches support linear reversal without erasing review intent",
 	() =>
 		Effect.sync(() => {
-			const initial = tinyFixture();
+			const initial = documentFixture();
 			let state: SessionState = { document: initial, history: [] };
 			const json = (value: unknown): Schema.Json =>
 				patchValue(structuredClone(value));
@@ -84,7 +84,7 @@ it.effect(
 			expect(value).toEqual(final);
 			expect(state.history[2]?.review).toBe("compact");
 			expect(steps[2]?.forward.length).toBeGreaterThan(0);
-			expect(initial).toEqual(tinyFixture());
+			expect(initial).toEqual(documentFixture());
 		}),
 );
 
@@ -92,7 +92,7 @@ it.effect(
 	"net review can be empty while action history remains meaningful",
 	() =>
 		Effect.sync(() => {
-			const initial = tinyFixture();
+			const initial = documentFixture();
 			let state: SessionState = { document: initial, history: [] };
 			for (const value of [99, 10])
 				state = prepare(state, { type: "money", farmerId: "1", value });

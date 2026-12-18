@@ -12,10 +12,8 @@ import {
 	SaveCodecLive,
 } from "../../src/lib/editor/files/save-service.ts";
 import { openEditor } from "../../src/lib/editor/session/editor-model.ts";
-import {
-	exportDocument,
-	tinyEditorFixture,
-} from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 
 // Processing acquisition must live as long as the open file, not just openEditor's
 // acquisition Effect. A premature close would return an already-dead RPC client.
@@ -44,7 +42,7 @@ it("keeps the export service alive until the file closes and preserves typed fai
 		processingLayer,
 		// Resource lifetime and typed failure propagation need a valid import,
 		// not a populated world. Keep the real codec while bounding fixture work.
-		new TextEncoder().encode(exportDocument(tinyEditorFixture())),
+		new TextEncoder().encode(exportDocument(editorFixture())),
 	);
 	try {
 		expect(released).not.toHaveBeenCalled();

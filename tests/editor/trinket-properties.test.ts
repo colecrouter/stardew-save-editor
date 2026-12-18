@@ -16,7 +16,7 @@ import {
 	type TrinketRollContext,
 } from "../../src/lib/editor/inventory/TrinketStats";
 import { requireNumber } from "../helpers/assertions.ts";
-import { malformedFixture } from "../helpers/editor-document.ts";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
 
 const ctx = {
 	useLegacyRandom: false,
@@ -284,8 +284,11 @@ it.effect(
 	"roundtrips approved quiver templates and name mirrors through the production codec",
 	() =>
 		Effect.gen(function* () {
-			const { tinyFixture, exportDocument, parser } = yield* Effect.promise(
-				() => import("../helpers/editor-document.ts"),
+			const { exportDocument, parser } = yield* Effect.promise(
+				() => import("../integration/helpers/codec.ts"),
+			);
+			const { documentFixture } = yield* Effect.promise(
+				() => import("../helpers/fixtures/document.ts"),
 			);
 			const { makeHistorySession } = yield* Effect.promise(
 				() => import("../../src/lib/editor/session/history.ts"),
@@ -293,7 +296,7 @@ it.effect(
 			const { setInventoryItemProperty } = yield* Effect.promise(
 				() => import("../../src/lib/editor/inventory/inventory-operations.ts"),
 			);
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.player.items = [rawItem("MagicQuiver", 1)];
 			const session = yield* makeHistorySession(
 				parser.parse(exportDocument(document)),

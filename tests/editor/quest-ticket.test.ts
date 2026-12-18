@@ -8,7 +8,10 @@ import {
 } from "../../src/lib/editor/inventory/inventory-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
-import { malformedFixture, tinyFixture } from "../helpers/editor-document.ts";
+import {
+	documentFixture,
+	malformedFixture,
+} from "../helpers/fixtures/document.ts";
 
 const grant = Effect.gen(function* () {
 	return yield* (yield* InventoryEdits).grantPrizeTicket("1");
@@ -18,7 +21,7 @@ it.effect(
 	"awards a fixed ticket with a fresh slot identity and restores exact Undo/Redo snapshots",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture());
+			const session = yield* makeHistorySession(documentFixture());
 			const before = yield* session.snapshot;
 			yield* session.transact(
 				Effect.gen(function* () {
@@ -61,7 +64,7 @@ it.effect(
 	"stacks multiple rewards in order while retaining the existing item's opaque data and identity",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.player.items = [
 				{
 					$type: "StardewValley.Object" as const,
@@ -94,7 +97,7 @@ it.effect(
 	"preserves opaque empty markers and publishes nothing when no reward fits",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.player.items = [
 				malformedFixture({
 					"@_xsi:nil": "true",
@@ -118,7 +121,7 @@ it.effect(
 	"rolls back a reward and its identity if a later transaction step fails",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(tinyFixture());
+			const session = yield* makeHistorySession(documentFixture());
 			const before = yield* session.snapshot;
 			const result = yield* Effect.result(
 				session.transact(
@@ -137,7 +140,7 @@ it.effect(
 
 it.effect("rejects raw inventory tampering before reward authorization", () =>
 	Effect.gen(function* () {
-		const session = yield* makeHistorySession(tinyFixture());
+		const session = yield* makeHistorySession(documentFixture());
 		const before = yield* session.snapshot;
 		const result = yield* Effect.result(
 			session.transact(
@@ -165,7 +168,7 @@ it.effect(
 				{ quality: 1 },
 				{ orderData: "QI_COOKING" },
 			]) {
-				const document = tinyFixture();
+				const document = documentFixture();
 				const existing = {
 					$type: "StardewValley.Object" as const,
 					itemId: "PrizeTicket",

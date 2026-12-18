@@ -4,29 +4,27 @@ import { expect } from "vitest";
 
 import {
 	inspectCommunity,
-	progressId,
 	readCommunity,
 } from "../../src/lib/editor/community/community-data";
 import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
 import { farmers } from "../../src/lib/editor/session/domain";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { record } from "../../src/lib/editor/session/plain-data";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
+import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 function fixture() {
-	const document = parser.parse(fixtureXml);
-	// Start before Bulletin restoration while preserving every other room as loaded.
-	const bulletin = readCommunity(document).bundles.filter(
-		(row) => row.room === 5,
-	);
-	const ids = new Set(bulletin.map((row) => row.id));
-	for (const entry of inspectCommunity(document).progress.entries) {
-		// Reset only Bulletin rows in the decoded plain boolean arrays.
-		if (ids.has(progressId(entry))) {
-			const bundle = bulletin.find((row) => row.id === progressId(entry));
-			if (!bundle) throw Error("Missing Bulletin fixture bundle");
-			entry.value = bundle.requirements.map(() => false);
-		}
+	const document = communityCenterFixture();
+	const center = inspectCommunity(document).center;
+	if (!center) throw new Error("Missing Community Center");
+	// Two Bulletin rows make room restoration depend on the final bundle.
+	for (const id of [31, 32]) {
+		document.SaveGame.bundleData?.push({
+			key: `Bulletin Board/${id}`,
+			value: `Bulletin ${id}/O 388 1/388 1 0/0`,
+		});
+		center.bundles?.push({ key: id, value: [false] });
+		center.bundleRewards?.push({ key: id, value: false });
 	}
 	Object.assign(document.SaveGame.player, {
 		mailReceived: [],

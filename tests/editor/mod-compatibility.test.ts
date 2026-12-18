@@ -10,19 +10,16 @@ import {
 	setRelationship,
 } from "../../src/lib/editor/relationships/relationship-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import { childrenFixture, renameRequest } from "./children-fixture.ts";
 
 it.effect(
 	"preserves custom IDs, NPCs and opaque classes through edits, XML and Undo",
 	() =>
 		Effect.gen(function* () {
-			const input = tinyFixture();
+			const input = documentFixture();
 			input.SaveGame.player.items = [
 				{
 					$type: "StardewValley.Object",

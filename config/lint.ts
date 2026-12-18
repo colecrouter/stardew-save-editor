@@ -203,9 +203,58 @@ export const lintPolicy = {
 	],
 	overrides: [
 		{
-			files: ["tests/engine/worker-service.ts", "tests/engine/xml-worker.ts"],
-			// These are Node worker_threads messages; their API has no browser targetOrigin.
-			rules: { "unicorn/require-post-message-target-origin": "off" },
+			// Enforce the boundary on fixture builders and migrated rule/component suites.
+			files: [
+				"tests/helpers/fixtures/**",
+				"tests/editor/farm.test.ts",
+				"tests/editor/application-lifecycle.svelte.test.ts",
+				"tests/editor/backups.svelte.test.ts",
+				"tests/editor/bindings.svelte.test.ts",
+				"tests/engine/bundle.test.ts",
+				"tests/editor/children-fixture.ts",
+				"tests/editor/children.svelte.test.ts",
+				"tests/editor/backpack.svelte.test.ts",
+				"tests/editor/farm.svelte.test.ts",
+				"tests/editor/workflow.svelte.test.ts",
+				"tests/editor/calendar-visual.svelte.test.ts",
+				"tests/editor/item-properties.svelte.test.ts",
+				"tests/editor/location-building-move.test.ts",
+				"tests/editor/location-group-move.test.ts",
+				"tests/editor/navigation-guard.svelte.test.ts",
+				"tests/editor/pet-appearance.test.ts",
+				"tests/editor/pets.test.ts",
+				"tests/editor/pets.svelte.test.ts",
+				"tests/editor/review.svelte.test.ts",
+				"tests/editor/world-storage-authority.test.ts",
+				"tests/editor/calendar-events.test.ts",
+				"tests/editor/chest-inventory.svelte.test.ts",
+				"tests/editor/commands.test.ts",
+				"tests/editor/edit-gestures.test.ts",
+				"tests/editor/import-loading.svelte.test.ts",
+				"tests/editor/item-properties.test.ts",
+				"tests/editor/projected-history.test.ts",
+				"tests/editor/storage-scroll.svelte.test.ts",
+				"tests/editor/workspace.svelte.test.ts",
+			],
+			rules: {
+				"no-restricted-imports": [
+					"error",
+					{
+						patterns: [
+							{
+								group: [
+									"**/TestSave",
+									"**/TestSave?raw",
+									"**/integration/helpers/full-save*",
+									"**/integration/helpers/import-save.ts",
+								],
+								message:
+									"Use a synthetic fixture here. Public-save and production codec coverage belongs in integration suites.",
+							},
+						],
+					},
+				],
+			},
 		},
 		{
 			files: [

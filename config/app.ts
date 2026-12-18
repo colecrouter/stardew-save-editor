@@ -10,6 +10,7 @@ import type { ConfigEnv, ViteUserConfig } from "vite-plus";
 import { loadLocalGameAssets } from "../tools/local-game-assets.mts";
 import { resourceInputs } from "../tools/resource-inputs.mts";
 import { releaseStagedAssets } from "../tools/staged-assets.mts";
+import { testWorkspace } from "./test-workspace.ts";
 
 const runningTests = (process.env["VITEST"] ?? "").length > 0;
 
@@ -24,7 +25,7 @@ const editorConfig = (
 		// URLs. Keep test caches with their process-owned Kit output; app caching stays
 		// conventional for development and builds.
 		cacheDir: runningTests
-			? `.svelte-kit/vitest/${process.pid}/cache`
+			? join(testWorkspace(), "cache")
 			: "node_modules/.vite",
 		// Forecast icons are bundled imports, so they need a stand-in at import
 		// time. The fixture public tree handles the images served by URL.
@@ -83,9 +84,7 @@ const editorConfig = (
 				// checks or dev servers cannot make a browser cache that empty manifest.
 				// Kit resolves its runtime aliases from this directory; normal tooling
 				// keeps the conventional output and generated type locations.
-				outDir: runningTests
-					? `.svelte-kit/vitest/${process.pid}`
-					: ".svelte-kit",
+				outDir: runningTests ? testWorkspace() : ".svelte-kit",
 				// Fixtures and real exports each supply Kit a complete asset manifest.
 				...(stagedAssets !== undefined && { files: { assets: stagedAssets } }),
 				// Preserve the static GitHub Pages deployment while Kit owns its Vite configuration.

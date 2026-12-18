@@ -4,13 +4,13 @@ import { tick } from "svelte";
 import { expect, it, vi } from "vitest";
 
 import { MutationError } from "../../src/lib/editor/session/domain";
+import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import {
 	dispatchDragPointer,
 	installSyntheticPointerCapture,
 } from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { fixtureXml } from "./fixtures";
 
 async function startAdd(container: HTMLElement) {
 	const page = within(container);
@@ -32,7 +32,7 @@ async function startAdd(container: HTMLElement) {
 it.each(["success", "failure"] as const)(
 	"a late add %s cannot replace a newer choice or its focus/error",
 	async (outcome) => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditor(backpackFixture());
 		const ready = Promise.withResolvers<void>();
 		const release = Promise.withResolvers<void>();
 		const original = opened.model.commands.changeInventorySlot;
@@ -78,7 +78,7 @@ it.each(["success", "failure"] as const)(
 it.each(["hidden", "unmounted"] as const)(
 	"a pending add does not restore focus into a %s panel",
 	async (state) => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditor(backpackFixture());
 		const ready = Promise.withResolvers<void>();
 		const release = Promise.withResolvers<void>();
 		const original = opened.model.commands.changeInventorySlot;
@@ -116,7 +116,7 @@ it.each(["hidden", "unmounted"] as const)(
 );
 
 it("accepts a keyboard click after touch drag while suppressing the synthetic pointer click", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
 	const source = page.getByRole("button", { name: "Slot 5: Parsnip" });
 	const destination = page.getByRole("button", { name: "Slot 4: Empty" });
@@ -169,7 +169,7 @@ it("accepts a keyboard click after touch drag while suppressing the synthetic po
 // A finger can still be held when the user leaves the editor. Teardown owns
 // the edge-scroll frame, and even an already-dispatched callback must not rearm it.
 it("releases a held touch drag's animation loop on unmount", async () => {
-	const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
 	const frames = new Map<number, FrameRequestCallback>();
 	let next = 1;

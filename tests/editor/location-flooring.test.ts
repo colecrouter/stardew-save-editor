@@ -8,12 +8,12 @@ import {
 } from "../../src/lib/editor/locations/flooring.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import { readFarmTerrain } from "../../src/lib/editor/locations/terrain.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
 import { applyWithFarmRules } from "../helpers/farm-map-rules.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 it("protects modded vanilla flooring in the picker, preview and command", () => {
-	const document = tinyFixture();
+	const document = documentFixture();
 	const farm = {
 		$type: "StardewValley.Farm",
 		name: "Farm",
@@ -65,7 +65,7 @@ it.effect(
 	"replaces only the chosen material inside the area and undoes it in one step",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const value = {
 				$type: "StardewValley.TerrainFeatures.Flooring",
 				whichFloor: "8",
@@ -119,7 +119,7 @@ it.effect(
 	"fills empty flooring slots under objects and restores the terrain dictionary with one Undo",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",
@@ -237,7 +237,7 @@ it.effect(
 	"overwrites a path and adds a new tile in the same undoable edit",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			const farm = {
 				$type: "StardewValley.Farm",
 				name: "Farm",

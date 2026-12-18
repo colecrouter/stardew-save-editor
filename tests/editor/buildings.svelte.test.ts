@@ -5,14 +5,11 @@ import { inspectBuildings } from "../../src/lib/editor/farm/building-data";
 import { buildingGuidanceResource } from "../../src/lib/editor/farm/building-guidance.ts";
 import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.ts";
 import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
-import {
-	COOP_ANIMALS,
-	COOP_ID,
-	withAnimalBuildings,
-} from "../helpers/animalBuildings";
+import { COOP_ANIMALS, COOP_ID } from "../helpers/animalBuildings";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { fixtureXml } from "./fixtures";
+import { animalBuildingSaveXml } from "../integration/helpers/animal-building-save.ts";
+import { parser } from "../integration/helpers/codec.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 // Exercise real field lifetimes and discrete transactions through the workspace,
@@ -24,9 +21,7 @@ it("groups animal typing, edits outside residents and applies upgrade/adoption w
 		buildingGuidanceResource.promise,
 		itemConstructionResource.indoorItemsPromise,
 	]);
-	const opened = await openTestEditor(
-		new TextEncoder().encode(withAnimalBuildings(fixtureXml)),
-	);
+	const opened = await openTestEditor(parser.parse(animalBuildingSaveXml()));
 	const page = render(WorkspaceHarness, { model: opened.model });
 	const guidance = Promise.withResolvers<typeof guidanceData>();
 	const construction = Promise.withResolvers<typeof defaults>();
@@ -176,9 +171,7 @@ it("keeps resident and tier controls available while the adoption catalog loads"
 	const animalRequest = vi
 		.spyOn(farmAnimalsResource, "promise", "get")
 		.mockReturnValue(pendingAnimals.promise);
-	const opened = await openTestEditor(
-		new TextEncoder().encode(withAnimalBuildings(fixtureXml)),
-	);
+	const opened = await openTestEditor(parser.parse(animalBuildingSaveXml()));
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		expect(animalRequest).not.toHaveBeenCalled();

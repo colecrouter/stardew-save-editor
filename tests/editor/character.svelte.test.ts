@@ -7,13 +7,22 @@ import {
 	requireInstance,
 	requireRecord,
 } from "../helpers/assertions.ts";
-import { malformedFixture } from "../helpers/editor-document.ts";
-import { fixtureXml, parser } from "./fixtures";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
 const committed = (check: () => Promise<void>) => waitFor(check);
 async function open(mutate: (document: SaveDocument) => void = () => {}) {
-	const document = parser.parse(fixtureXml);
+	const document = calendarFarmFixture();
+	// Skill controls require the saved XP vector and its corresponding levels.
+	Object.assign(document.SaveGame.player, {
+		experiencePoints: [120, 114, 82, 111, 4, 0],
+		farmingLevel: 1,
+		fishingLevel: 1,
+		miningLevel: 1,
+		combatLevel: 0,
+		foragingLevel: 0,
+	});
 	mutate(document);
 	const opened = await renderTestWorkspace(document, "Character");
 	try {

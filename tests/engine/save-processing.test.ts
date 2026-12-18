@@ -7,8 +7,9 @@ import { Effect, Result } from "effect";
 
 import { SaveProcessor } from "../../src/lib/editor/files/save-processing.ts";
 import { openEditor } from "../../src/lib/editor/session/editor-model.ts";
-import { parser } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { SaveProcessingNode } from "../helpers/save-processing-node.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 const input = () => readFile(new URL("../TestSave", import.meta.url));
 
@@ -51,7 +52,7 @@ it.effect(
 				processor.import(new TextEncoder().encode("<SaveGame>")),
 			);
 			expect(Result.isFailure(rejected) && rejected.failure.stage).toBe("xml");
-			const bytes = yield* Effect.promise(input);
+			const bytes = new TextEncoder().encode(exportDocument(editorFixture()));
 			const imported = yield* processor.import(deflateSync(bytes));
 			Object.assign(imported.document.SaveGame, {
 				customModField: { opaque: "007", nested: { flag: "text" } },

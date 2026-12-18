@@ -2,21 +2,21 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
-import { openTestDocument } from "../helpers/open-editor.ts";
-import { fixtureXml, parser } from "./fixtures";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import StorageHarness from "./StorageHarness.svelte";
 
 it("searches across chests, picks eligible items and changes quality with one Undo", async () => {
-	const document = parser.parse(fixtureXml);
+	const document = editorFixture();
 	const item = (name: string) => {
 		const value = createCatalogItem(name);
 		if (!value) throw new Error("Missing fixture item");
 		return value;
 	};
-	// Add deterministic placed storage without relying on the public fixture's
-	// ordinary chest contents or on raw references after the editor takes ownership.
+	// Install two deterministic chests on the synthetic farm. The editor
+	// takes ownership when it opens the fixture.
 	const chest = (name: string, items: unknown[]) => ({
 		$type: "StardewValley.Objects.Chest",
 		playerChest: true,
@@ -45,7 +45,7 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			value: raw,
 		})),
 	});
-	const opened = await openTestDocument(document),
+	const opened = await openTestEditor(document),
 		page = render(StorageHarness, { model: opened.model });
 	try {
 		await fireEvent.input(

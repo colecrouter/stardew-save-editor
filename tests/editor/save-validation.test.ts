@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
 	describeProblems,
@@ -6,7 +6,9 @@ import {
 } from "$lib/editor/files/save-validation.ts";
 import type { Farmer, SaveDocument } from "$lib/editor/session/domain.ts";
 
-import { malformedFixture, parser } from "../helpers/editor-document.ts";
+import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
+import { malformedFixture } from "../helpers/fixtures/document.ts";
+import { parser } from "../integration/helpers/codec.ts";
 import publicSaveXml from "../TestSave?raw";
 
 // Read the same arrays and dictionary entries the editor receives from the codec.
@@ -113,17 +115,38 @@ describe("malformed scalar validation", () => {
 });
 
 describe("validateSave", () => {
-	let fixture: SaveDocument;
-	// Each case edits its own copy of the decoded fixture.
-	const loadParsed = () => structuredClone(fixture);
-
-	// Reuse the public save decoded by Vitest's shared fixture setup.
-	beforeAll(() => {
-		fixture = parser.parse(publicSaveXml);
-	});
+	// Seed the fields mutated by the rule cases independently of public-save acceptance.
+	const loadParsed = () => {
+		const document = communityCenterFixture();
+		const game = document.SaveGame;
+		game.player.name = "Test";
+		game.player.items = [
+			{ $type: "StardewValley.Object", itemId: "24", stack: 1, quality: 0 },
+		];
+		const farm = locationNamed(document, "Farm");
+		if (farm.$type !== "StardewValley.Farm")
+			throw new Error("Expected Farm data");
+		farm.objects = [
+			{
+				key: { X: 1, Y: 1 },
+				value: {
+					$type: "StardewValley.Object",
+					itemId: "388",
+					stack: 1,
+					quality: 0,
+				},
+			},
+		];
+		game.bundleData?.push({
+			key: "Abandoned Joja Mart/36",
+			value: "Missing/O 74 1/388 1 0/0",
+		});
+		communityCenter(document).bundleRewards?.push({ key: 36, value: false });
+		return document;
+	};
 
 	it("passes the test save", () => {
-		expect(validateSave(loadParsed())).toEqual({
+		expect(validateSave(parser.parse(publicSaveXml))).toEqual({
 			valid: true,
 			errors: [],
 			warnings: [],

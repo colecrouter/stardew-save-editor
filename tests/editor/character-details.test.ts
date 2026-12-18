@@ -9,14 +9,11 @@ import {
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 function fixture() {
-	const document = tinyFixture();
+	const document = documentFixture();
 	Object.assign(document.SaveGame.player, {
 		totalMoneyEarned: 1125,
 		maxHealth: 140,

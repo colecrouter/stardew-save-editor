@@ -4,7 +4,7 @@ import { readChildren } from "../../src/lib/editor/family/children-data.ts";
 import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
-import { tinyEditorFixture } from "../helpers/editor-document.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture } from "./children-fixture.ts";
 import { renderBrowserWorkspace } from "./workspace-browser.ts";
@@ -251,10 +251,7 @@ it("retains a private rename draft across relationship tabs", async () => {
 });
 
 it("explains an empty Children tab without presenting rename controls", async () => {
-	const opened = await renderBrowserWorkspace(
-		tinyEditorFixture(),
-		"Relationships",
-	);
+	const opened = await renderBrowserWorkspace(editorFixture(), "Relationships");
 	try {
 		await opened.page.getByRole("tab", { name: "Children (0)" }).click();
 		await expect

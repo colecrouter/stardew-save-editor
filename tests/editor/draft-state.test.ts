@@ -3,9 +3,12 @@ import { expect, it } from "vitest";
 import type { SessionState } from "../../src/lib/editor/session/domain";
 import { freezeDraftState } from "../../src/lib/editor/session/draft-state";
 import { requireRecord } from "../helpers/assertions.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
-const state = (): SessionState => ({ document: tinyFixture(), history: [] });
+const state = (): SessionState => ({
+	document: documentFixture(),
+	history: [],
+});
 
 it("deeply freezes owned branches without changing scalars or missing fields", () => {
 	const initial = state();

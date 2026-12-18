@@ -7,18 +7,15 @@ import {
 	setShipment,
 } from "../../src/lib/editor/progress/shipment-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
-import {
-	exportDocument,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 import { readProgress } from "../helpers/progress-diagnostics.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 it.effect(
 	"preserves outside-catalog shipments through an edit and XML round trip",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.player.basicShipped = [
 				{ key: "128", value: 9 },
 				{ key: "Mod.Crop", value: 11, mod: "keep" },
@@ -49,7 +46,7 @@ it.effect(
 	"supports non-crop collection items and removes zero-count membership without touching awards",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.player.basicShipped = [
 				{ key: "16", value: 0, mod: "keep" },
 				{ key: "Mod.Crop", value: 8 },
@@ -88,7 +85,7 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			for (const count of [-1, 1.5, 2147483648, 0]) {
-				const document = tinyFixture();
+				const document = documentFixture();
 				document.SaveGame.player.basicShipped = [
 					{ key: "24", value: 1 },
 					{ key: "24", value: 3 },
@@ -113,7 +110,7 @@ it.effect(
 	"changes one shipment count and restores the save through Undo and Redo",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			// Parsnip is a vanilla crop. The opaque member stands in for save data
 			// that the editor must carry through an in-place count update.
 			document.SaveGame.player.basicShipped = [
@@ -144,7 +141,7 @@ it.effect(
 	"adds a crop record that updates both diagnostics after export and reimport",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			document.SaveGame.player.basicShipped = [];
 			document.SaveGame.player.achievements = [];
 			const session = yield* makeHistorySession(document);

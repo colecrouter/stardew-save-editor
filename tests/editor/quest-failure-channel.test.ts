@@ -8,7 +8,7 @@ import {
 } from "../../src/lib/editor/quests/quest-operations.ts";
 import { storyQuestsResource } from "../../src/lib/editor/quests/story-quests.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
-import { tinyFixture } from "../helpers/editor-document.ts";
+import { documentFixture } from "../helpers/fixtures/document.ts";
 
 // Recursive completion can reject after updating counters, flags and a generated
 // follow-up. This remains an expected domain failure, and none of that staging
@@ -17,7 +17,7 @@ it.effect(
 	"keeps late recursive validation failures in Effect and preserves the whole history",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			Object.assign(document.SaveGame, {
 				constructedBuildings: ["Coop", null],
 			});
@@ -77,7 +77,7 @@ it.effect(
 	"keeps unrelated quests editable and preserves the save when definitions fail",
 	() =>
 		Effect.gen(function* () {
-			const document = tinyFixture();
+			const document = documentFixture();
 			Object.assign(document.SaveGame.player, {
 				questLog: [
 					{

@@ -10,18 +10,17 @@ import {
 } from "../../src/lib/editor/progress/recipe-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import {
-	exportDocument,
+	documentFixture,
 	malformedFixture,
-	parser,
-	tinyFixture,
-} from "../helpers/editor-document.ts";
+} from "../helpers/fixtures/document.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 
 const entry = (name: string, count: number) => ({
 	key: name,
 	value: count,
 });
 function fixture() {
-	const doc = tinyFixture();
+	const doc = documentFixture();
 	Object.assign(doc.SaveGame.player, {
 		cookingRecipes: [entry("Fried Egg", 17)],
 		craftingRecipes: [entry("Wood Fence", 4)],

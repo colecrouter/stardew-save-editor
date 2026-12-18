@@ -8,26 +8,34 @@ import { readItemVisual } from "../../src/lib/editor/inventory/item-presentation
 import * as editorModel from "../../src/lib/editor/session/editor-model";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
+import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
+import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
-import { exportDocument, fixtureXml, parser } from "./fixtures";
 
-// Rendering tests need only these two records. Retain them during setup so an
-// evicted full-save parse cache cannot turn a small color assertion into an import test.
-const clothingFixture = (() => {
-	const { shirtItem, pantsItem } = parser.parse(fixtureXml).SaveGame.player;
-	return { shirtItem, pantsItem };
-})();
+// Dye rendering only needs the saved clothing family and atlas coordinates.
+const clothingFixture = {
+	shirtItem: {
+		$type: "StardewValley.Objects.Clothing",
+		itemId: "1097",
+		indexInTileSheet: 97,
+		clothesType: "SHIRT",
+	},
+	pantsItem: {
+		$type: "StardewValley.Objects.Clothing",
+		itemId: "0",
+		indexInTileSheet: 0,
+		clothesType: "PANTS",
+	},
+};
 
-// Exercise the app-owned lazy panel with real full-save commands and export.
-// The complete fixture needs the same bounded CI budget as other workflow suites.
-describe("full-save backpack workflow", () => {
+describe("backpack workflow", () => {
 	it("initial and explicit selections follow their entity through reorder and undo", async () => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditor(backpackFixture());
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
-			const document = parser.parse(fixtureXml);
+			const document = backpackFixture();
 			const farmer = document.SaveGame.player;
 			const count = farmer.items.length;
 			const reorder = () =>
@@ -98,21 +106,20 @@ describe("full-save backpack workflow", () => {
 			await opened.close();
 		}
 	});
-	async function openBackpack(xml = fixtureXml) {
-		// Observe the real imported session; history is now collapsed/lazy in the UI.
+	async function openBackpack(document = backpackFixture()) {
+		// Mount the app-owned inventory panel around a decoded synthetic session.
 		const load = openTestEditor;
 		let loaded: Awaited<ReturnType<typeof load>> | undefined;
 		const opening = vi
 			.mocked(editorModel.openEditorBlob)
-			.mockImplementation(async (_processing, blob, ...args) => {
-				// Keep fixture decoding cheap while observing the app's Blob entry point.
-				loaded = await load(new Uint8Array(await blob.arrayBuffer()), ...args);
+			.mockImplementation(async (_processing, _blob, ...args) => {
+				loaded = await load(document, ...args);
 				return loaded;
 			});
 		const page = render(EditorApp, { processingLayer: SaveProcessingSync });
 		try {
 			await fireEvent.change(page.getByLabelText("Save file"), {
-				target: { files: [new File([xml], "Farm_123")] },
+				target: { files: [new File(["fixture"], "Farm_123")] },
 			});
 			await waitFor(() =>
 				expect(page.getByRole("link", { name: "Inventory" })).toBeTruthy(),
@@ -223,13 +230,15 @@ describe("full-save backpack workflow", () => {
 			await waitFor(() => expect(written).toBeTruthy());
 			if (!written)
 				throw Error("Expected the browser writer to receive the save");
-			const expected = parser.parse(fixtureXml);
+			const expected = backpackFixture();
 			const item = requireRecord(expected.SaveGame.player.items[4]);
 			item["stack"] = 13;
 			item["quality"] = 4;
 			// Whole-document equality also protects base price, edibility, other
 			// items, and opaque records from incidental proxy normalization.
-			expect(parser.parse(await written.text())).toEqual(expected);
+			expect(parser.parse(await written.text())).toEqual(
+				parser.parse(exportDocument(expected)),
+			);
 			expect(picker).toHaveBeenCalledOnce();
 		} finally {
 			page.unmount();
@@ -238,7 +247,7 @@ describe("full-save backpack workflow", () => {
 	});
 
 	it("clearing and rapid valid input preserve focus and commit the latest quantity without blur", async () => {
-		const opened = await openTestEditor(new TextEncoder().encode(fixtureXml));
+		const opened = await openTestEditor(backpackFixture());
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			await fireEvent.click(
@@ -292,10 +301,10 @@ describe("full-save backpack workflow", () => {
 	});
 
 	it("custom quality stays unselected until an explicit radio choice and Undo restores it", async () => {
-		const document = parser.parse(fixtureXml);
+		const document = backpackFixture();
 		const parsnip = requireRecord(document.SaveGame.player.items[4]);
 		parsnip["quality"] = 3;
-		const page = await openBackpack(exportDocument(document));
+		const page = await openBackpack(document);
 		try {
 			await fireEvent.click(
 				page.getByRole("button", { name: "Slot 5: Parsnip" }),
@@ -331,7 +340,7 @@ describe("full-save backpack workflow", () => {
 	});
 
 	it("invalid quantity restores the committed value and tools/unknown items stay read-only after reopening Inventory", async () => {
-		const document = parser.parse(fixtureXml);
+		const document = backpackFixture();
 		// Keep an unresolved mod item in a real slot to check the fallback without
 		// requiring catalog metadata or constructing a legacy item proxy.
 		document.SaveGame.player.items[3] = {
@@ -342,7 +351,7 @@ describe("full-save backpack workflow", () => {
 			stack: 7,
 			quality: 3,
 		};
-		const page = await openBackpack(exportDocument(document));
+		const page = await openBackpack(document);
 		try {
 			await fireEvent.click(
 				page.getByRole("button", { name: "Slot 5: Parsnip" }),

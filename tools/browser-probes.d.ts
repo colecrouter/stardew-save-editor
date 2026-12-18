@@ -8,16 +8,6 @@ export interface ExportSample {
 	maxStallMs: number;
 	cloneCallsMs: number[];
 }
-export interface TransferCheck {
-	before: number[];
-	after?: number[];
-}
-export interface ImportSource {
-	before: number[];
-	after: number[];
-	blobSize: number;
-	mainReads: number;
-}
 declare global {
 	interface Window {
 		exportBenchmark: {
@@ -39,28 +29,5 @@ declare global {
 			started: number;
 		};
 		__ownedDownloadUrls: Set<string>;
-		writes: string[];
-		holdImport: boolean;
-		holdExport: boolean;
-		holdPicker: boolean;
-		holdWrite: boolean;
-		writeStarted: boolean;
-		failWorkerStartup: string | undefined;
-		startupAttempts: Array<{ failure: string | undefined }>;
-		workerLifetimes: Array<{ terminated: boolean }>;
-		fileReads: WeakMap<Blob, number>;
-		heldImports: Array<{
-			worker: Worker;
-			message: unknown;
-			options?: StructuredSerializeOptions | Transferable[];
-		}>;
-		importSources: ImportSource[];
-		releaseExport: (() => void) | undefined;
-		releasePicker: () => void;
-		releaseWrite: () => void;
-		transferChecks: TransferCheck[];
-		heldResponses: number;
-		responseHeld: Promise<void>;
-		resolveHeldResponse: () => void;
 	}
 }

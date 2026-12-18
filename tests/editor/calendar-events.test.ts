@@ -8,8 +8,6 @@ import {
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason.ts";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { documentFixture } from "../helpers/fixtures/document.ts";
-import { parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 const context: CalendarEventContext = {
 	random: { seed: 390176213, legacy: false },
@@ -19,7 +17,29 @@ const context: CalendarEventContext = {
 };
 
 it("projects saved birthdays without modifying the import", () => {
-	const document = parser.parse(fullSaveXml);
+	const document = documentFixture();
+	// Put two known vanilla residents in the saved location list. The birthday
+	// projection reads their saved dates directly from these records.
+	document.SaveGame.locations = [
+		{
+			$type: "StardewValley.GameLocation",
+			name: "Town",
+			characters: [
+				{
+					$type: "StardewValley.NPC",
+					name: "Lewis",
+					birthday_Day: 7,
+					birthday_Season: "spring",
+				},
+				{
+					$type: "StardewValley.NPC",
+					name: "Vincent",
+					birthday_Day: 10,
+					birthday_Season: "spring",
+				},
+			],
+		},
+	];
 	const before = structuredClone(document);
 	const saved = readCalendarEventContext(document);
 	const spring = calendarEventsForMonth(

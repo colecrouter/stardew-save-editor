@@ -9,7 +9,11 @@ import {
 	EditorOperations,
 } from "../../src/lib/editor/session/operations.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
-import { documentFixture } from "../helpers/fixtures/document.ts";
+import {
+	documentFixture,
+	editorFixture,
+} from "../helpers/fixtures/document.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 
 const money = (value: number) =>
 	Effect.gen(function* () {
@@ -179,25 +183,16 @@ it.effect(
 );
 
 it("groups field commands while shared farmer selection and export create explicit boundaries", async () => {
-	const { importTestSave: openEditor } =
-		await import("../integration/helpers/import-save.ts");
 	const { setCharacter } =
 		await import("../../src/lib/editor/character/character-operations.ts");
 	const { get } = await import("svelte/store");
-	const { fullSaveXml } = await import("../integration/helpers/full-save.ts");
-	const { parser, exportDocument } =
-		await import("../integration/helpers/codec.ts");
-	const document = parser.parse(fullSaveXml);
+	const document = editorFixture();
+	// The history boundary needs two selectable farmers and an editable XP
+	// record. This still uses the real export service to end the gesture.
+	document.SaveGame.player.experiencePoints = [0, 0, 0, 0, 0, 0];
+	document.SaveGame.player.farmingLevel = 0;
 	const hostId = String(document.SaveGame.player.UniqueMultiplayerID);
-	const guest = structuredClone(document.SaveGame.player);
-	guest.UniqueMultiplayerID = 2n;
-	guest.name = "Gesture guest";
-	document.SaveGame.farmhands = [guest];
-	const opened = await openEditor(
-		new TextEncoder().encode(exportDocument(document)),
-		{},
-		{ validateExport: false },
-	);
+	const opened = await openTestEditor(document, {}, { validateExport: false });
 	const model = opened.model;
 	const gesture = model.edits.begin(`${hostId}:farming-xp`);
 	const xp = (value: number) =>

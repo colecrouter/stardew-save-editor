@@ -17,8 +17,7 @@ import { editorResources } from "../../src/lib/editor/session/editor-model.ts";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
-import { exportDocument, parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 
 // Cancellation can happen while the processing layer itself is still being
 // acquired, before import() exists. Release acquired resources and permit retry.
@@ -81,7 +80,7 @@ it("announces reading and processing, disables duplicate imports and cancels pen
 			() => Effect.sync(released),
 		),
 	);
-	const file = new File([fullSaveXml], "Farm_123");
+	const file = new File(["pending import"], "Farm_123");
 	const page = render(EditorApp, { processingLayer });
 	try {
 		const input = requireInstance(
@@ -115,7 +114,7 @@ it("announces reading and processing, disables duplicate imports and cancels pen
 		});
 		// A delayed transport response cannot revive the canceled file.
 		decoded.resolve({
-			document: parser.parse(fullSaveXml),
+			document: editorFixture(),
 			validation: { valid: true, errors: [], warnings: [] },
 		});
 		await decoded.promise;
@@ -124,7 +123,7 @@ it("announces reading and processing, disables duplicate imports and cancels pen
 	} finally {
 		page.unmount();
 		decoded.resolve({
-			document: parser.parse(fullSaveXml),
+			document: editorFixture(),
 			validation: { valid: true, errors: [], warnings: [] },
 		});
 	}

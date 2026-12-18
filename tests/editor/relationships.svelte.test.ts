@@ -3,15 +3,14 @@ import { expect, it, vi } from "vitest";
 
 import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
 import { requireInstance } from "../helpers/assertions.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 // Exercise real full-save projections, the shared farmer selector, and grouped
 // field edits together: pending work must never migrate to the next farmer.
 it("groups relationship typing and shares selection with Character without retargeting edits", async () => {
-	const document = parser.parse(fullSaveXml);
+	const document = calendarFarmFixture();
 	const host = document.SaveGame.player;
 	Object.assign(host, {
 		friendshipData: [
@@ -164,7 +163,7 @@ it("groups relationship typing and shares selection with Character without retar
 
 // Missing rows are an explicit editor choice, never opening-time save defaults.
 it("keeps absent villagers disabled until added and confirms individual removal", async () => {
-	const document = parser.parse(fullSaveXml);
+	const document = calendarFarmFixture();
 	Object.assign(document.SaveGame.player, { friendshipData: [] });
 	const opened = await openTestEditor(document);
 	const page = render(WorkspaceHarness, { model: opened.model });

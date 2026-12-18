@@ -33,7 +33,6 @@ jobs:
       # Compiler cases import Effect and generated modules from the npm install,
       # while fixture regeneration and test dispatch can use native commands.
       - run: node tools/game-data/tests/regenerate-fixtures.mjs --check
-      - run: dotnet build tools/game-data --nologo --verbosity quiet
       - run: node --test tools/game-data/tests/compiler.node.ts
       - run: dotnet format tools/game-data --verify-no-changes --no-restore
 
@@ -67,7 +66,7 @@ jobs:
       - run: npm ci
       # The default suite includes engine contracts and browser component coverage.
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: vp test
       - name: Preserve component browser failure evidence
         if: failure()
         uses: actions/upload-artifact@v7

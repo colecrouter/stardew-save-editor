@@ -1,14 +1,18 @@
-// Opt into the public-save baseline only from full-save consumers.
 import type { SaveDocument } from "../../../src/lib/editor/session/domain.ts";
 import { parser } from "./codec.ts";
 import { fullSaveXml } from "./full-save-xml.ts";
-import { restoreFullSaveBaseline } from "./restore-baseline.ts";
 
 export { fullSaveXml };
 
-await restoreFullSaveBaseline();
+// Decode lazily once per isolated consumer. Each test can mutate its own
+// document without affecting subsequent tests or the original fixture.
+let baseline: SaveDocument | undefined;
 
-// Return an independent document from the baseline associated with this XML.
+export function fullSaveFixture(): SaveDocument {
+	baseline ??= parser.parse(fullSaveXml);
+	return structuredClone(baseline);
+}
+
 export function loadFullSaveFixture(): Promise<SaveDocument> {
-	return Promise.resolve(parser.parse(fullSaveXml));
+	return Promise.resolve(fullSaveFixture());
 }

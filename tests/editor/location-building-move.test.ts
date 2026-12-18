@@ -9,20 +9,18 @@ import {
 import { planFlooringPlacement } from "../../src/lib/editor/locations/flooring.ts";
 import { applyFarmGroupEdit } from "../../src/lib/editor/locations/group-move.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
-import { coopXml, withAnimalBuildings } from "../helpers/animalBuildings.ts";
+import { coopXml } from "../helpers/animalBuildings.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
 import { rulesForSavedFarm } from "../helpers/farm-map-rules.ts";
 import { documentFixture } from "../helpers/fixtures/document.ts";
+import { animalBuildingSaveXml } from "../integration/helpers/animal-building-save.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 it.effect(
 	"moves an occupied coop as one edit and rejects a blocked door approach",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(
-				withAnimalBuildings(fullSaveXml, [coopXml()]),
-			);
+			const document = parser.parse(animalBuildingSaveXml([coopXml()]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(location) => location?.$type === "StardewValley.Farm",

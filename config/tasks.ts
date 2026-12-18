@@ -61,7 +61,7 @@ export const run = {
 			checkAppTypes,
 			"effect-tsgo tsrs --runExternalCode --noEmit -p tsconfig.tests.json",
 		],
-		"test:browser": "vp test run --project browser --project browser-routes",
+		"test:browser": "vp test run --project browser",
 		"test:editor": {
 			command: "vp test run tests/editor",
 			dependsOn: ["sync"],
@@ -81,11 +81,6 @@ export const run = {
 			dependsOn: ["check:game-data"],
 		},
 		"check:game-data": checkGameData,
-		"test:browser:save-processing": {
-			command: "node tools/verify-save-processing-browser.mts",
-			// The target URL can serve a different build between invocations.
-			cache: false,
-		},
 		lint: Object.values(lintCommands),
 		"check:tooling": {
 			command: checkToolingTypes,

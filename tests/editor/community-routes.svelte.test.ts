@@ -5,21 +5,17 @@ import { expect, it, vi } from "vitest";
 import { readCommunity } from "../../src/lib/editor/community/community-data";
 import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
 import { MutationError } from "../../src/lib/editor/session/mutation-error";
+import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { exportDocument, parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
-// Preserve the real Center and bundle definitions while removing unrelated world
-// entities; these scenarios own route state and dialog lifecycle, not world I/O.
-function communityFixture() {
-	const document = parser.parse(fullSaveXml);
-	document.SaveGame.locations = (document.SaveGame.locations ?? []).filter(
-		(location) => location?.name === "CommunityCenter",
-	);
-	return document;
-}
+// The synthetic Center carries the bundle and world state used by route transitions.
+const communityFixture = () =>
+	communityCenterFixture([
+		["Pantry", 0, "Spring Crops/O 465 20/24 1 0 188 1 0 190 1 0 192 1 0/0", 12],
+	]);
 const openCommunity = () => openTestEditor(communityFixture());
 
 it("shows only the saved route and preserves donations, rewards and room across membership history", async () => {

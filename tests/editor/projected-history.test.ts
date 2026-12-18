@@ -20,8 +20,6 @@ import {
 	documentFixture,
 	editorFixture,
 } from "../helpers/fixtures/document.ts";
-import { parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 const fullHistoryCopies = (calls: unknown[][]) =>
 	calls.filter(
@@ -37,7 +35,7 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(parser.parse(fullSaveXml));
+				const session = yield* makeHistorySession(editorFixture());
 				const model = yield* makeEditorModel(
 					session,
 					makeSaveProcessor(yield* SaveCodec),
@@ -123,7 +121,7 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const session = yield* makeHistorySession(parser.parse(fullSaveXml));
+				const session = yield* makeHistorySession(editorFixture());
 				const model = yield* makeEditorModel(
 					session,
 					makeSaveProcessor(yield* SaveCodec),

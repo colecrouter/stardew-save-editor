@@ -8,7 +8,7 @@ const workspaceRoot = resolve(".svelte-kit/vitest");
 const ownedDirectory = /^(?<pid>[1-9]\d*)-[a-f\d-]{36}$/u;
 
 // Vite can resolve its config more than once in one process. Keep the same Kit
-// modules, optimizer cache and fixture snapshot for all of those resolutions.
+// modules and optimizer cache for all of those resolutions.
 const processState = globalThis as typeof globalThis & {
 	stardewTestWorkspace?: string;
 };

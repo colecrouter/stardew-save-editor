@@ -4,10 +4,10 @@ Start with the smallest command that exercises the change. See the local
 [validation policy](../AGENTS.md#test-validation) for when to run the full suite.
 
 ```sh
-npm test -- tests/editor/farm.test.ts
-npm test -- tests/editor/farm
-npm test -- tests/editor/farm.test.ts -t "invalid farm"
-npm test -- --project node
+vp test tests/editor/farm.test.ts
+vp test tests/editor/farm
+vp test tests/editor/farm.test.ts -t "invalid farm"
+vp test --project node
 vpr test:browser
 vpr check
 ```
@@ -44,54 +44,13 @@ adds an independent guarantee.
 | Undo, review and import retry through the editor           | [Editor workflow](editor/workflow.svelte.test.ts)                        |
 | Browser export failure and retry                           | [Export failure workflow](editor/export-failure-workflow.svelte.test.ts) |
 
-### Timing reference
-
-The [successful baseline CI run](https://github.com/colecrouter/stardew-save-editor/actions/runs/50182029235)
-on `d2f6e525` spent 4 minutes 7 seconds in `npm test`. Before the fixture
-migration, the bounded local suite passed 1,218 tests in 461.77 seconds wall time
-on Node 24.18.0. It used 3.17 GiB peak sampled aggregate RSS, including
-Chromium, and 861 child CPU seconds (186% of one logical CPU). Host swap counters
-increased by 1,745 pages in and 751 pages out while other processes were active.
-The nine invalid-farm cases reported 35.75 seconds in a separate focused run.
-
-The post-migration run on `d6af99b5` also passed 1,218 tests, in 377.92
-seconds wall time. It used 3.49 GiB peak sampled aggregate RSS and 765 child CPU
-seconds (202% of one logical CPU). Host swap counters increased by 2,077 pages
-in and 2,999 pages out. Both local runs used two Node workers and one Chromium
-page. The proposed full-suite target remains unmet.
-
-| First-to-last test span by project |  Before |   After |
-| ---------------------------------- | ------: | ------: |
-| Node                               | 265.7 s | 237.8 s |
-| Chromium components                | 138.2 s |  87.1 s |
-| Routed navigation                  |  24.8 s |  23.3 s |
-
-The longest files in the post-migration run were the engine save contracts
-(41.94 s), editor session (32.33 s), full-save app workflows (25.10 s), and
-worker save processing (24.82 s). A subsequent targeted run separated the
-session preservation case from ordinary session rules.
-
-The table compares Vitest’s reported per-file test execution times. Startup,
-import and browser setup also contribute to an end-to-end focused command.
-
-| Suite                                                                         |  Before |  After |
-| ----------------------------------------------------------------------------- | ------: | -----: |
-| Farm domain, with two preservation scenarios moved to full-save integration   | 54.04 s | 0.17 s |
-| Buildings domain                                                              | 25.29 s | 0.55 s |
-| Buildings component                                                           |  3.49 s | 1.05 s |
-| Farm component                                                                |  9.93 s | 0.72 s |
-| Application file workflow                                                     |  5.73 s | 0.60 s |
-| Backpack component                                                            | 14.85 s | 0.72 s |
-| Editor session rules, with the unmodified save round trip kept in integration | 31.87 s | 0.37 s |
-
-Record the revision, worker limits, Node version and machine load when comparing
-runs. These observations are references and do not establish acceptance thresholds.
+### Measuring test performance
 
 For a local run with per-file timings, use both Vitest reporters:
 
 ```sh
 STARDEW_TEST_NODE_WORKERS=2 STARDEW_TEST_BROWSER_WORKERS=1 \
-  npm test -- --reporter=default --reporter=json --outputFile.json=/tmp/stardew-tests.json
+  vp test --reporter=default --reporter=json --outputFile.json=/tmp/stardew-tests.json
 ```
 
 Run each configuration separately. Measure elapsed time and CPU over the full
@@ -99,36 +58,11 @@ command. Sample memory across the whole process tree, including Chromium, and
 record swap-in and swap-out deltas. Compare the project output and JSON timings
 to see whether a small number of suites account for the difference.
 
-The concurrency comparison uses the same six files in each run:
-
-```text
-tests/editor/farm.test.ts
-tests/editor/buildings.test.ts
-tests/editor/inventory-operations.test.ts
-tests/editor/backpack.svelte.test.ts
-tests/editor/farm.svelte.test.ts
-tests/editor/workflow.svelte.test.ts
-```
-
-| Node workers | Chromium pages |    Wall | Peak RSS |  CPU | Swap in/out pages | Node span | Chromium span |
-| -----------: | -------------: | ------: | -------: | ---: | ----------------: | --------: | ------------: |
-|            1 |              1 | 26.64 s | 2.31 GiB | 153% |            80 / 0 |    3.87 s |        3.08 s |
-|            2 |              1 | 24.62 s | 2.01 GiB | 175% |            79 / 0 |    2.20 s |        3.17 s |
-|            3 |              1 | 23.58 s | 2.08 GiB | 186% |           108 / 0 |    0.95 s |        3.16 s |
-|            2 |              2 | 24.64 s | 2.39 GiB | 180% |            81 / 0 |    2.16 s |        2.06 s |
-
-All four configurations passed 81 tests. These are sequential observations on
-a loaded workstation with separate Vite caches and a warm filesystem cache.
-CPU uses one logical CPU as 100%. The project spans measure first-to-last tests
-and exclude project startup. Host swap counters include other processes. The
-two-worker, one-page default keeps concurrency bounded. The focused timings
-alone cannot establish how the expensive full-save suites scale beyond it.
-
 ## Commands
 
 - `vpr test:asset-dump`: catalog extraction regressions and filesystem publication/rollback
   for the .NET generator; no game installation or graphics device required.
-- `npm test`: application/domain/component and shared regression tests (Vite+ Vitest 5,
+- `vp test`: application/domain/component and shared regression tests (Vite+ Vitest 5,
   Node by default, Chromium for `*.svelte.test.ts`).
 - `vpr test:editor`: the narrower application editor suite.
 - `vpr test:browser`: Vitest Browser Mode component tests in headless Chromium.
@@ -140,7 +74,7 @@ alone cannot establish how the expensive full-save suites scale beyond it.
   .NET 10 SDK. Neither task requires a game installation.
 - `vpr check`: static checks, including native TypeScript and Svelte checks
   for application test files and component harnesses.
-- `npm test -- tests/engine`: engine contracts, codec preservation, and worker checks
+- `vp test tests/engine`: engine contracts, codec preservation, and worker checks
   in the root Vitest Node project, using the shared Effect dependency installation.
 - `vpr effect:diagnostics:tests`: Effect diagnostics for all application and
   engine tests.
@@ -154,18 +88,17 @@ adds the test environment without introducing Node globals into the app scope.
 `tsconfig.tests.json` alongside the application tests.
 
 The root runner uses `node` for domain and tooling tests, `browser` for
-`*.svelte.test.ts` component tests, and `browser-routes` for the routed navigation
-suite against a real Kit server. DOM-only policy tests use the Svelte suffix to
-select the browser. Use `npm test -- --project node` or `vpr test:browser`
+`*.svelte.test.ts` component and native worker tests. DOM-only policy tests use the Svelte suffix to
+select the browser. Use `vp test --project node` or `vpr test:browser`
 to run one runtime.
 
 Browser tests use real Chromium globals, workers and IndexedDB. Testing
 Library render/fireEvent tests run alongside vitest-browser-svelte locator tests.
 Shared setup installs component cleanup, Kit page-state mocks and the assertion
-budget. Use `vpr test:browser --headless=false` to inspect tests locally.
+budget. Use `vp test --project browser --browser.headless=false` to inspect tests locally.
 
-Vitest keeps generated Kit modules, Vite dependency caches and its public-save
-snapshot in a process-owned directory under `.svelte-kit/vitest`. Normal exit
+Vitest keeps generated Kit modules and Vite dependency caches in a
+process-owned directory under `.svelte-kit/vitest`. Normal exit
 removes that directory, and the next run reaps owned directories whose processes
 have exited. The app and type generation continue to use `.svelte-kit`. The
 configuration isolation test checks that cleanup leaves another process's active
@@ -183,14 +116,13 @@ for partial text assertions. Await browser unmount before closing the file-owned
 
 Synthetic builders live in `tests/helpers/fixtures`. They return fresh decoded
 documents without importing the public save or codec. Public-save suites import
-`tests/integration/helpers/full-save.ts` explicitly. Vite prepares a devalue
-snapshot on demand, preserving bigint and undefined. Chromium reads it through
-Vitest's Node-side file command. Each isolated consumer gets independent mutable
-copies, and modified XML continues through the production codec.
+`tests/integration/helpers/full-save.ts` explicitly. It decodes the public XML once per isolated consuming module and
+returns fresh mutable copies. Tests that exercise actual import can load only
+the raw XML. Modified XML goes directly through the production codec.
 
-The default run uses two Node workers, then one Chromium page at a time.
-Routed navigation runs last with one page. To benchmark a different limit, run
-`STARDEW_TEST_NODE_WORKERS=1 STARDEW_TEST_BROWSER_WORKERS=1 npm test`.
+By default, the Node phase uses 50% of available CPUs and the subsequent Chromium phase uses 25%.
+To benchmark a different limit, run
+`STARDEW_TEST_NODE_WORKERS=1 STARDEW_TEST_BROWSER_WORKERS=1 vp test`.
 Both overrides accept positive integers. Keep unrelated heavyweight processes
 idle when comparing timings.
 
@@ -233,10 +165,12 @@ Engine comparison executors and store/Atom harnesses are test-only reference
 fixtures, not alternate application runtimes. Engine tests run in the Vitest Node project; worker
 transport tests use real Node worker threads. No coverage percentage is currently measured.
 
-For production browser smoke, build and run preview separately, then:
+For production browser smoke, build the fixture app with `vp build --mode fixtures` and
+run `vp preview --host 127.0.0.1 --port 4269 --strictPort` in a separate terminal.
+With Playwright Chromium installed, run:
 
 ```sh
-node --import tsx tools/smoke-editor-browser.mjs
+node tools/smoke-editor-browser.mjs
 ```
 
 Use `--url` for a different full editor URL, `--chromium` for an installed executable
@@ -278,25 +212,10 @@ slash. The 1× result compares ordinary wall time; the 6× result diagnoses wher
 work runs. Chrome throttles the renderer while workers run at their ordinary speed.
 Pass `--baseline-url` to run the same probe on a second build served separately.
 
-To exercise V2's actual import/export Effect worker transport against production preview:
-
-```sh
-npx playwright install chromium
-vpr test:browser:save-processing --output /tmp/save-worker.json
-```
-
-This uses Playwright Chromium and the public fixture; pass `--channel chrome` or
-`--chromium /path/to/chromium` to use an installed browser instead. CI runs this command against a production build and
-retains JSON and screenshot evidence. It checks worker constructor/module-load
-failures and successful retry, compressed import,
-import cancellation and error recovery, loading phases and disabled duplicate
-actions, full parsed-save preservation, sender buffer detachment after transfer,
-typed validation failures, termination while a response is pending, and retry
-after an injected worker error. Input transfer leaves the caller's bytes intact.
-The destination is simulated without writing to disk; Sentry traffic is blocked.
-Use `--url` to override the default preview URL. With `--output`, loading screenshots
-are saved alongside the JSON evidence. The ordinary browser smoke also
-checks the anchor fallback, editing/history and reimport at four viewport sizes.
+The [native save worker tests](integration/full-save/save-processing.svelte.test.ts)
+run in Chromium through Vitest Browser Mode with synthetic saves. CI also opens
+the compressed public save through the production-built worker and compares
+the decoded export against the expected document.
 
 Component coverage in `tests/editor/import-loading.svelte.test.ts` also cancels
 while the processing layer is still acquiring, verifies resource release, and

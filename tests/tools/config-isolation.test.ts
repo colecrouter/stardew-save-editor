@@ -38,7 +38,7 @@ it("isolates generated modules and optimizer caches between test processes", asy
 	// A runner deadline must also stop a stuck subprocess. There is deliberately
 	// no separate child timeout which could disagree with the shared test budget.
 	onTestFinished(() => {
-		for (const child of children) child.stdin?.end();
+		for (const child of children) child.kill();
 	});
 	const resolveManifest = () =>
 		new Promise<{

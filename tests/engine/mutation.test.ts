@@ -6,14 +6,20 @@ import {
 	farmers,
 	MutationError,
 } from "../../src/lib/editor/session/domain.ts";
-import { documentFixture, scenarios } from "../helpers/fixtures/document.ts";
+import {
+	documentFixture,
+	editorFixture,
+	scenarios,
+} from "../helpers/fixtures/document.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import { makeEffectSession } from "./effect.ts";
-import { loadFullSaveFixture } from "./fixture.ts";
 import { PlainSession } from "./plain.ts";
 
-test("both executors produce identical state and receipts on a full real save", async () => {
-	const original = await loadFullSaveFixture();
+test("both executors produce identical state and receipts across save mutations", async () => {
+	// Decode the synthetic seed so both executors start with canonical XML defaults.
+	const seed = editorFixture();
+	Object.assign(seed.SaveGame, { customModData: { opaque: "007" } });
+	const original = parser.parse(exportDocument(seed));
 	const before = structuredClone(original);
 	const plain = new PlainSession(original);
 	await Effect.runPromise(

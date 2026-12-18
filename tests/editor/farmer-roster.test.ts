@@ -15,8 +15,8 @@ import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
 import { documentFixture } from "../helpers/fixtures/document.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 const required = <T>(value: T | undefined): T => {
 	if (value === undefined) throw new Error("Missing fixture value");
@@ -233,8 +233,8 @@ describe("farmer slot reassignment", () => {
 				expect(yield* session.snapshot).toEqual(before);
 			}),
 	);
-	it("preserves the selected farmer identity and exports a promoted host on a full save", async () => {
-		const document = parser.parse(fullSaveXml),
+	it("preserves the selected farmer identity and exports a promoted host through the save codec", async () => {
+		const document = calendarFarmFixture(),
 			host = document.SaveGame.player,
 			guest = structuredClone(host);
 		const hostId = String(host.UniqueMultiplayerID);

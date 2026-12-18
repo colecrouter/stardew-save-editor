@@ -28,7 +28,10 @@ import {
 	editorFixture,
 	malformedFixture,
 } from "../helpers/fixtures/document.ts";
-import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
+import {
+	calendarFarmFixture,
+	calendarSoilFixture,
+} from "../helpers/fixtures/farm.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
 import { fixtureGame, loadFullSaveFixture } from "./fixture.ts";
 
@@ -279,9 +282,10 @@ it.effect(
 				),
 		};
 		return Effect.gen(function* () {
-			const session = yield* makeHistorySession(
-				yield* Effect.promise(loadFullSaveFixture),
-			);
+			// The first weather change publishes bindings before the raw edit.
+			const document = calendarSoilFixture();
+			document.SaveGame.isRaining = true;
+			const session = yield* makeHistorySession(document);
 			yield* session.execute([today("Sun")]);
 			yield* session.execute([{ type: "farm-name", value: "Changed target" }]);
 			const before = yield* session.snapshot;
@@ -301,11 +305,19 @@ it.effect(
 	"mod weather names and original flags return after forced festival weather",
 	() =>
 		Effect.gen(function* () {
-			const original = yield* Effect.promise(loadFullSaveFixture);
-			const weather = valleyWeather(gameOf(original));
-			if (!weather) throw new Error("Missing valley weather");
-			weather.Weather = "Mod.Meteors";
-			weather.weather = "Mod.Meteors";
+			// Pair the unknown weather name with saved rain flags before forcing a festival.
+			const original = calendarFarmFixture();
+			original.SaveGame.dayOfMonth = 6;
+			original.SaveGame.isRaining = true;
+			original.SaveGame.player.stats = {
+				Values: [{ key: "daysPlayed", value: 6 }],
+			};
+			original.SaveGame.locationWeather = [
+				{
+					key: "Default",
+					value: { Weather: "Mod.Meteors", weather: "Mod.Meteors" },
+				},
+			];
 			const session = yield* makeHistorySession(original);
 			yield* session.execute([day(13)]);
 			const restored = yield* session.execute([day(14)]);
@@ -355,9 +367,15 @@ it.effect(
 
 it.effect("calendar no-ops don't initialize hidden history or metadata", () =>
 	Effect.gen(function* () {
-		const session = yield* makeHistorySession(
-			yield* Effect.promise(loadFullSaveFixture),
-		);
+		// Use ordinary rain beyond the first-week weather locks, so writing
+		// the current weather exercises the same no-op as the public save.
+		const document = calendarFarmFixture();
+		document.SaveGame.dayOfMonth = 6;
+		document.SaveGame.isRaining = true;
+		document.SaveGame.player.stats = {
+			Values: [{ key: "daysPlayed", value: 6 }],
+		};
+		const session = yield* makeHistorySession(document);
 		const before = yield* session.snapshot;
 		const after = yield* session.execute([today("Rain")]);
 		expect(after).toEqual(before);
@@ -368,9 +386,15 @@ it.effect(
 	"green rain is a forecast choice rather than an ordinary current-weather shortcut",
 	() =>
 		Effect.gen(function* () {
-			const session = yield* makeHistorySession(
-				yield* Effect.promise(loadFullSaveFixture),
-			);
+			// Seed the valley mirror explicitly so both forecast representations are tested.
+			const document = calendarFarmFixture();
+			document.SaveGame.locationWeather = [
+				{
+					key: "Default",
+					value: { Weather: "Sun", WeatherForTomorrow: "Sun" },
+				},
+			];
+			const session = yield* makeHistorySession(document);
 			yield* session.execute([
 				{
 					type: "calendar-date",
@@ -400,7 +424,7 @@ it.effect(
 	"ambiguous bindings and orphaned watering marks fail before publication",
 	() =>
 		Effect.gen(function* () {
-			const fixture = yield* Effect.promise(loadFullSaveFixture);
+			const fixture = calendarSoilFixture();
 			const initial = initializeCalendarDocument(gameOf(fixture));
 			const [first, second] = initial.targets;
 			if (!first || !second) throw new Error("Missing identity fixture");

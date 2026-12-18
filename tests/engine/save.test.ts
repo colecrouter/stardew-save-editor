@@ -23,7 +23,6 @@ import { farmers } from "../../src/lib/editor/session/domain.ts";
 import { editorFixture, scenarios } from "../helpers/fixtures/document.ts";
 import { makeEffectSession } from "./effect.ts";
 import { editFile } from "./platform.ts";
-import { workerCodecLayer } from "./worker-service.ts";
 
 const fixturePath = fileURLToPath(
 	new URL("../../tests/TestSave", import.meta.url),
@@ -35,7 +34,11 @@ it.effect(
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const codec = yield* SaveCodec;
-			const original = yield* codec.decode(yield* fs.readFile(fixturePath));
+			const bytes = yield* fs.readFile(fixturePath);
+			const original = yield* codec.decode(bytes);
+			// The game's money setter needs the separate-wallet flag first.
+			// Enable it so this same public export can verify element order.
+			original.SaveGame.player.useSeparateWallets = true;
 			const session = yield* makeEffectSession(original);
 			for (const action of scenarios(original)) yield* session.execute(action);
 			const state = yield* session.snapshot;
@@ -49,6 +52,27 @@ it.effect(
 			).toBe(true);
 			// Encoding strips synthetic equipment attributes on a copy, not on the session.
 			expect(yield* session.snapshot).toEqual(state);
+			const game = yield* childOrder(bytes);
+			const exported = yield* childOrder(encoded);
+			const player = exported.player;
+			const walletFlag = player.indexOf("useSeparateWallets");
+			const money = player.indexOf("money");
+			// Both elements must be written. indexOf returns -1 for a missing one,
+			// which would satisfy the order check below without proving anything.
+			expect(walletFlag).toBeGreaterThanOrEqual(0);
+			expect(money).toBeGreaterThanOrEqual(0);
+			expect(walletFlag).toBeLessThan(money);
+			// The fixture was written by the game itself, so its order is the
+			// reference. Compare only names both files contain: the codec follows a
+			// newer game version, which may add or remove members.
+			for (const label of ["SaveGame", "player"] as const) {
+				const expected = game[label];
+				const actual = exported[label];
+				expect(
+					actual.filter((name) => expected.includes(name)),
+					label,
+				).toEqual(expected.filter((name) => actual.includes(name)));
+			}
 		}).pipe(Effect.provide(Layer.merge(SaveCodecLive, NodeServices.layer))),
 );
 
@@ -86,50 +110,12 @@ const childOrder = (bytes: Uint8Array) =>
 	});
 
 it.effect(
-	"export keeps the game's element order so order-dependent setters load correctly",
-	() =>
-		Effect.gen(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const codec = yield* SaveCodec;
-			const bytes = yield* fs.readFile(fixturePath);
-			const original = yield* codec.decode(bytes);
-			// Farmer._money writes into the wallet that useSeparateWallets selects.
-			// With separate wallets on, the game must read the flag before money, or
-			// the gold lands in the shared wallet and the farmer gets a new 500g one.
-			original.SaveGame.player.useSeparateWallets = true;
-			original.SaveGame.player.money = 123_456;
-			const encoded = yield* codec.encode(original);
-			const game = yield* childOrder(bytes);
-			const exported = yield* childOrder(encoded);
-			const player = exported.player;
-			const walletFlag = player.indexOf("useSeparateWallets");
-			const money = player.indexOf("money");
-			// Both elements must be written. indexOf returns -1 for a missing one,
-			// which would satisfy the order check below without proving anything.
-			expect(walletFlag).toBeGreaterThanOrEqual(0);
-			expect(money).toBeGreaterThanOrEqual(0);
-			expect(walletFlag).toBeLessThan(money);
-			// The fixture was written by the game itself, so its order is the
-			// reference. Compare only names both files contain: the codec follows a
-			// newer game version, which may add or remove members.
-			for (const label of ["SaveGame", "player"] as const) {
-				const expected = game[label];
-				const actual = exported[label];
-				expect(
-					actual.filter((name) => expected.includes(name)),
-					label,
-				).toEqual(expected.filter((name) => actual.includes(name)));
-			}
-		}).pipe(Effect.provide(Layer.merge(SaveCodecLive, NodeServices.layer))),
-);
-
-it.effect(
 	"compressed input and unknown fields survive the production codec",
 	() =>
 		Effect.gen(function* () {
-			const fs = yield* FileSystem.FileSystem;
 			const codec = yield* SaveCodec;
-			const bytes = yield* fs.readFile(fixturePath);
+			// This codec contract only needs a valid save envelope and unknown fields.
+			const bytes = yield* codec.encode(editorFixture());
 			const original = yield* codec.decode(bytes);
 			expect(yield* codec.decode(deflate(bytes))).toEqual(original);
 			// Unknown arrays need save-specific recognition; use an opaque object here.
@@ -139,7 +125,7 @@ it.effect(
 			expect(yield* codec.decode(yield* codec.encode(original))).toEqual(
 				original,
 			);
-		}).pipe(Effect.provide(Layer.merge(SaveCodecLive, NodeServices.layer))),
+		}).pipe(Effect.provide(SaveCodecLive)),
 );
 
 it.effect(
@@ -255,62 +241,5 @@ it.effect("interrupting an import releases acquired parser resources", () =>
 		yield* Fiber.interrupt(fiber);
 		expect(live).toBe(0);
 		expect(Exit.isFailure(yield* Fiber.await(fiber))).toBe(true);
-	}),
-);
-
-it.effect(
-	"real XML workers parse and serialize the full fixture and are terminated",
-	() =>
-		Effect.gen(function* () {
-			let live = 0;
-			let acquired = 0;
-			const layer = workerCodecLayer((delta) => {
-				live += delta;
-				if (delta > 0) acquired++;
-			});
-			const fs = yield* FileSystem.FileSystem;
-			const bytes = yield* fs.readFile(fixturePath);
-			yield* Effect.gen(function* () {
-				const codec = yield* SaveCodec;
-				const document = yield* codec.decode(bytes);
-				expect(live).toBe(0);
-				const encoded = yield* codec.encode(document);
-				expect(yield* codec.decode(encoded)).toEqual(document);
-				const error = yield* codec
-					.decode(new TextEncoder().encode("<broken>"))
-					.pipe(Effect.flip);
-				expect(error.stage).toBe("xml");
-			}).pipe(Effect.provide(layer));
-			expect(acquired).toBe(4);
-			expect(live).toBe(0);
-		}).pipe(Effect.provide(NodeServices.layer)),
-);
-
-it.effect("ten canceled real worker requests release every worker", () =>
-	Effect.gen(function* () {
-		let live = 0;
-		let acquired = 0;
-		for (let index = 0; index < 10; index++) {
-			const ready = yield* Deferred.make<void>();
-			// Each iteration awaits interruption before the next worker starts. These
-			// shared counters intentionally observe lifetime changes across iterations.
-			// oxlint-disable-next-line no-loop-func -- The callback tracks shared worker counts, not the loop index.
-			const layer = workerCodecLayer((delta) => {
-				live += delta;
-				if (delta > 0) {
-					acquired++;
-					Deferred.doneUnsafe(ready, Effect.void);
-				}
-			});
-			const work = Effect.gen(function* () {
-				const codec = yield* SaveCodec;
-				return yield* codec.decode(new TextEncoder().encode("<SaveGame />"));
-			}).pipe(Effect.provide(layer));
-			const fiber = yield* Effect.forkScoped(work);
-			yield* Deferred.await(ready);
-			yield* Fiber.interrupt(fiber);
-			expect(live).toBe(0);
-		}
-		expect(acquired).toBe(10);
 	}),
 );

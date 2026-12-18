@@ -14,14 +14,15 @@ import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { record } from "../../src/lib/editor/session/plain-data";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft";
+import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
+import { fullSaveFixture } from "../integration/helpers/full-save.ts";
 
 const required = <T>(value: T | undefined): T => {
 	if (value === undefined) throw new Error("Missing fixture value");
 	return value;
 };
-const fixture = () => parser.parse(fullSaveXml);
+const fixture = () => fullSaveFixture();
 
 it("projects every saved bundle without import writes and retains string IDs/tails", () => {
 	const document = fixture(),
@@ -45,7 +46,7 @@ it.effect(
 	"completes a room with rewards and mail once, preserves unrelated imports, and round-trips Undo/Redo/XML",
 	() =>
 		Effect.gen(function* () {
-			const document = fixture();
+			const document = communityCenterFixture();
 			const definition = required(
 				inspectCommunity(document).definitions.entries.find((row) =>
 					stringifySavedData(row).includes("Crafts Room/13"),
@@ -236,7 +237,7 @@ it.effect(
 	"rejects stale requirement identities and late nil mail without partial writes",
 	() =>
 		Effect.gen(function* () {
-			const document = fixture(),
+			const document = communityCenterFixture(),
 				bundle = required(
 					readCommunity(document).bundles.find((row) => row.id === 13),
 				),
@@ -261,7 +262,7 @@ it.effect(
 				),
 			).toBe(true);
 			expect(yield* session.snapshot).toEqual(before);
-			const broken = fixture();
+			const broken = communityCenterFixture();
 			// Nil slots can survive typed decoding and must still block mail edits.
 			broken.SaveGame.player.mailReceived = [null];
 			const invalid = yield* makeHistorySession(broken),
@@ -291,7 +292,7 @@ it.effect(
 	"does not create or normalize progression on unrelated raw edits, and preserves reserved progress flags",
 	() =>
 		Effect.gen(function* () {
-			const document = fixture();
+			const document = communityCenterFixture();
 			const spring = required(
 				inspectCommunity(document).progress.entries.find(
 					(row) => progressId(row) === 13,
@@ -337,7 +338,7 @@ it.effect.each(["BAD 388 1", "O 388 2147483648"])(
 	"never makes unsafe reward %s claimable",
 	(reward) =>
 		Effect.gen(function* () {
-			const document = fixture(),
+			const document = communityCenterFixture(),
 				data = inspectCommunity(document);
 			const entry = data.definitions.entries.find(
 				(row) => record(row) && row.key === "Crafts Room/13",
@@ -377,7 +378,7 @@ it.effect(
 	"keeps unclaimed cabin placeholders byte-equivalent through membership and project completion",
 	() =>
 		Effect.gen(function* () {
-			const document = fixture(),
+			const document = communityCenterFixture(),
 				ghost = structuredClone(document.SaveGame.player);
 			Object.assign(ghost, {
 				name: "",
@@ -398,7 +399,9 @@ it.effect(
 		}),
 );
 it("uses internal names without a localized tail and distinguishes category requirements from Vault gold", () => {
-	const document = fixture(),
+	const document = communityCenterFixture([
+			["Vault", 23, "2,500g/O 220 3/-1 2500 2500/4", 3],
+		]),
 		data = inspectCommunity(document);
 	const entry = data.definitions.entries.find(
 		(row) => record(row) && row.key === "Crafts Room/13",
@@ -413,11 +416,9 @@ it("uses internal names without a localized tail and distinguishes category requ
 		itemId: "-5",
 		currency: false,
 	});
-	expect(
-		view.bundles
-			.filter((row) => row.room === 4)
-			.every((row) => row.requirements.every((item) => item.currency)),
-	).toBe(true);
+	const vault = required(view.bundles.find((row) => row.id === 23));
+	expect(vault.requirements.length).toBeGreaterThan(0);
+	expect(vault.requirements.every((item) => item.currency)).toBe(true);
 });
 
 it.each([
@@ -430,7 +431,7 @@ it.each([
 ])(
 	"does not treat optional seal appearance $appearance as editable progress",
 	({ appearance, color }) => {
-		const document = fixture();
+		const document = communityCenterFixture();
 		const entry = inspectCommunity(document).definitions.entries.find(
 			(row) => record(row) && row.key === "Crafts Room/13",
 		);

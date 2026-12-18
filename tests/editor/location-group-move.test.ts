@@ -9,16 +9,12 @@ import {
 	readFarmMoveMembers,
 } from "../../src/lib/editor/locations/group-move.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
-import {
-	barnXml,
-	coopXml,
-	withAnimalBuildings,
-} from "../helpers/animalBuildings.ts";
+import { barnXml, coopXml } from "../helpers/animalBuildings.ts";
 import { makeFarmHistory } from "../helpers/farm-history.ts";
 import { applyWithFarmRules } from "../helpers/farm-map-rules.ts";
 import { documentFixture } from "../helpers/fixtures/document.ts";
+import { animalBuildingSaveXml } from "../integration/helpers/animal-building-save.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 it("uses exterior claims only for building records, regardless of object names", () => {
 	const anchor = { x: 1, y: 1 };
@@ -40,9 +36,7 @@ it.effect(
 	"slides a coop, lit fence, processing machine and filled chest together and rejects a blocked member atomically",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(
-				withAnimalBuildings(fullSaveXml, [coopXml()]),
-			);
+			const document = parser.parse(animalBuildingSaveXml([coopXml()]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(row) => row?.$type === "StardewValley.Farm",
@@ -165,9 +159,7 @@ it.effect(
 	"uses the selection corner and translates a barn, path, and furniture in one move",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(
-				withAnimalBuildings(fullSaveXml, [barnXml()]),
-			);
+			const document = parser.parse(animalBuildingSaveXml([barnXml()]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(row) => row?.$type === "StardewValley.Farm",
@@ -253,7 +245,7 @@ it.effect(
 	"copies a fence and path together, blocking overlap and preserving the source through Undo",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(withAnimalBuildings(fullSaveXml, []));
+			const document = parser.parse(animalBuildingSaveXml([]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(row) => row?.$type === "StardewValley.Farm",
@@ -319,9 +311,7 @@ it.effect(
 	"copies coop layout, storage and production state with fresh identities and no animals",
 	() =>
 		Effect.gen(function* () {
-			const document = parser.parse(
-				withAnimalBuildings(fullSaveXml, [coopXml()]),
-			);
+			const document = parser.parse(animalBuildingSaveXml([coopXml()]));
 			const locationIndex =
 				document.SaveGame.locations?.findIndex(
 					(row) => row?.$type === "StardewValley.Farm",
@@ -1241,7 +1231,7 @@ it("moves a shared chest with an attachment but rejects copying it", () => {
 });
 
 it("rejects Copy for wallet-specific chest contents on the farm and inside a coop", () => {
-	const document = parser.parse(withAnimalBuildings(fullSaveXml, [coopXml()]));
+	const document = parser.parse(animalBuildingSaveXml([coopXml()]));
 	const locationIndex =
 		document.SaveGame.locations?.findIndex(
 			(row) => row?.$type === "StardewValley.Farm",

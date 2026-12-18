@@ -46,17 +46,18 @@ it("mounted Atom readers follow a model replacement within their provider regist
 });
 
 it("a centrally handled defect shows one toast and the mounted UI can keep editing", async () => {
-	const { fullSaveXml } = await import("../integration/helpers/full-save.ts");
+	const { calendarFarmFixture } = await import("../helpers/fixtures/farm.ts");
 	const { Effect, Result } = await import("effect");
 	const { vi } = await import("vitest");
-	const { openTestEditorFromBytes: openEditor } =
-		await import("../integration/helpers/import-save.ts");
+	const { openTestEditor: openEditor } =
+		await import("../helpers/open-editor.ts");
 	const { setCalendarDate } =
 		await import("../../src/lib/editor/calendar/calendar-operations.ts");
 	const { default: Probe } =
 		await import("./components/CommandBoundaryProbe.svelte");
 	const report = vi.spyOn(console, "error").mockImplementation(() => {});
-	const opened = await openEditor(new TextEncoder().encode(fullSaveXml));
+	// The follow-up command needs saved calendar mirrors and weather fields.
+	const opened = await openEditor(calendarFarmFixture());
 	const target = document.createElement("div");
 	document.body.append(target);
 	const component = mount(Probe, { target, props: { model: opened.model } });

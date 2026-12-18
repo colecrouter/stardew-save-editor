@@ -6,8 +6,9 @@ import {
 	readFarmSettings,
 	setFarmSettings,
 } from "../../../src/lib/editor/farm/farm-operations";
-import { exportDocument, parser } from "../helpers/codec.ts";
-import { fullSaveXml } from "../helpers/full-save.ts";
+import { editorFixture } from "../../helpers/fixtures/document.ts";
+import { exportDocument } from "../helpers/codec.ts";
+import { fullSaveFixture } from "../helpers/full-save.ts";
 import { importTestSave as openEditor } from "../helpers/import-save.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -17,7 +18,7 @@ const bytes = (text: string) => new TextEncoder().encode(text);
 // The shared runner deadline covers codec work under normal test concurrency.
 describe("full-save farm operations", () => {
 	it("farm settings update multiplayer copies atomically and preserve opaque records through undo/export", async () => {
-		const document = parser.parse(fullSaveXml);
+		const document = fullSaveFixture();
 		const game = document.SaveGame;
 		// Include an unclaimed cabin record: shared farm copies belong to serialized
 		// farmers even when the legacy presentation does not list that farmer by name.
@@ -93,32 +94,46 @@ describe("full-save farm operations", () => {
 			await opened.close();
 		}
 	});
+});
 
-	it("an imported out-of-range multiplier survives edits to other fields", async () => {
-		const document = parser.parse(fullSaveXml);
-		const game = document.SaveGame;
-		// Request validation governs deliberate edits, not normalization of an
-		// imported modded baseline that the user has not chosen to replace.
-		game.player.difficultyModifier = 12.345;
-		const opened = await openEditor(bytes(exportDocument(document)));
-		try {
-			const before = await opened.model.snapshot();
-			const result = await opened.model.commands.transact(
-				setFarmSettings({
-					monsters: !readFarmSettings(before.document).monsters,
-				}),
-			);
-			expect(result && Result.isSuccess(result)).toBe(true);
-			const after = await opened.model.snapshot();
-			expect(after.document.SaveGame.player.difficultyModifier).toBe(
-				Math.fround(12.345),
-			);
-			const expected = structuredClone(before.document);
-			expected.SaveGame.shouldSpawnMonsters = !readFarmSettings(before.document)
-				.monsters;
-			expect(after.document).toEqual(expected);
-		} finally {
-			await opened.close();
-		}
-	});
+it("an imported out-of-range multiplier survives edits to other fields", async () => {
+	const document = editorFixture();
+	const game = document.SaveGame;
+	// Request validation governs deliberate edits, not normalization of an
+	// imported modded baseline that the user has not chosen to replace.
+	game.player.difficultyModifier = 12.345;
+	const opened = await openEditor(bytes(exportDocument(document)));
+	try {
+		const before = await opened.model.snapshot();
+		const result = await opened.model.commands.transact(
+			setFarmSettings({
+				monsters: !readFarmSettings(before.document).monsters,
+			}),
+		);
+		expect(result && Result.isSuccess(result)).toBe(true);
+		const after = await opened.model.snapshot();
+		expect(after.document.SaveGame.player.difficultyModifier).toBe(
+			Math.fround(12.345),
+		);
+		const expected = structuredClone(before.document);
+		expected.SaveGame.shouldSpawnMonsters = !readFarmSettings(before.document)
+			.monsters;
+		expect(after.document).toEqual(expected);
+	} finally {
+		await opened.close();
+	}
+});
+
+// Reuse this suite’s decoded public baseline to verify that fixture consumers
+// receive independent nested records with the original saved representations.
+it("keeps nested fixture edits private and preserves bigint identities", () => {
+	const first = fullSaveFixture();
+	const expected = structuredClone(first.SaveGame.player);
+	first.SaveGame.player.money = -1;
+	first.SaveGame.player.items.length = 0;
+
+	// A later consumer must see the pristine run baseline, not the first test's edits.
+	const second = fullSaveFixture();
+	expect(second.SaveGame.player).toEqual(expected);
+	expect(typeof second.SaveGame.player.UniqueMultiplayerID).toBe("bigint");
 });

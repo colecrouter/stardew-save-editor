@@ -10,9 +10,9 @@ import { editorFixture } from "../helpers/fixtures/document.ts";
 import { exportDocument } from "../integration/helpers/codec.ts";
 
 // These races require real sessions and export I/O, but no populated farm.
-const fullSaveXml = exportDocument(editorFixture());
+const fixtureXml = exportDocument(editorFixture());
 
-// These assertions wait on full-save import/export as well as browser promises.
+// These assertions wait on synthetic import/export as well as browser promises.
 const waitForIO = <T>(assertion: () => T) => waitFor(assertion);
 
 const released = () =>
@@ -22,7 +22,7 @@ const released = () =>
 // A producer that finishes late cannot revive the abandoned import or back it up.
 it("ignores a stream read that finishes after application teardown", async () => {
 	const pending = Promise.withResolvers<void>();
-	const file = new File([fullSaveXml], "LateFarm");
+	const file = new File([fixtureXml], "LateFarm");
 	let cancelled = false;
 	const cancel = vi.fn<() => void>(() => {
 		cancelled = true;
@@ -37,7 +37,7 @@ it("ignores a stream read that finishes after application teardown", async () =>
 		) => {
 			await pending.promise;
 			if (!cancelled) {
-				controller.enqueue(new TextEncoder().encode(fullSaveXml));
+				controller.enqueue(new TextEncoder().encode(fixtureXml));
 				controller.close();
 			}
 		},
@@ -112,7 +112,7 @@ it.each(["picker", "stream"] as const)(
 		const page = render(EditorApp, { processingLayer: SaveProcessingSync });
 		try {
 			await fireEvent.change(page.getByLabelText("Save file"), {
-				target: { files: [new File([fullSaveXml], "FirstFarm")] },
+				target: { files: [new File([fixtureXml], "FirstFarm")] },
 			});
 			await waitForIO(() =>
 				expect(page.getByRole("button", { name: "Export save" })).toBeTruthy(),
@@ -126,7 +126,7 @@ it.each(["picker", "stream"] as const)(
 			await fireEvent.click(page.getByRole("button", { name: "Exit" }));
 			await waitForIO(released);
 			await fireEvent.change(page.getByLabelText("Save file"), {
-				target: { files: [new File([fullSaveXml], "SecondFarm")] },
+				target: { files: [new File([fixtureXml], "SecondFarm")] },
 			});
 			await waitForIO(() =>
 				expect(page.getByRole("button", { name: "Export save" })).toBeTruthy(),
@@ -176,7 +176,7 @@ it("closes an acquired session delivered after application teardown", async () =
 	let session: Awaited<ReturnType<typeof acquire>> | undefined;
 	try {
 		await fireEvent.change(page.getByLabelText("Save file"), {
-			target: { files: [new File([fullSaveXml], "LateSession")] },
+			target: { files: [new File([fixtureXml], "LateSession")] },
 		});
 		session = await acquired.promise;
 		expect(editorResources().models).toBe(1);
@@ -230,7 +230,7 @@ it("ignores Undo and Organize backpack clicks dispatched during Exit", async () 
 	try {
 		await fireEvent.change(page.getByLabelText("Save file"), {
 			target: {
-				files: [new File([fullSaveXml], "ProbeFarm")],
+				files: [new File([fixtureXml], "ProbeFarm")],
 			},
 		});
 		await fireEvent.click(

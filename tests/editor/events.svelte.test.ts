@@ -4,13 +4,12 @@ import { expect, it } from "vitest";
 import { readEvents } from "../../src/lib/editor/events/event-operations.ts";
 import { VanillaEvents } from "../../src/lib/editor/events/Events.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 async function openEvents() {
-	const document = parser.parse(fullSaveXml);
+	const document = calendarFarmFixture();
 	const host = document.SaveGame.player;
 	Object.assign(host, {
 		eventsSeen: ["1", "Mod.Host_Event"],

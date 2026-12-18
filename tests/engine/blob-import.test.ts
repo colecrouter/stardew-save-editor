@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 
 import { Effect, Fiber, Stream } from "effect";
 import { deflate } from "pako";
@@ -16,18 +16,28 @@ import {
 	scalar,
 } from "../../src/lib/save-format/index.ts";
 import { requireDefined } from "../helpers/assertions.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { SaveProcessingNode } from "../helpers/save-processing-node.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 
 const codec = Effect.runSync(Effect.provide(SaveCodec, SaveCodecLive));
 const decode = requireDefined(codec.decodeBlob);
 
-it("streams public XML and compressed saves with byte-path parity and real worker transport", async () => {
-	const bytes = new Uint8Array(
-		await readFile(new URL("../TestSave", import.meta.url)),
-	);
+it("streams synthetic XML and compressed saves with byte-path parity and real worker transport", async () => {
+	const document = editorFixture();
+	// Vary an opaque string deterministically so compression still leaves
+	// enough input for multiple pushes and enough XML for multiple output chunks.
+	const payload = Array.from({ length: 1200 }, (_, index) =>
+		createHash("sha256").update(String(index)).digest("hex"),
+	).join("");
+	Object.assign(document.SaveGame, { streamingFixture: { payload } });
+	const bytes = new TextEncoder().encode(exportDocument(document));
+	const compressed = deflate(bytes);
+	expect(bytes.length).toBeGreaterThan(65_536);
+	expect(compressed.length).toBeGreaterThan(2_048);
 	const original = await Effect.runPromise(codec.decode(bytes));
 	expect(await Effect.runPromise(decode(new Blob([bytes])))).toEqual(original);
-	expect(await Effect.runPromise(decode(new Blob([deflate(bytes)])))).toEqual(
+	expect(await Effect.runPromise(decode(new Blob([compressed])))).toEqual(
 		original,
 	);
 	// Blob crosses the production RPC schema; opening its stream happens in the

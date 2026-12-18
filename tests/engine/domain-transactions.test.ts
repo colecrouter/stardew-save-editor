@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit, Fiber } from "effect";
 import { get } from "svelte/store";
@@ -20,11 +18,9 @@ import {
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
 import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
 import { malformedFixture } from "../helpers/fixtures/document.ts";
+import { exportDocument } from "../integration/helpers/codec.ts";
 import { editorResources, openDocument, openEditor } from "./editor-model.ts";
 import { inventoryFixture } from "./inventory-model.ts";
-
-const fixtureBytes = () =>
-	readFile(new URL("../../tests/TestSave", import.meta.url));
 
 it.effect(
 	"captured transaction capabilities reject writes after their program finishes",
@@ -362,7 +358,9 @@ it.effect(
 );
 
 it("calendar and bundle domain programs commit and export as one annotated group", async () => {
-	const opened = await openEditor(await fixtureBytes());
+	const opened = await openEditor(
+		new TextEncoder().encode(exportDocument(communityCenterFixture())),
+	);
 	try {
 		await opened.model.transact(
 			Effect.gen(function* () {

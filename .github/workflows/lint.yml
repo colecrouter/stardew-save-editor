@@ -36,24 +36,15 @@ jobs:
       - name: Check component-test Effect diagnostics
         run: vpr effect:diagnostics:tests
 
-      # Reuse the fixture build for production worker and transfer checks.
       - run: npx playwright install --with-deps chromium
-      - name: Verify save processing in a real browser
-        shell: bash
+      - name: Open and export through the built save worker
+        timeout-minutes: 5
         run: |
-          # Own the process group so cleanup stops both Vite+ and its preview server.
           setsid vp preview --host 127.0.0.1 --port 4269 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
           preview_pid=$!
           trap 'kill -- "-$preview_pid" 2>/dev/null || true' EXIT
           curl --retry 30 --retry-delay 1 --retry-connrefused --retry-max-time 30 --max-time 2 --fail --silent --output /dev/null http://127.0.0.1:4269/stardew-save-editor/
-          node tools/verify-save-processing-browser.mts --output "$RUNNER_TEMP/save-processing.json"
-      - name: Preserve browser regression evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: save-processing-browser
-          path: |
-            ${{ runner.temp }}/save-processing.json*
-            ${{ runner.temp }}/preview.log
-          if-no-files-found: ignore
-          retention-days: 7
+          node tools/smoke-editor-browser.mjs --worker-only
+      - name: Show preview server output on failure
+        if: failure()
+        run: cat "$RUNNER_TEMP/preview.log" 2>/dev/null || true

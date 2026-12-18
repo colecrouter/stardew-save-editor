@@ -10,35 +10,16 @@ import {
 	isHostFarmer,
 	type SaveDocument,
 } from "../../../src/lib/editor/session/domain.ts";
-import { getFixtureBaseline } from "../../helpers/fixture-context.ts";
-
-// Use the production codec, including equipment types and XML normalization.
-
-// Vitest provides the public baseline decoded once for the run. Standalone Node
-// callers and modified XML use a small local cache; every caller gets a clone.
-const parsedFixtures = new Map<string, SaveDocument>();
+// Decode each supplied XML document through the real codec. Vite's raw loader
+// retains the BOM that production byte decoding strips before parsing.
 export const parser = {
 	parse(xml: string): SaveDocument {
-		// Vite's raw loader retains the BOM while TextDecoder removes it. Both
-		// entry paths must address the same prepared baseline and codec input.
-		if (xml.charCodeAt(0) === 0xfeff) xml = xml.slice(1);
-		const cached = getFixtureBaseline(xml) ?? parsedFixtures.get(xml);
-		const saved = cached?.SaveGame ?? Schema.decodeSync(XmlSchema)(xml);
+		const saved = Schema.decodeSync(XmlSchema)(xml.replace(/^\uFEFF/u, ""));
 		const { player, farmhands } = saved;
-		// Real-save fixtures must meet the same editor envelope as production imports.
+		// A fixture must meet the same editor envelope as a production import.
 		if (!player || !isHostFarmer(player) || !Array.isArray(farmhands))
 			throw Error("Invalid editor fixture envelope");
-		if (cached) return structuredClone(cached);
-		const document: SaveDocument = {
-			SaveGame: { ...saved, player, farmhands },
-		};
-		// Bound fixture retention while keeping each test's mutable document isolated.
-		parsedFixtures.set(xml, structuredClone(document));
-		if (parsedFixtures.size > 4) {
-			const oldest = parsedFixtures.keys().next().value;
-			if (oldest !== undefined) parsedFixtures.delete(oldest);
-		}
-		return document;
+		return { SaveGame: { ...saved, player, farmhands } };
 	},
 };
 export const exportDocument = (document: SaveDocument) =>

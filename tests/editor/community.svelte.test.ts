@@ -3,14 +3,12 @@ import { expect, it } from "vitest";
 
 import { readCommunity } from "../../src/lib/editor/community/community-data";
 import { requireInstance } from "../helpers/assertions.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
-import { openTestEditorFromBytes } from "../integration/helpers/import-save.ts";
+import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
+import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 it("edits donations, changes membership and projects with Undo and a saved route that survives navigation", async () => {
-	const opened = await openTestEditorFromBytes(
-		new TextEncoder().encode(fullSaveXml),
-	);
+	const opened = await openTestEditor(communityCenterFixture());
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(

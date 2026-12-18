@@ -10,9 +10,9 @@ import {
 import { projectReview } from "../../src/lib/editor/review/review-projection.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history.ts";
 import { TransactionDraft } from "../../src/lib/editor/session/transaction-draft.ts";
+import { editorFixture } from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import {
 	catId,
 	dogId,
@@ -53,10 +53,10 @@ describe("existing pet editing", () => {
 		"changes only the requested fields, round-trips XML, and restores exact history",
 		() =>
 			Effect.gen(function* () {
-				// Review integrates the other feature projectors, so use one full-save
-				// case here; isolated boundary cases below keep their minimal fixtures.
+				// Seed the calendar for aggregate review, then decode the pet XML so
+				// the comparison includes the codec’s canonical defaults.
 				const document = parser.parse(
-					exportDocument(withPets(parser.parse(fullSaveXml))),
+					exportDocument(withPets(editorFixture())),
 				);
 				const session = yield* makeHistorySession(document);
 				const before = yield* session.snapshot;

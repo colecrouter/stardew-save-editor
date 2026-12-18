@@ -2,15 +2,14 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
 import { requireInstance } from "../helpers/assertions.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 // Reassignment must publish through the workspace's queue and preserve the
 // identity selected by other panels, even when that farmer becomes the host.
 it("reassigns farmers with keyboard buttons and native dragging while preserving selection and Undo", async () => {
-	const document = parser.parse(fullSaveXml),
+	const document = calendarFarmFixture(),
 		host = document.SaveGame.player,
 		guest = structuredClone(host);
 	const hostId = String(host.UniqueMultiplayerID),

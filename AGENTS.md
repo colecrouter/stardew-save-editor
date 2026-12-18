@@ -50,10 +50,10 @@ Documentation, formatting and unrelated lint fixes do not invalidate passing
 tests. Report the commands, results and why their scope fits the change. Avoid
 adding unrelated checks as requirements.
 
-- File: `npm test -- tests/editor/farm.test.ts`
-- Related files: `npm test -- tests/editor/farm`
-- Case: `npm test -- tests/editor/farm.test.ts -t "invalid farm"`
-- Domain: `npm test -- --project node`
+- File: `vp test tests/editor/farm.test.ts`
+- Related files: `vp test tests/editor/farm`
+- Case: `vp test tests/editor/farm.test.ts -t "invalid farm"`
+- Domain: `vp test --project node`
 - Components: `vpr test:browser`
 - Static checks: `vpr check`
 

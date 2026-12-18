@@ -1,6 +1,10 @@
 import { calendarFarmFixture } from "./farm.ts";
 
-export function communityCenterFixture() {
+export function communityCenterFixture(
+	additionalBundles: ReadonlyArray<
+		readonly [room: string, id: number, value: string, slots: number]
+	> = [],
+) {
 	const document = calendarFarmFixture();
 	const game = document.SaveGame;
 	// Define the complete Crafts Room so the last-bundle case reaches its
@@ -21,18 +25,25 @@ export function communityCenterFixture() {
 			27,
 		],
 	] as const;
-	game.bundleData = bundles.map(([id, value]) => ({
-		key: `Crafts Room/${id}`,
+	// Optional rows keep other rooms available only to cases that exercise them.
+	const definitions = [
+		...bundles.map(
+			([id, value, slots]) => ["Crafts Room", id, value, slots] as const,
+		),
+		...additionalBundles,
+	];
+	game.bundleData = definitions.map(([room, id, value]) => ({
+		key: `${room}/${id}`,
 		value,
 	}));
 	const center = {
 		$type: "StardewValley.Locations.CommunityCenter" as const,
 		name: "CommunityCenter",
-		bundles: bundles.map(([key, , slots]) => ({
+		bundles: definitions.map(([, key, , slots]) => ({
 			key,
 			value: Array.from({ length: slots }, () => false),
 		})),
-		bundleRewards: bundles.map(([key]) => ({ key, value: false })),
+		bundleRewards: definitions.map(([, key]) => ({ key, value: false })),
 		areasComplete: [false, false, false, false, false, false],
 	};
 	game.locations?.push(center);

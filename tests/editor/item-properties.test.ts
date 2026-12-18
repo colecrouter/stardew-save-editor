@@ -27,8 +27,6 @@ import {
 	malformedFixture,
 } from "../helpers/fixtures/document.ts";
 import { catalogChoices, createCatalogItem } from "../helpers/item-catalog.ts";
-import { parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 
 function required<A>(value: A | undefined): A {
 	if (value === undefined) throw Error("Missing fixture value");
@@ -51,9 +49,14 @@ function fixture() {
 		customModData: { tailored: "007" },
 		immunityBonus: 777,
 	};
-	document.SaveGame.player.shirtItem = structuredClone(
-		requireDefined(parser.parse(fullSaveXml).SaveGame.player.shirtItem),
-	);
+	// Color editing needs a saved clothing instance with a catalog identity.
+	document.SaveGame.player.shirtItem = {
+		$type: "StardewValley.Objects.Clothing",
+		itemId: "1097",
+		name: "Shirt",
+		indexInTileSheet: 97,
+		clothesType: "SHIRT",
+	};
 	return document;
 }
 const change = (

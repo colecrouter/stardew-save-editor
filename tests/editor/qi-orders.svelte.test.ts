@@ -7,10 +7,8 @@ import {
 	qiOrderTemplatesResource,
 } from "../../src/lib/editor/quests/qi-order-templates.ts";
 import { requireInstance } from "../helpers/assertions.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
-import { openTestEditorFromBytes } from "../integration/helpers/import-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 const definitions = await qiOrderTemplatesResource.promise;
@@ -20,7 +18,7 @@ const readQiOrders = (document: Parameters<typeof readBoard>[0]) =>
 it.each(["resolves", "fails"] as const)(
 	"keeps saved notices available when loading the catalog %s",
 	async (outcome) => {
-		const document = parser.parse(fullSaveXml);
+		const document = calendarFarmFixture();
 		Object.assign(document.SaveGame, {
 			availableSpecialOrders: [
 				{
@@ -89,7 +87,7 @@ it.each(["resolves", "fails"] as const)(
 // The real workspace exercises discrete offer fields, coordinated dialogs and
 // global Undo through one file queue; no domain transaction is stubbed out.
 it("enforces the shared board cap and confirms atomic activation/cancellation with Undo", async () => {
-	const document = parser.parse(fullSaveXml);
+	const document = calendarFarmFixture();
 	Object.assign(document.SaveGame, {
 		availableSpecialOrders: [],
 		specialOrders: [],
@@ -187,7 +185,7 @@ it("enforces the shared board cap and confirms atomic activation/cancellation wi
 });
 
 it("keeps completed and unknown active orders visible and read-only", async () => {
-	const document = parser.parse(fullSaveXml);
+	const document = calendarFarmFixture();
 	Object.assign(document.SaveGame, {
 		availableSpecialOrders: [],
 		specialOrders: [
@@ -243,9 +241,7 @@ it("keeps completed and unknown active orders visible and read-only", async () =
 });
 
 it("browses and filters Qi notices without changing offers, progress or history", async () => {
-	const opened = await openTestEditorFromBytes(
-		new TextEncoder().encode(fullSaveXml),
-	);
+	const opened = await openTestEditor(calendarFarmFixture());
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Qi orders" }));

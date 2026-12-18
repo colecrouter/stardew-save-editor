@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
 
 import { Schema } from "effect";
 import { chromium } from "playwright";
@@ -16,20 +17,36 @@ const argument = (name, fallback) => {
 const url = argument("--url", "http://127.0.0.1:4269/stardew-save-editor/");
 const output = argument("--output", "/tmp/v2-browser-smoke.json");
 const executablePath = argument("--chromium", undefined);
+const workerOnly = process.argv.includes("--worker-only");
 const browser = await chromium.launch({
 	headless: true,
 	...(executablePath === undefined ? {} : { executablePath }),
 });
 const decodeSave = Schema.decodeUnknownSync(XmlSchema);
 const bytes = readFileSync(new URL("../tests/TestSave", import.meta.url));
+// Compare the complete decoded save because encoding may canonicalize XML.
+/** @param {Buffer} exportedBytes @param {string} changedName */
+function assertExportedSave(exportedBytes, changedName) {
+	const expected = decodeSave(new TextDecoder().decode(bytes));
+	assert(expected.player, "Fixture has no player");
+	expected.player.farmName = changedName;
+	// Every farmhand shares the farm name; null imported slots remain untouched.
+	for (const farmer of expected.farmhands ?? [])
+		if (farmer) farmer.farmName = changedName;
+	assert.deepEqual(
+		decodeSave(new TextDecoder().decode(exportedBytes)),
+		expected,
+	);
+}
 const results = [];
 try {
-	for (const viewport of [
+	const viewports = [
 		{ width: 1440, height: 900 },
 		{ width: 1024, height: 600 },
 		{ width: 390, height: 900 },
 		{ width: 320, height: 700 },
-	]) {
+	];
+	for (const viewport of workerOnly ? viewports.slice(0, 1) : viewports) {
 		const context = await browser.newContext({
 			viewport,
 			acceptDownloads: true,
@@ -49,7 +66,7 @@ try {
 			await page.addInitScript(() =>
 				Reflect.deleteProperty(window, "showSaveFilePicker"),
 			);
-			if (viewport.width === 1440) {
+			if (!workerOnly && viewport.width === 1440) {
 				// Verify the deployed redirect artifacts under the configured base.
 				// The old backup entry should reveal the archive without another click.
 				const base = new URL("./", url);
@@ -61,7 +78,8 @@ try {
 				);
 				await page.locator("#original-save-backups[open]").waitFor();
 			}
-			await page.goto(url);
+			const calendarUrl = new URL("editor/calendar", url).href;
+			await page.goto(workerOnly ? calendarUrl : url);
 			/** @param {Buffer} buffer */
 			const load = async (buffer) => {
 				await page.getByLabel("Save file", { exact: true }).setInputFiles({
@@ -74,7 +92,91 @@ try {
 					.waitFor();
 				await page.evaluate(() => document.fonts.ready);
 			};
-			await load(bytes);
+			// CI covers the public save through the native Blob inflater in one session.
+			await load(workerOnly ? deflateSync(bytes) : bytes);
+			if (workerOnly) {
+				// CI exercises the emitted worker once under the deployed base path.
+				// The Vitest suite owns transport and round-trip assertions.
+				const workerPath = new URL(
+					"_app/immutable/workers/save-processing.worker-",
+					url,
+				);
+				const worker = page
+					.workers()
+					.find((candidate) => candidate.url().startsWith(workerPath.href));
+				assert(
+					worker,
+					"Expected the emitted save worker under the app base path",
+				);
+				const year = page.getByRole("spinbutton", {
+					name: "Year",
+					exact: true,
+				});
+				const originalYear = await year.inputValue();
+				await year.fill(String(Number(originalYear) + 1));
+				// Use the real Calendar draft and Kit navigation guard, then leave
+				// a focused Farm field via history to exercise the route lifecycle.
+				await Promise.all([
+					page.waitForEvent("dialog").then(async (dialog) => {
+						assert.equal(dialog.type(), "confirm");
+						await dialog.accept();
+					}),
+					page.locator('.section-links a[href$="/editor/farm"]').click(),
+				]);
+				await page.waitForURL("**/editor/farm");
+				const farmName = page.getByRole("textbox", {
+					name: "Farm name",
+					exact: true,
+				});
+				await farmName.fill("Route history farm");
+				await page.goBack();
+				await page.waitForURL(calendarUrl);
+				assert.equal(await year.inputValue(), originalYear);
+				await page.goForward();
+				await page.waitForURL("**/editor/farm");
+				assert.equal(await farmName.inputValue(), "Route history farm");
+				// Effect sends worker requests as [0, request]. Observe the export
+				// request on the emitted worker to catch fallback execution.
+				await worker.evaluate(() => {
+					addEventListener("message", (event) => {
+						const message = /** @type {unknown} */ (event.data);
+						const request =
+							Array.isArray(message) && message[0] === 0
+								? message[1]
+								: undefined;
+						if (
+							typeof request === "object" &&
+							request !== null &&
+							"tag" in request &&
+							request.tag === "exportSave"
+						)
+							Reflect.set(globalThis, "smokeExportObserved", true);
+					});
+				});
+				const [download] = await Promise.all([
+					page.waitForEvent("download"),
+					page
+						.getByRole("button", { name: "Export save", exact: true })
+						.click(),
+				]);
+				assert.equal(await download.failure(), null);
+				assert.equal(
+					await worker.evaluate(
+						() => Reflect.get(globalThis, "smokeExportObserved") === true,
+					),
+					true,
+					"Expected exportSave RPC on the emitted worker",
+				);
+				assert.equal(download.suggestedFilename(), "SmokeFarm_123");
+				assertExportedSave(
+					readFileSync(await download.path()),
+					"Route history farm",
+				);
+				await download.delete();
+				assert.deepEqual(errors, []);
+				results.push({ viewport, workerExport: true });
+				continue;
+			}
 			/** @param {string} id */
 			const navigate = async (id) => {
 				const sidebarLink = page.locator(
@@ -174,16 +276,7 @@ try {
 			const download = await downloadPending;
 			assert.equal(download.suggestedFilename(), "SmokeFarm_123");
 			const exportedBytes = readFileSync(await download.path());
-			const expected = decodeSave(new TextDecoder().decode(bytes));
-			assert(expected.player, "Fixture has no player");
-			expected.player.farmName = changedName;
-			// Every farmhand shares the farm name; null imported slots remain untouched.
-			for (const farmer of expected.farmhands ?? [])
-				if (farmer) farmer.farmName = changedName;
-			assert.deepEqual(
-				decodeSave(new TextDecoder().decode(exportedBytes)),
-				expected,
-			);
+			assertExportedSave(exportedBytes, changedName);
 			await page.getByRole("button", { name: "Exit", exact: true }).click();
 			await load(exportedBytes);
 			await navigate("farm");

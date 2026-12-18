@@ -2,15 +2,14 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
 import { readPregnancy } from "../../src/lib/editor/family/pregnancy-data.ts";
+import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
-import { parser } from "../integration/helpers/codec.ts";
-import { fullSaveXml } from "../integration/helpers/full-save.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
 // Exercise the real field controllers and transaction queue, not a callback mock.
 // The selected couple owns both the discrete toggle and grouped due-date typing.
 it("edits a spouse pregnancy with exact Undo/Redo and leaves other farmers unchanged", async () => {
-	const document = parser.parse(fullSaveXml);
+	const document = calendarFarmFixture();
 	const host = document.SaveGame.player;
 	Object.assign(host, {
 		friendshipData: [

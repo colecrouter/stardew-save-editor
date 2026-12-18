@@ -178,8 +178,8 @@
 
 			{#if bundle.id === 36 && !bundle.rewardAvailable}
 				<span class="bundle-note">No claimable item reward</span>
-			{:else if bundle.blueprint && !bundle.rewardAvailable}
-				<span class="bundle-note">Recipe rewards can crash the game</span>
+			{:else if bundle.rewardBlockReason && !bundle.rewardAvailable}
+				<span class="bundle-note">{bundle.rewardBlockReason}</span>
 			{:else}
 				<label class="availability">
 					<input

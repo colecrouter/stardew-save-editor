@@ -332,13 +332,15 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 				`The Community Center has ${areas.length} rooms recorded; the game expects 6 or 7`,
 			);
 
-		// The chest indexes every reward ID before checking its flag. When
-		// definitions are absent the game loads its own defaults instead.
+		// The chest indexes even collected rewards. Saved definitions merge
+		// with game defaults, so missing matches are only potential crashes.
 		if (bundleIds.size > 0) {
 			for (const reward of rewards) {
 				const idValue = toInt32(reward["key"]);
 				if (idValue !== undefined && !bundleIds.has(idValue))
-					errors.push(`Reward ${idValue} has no matching bundle definition`);
+					warnings.push(
+						`Reward ${idValue} has no saved bundle definition and may crash the game if missing from game defaults.`,
+					);
 			}
 		}
 	}

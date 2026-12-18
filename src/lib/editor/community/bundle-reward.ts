@@ -26,8 +26,10 @@ const rewardKinds: Record<string, string> = {
 // Convert.ToInt32 accepts a sign and surrounding whitespace for both the
 // bundle index and reward count. Match the whole token and reject overflow.
 export function bundleInteger(text: string | undefined) {
-	const token = text?.trim() ?? "";
-	if (!/^[+-]?\d+$/.test(token)) return;
+	// .NET integer whitespace is ASCII space and tab through carriage
+	// return. JavaScript trim also accepts nonbreaking spaces, which throw.
+	const token = text ?? "";
+	if (!/^[ \t-\r]*[+-]?\d+[ \t-\r]*$/.test(token)) return;
 	const value = Number(token);
 	return value >= -2147483648 && value <= 2147483647 ? value : undefined;
 }

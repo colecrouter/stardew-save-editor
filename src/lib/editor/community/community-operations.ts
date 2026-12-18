@@ -228,7 +228,7 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			if (
 				value &&
 				(bundle.id === 36 ||
-					bundle.blueprint === true ||
+					bundle.rewardBlockReason !== undefined ||
 					!bundle.completed ||
 					!bundle.reward)
 			)
@@ -264,11 +264,11 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			if (!after.rewardSupported)
 				return yield* invalid("This bundle's reward flags are unsupported.");
 			const pending =
-				// Completing a room can still award its other items. Skip recipes
-				// because the game can learn them before the reward is collected.
+				// Skip unsafe recipes and unreachable alias rewards while
+				// preserving ordinary rewards elsewhere in the room.
 				after.completed &&
 				after.id !== 36 &&
-				after.blueprint !== true &&
+				after.rewardBlockReason === undefined &&
 				Boolean(after.reward);
 			if (entry) entry.value = pending;
 			else if (pending)

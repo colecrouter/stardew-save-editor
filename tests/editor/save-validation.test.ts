@@ -522,12 +522,14 @@ describe("validateSave", () => {
 	it("checks even collected reward IDs when the save supplies its own definitions", () => {
 		const parsed = loadParsed();
 		communityCenter(parsed).bundleRewards?.push({ key: 999, value: false });
-		expect(validateSave(parsed).errors).toContain(
-			"Reward 999 has no matching bundle definition",
+		const result = validateSave(parsed);
+		expect(result.valid).toBe(true);
+		expect(result.warnings).toContainEqual(
+			expect.stringContaining("Reward 999"),
 		);
 		// Without saved definitions only the game knows the effective bundle IDs.
 		parsed.SaveGame.bundleData = [];
-		expect(validateSave(parsed).valid).toBe(true);
+		expect(validateSave(parsed).warnings).toEqual([]);
 	});
 
 	it("accepts unclaimed cabins, whose farmhands have no name", () => {

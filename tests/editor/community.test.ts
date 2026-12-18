@@ -339,6 +339,7 @@ it.effect.each([
 	"BAD 388 1",
 	"O 388 2147483648",
 	"O 495  30",
+	"O 495 \u00a030",
 	"O\t495 30",
 	" O 495 30",
 	"O  1",
@@ -454,12 +455,17 @@ it.each([
 
 // Torch is restored on load. Wicked Statue has two item IDs with the same
 // internal name, so checking a recipe output ID would miss the alternate one.
-it.effect.each(["BL 93 1", "BBL 84 1"])(
-	"completes a room without activating blueprint %s",
-	(reward) =>
+it.effect.each([
+	["Crafts Room/13", "BL 93 1"],
+	["Crafts Room/13", "BBL 84 1"],
+	["CraftsRoom/13", "O 495 30"],
+] as const)(
+	"completes a room without activating unsafe reward for %s (%s)",
+	([key, reward]) =>
 		Effect.gen(function* () {
 			const document = communityCenterFixture();
 			const entry = required(document.SaveGame.bundleData?.[0]);
+			entry.key = key;
 			entry.value = `Spring Foraging/${reward}/16 1 0/0`;
 			const session = yield* makeHistorySession(document);
 			yield* session.transact(
@@ -487,7 +493,6 @@ it.effect.each(["BL 93 1", "BBL 84 1"])(
 );
 
 it.effect.each([
-	["Crafts Room/13", "BBL 62 1"],
 	["Crafts Room/+13", "BBL 62 +1"],
 	["CraftsRoom/13", "BBL 62 1 extra"],
 ] as const)(

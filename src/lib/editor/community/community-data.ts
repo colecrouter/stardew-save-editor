@@ -38,7 +38,7 @@ export interface CommunityBundleView {
 		| undefined;
 	rewardAvailable: boolean;
 	rewardSupported: boolean;
-	blueprint?: boolean;
+	rewardBlockReason?: string | undefined;
 	rewardIdentified?: boolean;
 }
 export interface CommunityView {
@@ -135,6 +135,14 @@ function definition(key: string, value: string) {
 		requirements,
 		needed: needed ?? 0,
 		reward,
+		// The game indexes aliases but GetBundleRewards searches the saved
+		// key for the canonical room name. Keep existing flags clearable.
+		rewardBlockReason:
+			room && split[0] !== room.key
+				? "The game skips rewards under this room alias"
+				: isBlueprint(reward)
+					? "Recipe rewards can crash the game"
+					: undefined,
 		// Imported counts can be read even when unsafe to activate.
 		rewardMalformed: Boolean(parts[1]) && (!reward || reward.quantity <= 0),
 		supported,
@@ -220,7 +228,7 @@ export function readCommunity(document: SaveDocument): CommunityView {
 			submitted,
 			completed: supported && submitted >= (parsed?.needed ?? 0),
 			reward: parsed?.reward,
-			blueprint: isBlueprint(parsed?.reward),
+			rewardBlockReason: parsed.rewardBlockReason,
 			// Clearing a unique flag does not require editable donation slots.
 			rewardIdentified:
 				data.supported &&

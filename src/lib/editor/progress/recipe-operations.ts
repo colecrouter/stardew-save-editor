@@ -1,5 +1,6 @@
 import { Data, Effect, Result, Schema } from "effect";
 
+import { isBlueprint } from "../community/bundle-reward.ts";
 import { readCommunity } from "../community/community-data.ts";
 import { itemMetadataResource } from "../inventory/item-metadata.ts";
 import { type Farmer, farmers, type SaveDocument } from "../session/domain.ts";
@@ -220,7 +221,7 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 			// checks the item's internal name, including alternate IDs for the
 			// same item. Fetch metadata only when a pending blueprint needs it.
 			const pending = readCommunity(snapshot.state.document).bundles.filter(
-				(bundle) => bundle.rewardAvailable && bundle.blueprint === true,
+				(bundle) => bundle.rewardAvailable && isBlueprint(bundle.reward),
 			);
 			if (pending.length > 0) {
 				const catalog = yield* itemMetadataResource.load.pipe(

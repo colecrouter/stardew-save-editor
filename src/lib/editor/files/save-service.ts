@@ -62,6 +62,9 @@ export class SaveCodec extends Context.Service<
 // projecting away unknown saved fields.
 function validateDocument(saved: typeof ValueSchema.Type) {
 	return Effect.gen(function* () {
+		// SaveGame skips an absent farmhand list. Give editor callers the same
+		// empty roster while retaining every entry of an existing collection.
+		saved.farmhands ??= [];
 		yield* Schema.decodeUnknownEffect(envelope)(saved).pipe(
 			Effect.mapError((cause) => new SaveReadError({ stage: "shape", cause })),
 		);

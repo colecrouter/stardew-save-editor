@@ -46,3 +46,17 @@ it("rejects malformed mail containers in the decoded schema", () => {
 		Schema.SchemaError,
 	);
 });
+
+it("opens and re-exports a save with an omitted farmhand list", async () => {
+	const game = editorFixture().SaveGame;
+	// Omit the element entirely to exercise the game's single-player fallback.
+	const { farmhands: _farmhands, ...solo } = game;
+	const bytes = new TextEncoder().encode(Schema.encodeSync(XmlSchema)(solo));
+	const codec = Effect.runSync(Effect.provide(SaveCodec, SaveCodecLive));
+	const document = await Effect.runPromise(codec.decode(bytes));
+	expect(document.SaveGame.farmhands).toEqual([]);
+	const output = await Effect.runPromise(codec.encode(document));
+	expect(
+		(await Effect.runPromise(codec.decode(output))).SaveGame.farmhands,
+	).toEqual([]);
+});

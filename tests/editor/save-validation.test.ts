@@ -435,7 +435,7 @@ describe("validateSave", () => {
 			const definition = parsed.SaveGame.bundleData?.find(
 				(entry) => entry.key === "Abandoned Joja Mart/36",
 			);
-			if (!reward || !definition)
+			if (!reward || definition?.value == null)
 				throw new Error("Expected Missing Bundle data");
 			reward.value = true;
 			// Keep the fixture's bundle fields and vary only the item the chest reads.

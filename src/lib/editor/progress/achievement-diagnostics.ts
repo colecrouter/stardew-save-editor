@@ -107,6 +107,8 @@ export function extraAchievementDiagnostics(
 			(piece) =>
 				Number.isFinite(piece.key.X) &&
 				Number.isFinite(piece.key.Y) &&
+				// Missing item IDs cannot establish a museum donation.
+				piece.value !== null &&
 				piece.value.length > 0,
 		) &&
 		new Set(positions).size === pieces.length &&

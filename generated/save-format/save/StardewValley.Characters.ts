@@ -30,7 +30,7 @@ export type T_StardewValley_Characters_CatPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -104,7 +104,7 @@ export const T_StardewValley_Characters_CatPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },
@@ -177,7 +177,7 @@ export type T_StardewValley_Characters_ChildPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -244,7 +244,7 @@ export const T_StardewValley_Characters_ChildPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },
@@ -310,7 +310,7 @@ export type T_StardewValley_Characters_DogPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -384,7 +384,7 @@ export const T_StardewValley_Characters_DogPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },
@@ -457,7 +457,7 @@ export type T_StardewValley_Characters_HorsePayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -523,7 +523,7 @@ export const T_StardewValley_Characters_HorsePayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },
@@ -588,7 +588,7 @@ export type T_StardewValley_Characters_JunimoPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -657,7 +657,7 @@ export const T_StardewValley_Characters_JunimoPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },
@@ -725,7 +725,7 @@ export type T_StardewValley_Characters_JunimoHarvesterPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -791,7 +791,7 @@ export const T_StardewValley_Characters_JunimoHarvesterPayloadSchema = Xml.objec
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },
@@ -856,7 +856,7 @@ export type T_StardewValley_Characters_PetPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -930,7 +930,7 @@ export const T_StardewValley_Characters_PetPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },
@@ -1003,7 +1003,7 @@ export type T_StardewValley_Characters_RaccoonPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -1067,7 +1067,7 @@ export const T_StardewValley_Characters_RaccoonPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },
@@ -1130,7 +1130,7 @@ export type T_StardewValley_Characters_TrashBearPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -1193,7 +1193,7 @@ export const T_StardewValley_Characters_TrashBearPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },

@@ -24,7 +24,7 @@ export type T_StardewValley_Quests_CraftingQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"isBigCraftable"?: (boolean) | null;
 	"indexToCraft"?: string;
@@ -50,7 +50,7 @@ export const T_StardewValley_Quests_CraftingQuestPayloadSchema = Xml.object({
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["isBigCraftable"]: { xmlName: "isBigCraftable", codec: Xml.nullable(Xml.scalar("System.Boolean")), optional: true },
 	["indexToCraft"]: { xmlName: "indexToCraft", codec: Xml.scalar("System.String"), optional: true },
@@ -88,7 +88,7 @@ export type T_StardewValley_Quests_FishingQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"target"?: string;
 	"targetMessage"?: string;
@@ -121,7 +121,7 @@ export const T_StardewValley_Quests_FishingQuestPayloadSchema = Xml.object({
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["target"]: { xmlName: "target", codec: Xml.scalar("System.String"), optional: true },
 	["targetMessage"]: { xmlName: "targetMessage", codec: Xml.scalar("System.String"), optional: true },
@@ -153,7 +153,7 @@ export type T_StardewValley_Quests_GoSomewhereQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"whereToGo"?: string;
 	[extra: string]: unknown;
@@ -178,7 +178,7 @@ export const T_StardewValley_Quests_GoSomewhereQuestPayloadSchema = Xml.object({
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["whereToGo"]: { xmlName: "whereToGo", codec: Xml.scalar("System.String"), optional: true },
 });
@@ -202,7 +202,7 @@ export type T_StardewValley_Quests_HaveBuildingQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"buildingType"?: string;
 	[extra: string]: unknown;
@@ -227,7 +227,7 @@ export const T_StardewValley_Quests_HaveBuildingQuestPayloadSchema = Xml.object(
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["buildingType"]: { xmlName: "buildingType", codec: Xml.scalar("System.String"), optional: true },
 });
@@ -251,7 +251,7 @@ export type T_StardewValley_Quests_ItemDeliveryQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"targetMessage"?: string;
 	"target"?: string;
@@ -282,7 +282,7 @@ export const T_StardewValley_Quests_ItemDeliveryQuestPayloadSchema = Xml.object(
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["targetMessage"]: { xmlName: "targetMessage", codec: Xml.scalar("System.String"), optional: true },
 	["target"]: { xmlName: "target", codec: Xml.scalar("System.String"), optional: true },
@@ -312,7 +312,7 @@ export type T_StardewValley_Quests_ItemHarvestQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"itemIndex"?: string;
 	"number"?: number;
@@ -338,7 +338,7 @@ export const T_StardewValley_Quests_ItemHarvestQuestPayloadSchema = Xml.object({
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["itemIndex"]: { xmlName: "itemIndex", codec: Xml.scalar("System.String"), optional: true },
 	["number"]: { xmlName: "number", codec: Xml.scalar("System.Int32"), optional: true },
@@ -363,7 +363,7 @@ export type T_StardewValley_Quests_LostItemQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"npcName"?: string;
 	"locationOfItem"?: string;
@@ -394,7 +394,7 @@ export const T_StardewValley_Quests_LostItemQuestPayloadSchema = Xml.object({
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["npcName"]: { xmlName: "npcName", codec: Xml.scalar("System.String"), optional: true },
 	["locationOfItem"]: { xmlName: "locationOfItem", codec: Xml.scalar("System.String"), optional: true },
@@ -424,7 +424,7 @@ export type T_StardewValley_Quests_QuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	[extra: string]: unknown;
 };
@@ -448,7 +448,7 @@ export const T_StardewValley_Quests_QuestPayloadSchema = Xml.object({
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 });
 export const T_StardewValley_Quests_QuestSchema: Xml.Codec<T_StardewValley_Quests_Quest> = Xml.lazy(() => Xml.polymorphic("StardewValley.Quests.Quest", [{ id: "StardewValley.Quests.CraftingQuest", name: "CraftingQuest", namespace: "", codec: T_StardewValley_Quests_CraftingQuestPayloadSchema }, { id: "StardewValley.Quests.FishingQuest", name: "FishingQuest", namespace: "", codec: T_StardewValley_Quests_FishingQuestPayloadSchema }, { id: "StardewValley.Quests.GoSomewhereQuest", name: "GoSomewhereQuest", namespace: "", codec: T_StardewValley_Quests_GoSomewhereQuestPayloadSchema }, { id: "StardewValley.Quests.HaveBuildingQuest", name: "HaveBuildingQuest", namespace: "", codec: T_StardewValley_Quests_HaveBuildingQuestPayloadSchema }, { id: "StardewValley.Quests.ItemDeliveryQuest", name: "ItemDeliveryQuest", namespace: "", codec: T_StardewValley_Quests_ItemDeliveryQuestPayloadSchema }, { id: "StardewValley.Quests.ItemHarvestQuest", name: "ItemHarvestQuest", namespace: "", codec: T_StardewValley_Quests_ItemHarvestQuestPayloadSchema }, { id: "StardewValley.Quests.LostItemQuest", name: "LostItemQuest", namespace: "", codec: T_StardewValley_Quests_LostItemQuestPayloadSchema }, { id: "StardewValley.Quests.Quest", name: "Quest", namespace: "", codec: T_StardewValley_Quests_QuestPayloadSchema }, { id: "StardewValley.Quests.ResourceCollectionQuest", name: "ResourceCollectionQuest", namespace: "", codec: T_StardewValley_Quests_ResourceCollectionQuestPayloadSchema }, { id: "StardewValley.Quests.SecretLostItemQuest", name: "SecretLostItemQuest", namespace: "", codec: T_StardewValley_Quests_SecretLostItemQuestPayloadSchema }, { id: "StardewValley.Quests.SlayMonsterQuest", name: "SlayMonsterQuest", namespace: "", codec: T_StardewValley_Quests_SlayMonsterQuestPayloadSchema }, { id: "StardewValley.Quests.SocializeQuest", name: "SocializeQuest", namespace: "", codec: T_StardewValley_Quests_SocializeQuestPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Quests_Quest>;
@@ -471,7 +471,7 @@ export type T_StardewValley_Quests_ResourceCollectionQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"target"?: string;
 	"targetMessage"?: string;
@@ -504,7 +504,7 @@ export const T_StardewValley_Quests_ResourceCollectionQuestPayloadSchema = Xml.o
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["target"]: { xmlName: "target", codec: Xml.scalar("System.String"), optional: true },
 	["targetMessage"]: { xmlName: "targetMessage", codec: Xml.scalar("System.String"), optional: true },
@@ -536,7 +536,7 @@ export type T_StardewValley_Quests_SecretLostItemQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"npcName"?: string;
 	"friendshipReward"?: number;
@@ -565,7 +565,7 @@ export const T_StardewValley_Quests_SecretLostItemQuestPayloadSchema = Xml.objec
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["npcName"]: { xmlName: "npcName", codec: Xml.scalar("System.String"), optional: true },
 	["friendshipReward"]: { xmlName: "friendshipReward", codec: Xml.scalar("System.Int32"), optional: true },
@@ -593,7 +593,7 @@ export type T_StardewValley_Quests_SlayMonsterQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"targetMessage"?: string;
 	"monsterName"?: string;
@@ -628,7 +628,7 @@ export const T_StardewValley_Quests_SlayMonsterQuestPayloadSchema = Xml.object({
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["targetMessage"]: { xmlName: "targetMessage", codec: Xml.scalar("System.String"), optional: true },
 	["monsterName"]: { xmlName: "monsterName", codec: Xml.scalar("System.String"), optional: true },
@@ -662,7 +662,7 @@ export type T_StardewValley_Quests_SocializeQuestPayload = {
 	"dayQuestAccepted"?: number;
 	"nextQuests"?: Array<(string) | null>;
 	"completionString"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questTitle"?: string;
 	"whoToGreet"?: Array<(string) | null>;
 	"total"?: number;
@@ -690,7 +690,7 @@ export const T_StardewValley_Quests_SocializeQuestPayloadSchema = Xml.object({
 	["dayQuestAccepted"]: { xmlName: "dayQuestAccepted", codec: Xml.scalar("System.Int32"), optional: true },
 	["nextQuests"]: { xmlName: "nextQuests", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "int", undefined), optional: true },
 	["completionString"]: { xmlName: "completionString", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questTitle"]: { xmlName: "questTitle", codec: Xml.scalar("System.String"), optional: true },
 	["whoToGreet"]: { xmlName: "whoToGreet", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "string", undefined), optional: true },
 	["total"]: { xmlName: "total", codec: Xml.scalar("System.Int32"), optional: true },

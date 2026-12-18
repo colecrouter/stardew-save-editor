@@ -60,3 +60,24 @@ it("opens and re-exports a save with an omitted farmhand list", async () => {
 		(await Effect.runPromise(codec.decode(output))).SaveGame.farmhands,
 	).toEqual([]);
 });
+
+it("preserves nil and empty dictionary values separately through XML (#295)", () => {
+	// A mod can clear a value while retaining its key. Both the player's modData
+	// and the root CustomData dictionary use the game's string serializer.
+	const entries = `<item><key><string>cleared</string></key><value><string xsi:nil="true"/></value></item>
+		<item><key><string>empty</string></key><value><string/></value></item>`;
+	const xml = `<SaveGame xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+		<player><modData>${entries}</modData></player><CustomData>${entries}</CustomData></SaveGame>`;
+	const decode = Schema.decodeSync(XmlSchema);
+	const saved = decode(Schema.encodeSync(XmlSchema)(decode(xml)));
+	const expected = [
+		{ key: "cleared", value: null },
+		{ key: "empty", value: "" },
+	];
+	expect(saved.player?.modData).toEqual(expected);
+	expect(saved.CustomData).toEqual(expected);
+	// The CLR dictionary still requires non-null keys.
+	expect(() =>
+		decode(xml.replace("<string>cleared</string>", '<string xsi:nil="true"/>')),
+	).toThrow(Schema.SchemaError);
+});

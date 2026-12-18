@@ -30,7 +30,7 @@ export type T_Example_ContainerPayload = {
 	"Pet"?: T_Example_Animal;
 	"Pets"?: Array<(T_Example_Animal) | null>;
 	"Holder"?: T_Example_Holder;
-	"Labels"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"Labels"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"Animals"?: Array<{ key: string; value: T_Example_Animal; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
@@ -40,7 +40,7 @@ export const T_Example_ContainerPayloadSchema = Xml.object({
 	["Pet"]: { xmlName: "Pet", codec: Xml.lazy(() => T_Example_AnimalSchema), optional: true },
 	["Pets"]: { xmlName: "Pets", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_Example_AnimalSchema)), "Animal", undefined), optional: true },
 	["Holder"]: { xmlName: "Holder", codec: Xml.lazy(() => T_Example_HolderSchema), optional: true },
-	["Labels"]: { xmlName: "Labels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["Labels"]: { xmlName: "Labels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.lazy(() => T_Example_AnimalSchema), "Animal"), optional: true },
 });
 export const T_Example_ContainerSchema: Xml.Codec<T_Example_Container> = Xml.lazy(() => Xml.polymorphic("Example.Container", [{ id: "Example.Container", name: "Container", namespace: "", codec: T_Example_ContainerPayloadSchema }])) as Xml.Codec<T_Example_Container>;

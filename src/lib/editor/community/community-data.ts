@@ -204,7 +204,8 @@ export function readCommunity(document: SaveDocument): CommunityView {
 		const key = entry.key;
 		// One disabled ambiguity row avoids duplicate keyed elements without dropping any saved entries.
 		if (bundles.some((row) => row.key === key)) continue;
-		const parsed = definition(key, entry.value);
+		// Keep nil definitions visible as unsupported rows without inventing progress.
+		const parsed = definition(key, entry.value ?? "");
 		const peers = data.progress.entries.filter(
 			(row) => progressId(row) === parsed?.id,
 		);

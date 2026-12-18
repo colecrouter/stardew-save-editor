@@ -9,7 +9,7 @@ import { T_StardewValley_SpecialOrders_Objectives_OrderObjectiveSchema } from ".
 import { T_StardewValley_SpecialOrders_Rewards_OrderRewardSchema } from "./StardewValley.SpecialOrders.Rewards.ts";
 
 export type T_StardewValley_SpecialOrders_SpecialOrderPayload = {
-	"preSelectedItems"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"preSelectedItems"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"selectedRandomElements"?: Array<{ key: string; value: number; [extra: string]: unknown }>;
 	"objectives"?: Array<T_StardewValley_SpecialOrders_Objectives_OrderObjective>;
 	"generationSeed"?: number;
@@ -36,7 +36,7 @@ export type T_StardewValley_SpecialOrders_SpecialOrderPayload = {
 export type T_StardewValley_SpecialOrders_SpecialOrder = T_StardewValley_SpecialOrders_SpecialOrderPayload;
 
 export const T_StardewValley_SpecialOrders_SpecialOrderPayloadSchema = Xml.object({
-	["preSelectedItems"]: { xmlName: "preSelectedItems", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["preSelectedItems"]: { xmlName: "preSelectedItems", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["selectedRandomElements"]: { xmlName: "selectedRandomElements", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.Int32"), "int"), optional: true },
 	["objectives"]: { xmlName: "objectives", codec: Xml.sequence(Xml.lazy(() => T_StardewValley_SpecialOrders_Objectives_OrderObjectiveSchema), undefined), repeated: true, optional: true },
 	["generationSeed"]: { xmlName: "generationSeed", codec: Xml.scalar("System.Int32"), optional: true },

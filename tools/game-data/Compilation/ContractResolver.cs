@@ -187,7 +187,11 @@ internal sealed class ContractResolver(Catalog catalog)
 			identity = keyId;
 		}
 		else if (key.Kind is not ("scalar" or "enum")) throw new InvalidDataException($"{path}: unsupported dictionary key");
-		return new("dictionary", Key: key, Value: Value(valueId, path + ".value"), KeyName: metadata.ItemName(keyId, true), ValueName: metadata.ItemName(valueId, true), KeyIdentity: identity);
+		// The game's string value serializer can write a nil payload (e.g. modData).
+		// Keep it distinct from an empty string. Dictionary keys still require a value.
+		var value = Value(valueId, path + ".value");
+		if (valueId == "System.String") value = new("nullable", Value: value);
+		return new("dictionary", Key: key, Value: value, KeyName: metadata.ItemName(keyId, true), ValueName: metadata.ItemName(valueId, true), KeyIdentity: identity);
 	}
 	// Recognize a SaveablePair<K,V> entry type and return its key and value types.
 	// Its XML equals a dictionary entry only while it holds exactly the one-element

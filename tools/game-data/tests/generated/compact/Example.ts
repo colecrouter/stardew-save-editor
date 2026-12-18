@@ -134,14 +134,14 @@ export type T_Example_RootPayload = {
 	"Left"?: T_Example_Node;
 	"Right"?: T_Other_Node;
 	"Position"?: T_Example_Point;
-	"Labels"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
-	"OtherLabels"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"Labels"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
+	"OtherLabels"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"Children"?: Array<(T_Example_Node) | null>;
 	"Other"?: T_Example_Derived;
 	"Last"?: T_Example_Grandchild;
 	"Marker"?: T_Example_Marker;
-	"CaseLabels"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
-	"OtherCaseLabels"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"CaseLabels"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
+	"OtherCaseLabels"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_Example_Root = T_Example_RootPayload;
@@ -153,14 +153,14 @@ export const T_Example_RootPayloadSchema = Xml.object({
 	["Left"]: { xmlName: "Left", codec: Xml.lazy(() => T_Example_NodeSchema), optional: true },
 	["Right"]: { xmlName: "Right", codec: Xml.lazy(() => T_Other_NodeSchema), optional: true },
 	["Position"]: { xmlName: "Position", codec: Xml.lazy(() => T_Example_PointSchema), optional: true },
-	["Labels"]: { xmlName: "Labels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
-	["OtherLabels"]: { xmlName: "OtherLabels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["Labels"]: { xmlName: "Labels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
+	["OtherLabels"]: { xmlName: "OtherLabels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["Children"]: { xmlName: "Children", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_Example_NodeSchema)), "Node", undefined), optional: true },
 	["Other"]: { xmlName: "Other", codec: Xml.lazy(() => T_Example_DerivedSchema), optional: true },
 	["Last"]: { xmlName: "Last", codec: Xml.lazy(() => T_Example_GrandchildSchema), optional: true },
 	["Marker"]: { xmlName: "Marker", codec: Xml.lazy(() => T_Example_MarkerSchema), optional: true },
-	["CaseLabels"]: { xmlName: "CaseLabels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string", "ordinalIgnoreCase"), optional: true },
-	["OtherCaseLabels"]: { xmlName: "OtherCaseLabels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string", "ordinalIgnoreCase"), optional: true },
+	["CaseLabels"]: { xmlName: "CaseLabels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string", "ordinalIgnoreCase"), optional: true },
+	["OtherCaseLabels"]: { xmlName: "OtherCaseLabels", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string", "ordinalIgnoreCase"), optional: true },
 });
 export const T_Example_RootSchema: Xml.Codec<T_Example_Root> = Xml.lazy(() => Xml.polymorphic("Example.Root", [{ id: "Example.Root", name: "Root", namespace: "", codec: T_Example_RootPayloadSchema }])) as Xml.Codec<T_Example_Root>;
 

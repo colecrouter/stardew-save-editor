@@ -56,7 +56,7 @@ export type T_StardewValley_AnimalHousePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"animalLimit"?: number;
 	"animalsThatLiveHere"?: Array<bigint>;
 	[extra: string]: unknown;
@@ -88,7 +88,7 @@ export const T_StardewValley_AnimalHousePayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["animalLimit"]: { xmlName: "animalLimit", codec: Xml.scalar("System.Int32"), optional: true },
 	["animalsThatLiveHere"]: { xmlName: "animalsThatLiveHere", codec: Xml.wrapped(Xml.scalar("System.Int64"), "long", undefined), optional: true },
 });
@@ -152,7 +152,7 @@ export type T_StardewValley_CharacterPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Character = (T_StardewValley_CharacterPayload & { readonly $type: "StardewValley.Character" }) | (T_StardewValley_Characters_CatPayload & { readonly $type: "StardewValley.Characters.Cat" }) | (T_StardewValley_Characters_ChildPayload & { readonly $type: "StardewValley.Characters.Child" }) | (T_StardewValley_Characters_DogPayload & { readonly $type: "StardewValley.Characters.Dog" }) | (T_StardewValley_Characters_HorsePayload & { readonly $type: "StardewValley.Characters.Horse" }) | (T_StardewValley_Characters_JunimoPayload & { readonly $type: "StardewValley.Characters.Junimo" }) | (T_StardewValley_Characters_JunimoHarvesterPayload & { readonly $type: "StardewValley.Characters.JunimoHarvester" }) | (T_StardewValley_Characters_PetPayload & { readonly $type: "StardewValley.Characters.Pet" }) | (T_StardewValley_Characters_RaccoonPayload & { readonly $type: "StardewValley.Characters.Raccoon" }) | (T_StardewValley_Characters_TrashBearPayload & { readonly $type: "StardewValley.Characters.TrashBear" }) | (T_StardewValley_FarmAnimalPayload & { readonly $type: "StardewValley.FarmAnimal" }) | (T_StardewValley_FarmerPayload & { readonly $type: "StardewValley.Farmer" }) | (T_StardewValley_Monsters_AngryRogerPayload & { readonly $type: "StardewValley.Monsters.AngryRoger" }) | (T_StardewValley_Monsters_BatPayload & { readonly $type: "StardewValley.Monsters.Bat" }) | (T_StardewValley_Monsters_BigSlimePayload & { readonly $type: "StardewValley.Monsters.BigSlime" }) | (T_StardewValley_Monsters_BlueSquidPayload & { readonly $type: "StardewValley.Monsters.BlueSquid" }) | (T_StardewValley_Monsters_BugPayload & { readonly $type: "StardewValley.Monsters.Bug" }) | (T_StardewValley_Monsters_DinoMonsterPayload & { readonly $type: "StardewValley.Monsters.DinoMonster" }) | (T_StardewValley_Monsters_DuggyPayload & { readonly $type: "StardewValley.Monsters.Duggy" }) | (T_StardewValley_Monsters_DustSpiritPayload & { readonly $type: "StardewValley.Monsters.DustSpirit" }) | (T_StardewValley_Monsters_DwarvishSentryPayload & { readonly $type: "StardewValley.Monsters.DwarvishSentry" }) | (T_StardewValley_Monsters_FlyPayload & { readonly $type: "StardewValley.Monsters.Fly" }) | (T_StardewValley_Monsters_GhostPayload & { readonly $type: "StardewValley.Monsters.Ghost" }) | (T_StardewValley_Monsters_GreenSlimePayload & { readonly $type: "StardewValley.Monsters.GreenSlime" }) | (T_StardewValley_Monsters_GrubPayload & { readonly $type: "StardewValley.Monsters.Grub" }) | (T_StardewValley_Monsters_HotHeadPayload & { readonly $type: "StardewValley.Monsters.HotHead" }) | (T_StardewValley_Monsters_LavaLurkPayload & { readonly $type: "StardewValley.Monsters.LavaLurk" }) | (T_StardewValley_Monsters_LeaperPayload & { readonly $type: "StardewValley.Monsters.Leaper" }) | (T_StardewValley_Monsters_MetalHeadPayload & { readonly $type: "StardewValley.Monsters.MetalHead" }) | (T_StardewValley_Monsters_MonsterPayload & { readonly $type: "StardewValley.Monsters.Monster" }) | (T_StardewValley_Monsters_MummyPayload & { readonly $type: "StardewValley.Monsters.Mummy" }) | (T_StardewValley_Monsters_RockCrabPayload & { readonly $type: "StardewValley.Monsters.RockCrab" }) | (T_StardewValley_Monsters_RockGolemPayload & { readonly $type: "StardewValley.Monsters.RockGolem" }) | (T_StardewValley_Monsters_SerpentPayload & { readonly $type: "StardewValley.Monsters.Serpent" }) | (T_StardewValley_Monsters_ShadowBrutePayload & { readonly $type: "StardewValley.Monsters.ShadowBrute" }) | (T_StardewValley_Monsters_ShadowGirlPayload & { readonly $type: "StardewValley.Monsters.ShadowGirl" }) | (T_StardewValley_Monsters_ShadowGuyPayload & { readonly $type: "StardewValley.Monsters.ShadowGuy" }) | (T_StardewValley_Monsters_ShadowShamanPayload & { readonly $type: "StardewValley.Monsters.ShadowShaman" }) | (T_StardewValley_Monsters_ShooterPayload & { readonly $type: "StardewValley.Monsters.Shooter" }) | (T_StardewValley_Monsters_SkeletonPayload & { readonly $type: "StardewValley.Monsters.Skeleton" }) | (T_StardewValley_Monsters_SpikerPayload & { readonly $type: "StardewValley.Monsters.Spiker" }) | (T_StardewValley_Monsters_SquidKidPayload & { readonly $type: "StardewValley.Monsters.SquidKid" }) | (T_StardewValley_NPCPayload & { readonly $type: "StardewValley.NPC" }) | Xml.UnknownObject;
@@ -180,7 +180,7 @@ export const T_StardewValley_CharacterPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_CharacterSchema: Xml.Codec<T_StardewValley_Character> = Xml.lazy(() => Xml.polymorphic("StardewValley.Character", [{ id: "StardewValley.Character", name: "Character", namespace: "", codec: T_StardewValley_CharacterPayloadSchema }, { id: "StardewValley.Characters.Cat", name: "Cat", namespace: "", codec: T_StardewValley_Characters_CatPayloadSchema }, { id: "StardewValley.Characters.Child", name: "Child", namespace: "", codec: T_StardewValley_Characters_ChildPayloadSchema }, { id: "StardewValley.Characters.Dog", name: "Dog", namespace: "", codec: T_StardewValley_Characters_DogPayloadSchema }, { id: "StardewValley.Characters.Horse", name: "Horse", namespace: "", codec: T_StardewValley_Characters_HorsePayloadSchema }, { id: "StardewValley.Characters.Junimo", name: "Junimo", namespace: "", codec: T_StardewValley_Characters_JunimoPayloadSchema }, { id: "StardewValley.Characters.JunimoHarvester", name: "JunimoHarvester", namespace: "", codec: T_StardewValley_Characters_JunimoHarvesterPayloadSchema }, { id: "StardewValley.Characters.Pet", name: "Pet", namespace: "", codec: T_StardewValley_Characters_PetPayloadSchema }, { id: "StardewValley.Characters.Raccoon", name: "Raccoon", namespace: "", codec: T_StardewValley_Characters_RaccoonPayloadSchema }, { id: "StardewValley.Characters.TrashBear", name: "TrashBear", namespace: "", codec: T_StardewValley_Characters_TrashBearPayloadSchema }, { id: "StardewValley.FarmAnimal", name: "FarmAnimal", namespace: "", codec: T_StardewValley_FarmAnimalPayloadSchema }, { id: "StardewValley.Farmer", name: "Farmer", namespace: "", codec: T_StardewValley_FarmerPayloadSchema }, { id: "StardewValley.Monsters.AngryRoger", name: "AngryRoger", namespace: "", codec: T_StardewValley_Monsters_AngryRogerPayloadSchema }, { id: "StardewValley.Monsters.Bat", name: "Bat", namespace: "", codec: T_StardewValley_Monsters_BatPayloadSchema }, { id: "StardewValley.Monsters.BigSlime", name: "BigSlime", namespace: "", codec: T_StardewValley_Monsters_BigSlimePayloadSchema }, { id: "StardewValley.Monsters.BlueSquid", name: "BlueSquid", namespace: "", codec: T_StardewValley_Monsters_BlueSquidPayloadSchema }, { id: "StardewValley.Monsters.Bug", name: "Bug", namespace: "", codec: T_StardewValley_Monsters_BugPayloadSchema }, { id: "StardewValley.Monsters.DinoMonster", name: "DinoMonster", namespace: "", codec: T_StardewValley_Monsters_DinoMonsterPayloadSchema }, { id: "StardewValley.Monsters.Duggy", name: "Duggy", namespace: "", codec: T_StardewValley_Monsters_DuggyPayloadSchema }, { id: "StardewValley.Monsters.DustSpirit", name: "DustSpirit", namespace: "", codec: T_StardewValley_Monsters_DustSpiritPayloadSchema }, { id: "StardewValley.Monsters.DwarvishSentry", name: "DwarvishSentry", namespace: "", codec: T_StardewValley_Monsters_DwarvishSentryPayloadSchema }, { id: "StardewValley.Monsters.Fly", name: "Fly", namespace: "", codec: T_StardewValley_Monsters_FlyPayloadSchema }, { id: "StardewValley.Monsters.Ghost", name: "Ghost", namespace: "", codec: T_StardewValley_Monsters_GhostPayloadSchema }, { id: "StardewValley.Monsters.GreenSlime", name: "GreenSlime", namespace: "", codec: T_StardewValley_Monsters_GreenSlimePayloadSchema }, { id: "StardewValley.Monsters.Grub", name: "Grub", namespace: "", codec: T_StardewValley_Monsters_GrubPayloadSchema }, { id: "StardewValley.Monsters.HotHead", name: "HotHead", namespace: "", codec: T_StardewValley_Monsters_HotHeadPayloadSchema }, { id: "StardewValley.Monsters.LavaLurk", name: "LavaLurk", namespace: "", codec: T_StardewValley_Monsters_LavaLurkPayloadSchema }, { id: "StardewValley.Monsters.Leaper", name: "Leaper", namespace: "", codec: T_StardewValley_Monsters_LeaperPayloadSchema }, { id: "StardewValley.Monsters.MetalHead", name: "MetalHead", namespace: "", codec: T_StardewValley_Monsters_MetalHeadPayloadSchema }, { id: "StardewValley.Monsters.Monster", name: "Monster", namespace: "", codec: T_StardewValley_Monsters_MonsterPayloadSchema }, { id: "StardewValley.Monsters.Mummy", name: "Mummy", namespace: "", codec: T_StardewValley_Monsters_MummyPayloadSchema }, { id: "StardewValley.Monsters.RockCrab", name: "RockCrab", namespace: "", codec: T_StardewValley_Monsters_RockCrabPayloadSchema }, { id: "StardewValley.Monsters.RockGolem", name: "RockGolem", namespace: "", codec: T_StardewValley_Monsters_RockGolemPayloadSchema }, { id: "StardewValley.Monsters.Serpent", name: "Serpent", namespace: "", codec: T_StardewValley_Monsters_SerpentPayloadSchema }, { id: "StardewValley.Monsters.ShadowBrute", name: "ShadowBrute", namespace: "", codec: T_StardewValley_Monsters_ShadowBrutePayloadSchema }, { id: "StardewValley.Monsters.ShadowGirl", name: "ShadowGirl", namespace: "", codec: T_StardewValley_Monsters_ShadowGirlPayloadSchema }, { id: "StardewValley.Monsters.ShadowGuy", name: "ShadowGuy", namespace: "", codec: T_StardewValley_Monsters_ShadowGuyPayloadSchema }, { id: "StardewValley.Monsters.ShadowShaman", name: "ShadowShaman", namespace: "", codec: T_StardewValley_Monsters_ShadowShamanPayloadSchema }, { id: "StardewValley.Monsters.Shooter", name: "Shooter", namespace: "", codec: T_StardewValley_Monsters_ShooterPayloadSchema }, { id: "StardewValley.Monsters.Skeleton", name: "Skeleton", namespace: "", codec: T_StardewValley_Monsters_SkeletonPayloadSchema }, { id: "StardewValley.Monsters.Spiker", name: "Spiker", namespace: "", codec: T_StardewValley_Monsters_SpikerPayloadSchema }, { id: "StardewValley.Monsters.SquidKid", name: "SquidKid", namespace: "", codec: T_StardewValley_Monsters_SquidKidPayloadSchema }, { id: "StardewValley.NPC", name: "NPC", namespace: "", codec: T_StardewValley_NPCPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Character>;
 
@@ -202,7 +202,7 @@ export type T_StardewValley_CropPayload = {
 	"forageCrop"?: boolean;
 	"seedIndex"?: string;
 	"overrideTexturePath"?: string;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Crop = T_StardewValley_CropPayload;
@@ -225,7 +225,7 @@ export const T_StardewValley_CropPayloadSchema = Xml.object({
 	["forageCrop"]: { xmlName: "forageCrop", codec: Xml.scalar("System.Boolean"), optional: true },
 	["seedIndex"]: { xmlName: "seedIndex", codec: Xml.scalar("System.String"), optional: true },
 	["overrideTexturePath"]: { xmlName: "overrideTexturePath", codec: Xml.scalar("System.String"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_CropSchema: Xml.Codec<T_StardewValley_Crop> = Xml.lazy(() => Xml.polymorphic("StardewValley.Crop", [{ id: "StardewValley.Crop", name: "Crop", namespace: "", codec: T_StardewValley_CropPayloadSchema }])) as Xml.Codec<T_StardewValley_Crop>;
 
@@ -254,7 +254,7 @@ export type T_StardewValley_FarmPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"housePaintColor"?: (T_StardewValley_BuildingPaintColor) | null | null;
 	"grandpaScore"?: number;
 	"farmCaveReady"?: boolean;
@@ -291,7 +291,7 @@ export const T_StardewValley_FarmPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["housePaintColor"]: { xmlName: "housePaintColor", codec: Xml.single(Xml.nullable(Xml.lazy(() => T_StardewValley_BuildingPaintColorSchema)), "BuildingPaintColor"), optional: true },
 	["grandpaScore"]: { xmlName: "grandpaScore", codec: Xml.scalar("System.Int32"), optional: true },
 	["farmCaveReady"]: { xmlName: "farmCaveReady", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -325,7 +325,7 @@ export type T_StardewValley_FarmAnimalPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isSwimming"?: boolean | null;
 	"currentProduce"?: string;
 	"friendshipTowardFarmer"?: number;
@@ -376,7 +376,7 @@ export const T_StardewValley_FarmAnimalPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isSwimming"]: { xmlName: "isSwimming", codec: Xml.single(Xml.scalar("System.Boolean"), "boolean"), optional: true },
 	["currentProduce"]: { xmlName: "currentProduce", codec: Xml.scalar("System.String"), optional: true },
 	["friendshipTowardFarmer"]: { xmlName: "friendshipTowardFarmer", codec: Xml.scalar("System.Int32"), optional: true },
@@ -426,7 +426,7 @@ export type T_StardewValley_FarmerPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"questLog"?: Array<(T_StardewValley_Quests_Quest) | null>;
 	"professions"?: Array<number>;
 	"newLevels"?: Array<T_Microsoft_Xna_Framework_Point>;
@@ -594,7 +594,7 @@ export const T_StardewValley_FarmerPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["questLog"]: { xmlName: "questLog", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Quests_QuestSchema)), "Quest", undefined), optional: true },
 	["professions"]: { xmlName: "professions", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
 	["newLevels"]: { xmlName: "newLevels", codec: Xml.wrapped(Xml.lazy(() => T_Microsoft_Xna_Framework_PointSchema), "Point", undefined), optional: true },
@@ -762,7 +762,7 @@ export type T_StardewValley_FencePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -818,7 +818,7 @@ export const T_StardewValley_FencePayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -918,7 +918,7 @@ export type T_StardewValley_GameLocationPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_GameLocation = (T_StardewValley_AnimalHousePayload & { readonly $type: "StardewValley.AnimalHouse" }) | (T_StardewValley_FarmPayload & { readonly $type: "StardewValley.Farm" }) | (T_StardewValley_GameLocationPayload & { readonly $type: "StardewValley.GameLocation" }) | (T_StardewValley_Locations_AbandonedJojaMartPayload & { readonly $type: "StardewValley.Locations.AbandonedJojaMart" }) | (T_StardewValley_Locations_AdventureGuildPayload & { readonly $type: "StardewValley.Locations.AdventureGuild" }) | (T_StardewValley_Locations_BathHousePoolPayload & { readonly $type: "StardewValley.Locations.BathHousePool" }) | (T_StardewValley_Locations_BeachPayload & { readonly $type: "StardewValley.Locations.Beach" }) | (T_StardewValley_Locations_BeachNightMarketPayload & { readonly $type: "StardewValley.Locations.BeachNightMarket" }) | (T_StardewValley_Locations_BoatTunnelPayload & { readonly $type: "StardewValley.Locations.BoatTunnel" }) | (T_StardewValley_Locations_BugLandPayload & { readonly $type: "StardewValley.Locations.BugLand" }) | (T_StardewValley_Locations_BusStopPayload & { readonly $type: "StardewValley.Locations.BusStop" }) | (T_StardewValley_Locations_CabinPayload & { readonly $type: "StardewValley.Locations.Cabin" }) | (T_StardewValley_Locations_CalderaPayload & { readonly $type: "StardewValley.Locations.Caldera" }) | (T_StardewValley_Locations_CellarPayload & { readonly $type: "StardewValley.Locations.Cellar" }) | (T_StardewValley_Locations_ClubPayload & { readonly $type: "StardewValley.Locations.Club" }) | (T_StardewValley_Locations_CommunityCenterPayload & { readonly $type: "StardewValley.Locations.CommunityCenter" }) | (T_StardewValley_Locations_DecoratableLocationPayload & { readonly $type: "StardewValley.Locations.DecoratableLocation" }) | (T_StardewValley_Locations_DesertPayload & { readonly $type: "StardewValley.Locations.Desert" }) | (T_StardewValley_Locations_DesertFestivalPayload & { readonly $type: "StardewValley.Locations.DesertFestival" }) | (T_StardewValley_Locations_FarmCavePayload & { readonly $type: "StardewValley.Locations.FarmCave" }) | (T_StardewValley_Locations_FarmHousePayload & { readonly $type: "StardewValley.Locations.FarmHouse" }) | (T_StardewValley_Locations_FishShopPayload & { readonly $type: "StardewValley.Locations.FishShop" }) | (T_StardewValley_Locations_ForestPayload & { readonly $type: "StardewValley.Locations.Forest" }) | (T_StardewValley_Locations_IslandEastPayload & { readonly $type: "StardewValley.Locations.IslandEast" }) | (T_StardewValley_Locations_IslandFarmCavePayload & { readonly $type: "StardewValley.Locations.IslandFarmCave" }) | (T_StardewValley_Locations_IslandFarmHousePayload & { readonly $type: "StardewValley.Locations.IslandFarmHouse" }) | (T_StardewValley_Locations_IslandFieldOfficePayload & { readonly $type: "StardewValley.Locations.IslandFieldOffice" }) | (T_StardewValley_Locations_IslandForestLocationPayload & { readonly $type: "StardewValley.Locations.IslandForestLocation" }) | (T_StardewValley_Locations_IslandHutPayload & { readonly $type: "StardewValley.Locations.IslandHut" }) | (T_StardewValley_Locations_IslandLocationPayload & { readonly $type: "StardewValley.Locations.IslandLocation" }) | (T_StardewValley_Locations_IslandNorthPayload & { readonly $type: "StardewValley.Locations.IslandNorth" }) | (T_StardewValley_Locations_IslandSecretPayload & { readonly $type: "StardewValley.Locations.IslandSecret" }) | (T_StardewValley_Locations_IslandShrinePayload & { readonly $type: "StardewValley.Locations.IslandShrine" }) | (T_StardewValley_Locations_IslandSouthPayload & { readonly $type: "StardewValley.Locations.IslandSouth" }) | (T_StardewValley_Locations_IslandSouthEastPayload & { readonly $type: "StardewValley.Locations.IslandSouthEast" }) | (T_StardewValley_Locations_IslandSouthEastCavePayload & { readonly $type: "StardewValley.Locations.IslandSouthEastCave" }) | (T_StardewValley_Locations_IslandWestPayload & { readonly $type: "StardewValley.Locations.IslandWest" }) | (T_StardewValley_Locations_IslandWestCave1Payload & { readonly $type: "StardewValley.Locations.IslandWestCave1" }) | (T_StardewValley_Locations_JojaMartPayload & { readonly $type: "StardewValley.Locations.JojaMart" }) | (T_StardewValley_Locations_LibraryMuseumPayload & { readonly $type: "StardewValley.Locations.LibraryMuseum" }) | (T_StardewValley_Locations_ManorHousePayload & { readonly $type: "StardewValley.Locations.ManorHouse" }) | (T_StardewValley_Locations_MermaidHousePayload & { readonly $type: "StardewValley.Locations.MermaidHouse" }) | (T_StardewValley_Locations_MinePayload & { readonly $type: "StardewValley.Locations.Mine" }) | (T_StardewValley_Locations_MineShaftPayload & { readonly $type: "StardewValley.Locations.MineShaft" }) | (T_StardewValley_Locations_MountainPayload & { readonly $type: "StardewValley.Locations.Mountain" }) | (T_StardewValley_Locations_MovieTheaterPayload & { readonly $type: "StardewValley.Locations.MovieTheater" }) | (T_StardewValley_Locations_RailroadPayload & { readonly $type: "StardewValley.Locations.Railroad" }) | (T_StardewValley_Locations_SeedShopPayload & { readonly $type: "StardewValley.Locations.SeedShop" }) | (T_StardewValley_Locations_SewerPayload & { readonly $type: "StardewValley.Locations.Sewer" }) | (T_StardewValley_Locations_ShopLocationPayload & { readonly $type: "StardewValley.Locations.ShopLocation" }) | (T_StardewValley_Locations_SubmarinePayload & { readonly $type: "StardewValley.Locations.Submarine" }) | (T_StardewValley_Locations_SummitPayload & { readonly $type: "StardewValley.Locations.Summit" }) | (T_StardewValley_Locations_TownPayload & { readonly $type: "StardewValley.Locations.Town" }) | (T_StardewValley_Locations_WizardHousePayload & { readonly $type: "StardewValley.Locations.WizardHouse" }) | (T_StardewValley_Locations_WoodsPayload & { readonly $type: "StardewValley.Locations.Woods" }) | (T_StardewValley_ShedPayload & { readonly $type: "StardewValley.Shed" }) | (T_StardewValley_SlimeHutchPayload & { readonly $type: "StardewValley.SlimeHutch" }) | Xml.UnknownObject;
@@ -948,7 +948,7 @@ export const T_StardewValley_GameLocationPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_GameLocationSchema: Xml.Codec<T_StardewValley_GameLocation> = Xml.lazy(() => Xml.polymorphic("StardewValley.GameLocation", [{ id: "StardewValley.AnimalHouse", name: "AnimalHouse", namespace: "", codec: T_StardewValley_AnimalHousePayloadSchema }, { id: "StardewValley.Farm", name: "Farm", namespace: "", codec: T_StardewValley_FarmPayloadSchema }, { id: "StardewValley.GameLocation", name: "GameLocation", namespace: "", codec: T_StardewValley_GameLocationPayloadSchema }, { id: "StardewValley.Locations.AbandonedJojaMart", name: "AbandonedJojaMart", namespace: "", codec: T_StardewValley_Locations_AbandonedJojaMartPayloadSchema }, { id: "StardewValley.Locations.AdventureGuild", name: "AdventureGuild", namespace: "", codec: T_StardewValley_Locations_AdventureGuildPayloadSchema }, { id: "StardewValley.Locations.BathHousePool", name: "BathHousePool", namespace: "", codec: T_StardewValley_Locations_BathHousePoolPayloadSchema }, { id: "StardewValley.Locations.Beach", name: "Beach", namespace: "", codec: T_StardewValley_Locations_BeachPayloadSchema }, { id: "StardewValley.Locations.BeachNightMarket", name: "BeachNightMarket", namespace: "", codec: T_StardewValley_Locations_BeachNightMarketPayloadSchema }, { id: "StardewValley.Locations.BoatTunnel", name: "BoatTunnel", namespace: "", codec: T_StardewValley_Locations_BoatTunnelPayloadSchema }, { id: "StardewValley.Locations.BugLand", name: "BugLand", namespace: "", codec: T_StardewValley_Locations_BugLandPayloadSchema }, { id: "StardewValley.Locations.BusStop", name: "BusStop", namespace: "", codec: T_StardewValley_Locations_BusStopPayloadSchema }, { id: "StardewValley.Locations.Cabin", name: "Cabin", namespace: "", codec: T_StardewValley_Locations_CabinPayloadSchema }, { id: "StardewValley.Locations.Caldera", name: "Caldera", namespace: "", codec: T_StardewValley_Locations_CalderaPayloadSchema }, { id: "StardewValley.Locations.Cellar", name: "Cellar", namespace: "", codec: T_StardewValley_Locations_CellarPayloadSchema }, { id: "StardewValley.Locations.Club", name: "Club", namespace: "", codec: T_StardewValley_Locations_ClubPayloadSchema }, { id: "StardewValley.Locations.CommunityCenter", name: "CommunityCenter", namespace: "", codec: T_StardewValley_Locations_CommunityCenterPayloadSchema }, { id: "StardewValley.Locations.DecoratableLocation", name: "DecoratableLocation", namespace: "", codec: T_StardewValley_Locations_DecoratableLocationPayloadSchema }, { id: "StardewValley.Locations.Desert", name: "Desert", namespace: "", codec: T_StardewValley_Locations_DesertPayloadSchema }, { id: "StardewValley.Locations.DesertFestival", name: "DesertFestival", namespace: "", codec: T_StardewValley_Locations_DesertFestivalPayloadSchema }, { id: "StardewValley.Locations.FarmCave", name: "FarmCave", namespace: "", codec: T_StardewValley_Locations_FarmCavePayloadSchema }, { id: "StardewValley.Locations.FarmHouse", name: "FarmHouse", namespace: "", codec: T_StardewValley_Locations_FarmHousePayloadSchema }, { id: "StardewValley.Locations.FishShop", name: "FishShop", namespace: "", codec: T_StardewValley_Locations_FishShopPayloadSchema }, { id: "StardewValley.Locations.Forest", name: "Forest", namespace: "", codec: T_StardewValley_Locations_ForestPayloadSchema }, { id: "StardewValley.Locations.IslandEast", name: "IslandEast", namespace: "", codec: T_StardewValley_Locations_IslandEastPayloadSchema }, { id: "StardewValley.Locations.IslandFarmCave", name: "IslandFarmCave", namespace: "", codec: T_StardewValley_Locations_IslandFarmCavePayloadSchema }, { id: "StardewValley.Locations.IslandFarmHouse", name: "IslandFarmHouse", namespace: "", codec: T_StardewValley_Locations_IslandFarmHousePayloadSchema }, { id: "StardewValley.Locations.IslandFieldOffice", name: "IslandFieldOffice", namespace: "", codec: T_StardewValley_Locations_IslandFieldOfficePayloadSchema }, { id: "StardewValley.Locations.IslandForestLocation", name: "IslandForestLocation", namespace: "", codec: T_StardewValley_Locations_IslandForestLocationPayloadSchema }, { id: "StardewValley.Locations.IslandHut", name: "IslandHut", namespace: "", codec: T_StardewValley_Locations_IslandHutPayloadSchema }, { id: "StardewValley.Locations.IslandLocation", name: "IslandLocation", namespace: "", codec: T_StardewValley_Locations_IslandLocationPayloadSchema }, { id: "StardewValley.Locations.IslandNorth", name: "IslandNorth", namespace: "", codec: T_StardewValley_Locations_IslandNorthPayloadSchema }, { id: "StardewValley.Locations.IslandSecret", name: "IslandSecret", namespace: "", codec: T_StardewValley_Locations_IslandSecretPayloadSchema }, { id: "StardewValley.Locations.IslandShrine", name: "IslandShrine", namespace: "", codec: T_StardewValley_Locations_IslandShrinePayloadSchema }, { id: "StardewValley.Locations.IslandSouth", name: "IslandSouth", namespace: "", codec: T_StardewValley_Locations_IslandSouthPayloadSchema }, { id: "StardewValley.Locations.IslandSouthEast", name: "IslandSouthEast", namespace: "", codec: T_StardewValley_Locations_IslandSouthEastPayloadSchema }, { id: "StardewValley.Locations.IslandSouthEastCave", name: "IslandSouthEastCave", namespace: "", codec: T_StardewValley_Locations_IslandSouthEastCavePayloadSchema }, { id: "StardewValley.Locations.IslandWest", name: "IslandWest", namespace: "", codec: T_StardewValley_Locations_IslandWestPayloadSchema }, { id: "StardewValley.Locations.IslandWestCave1", name: "IslandWestCave1", namespace: "", codec: T_StardewValley_Locations_IslandWestCave1PayloadSchema }, { id: "StardewValley.Locations.JojaMart", name: "JojaMart", namespace: "", codec: T_StardewValley_Locations_JojaMartPayloadSchema }, { id: "StardewValley.Locations.LibraryMuseum", name: "LibraryMuseum", namespace: "", codec: T_StardewValley_Locations_LibraryMuseumPayloadSchema }, { id: "StardewValley.Locations.ManorHouse", name: "ManorHouse", namespace: "", codec: T_StardewValley_Locations_ManorHousePayloadSchema }, { id: "StardewValley.Locations.MermaidHouse", name: "MermaidHouse", namespace: "", codec: T_StardewValley_Locations_MermaidHousePayloadSchema }, { id: "StardewValley.Locations.Mine", name: "Mine", namespace: "", codec: T_StardewValley_Locations_MinePayloadSchema }, { id: "StardewValley.Locations.MineShaft", name: "MineShaft", namespace: "", codec: T_StardewValley_Locations_MineShaftPayloadSchema }, { id: "StardewValley.Locations.Mountain", name: "Mountain", namespace: "", codec: T_StardewValley_Locations_MountainPayloadSchema }, { id: "StardewValley.Locations.MovieTheater", name: "MovieTheater", namespace: "", codec: T_StardewValley_Locations_MovieTheaterPayloadSchema }, { id: "StardewValley.Locations.Railroad", name: "Railroad", namespace: "", codec: T_StardewValley_Locations_RailroadPayloadSchema }, { id: "StardewValley.Locations.SeedShop", name: "SeedShop", namespace: "", codec: T_StardewValley_Locations_SeedShopPayloadSchema }, { id: "StardewValley.Locations.Sewer", name: "Sewer", namespace: "", codec: T_StardewValley_Locations_SewerPayloadSchema }, { id: "StardewValley.Locations.ShopLocation", name: "ShopLocation", namespace: "", codec: T_StardewValley_Locations_ShopLocationPayloadSchema }, { id: "StardewValley.Locations.Submarine", name: "Submarine", namespace: "", codec: T_StardewValley_Locations_SubmarinePayloadSchema }, { id: "StardewValley.Locations.Summit", name: "Summit", namespace: "", codec: T_StardewValley_Locations_SummitPayloadSchema }, { id: "StardewValley.Locations.Town", name: "Town", namespace: "", codec: T_StardewValley_Locations_TownPayloadSchema }, { id: "StardewValley.Locations.WizardHouse", name: "WizardHouse", namespace: "", codec: T_StardewValley_Locations_WizardHousePayloadSchema }, { id: "StardewValley.Locations.Woods", name: "Woods", namespace: "", codec: T_StardewValley_Locations_WoodsPayloadSchema }, { id: "StardewValley.Shed", name: "Shed", namespace: "", codec: T_StardewValley_ShedPayloadSchema }, { id: "StardewValley.SlimeHutch", name: "SlimeHutch", namespace: "", codec: T_StardewValley_SlimeHutchPayloadSchema }], true)) as Xml.Codec<T_StardewValley_GameLocation>;
 
@@ -999,7 +999,7 @@ export type T_StardewValley_ItemPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	[extra: string]: unknown;
 };
@@ -1016,7 +1016,7 @@ export const T_StardewValley_ItemPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 });
 export const T_StardewValley_ItemSchema: Xml.Codec<T_StardewValley_Item> = Xml.lazy(() => Xml.polymorphic("StardewValley.Item", [{ id: "StardewValley.Fence", name: "Fence", namespace: "", codec: T_StardewValley_FencePayloadSchema }, { id: "StardewValley.Object", name: "Object", namespace: "", codec: T_StardewValley_ObjectPayloadSchema }, { id: "StardewValley.Objects.BedFurniture", name: "BedFurniture", namespace: "", codec: T_StardewValley_Objects_BedFurniturePayloadSchema }, { id: "StardewValley.Objects.Boots", name: "Boots", namespace: "", codec: T_StardewValley_Objects_BootsPayloadSchema }, { id: "StardewValley.Objects.BreakableContainer", name: "BreakableContainer", namespace: "", codec: T_StardewValley_Objects_BreakableContainerPayloadSchema }, { id: "StardewValley.Objects.Cask", name: "Cask", namespace: "", codec: T_StardewValley_Objects_CaskPayloadSchema }, { id: "StardewValley.Objects.Chest", name: "Chest", namespace: "", codec: T_StardewValley_Objects_ChestPayloadSchema }, { id: "StardewValley.Objects.Clothing", name: "Clothing", namespace: "", codec: T_StardewValley_Objects_ClothingPayloadSchema }, { id: "StardewValley.Objects.ColoredObject", name: "ColoredObject", namespace: "", codec: T_StardewValley_Objects_ColoredObjectPayloadSchema }, { id: "StardewValley.Objects.CombinedRing", name: "CombinedRing", namespace: "", codec: T_StardewValley_Objects_CombinedRingPayloadSchema }, { id: "StardewValley.Objects.CrabPot", name: "CrabPot", namespace: "", codec: T_StardewValley_Objects_CrabPotPayloadSchema }, { id: "StardewValley.Objects.FishTankFurniture", name: "FishTankFurniture", namespace: "", codec: T_StardewValley_Objects_FishTankFurniturePayloadSchema }, { id: "StardewValley.Objects.Furniture", name: "Furniture", namespace: "", codec: T_StardewValley_Objects_FurniturePayloadSchema }, { id: "StardewValley.Objects.Hat", name: "Hat", namespace: "", codec: T_StardewValley_Objects_HatPayloadSchema }, { id: "StardewValley.Objects.IndoorPot", name: "IndoorPot", namespace: "", codec: T_StardewValley_Objects_IndoorPotPayloadSchema }, { id: "StardewValley.Objects.ItemPedestal", name: "ItemPedestal", namespace: "", codec: T_StardewValley_Objects_ItemPedestalPayloadSchema }, { id: "StardewValley.Objects.Mannequin", name: "Mannequin", namespace: "", codec: T_StardewValley_Objects_MannequinPayloadSchema }, { id: "StardewValley.Objects.MiniJukebox", name: "MiniJukebox", namespace: "", codec: T_StardewValley_Objects_MiniJukeboxPayloadSchema }, { id: "StardewValley.Objects.Phone", name: "Phone", namespace: "", codec: T_StardewValley_Objects_PhonePayloadSchema }, { id: "StardewValley.Objects.RandomizedPlantFurniture", name: "RandomizedPlantFurniture", namespace: "", codec: T_StardewValley_Objects_RandomizedPlantFurniturePayloadSchema }, { id: "StardewValley.Objects.Ring", name: "Ring", namespace: "", codec: T_StardewValley_Objects_RingPayloadSchema }, { id: "StardewValley.Objects.Sign", name: "Sign", namespace: "", codec: T_StardewValley_Objects_SignPayloadSchema }, { id: "StardewValley.Objects.SpecialItem", name: "SpecialItem", namespace: "", codec: T_StardewValley_Objects_SpecialItemPayloadSchema }, { id: "StardewValley.Objects.StorageFurniture", name: "StorageFurniture", namespace: "", codec: T_StardewValley_Objects_StorageFurniturePayloadSchema }, { id: "StardewValley.Objects.TV", name: "TV", namespace: "", codec: T_StardewValley_Objects_TVPayloadSchema }, { id: "StardewValley.Objects.Trinkets.Trinket", name: "Trinket", namespace: "", codec: T_StardewValley_Objects_Trinkets_TrinketPayloadSchema }, { id: "StardewValley.Objects.Wallpaper", name: "Wallpaper", namespace: "", codec: T_StardewValley_Objects_WallpaperPayloadSchema }, { id: "StardewValley.Objects.WoodChipper", name: "WoodChipper", namespace: "", codec: T_StardewValley_Objects_WoodChipperPayloadSchema }, { id: "StardewValley.Objects.Workbench", name: "Workbench", namespace: "", codec: T_StardewValley_Objects_WorkbenchPayloadSchema }, { id: "StardewValley.Tools.Axe", name: "Axe", namespace: "", codec: T_StardewValley_Tools_AxePayloadSchema }, { id: "StardewValley.Tools.ErrorTool", name: "ErrorTool", namespace: "", codec: T_StardewValley_Tools_ErrorToolPayloadSchema }, { id: "StardewValley.Tools.FishingRod", name: "FishingRod", namespace: "", codec: T_StardewValley_Tools_FishingRodPayloadSchema }, { id: "StardewValley.Tools.GenericTool", name: "GenericTool", namespace: "", codec: T_StardewValley_Tools_GenericToolPayloadSchema }, { id: "StardewValley.Tools.Hoe", name: "Hoe", namespace: "", codec: T_StardewValley_Tools_HoePayloadSchema }, { id: "StardewValley.Tools.MeleeWeapon", name: "MeleeWeapon", namespace: "", codec: T_StardewValley_Tools_MeleeWeaponPayloadSchema }, { id: "StardewValley.Tools.MilkPail", name: "MilkPail", namespace: "", codec: T_StardewValley_Tools_MilkPailPayloadSchema }, { id: "StardewValley.Tools.Pan", name: "Pan", namespace: "", codec: T_StardewValley_Tools_PanPayloadSchema }, { id: "StardewValley.Tools.Pickaxe", name: "Pickaxe", namespace: "", codec: T_StardewValley_Tools_PickaxePayloadSchema }, { id: "StardewValley.Tools.Shears", name: "Shears", namespace: "", codec: T_StardewValley_Tools_ShearsPayloadSchema }, { id: "StardewValley.Tools.Slingshot", name: "Slingshot", namespace: "", codec: T_StardewValley_Tools_SlingshotPayloadSchema }, { id: "StardewValley.Tools.Wand", name: "Wand", namespace: "", codec: T_StardewValley_Tools_WandPayloadSchema }, { id: "StardewValley.Tools.WateringCan", name: "WateringCan", namespace: "", codec: T_StardewValley_Tools_WateringCanPayloadSchema }, { id: "StardewValley.Torch", name: "Torch", namespace: "", codec: T_StardewValley_TorchPayloadSchema }])) as Xml.Codec<T_StardewValley_Item>;
@@ -1044,7 +1044,7 @@ export type T_StardewValley_NPCPayload = {
 	"IsEmoting"?: boolean;
 	"CurrentEmote"?: number;
 	"Scale"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"lastCrossroad"?: T_Microsoft_Xna_Framework_Rectangle;
 	"daysAfterLastBirth"?: number;
 	"birthday_Season"?: string;
@@ -1107,7 +1107,7 @@ export const T_StardewValley_NPCPayloadSchema = Xml.object({
 	["IsEmoting"]: { xmlName: "IsEmoting", codec: Xml.scalar("System.Boolean"), optional: true },
 	["CurrentEmote"]: { xmlName: "CurrentEmote", codec: Xml.scalar("System.Int32"), optional: true },
 	["Scale"]: { xmlName: "Scale", codec: Xml.scalar("System.Single"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["lastCrossroad"]: { xmlName: "lastCrossroad", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["daysAfterLastBirth"]: { xmlName: "daysAfterLastBirth", codec: Xml.scalar("System.Int32"), optional: true },
 	["birthday_Season"]: { xmlName: "birthday_Season", codec: Xml.scalar("System.String"), optional: true },
@@ -1157,7 +1157,7 @@ export type T_StardewValley_ObjectPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1207,7 +1207,7 @@ export const T_StardewValley_ObjectPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -1453,13 +1453,13 @@ export type T_StardewValley_SaveGamePayload = {
 	"hasDedicatedHost"?: boolean;
 	"locationWeather"?: Array<{ key: string; value: T_StardewValley_Network_LocationWeather; [extra: string]: unknown }>;
 	"builders"?: Array<{ key: string; value: T_StardewValley_Network_BuilderData; [extra: string]: unknown }>;
-	"bannedUsers"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
-	"bundleData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"bannedUsers"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
+	"bundleData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"limitedNutDrops"?: Array<{ key: string; value: number; [extra: string]: unknown }>;
 	"latestID"?: bigint;
 	"options"?: T_StardewValley_Options;
 	"splitscreenOptions"?: Array<{ key: bigint; value: T_StardewValley_Options; [extra: string]: unknown }>;
-	"CustomData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"CustomData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"mine_permanentMineChanges"?: Array<{ key: number; value: T_StardewValley_Locations_MineInfo; [extra: string]: unknown }>;
 	"mine_lowestLevelReached"?: number;
 	"weatherForTomorrow"?: string;
@@ -1543,13 +1543,13 @@ export const T_StardewValley_SaveGamePayloadSchema = Xml.object({
 	["hasDedicatedHost"]: { xmlName: "hasDedicatedHost", codec: Xml.scalar("System.Boolean"), optional: true },
 	["locationWeather"]: { xmlName: "locationWeather", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.lazy(() => T_StardewValley_Network_LocationWeatherSchema), "LocationWeather"), optional: true },
 	["builders"]: { xmlName: "builders", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.lazy(() => T_StardewValley_Network_BuilderDataSchema), "BuilderData"), optional: true },
-	["bannedUsers"]: { xmlName: "bannedUsers", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
-	["bundleData"]: { xmlName: "bundleData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["bannedUsers"]: { xmlName: "bannedUsers", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
+	["bundleData"]: { xmlName: "bundleData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["limitedNutDrops"]: { xmlName: "limitedNutDrops", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.Int32"), "int"), optional: true },
 	["latestID"]: { xmlName: "latestID", codec: Xml.scalar("System.Int64"), optional: true },
 	["options"]: { xmlName: "options", codec: Xml.lazy(() => T_StardewValley_OptionsSchema), optional: true },
 	["splitscreenOptions"]: { xmlName: "splitscreenOptions", codec: Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_OptionsSchema), "Options"), optional: true },
-	["CustomData"]: { xmlName: "CustomData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["CustomData"]: { xmlName: "CustomData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["mine_permanentMineChanges"]: { xmlName: "mine_permanentMineChanges", codec: Xml.dictionary(Xml.scalar("System.Int32"), "int", Xml.lazy(() => T_StardewValley_Locations_MineInfoSchema), "MineInfo"), optional: true },
 	["mine_lowestLevelReached"]: { xmlName: "mine_lowestLevelReached", codec: Xml.scalar("System.Int32"), optional: true },
 	["weatherForTomorrow"]: { xmlName: "weatherForTomorrow", codec: Xml.scalar("System.String"), optional: true },
@@ -1608,11 +1608,11 @@ export type T_StardewValley_ShedPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"wallPaper"?: Array<number>;
-	"appliedWallpaper"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedWallpaper"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"floor"?: Array<number>;
-	"appliedFloor"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedFloor"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Shed = T_StardewValley_ShedPayload & { readonly $type?: "StardewValley.Shed" };
@@ -1642,11 +1642,11 @@ export const T_StardewValley_ShedPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["wallPaper"]: { xmlName: "wallPaper", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["floor"]: { xmlName: "floor", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 });
 export const T_StardewValley_ShedSchema: Xml.Codec<T_StardewValley_Shed> = Xml.lazy(() => Xml.polymorphic("StardewValley.Shed", [{ id: "StardewValley.Shed", name: "Shed", namespace: "", codec: T_StardewValley_ShedPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Shed>;
 
@@ -1675,11 +1675,11 @@ export type T_StardewValley_SlimeHutchPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"wallPaper"?: Array<number>;
-	"appliedWallpaper"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedWallpaper"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"floor"?: Array<number>;
-	"appliedFloor"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedFloor"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"slimeMatingsLeft"?: number;
 	"waterSpots"?: Array<boolean>;
 	[extra: string]: unknown;
@@ -1711,11 +1711,11 @@ export const T_StardewValley_SlimeHutchPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["wallPaper"]: { xmlName: "wallPaper", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["floor"]: { xmlName: "floor", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["slimeMatingsLeft"]: { xmlName: "slimeMatingsLeft", codec: Xml.scalar("System.Int32"), optional: true },
 	["waterSpots"]: { xmlName: "waterSpots", codec: Xml.wrapped(Xml.scalar("System.Boolean"), "boolean", undefined), optional: true },
 });
@@ -1841,7 +1841,7 @@ export type T_StardewValley_ToolPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -1875,7 +1875,7 @@ export const T_StardewValley_ToolPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -1908,7 +1908,7 @@ export type T_StardewValley_TorchPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1958,7 +1958,7 @@ export const T_StardewValley_TorchPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },

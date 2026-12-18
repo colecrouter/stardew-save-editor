@@ -1,3 +1,10 @@
+import {
+	bundleInteger,
+	bundleRoom,
+	isBlueprint,
+	parseReward,
+} from "../community/bundle-reward.ts";
+
 /**
  * Checks a decoded save document for
  * some known problems that would stop the game from loading it, or crash it
@@ -33,7 +40,16 @@ const HAT_RARECROW_ID = "126";
 // Bundle 36 belongs to the Abandoned Joja Mart, area index 6 in the game's lookup.
 const MISSING_BUNDLE = 36;
 const ABANDONED_JOJA_MART_AREA = 6;
-const MISSING_BUNDLE_KEY = "Abandoned Joja Mart/36";
+// Unknown room prefixes index a missing area (-1) in the game.
+const bundleRooms = new Set<string>([
+	"Crafts Room",
+	"Pantry",
+	"Fish Tank",
+	"Boiler Room",
+	"Bulletin Board",
+	"Vault",
+	"Abandoned Joja Mart",
+]);
 
 type Json = Record<string, unknown>;
 
@@ -183,8 +199,29 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 		if (!((scalarText(player["farmName"]) ?? "").trim() !== ""))
 			warnings.push("The farm has no name");
 
-		// Unclaimed cabins have a farmhand with no name, which is normal
-		const farmhands = savedList(game["farmhands"]).filter(isObject);
+		// Legacy wedding migration indexes the host's friendship dictionary only
+		// when both the countdown and spouse are set. Modern marriages skip it.
+		const countdown = toInt32(game["countdownToWedding"]);
+		const spouse = player["spouse"];
+		if (
+			countdown !== undefined &&
+			countdown !== 0 &&
+			typeof spouse === "string" &&
+			spouse !== "" &&
+			!savedList(player["friendshipData"]).some(
+				(entry) => isObject(entry) && entry["key"] === spouse,
+			)
+		)
+			errors.push(
+				"The wedding countdown points to a missing spouse friendship",
+			);
+
+		// SaveGame reads every farmhand's ID. An unnamed cabin occupant is a
+		// real farmer, but a nil entry has no ID to read.
+		const roster = savedList(game["farmhands"]);
+		if (roster.includes(null))
+			errors.push("The farmhand list contains a nil farmer");
+		const farmhands = roster.filter(isObject);
 		for (const [i, farmer] of [player, ...farmhands].entries()) {
 			const savedName = (scalarText(farmer["name"]) ?? "").trim();
 			const label =
@@ -220,8 +257,11 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 		}
 	}
 
-	// Locations
-	const locations = savedList(game["locations"]).filter(isObject);
+	// The loader reads every location's name, even after it finds the farm.
+	const savedLocations = savedList(game["locations"]);
+	if (savedLocations.includes(null))
+		errors.push("The location list contains a nil location");
+	const locations = savedLocations.filter(isObject);
 	if (locations.length === 0) {
 		errors.push("The save has no locations");
 	} else {
@@ -230,40 +270,78 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 			if (!names.has(required)) errors.push(`Missing the ${required} location`);
 	}
 
-	// Community Center
+	// SetBundleData reads the numeric suffix and third value field before
+	// loading locations. The Community Center also indexes IDs across rooms.
 	const cc = locations.find((l) => l["name"] === "CommunityCenter");
+	// Imported pending rewards can predate the editor's activation guards.
+	// Warn about blueprints since only the running game knows every unlock.
+	const rewards = savedList(cc?.["bundleRewards"]).filter(isObject);
+	const pendingRewards = new Set(
+		rewards
+			.filter((entry) => isTrue(entry["value"]))
+			.map((entry) => toInteger(entry["key"])),
+	);
+	const bundleIds = new Set<number>();
+	const areas = savedList(cc?.["areasComplete"]);
+	for (const bundle of savedList(game["bundleData"]).filter(isObject)) {
+		const key = scalarText(bundle["key"]) ?? "";
+		const [room, index] = key.split("/");
+		const bundleId = bundleInteger(index);
+		const value = bundle["value"];
+		if (
+			!bundleRooms.has(bundleRoom(room ?? "")) ||
+			bundleId === undefined ||
+			typeof value !== "string" ||
+			value.split("/").length < 3
+		)
+			errors.push(`The game cannot read bundle definition "${key}"`);
+		else if (bundleIds.has(bundleId))
+			errors.push(`Multiple bundle definitions use ID ${bundleId}`);
+		else {
+			bundleIds.add(bundleId);
+			if (!pendingRewards.has(bundleId)) continue;
+			const text = value.split("/")[1];
+			const reward = parseReward(text);
+			if (isBlueprint(reward))
+				warnings.push(
+					`Bundle "${key}" has a pending recipe reward that can crash the game if already learned. Mark it collected in the Community Center.`,
+				);
+			// The vanilla Missing Bundle has no item. Its pending flag is safe
+			// until the seventh area makes the missed-rewards chest read it.
+			else if (
+				room === "Abandoned Joja Mart" &&
+				bundleId === MISSING_BUNDLE &&
+				text === ""
+			) {
+				if (isTrue(areas[ABANDONED_JOJA_MART_AREA]))
+					errors.push(
+						"The Community Center's missed-rewards chest tries to claim an empty Missing Bundle reward",
+					);
+			} else if (!reward)
+				warnings.push(
+					`Bundle "${key}" has an unreadable pending reward that may crash the game.`,
+				);
+		}
+	}
+
+	// Community Center
 	if (cc) {
 		// The game normally saves six rooms. Also accept saves with a seventh entry.
-		const areas = savedList(cc["areasComplete"]);
 		if (areas.length !== 6 && areas.length !== 7)
 			errors.push(
 				`The Community Center has ${areas.length} rooms recorded; the game expects 6 or 7`,
 			);
 
-		// Normal donations set the pending flag even for the Missing Bundle. The
-		// missed-rewards chest only tries to claim it if area 6 exists and is complete.
-		if (isTrue(areas[ABANDONED_JOJA_MART_AREA])) {
-			const pending = savedList(cc["bundleRewards"])
-				.filter(isObject)
-				.some(
-					(reward) =>
-						toInteger(reward["key"]) === MISSING_BUNDLE &&
-						isTrue(reward["value"]),
-				);
-			// The chest parses the second slash-delimited field as an item. The
-			// vanilla Missing Bundle leaves it empty, while a mod can supply an item.
-			const hasEmptyReward = savedList(game["bundleData"])
-				.filter(isObject)
-				.some(
-					(bundle) =>
-						bundle["key"] === MISSING_BUNDLE_KEY &&
-						typeof bundle["value"] === "string" &&
-						bundle["value"].split("/")[1] === "",
-				);
-			if (pending && hasEmptyReward)
-				errors.push(
-					"The Community Center's missed-rewards chest tries to claim an empty Missing Bundle reward",
-				);
+		// The chest indexes even collected rewards. Saved definitions merge
+		// with game defaults, so missing matches are only potential crashes.
+		if (bundleIds.size > 0) {
+			for (const reward of rewards) {
+				const idValue = toInt32(reward["key"]);
+				if (idValue !== undefined && !bundleIds.has(idValue))
+					warnings.push(
+						`Reward ${idValue} has no saved bundle definition and may crash the game if missing from game defaults.`,
+					);
+			}
 		}
 	}
 

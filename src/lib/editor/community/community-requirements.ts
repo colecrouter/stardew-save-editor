@@ -208,7 +208,7 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 			(row) => progressId(row) === bundle.id,
 		);
 		// Entries have decoded shapes; a stale target can still be missing.
-		if (!definition || !progress)
+		if (definition?.value == null || !progress)
 			return yield* invalid("The saved bundle representation is unsupported.");
 		const parts = definition.value.split("/");
 		const originalFlags = submissionFlags(progress);

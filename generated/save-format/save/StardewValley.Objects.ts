@@ -22,7 +22,7 @@ export type T_StardewValley_Objects_BedFurniturePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -80,7 +80,7 @@ export const T_StardewValley_Objects_BedFurniturePayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -137,7 +137,7 @@ export type T_StardewValley_Objects_BootsPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"defenseBonus"?: number;
 	"immunityBonus"?: number;
@@ -160,7 +160,7 @@ export const T_StardewValley_Objects_BootsPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["defenseBonus"]: { xmlName: "defenseBonus", codec: Xml.scalar("System.Int32"), optional: true },
 	["immunityBonus"]: { xmlName: "immunityBonus", codec: Xml.scalar("System.Int32"), optional: true },
@@ -182,7 +182,7 @@ export type T_StardewValley_Objects_BreakableContainerPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -232,7 +232,7 @@ export const T_StardewValley_Objects_BreakableContainerPayloadSchema = Xml.objec
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -281,7 +281,7 @@ export type T_StardewValley_Objects_CaskPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -333,7 +333,7 @@ export const T_StardewValley_Objects_CaskPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -384,7 +384,7 @@ export type T_StardewValley_Objects_ChestPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -451,7 +451,7 @@ export const T_StardewValley_Objects_ChestPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -517,7 +517,7 @@ export type T_StardewValley_Objects_ClothingPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"price"?: number;
 	"indexInTileSheet"?: number;
@@ -542,7 +542,7 @@ export const T_StardewValley_Objects_ClothingPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["price"]: { xmlName: "price", codec: Xml.scalar("System.Int32"), optional: true },
 	["indexInTileSheet"]: { xmlName: "indexInTileSheet", codec: Xml.scalar("System.Int32"), optional: true },
@@ -566,7 +566,7 @@ export type T_StardewValley_Objects_ColoredObjectPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -619,7 +619,7 @@ export const T_StardewValley_Objects_ColoredObjectPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -671,7 +671,7 @@ export type T_StardewValley_Objects_CombinedRingPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"price"?: number;
 	"indexInTileSheet"?: (number) | null;
@@ -691,7 +691,7 @@ export const T_StardewValley_Objects_CombinedRingPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["price"]: { xmlName: "price", codec: Xml.scalar("System.Int32"), optional: true },
 	["indexInTileSheet"]: { xmlName: "indexInTileSheet", codec: Xml.nullable(Xml.scalar("System.Int32")), optional: true },
@@ -710,7 +710,7 @@ export type T_StardewValley_Objects_CrabPotPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -763,7 +763,7 @@ export const T_StardewValley_Objects_CrabPotPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -815,7 +815,7 @@ export type T_StardewValley_Objects_FishTankFurniturePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -874,7 +874,7 @@ export const T_StardewValley_Objects_FishTankFurniturePayloadSchema = Xml.object
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -932,7 +932,7 @@ export type T_StardewValley_Objects_FurniturePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -989,7 +989,7 @@ export const T_StardewValley_Objects_FurniturePayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -1045,7 +1045,7 @@ export type T_StardewValley_Objects_HatPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"which"?: (number) | null;
 	"skipHairDraw"?: boolean;
@@ -1069,7 +1069,7 @@ export const T_StardewValley_Objects_HatPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["which"]: { xmlName: "which", codec: Xml.nullable(Xml.scalar("System.Int32")), optional: true },
 	["skipHairDraw"]: { xmlName: "skipHairDraw", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -1092,7 +1092,7 @@ export type T_StardewValley_Objects_IndoorPotPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1145,7 +1145,7 @@ export const T_StardewValley_Objects_IndoorPotPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -1197,7 +1197,7 @@ export type T_StardewValley_Objects_ItemPedestalPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1253,7 +1253,7 @@ export const T_StardewValley_Objects_ItemPedestalPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -1308,7 +1308,7 @@ export type T_StardewValley_Objects_MannequinPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1365,7 +1365,7 @@ export const T_StardewValley_Objects_MannequinPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -1421,7 +1421,7 @@ export type T_StardewValley_Objects_MiniJukeboxPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1471,7 +1471,7 @@ export const T_StardewValley_Objects_MiniJukeboxPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -1520,7 +1520,7 @@ export type T_StardewValley_Objects_PhonePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1570,7 +1570,7 @@ export const T_StardewValley_Objects_PhonePayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -1619,7 +1619,7 @@ export type T_StardewValley_Objects_RandomizedPlantFurniturePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1679,7 +1679,7 @@ export const T_StardewValley_Objects_RandomizedPlantFurniturePayloadSchema = Xml
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -1738,7 +1738,7 @@ export type T_StardewValley_Objects_RingPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"price"?: number;
 	"indexInTileSheet"?: (number) | null;
@@ -1757,7 +1757,7 @@ export const T_StardewValley_Objects_RingPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["price"]: { xmlName: "price", codec: Xml.scalar("System.Int32"), optional: true },
 	["indexInTileSheet"]: { xmlName: "indexInTileSheet", codec: Xml.nullable(Xml.scalar("System.Int32")), optional: true },
@@ -1775,7 +1775,7 @@ export type T_StardewValley_Objects_SignPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1827,7 +1827,7 @@ export const T_StardewValley_Objects_SignPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -1878,7 +1878,7 @@ export type T_StardewValley_Objects_SpecialItemPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"which"?: number;
 	[extra: string]: unknown;
@@ -1896,7 +1896,7 @@ export const T_StardewValley_Objects_SpecialItemPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["which"]: { xmlName: "which", codec: Xml.scalar("System.Int32"), optional: true },
 });
@@ -1913,7 +1913,7 @@ export type T_StardewValley_Objects_StorageFurniturePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -1971,7 +1971,7 @@ export const T_StardewValley_Objects_StorageFurniturePayloadSchema = Xml.object(
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -2028,7 +2028,7 @@ export type T_StardewValley_Objects_TVPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -2085,7 +2085,7 @@ export const T_StardewValley_Objects_TVPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -2141,7 +2141,7 @@ export type T_StardewValley_Objects_WallpaperPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -2194,7 +2194,7 @@ export const T_StardewValley_Objects_WallpaperPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -2246,7 +2246,7 @@ export type T_StardewValley_Objects_WoodChipperPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -2299,7 +2299,7 @@ export const T_StardewValley_Objects_WoodChipperPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -2351,7 +2351,7 @@ export type T_StardewValley_Objects_WorkbenchPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -2401,7 +2401,7 @@ export const T_StardewValley_Objects_WorkbenchPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },

@@ -19,7 +19,7 @@ export type T_StardewValley_Tools_AxePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -54,7 +54,7 @@ export const T_StardewValley_Tools_AxePayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -88,7 +88,7 @@ export type T_StardewValley_Tools_ErrorToolPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -122,7 +122,7 @@ export const T_StardewValley_Tools_ErrorToolPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -155,7 +155,7 @@ export type T_StardewValley_Tools_FishingRodPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -191,7 +191,7 @@ export const T_StardewValley_Tools_FishingRodPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -226,7 +226,7 @@ export type T_StardewValley_Tools_GenericToolPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -260,7 +260,7 @@ export const T_StardewValley_Tools_GenericToolPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -293,7 +293,7 @@ export type T_StardewValley_Tools_HoePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -327,7 +327,7 @@ export const T_StardewValley_Tools_HoePayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -360,7 +360,7 @@ export type T_StardewValley_Tools_MeleeWeaponPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -406,7 +406,7 @@ export const T_StardewValley_Tools_MeleeWeaponPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -451,7 +451,7 @@ export type T_StardewValley_Tools_MilkPailPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -485,7 +485,7 @@ export const T_StardewValley_Tools_MilkPailPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -518,7 +518,7 @@ export type T_StardewValley_Tools_PanPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -552,7 +552,7 @@ export const T_StardewValley_Tools_PanPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -585,7 +585,7 @@ export type T_StardewValley_Tools_PickaxePayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -620,7 +620,7 @@ export const T_StardewValley_Tools_PickaxePayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -654,7 +654,7 @@ export type T_StardewValley_Tools_ShearsPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -688,7 +688,7 @@ export const T_StardewValley_Tools_ShearsPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -721,7 +721,7 @@ export type T_StardewValley_Tools_SlingshotPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -755,7 +755,7 @@ export const T_StardewValley_Tools_SlingshotPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -788,7 +788,7 @@ export type T_StardewValley_Tools_WandPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -822,7 +822,7 @@ export const T_StardewValley_Tools_WandPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -855,7 +855,7 @@ export type T_StardewValley_Tools_WateringCanPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"initialParentTileIndex"?: number;
 	"currentParentTileIndex"?: number;
@@ -892,7 +892,7 @@ export const T_StardewValley_Tools_WateringCanPayloadSchema = Xml.object({
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["initialParentTileIndex"]: { xmlName: "initialParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },
 	["currentParentTileIndex"]: { xmlName: "currentParentTileIndex", codec: Xml.scalar("System.Int32"), optional: true },

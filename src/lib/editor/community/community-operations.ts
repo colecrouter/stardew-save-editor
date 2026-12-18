@@ -216,13 +216,22 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			const bundle = readCommunity(document).bundles.find(
 				(row) => row.key === bundleKey,
 			);
+			// A malformed imported reward may be cleared when its flag is
+			// unambiguous. Enabling it still requires a readable reward.
 			if (
-				!(bundle?.supported === true) ||
-				bundle.id === undefined ||
-				!bundle.rewardSupported
+				bundle?.id === undefined ||
+				(value
+					? !bundle.supported || !bundle.rewardSupported
+					: bundle.rewardIdentified !== true)
 			)
 				return yield* invalid("This bundle's reward flags are unsupported.");
-			if (value && (bundle.id === 36 || !bundle.completed || !bundle.reward))
+			if (
+				value &&
+				(bundle.id === 36 ||
+					bundle.rewardBlockReason !== undefined ||
+					!bundle.completed ||
+					!bundle.reward)
+			)
 				return yield* invalid(
 					"This bundle has no safe reward to make available.",
 				);
@@ -255,7 +264,12 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			if (!after.rewardSupported)
 				return yield* invalid("This bundle's reward flags are unsupported.");
 			const pending =
-				after.completed && after.id !== 36 && Boolean(after.reward);
+				// Skip unsafe recipes and unreachable alias rewards while
+				// preserving ordinary rewards elsewhere in the room.
+				after.completed &&
+				after.id !== 36 &&
+				after.rewardBlockReason === undefined &&
+				Boolean(after.reward);
 			if (entry) entry.value = pending;
 			else if (pending)
 				center.bundleRewards = [
@@ -346,7 +360,10 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 				: "Reopen Joja Movie Theater project";
 		} else {
 			const bundle = before.bundles.find((row) => row.key === change.bundleKey);
-			if (!(bundle?.supported === true))
+			if (
+				!bundle ||
+				(!bundle.supported && !(change.type === "reward" && !change.value))
+			)
 				return yield* invalid(bundle?.reason ?? "Choose a supported bundle.");
 			if (change.type === "donation") {
 				const requirement = bundle.requirements.find(

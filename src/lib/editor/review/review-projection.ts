@@ -384,7 +384,9 @@ const definitions = {
 					},
 				},
 				...view.bundles
-					.filter((bundle) => bundle.supported)
+					.filter(
+						(bundle) => bundle.supported || bundle.rewardIdentified === true,
+					)
 					.map((bundle) => ({
 						key: bundle.key,
 						subject: "Community Center",
@@ -395,9 +397,10 @@ const definitions = {
 							Requirements: bundle.requirements
 								.map((item) => donationLabel(item, catalog))
 								.join(", "),
-							"Reward available": bundle.rewardSupported
-								? bundle.rewardAvailable
-								: undefined,
+							"Reward available":
+								bundle.rewardSupported || bundle.rewardIdentified === true
+									? bundle.rewardAvailable
+									: undefined,
 							Donations:
 								nonemptyText(
 									bundle.requirements

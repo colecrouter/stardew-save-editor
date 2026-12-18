@@ -1,5 +1,8 @@
 import { Data, Effect, Result, Schema } from "effect";
 
+import { isBlueprint } from "../community/bundle-reward.ts";
+import { readCommunity } from "../community/community-data.ts";
+import { itemMetadataResource } from "../inventory/item-metadata.ts";
 import { type Farmer, farmers, type SaveDocument } from "../session/domain.ts";
 import {
 	recordAnnotatedOperation,
@@ -214,6 +217,35 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 				return yield* new RecipeInvalid({
 					message: "Unknown recipes cannot be created.",
 				});
+			// An imported blueprint can still be pending. Farmer.knowsRecipe
+			// checks the item's internal name, including alternate IDs for the
+			// same item. Fetch metadata only when a pending blueprint needs it.
+			const pending = readCommunity(snapshot.state.document).bundles.filter(
+				(bundle) => bundle.rewardAvailable && isBlueprint(bundle.reward),
+			);
+			if (pending.length > 0) {
+				const catalog = yield* itemMetadataResource.load.pipe(
+					Effect.mapError(
+						() =>
+							new RecipeInvalid({
+								message:
+									"Could not check pending recipe rewards. Retry loading item data.",
+							}),
+					),
+				);
+				for (const { reward } of pending) {
+					if (!reward) continue;
+					const items =
+						reward.type === "BBL" ? catalog.bigCraftables : catalog.objects;
+					const item = items.get(reward.itemId);
+					// Unknown mod items have no reliable name until the game loads.
+					if (!item || item.name.replaceAll(" Recipe", "") === request.name)
+						return yield* new RecipeInvalid({
+							message:
+								"Mark the pending Community Center recipe reward collected before learning this recipe.",
+						});
+				}
+			}
 			replaceEntries(owner, property, data, [
 				...data.entries,
 				{ key: request.name, value: 0 },

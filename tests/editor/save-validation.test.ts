@@ -435,7 +435,7 @@ describe("validateSave", () => {
 			const definition = parsed.SaveGame.bundleData?.find(
 				(entry) => entry.key === "Abandoned Joja Mart/36",
 			);
-			if (!reward || !definition)
+			if (!reward || definition?.value == null)
 				throw new Error("Expected Missing Bundle data");
 			reward.value = true;
 			// Keep the fixture's bundle fields and vary only the item the chest reads.
@@ -459,6 +459,77 @@ describe("validateSave", () => {
 		const parsed = loadParsed();
 		communityCenter(parsed).areasComplete?.push(true);
 		expect(validateSave(parsed).valid).toBe(true);
+	});
+
+	it.each(["farmhands", "locations"] as const)(
+		"rejects nil entries in %s",
+		(field) => {
+			const parsed = loadParsed();
+			parsed.SaveGame[field]?.push(null);
+			expect(validateSave(parsed).errors[0]).toContain("nil");
+		},
+	);
+
+	it("checks the spouse friendship only during legacy wedding migration", () => {
+		const parsed = loadParsed();
+		parsed.SaveGame.player.spouse = "Leah";
+		parsed.SaveGame.player.friendshipData = [];
+		expect(validateSave(parsed).valid).toBe(true);
+		parsed.SaveGame.countdownToWedding = 2;
+		expect(validateSave(parsed).errors[0]).toContain("spouse friendship");
+		parsed.SaveGame.player.friendshipData.push({ key: "Leah", value: {} });
+		expect(validateSave(parsed).valid).toBe(true);
+	});
+
+	it.each([
+		["Unknown/99", "Crops/O 74 1/24 1 0"],
+		["Pantry/99", null],
+		["Pantry/99", "Missing fields"],
+		["Pantry/invalid", "Crops/O 74 1/24 1 0"],
+		["Pantry/2147483648", "Crops/O 74 1/24 1 0"],
+		// The Crafts Room already owns 13 under another dictionary key.
+		["Pantry/13", "Crops/O 74 1/24 1 0"],
+	] as const)(
+		"rejects unreadable or conflicting bundle %s (%s)",
+		(key, value) => {
+			const parsed = loadParsed();
+			parsed.SaveGame.bundleData?.push({ key, value });
+			expect(validateSave(parsed).errors[0]).toContain("bundle definition");
+		},
+	);
+
+	it.each(["BBL 84 1", "O 495  30"])(
+		"flags an imported pending reward %s",
+		(reward) => {
+			const parsed = loadParsed();
+			const entry = parsed.SaveGame.bundleData?.find(
+				(row) => row.key === "Crafts Room/13",
+			);
+			const flag = communityCenter(parsed).bundleRewards?.find(
+				(row) => row.key === 13,
+			);
+			if (!entry || !flag) throw new Error("Missing Spring Foraging data");
+			entry.value = `Spring Foraging/${reward}/16 1 0/0`;
+			flag.value = true;
+			expect(validateSave(parsed).warnings).toContainEqual(
+				expect.stringContaining(entry.key),
+			);
+			flag.value = false;
+			expect(validateSave(parsed).warnings).toEqual([]);
+		},
+	);
+
+	it("checks even collected reward IDs when the save supplies its own definitions", () => {
+		const parsed = loadParsed();
+		communityCenter(parsed).bundleRewards?.push({ key: 999, value: false });
+		const result = validateSave(parsed);
+		expect(result.valid).toBe(true);
+		expect(result.warnings).toContainEqual(
+			expect.stringContaining("Reward 999"),
+		);
+		// Without saved definitions only the game knows the effective bundle IDs.
+		parsed.SaveGame.bundleData = [];
+		expect(validateSave(parsed).warnings).toEqual([]);
 	});
 
 	it("accepts unclaimed cabins, whose farmhands have no name", () => {

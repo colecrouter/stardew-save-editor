@@ -1,5 +1,11 @@
 import type { Farmer, SaveDocument } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
+import {
+	bundleInteger,
+	bundleRoom,
+	isBlueprint,
+	parseReward,
+} from "./bundle-reward.ts";
 import { CCRoom, communityRooms } from "./communityCenterData.ts";
 
 export interface CommunityRequirementView {
@@ -32,6 +38,8 @@ export interface CommunityBundleView {
 		| undefined;
 	rewardAvailable: boolean;
 	rewardSupported: boolean;
+	rewardBlockReason?: string | undefined;
+	rewardIdentified?: boolean;
 }
 export interface CommunityView {
 	supported: boolean;
@@ -64,35 +72,13 @@ export function mailStrings(raw: Farmer["mailReceived"]) {
 		supported: entries.every((value) => value !== null),
 	};
 }
-// The game’s standard reward decoder dereferences an item even when a type is
-// unknown. Gate claimability to its known type tokens and signed 32-bit stacks.
-const rewardKinds: Record<string, string> = {
-	Furniture: "F",
-	F: "F",
-	Object: "O",
-	O: "O",
-	Ring: "R",
-	R: "R",
-	BigObject: "BO",
-	BO: "BO",
-	Boot: "B",
-	B: "B",
-	Weapon: "W",
-	W: "W",
-	Blueprint: "BL",
-	BL: "BL",
-	Hat: "H",
-	H: "H",
-	BigBlueprint: "BBL",
-	BBl: "BBL",
-	BBL: "BBL",
-	C: "C",
-};
 /** Bounded definition parser: unfamiliar/malformed formats are visible, not rewritten by a permissive parseInt. */
 function definition(key: string, value: string) {
 	const split = key.split("/"),
-		id = nonnegative(split[1]);
-	const room = communityRooms.find((row) => row.key === split[0]);
+		id = bundleInteger(split[1]);
+	const room = communityRooms.find(
+		(row) => row.key === bundleRoom(split[0] ?? ""),
+	);
 	const parts = value.split("/"),
 		tokens = parts[2]?.trim().split(/\s+/) ?? [];
 	const requirements: Omit<CommunityRequirementView, "submitted">[] = [];
@@ -140,20 +126,7 @@ function definition(key: string, value: string) {
 			: requirements.length;
 	supported &&=
 		needed !== undefined && needed > 0 && needed <= requirements.length;
-	const rewardTokens = parts[1]?.trim().split(/\s+/) ?? [];
-	const rewardQuantity = nonnegative(rewardTokens[2]);
-	const reward =
-		rewardTokens.length === 3 &&
-		rewardQuantity !== undefined &&
-		rewardQuantity > 0 &&
-		rewardQuantity <= 2147483647 &&
-		Object.hasOwn(rewardKinds, rewardTokens[0] ?? "")
-			? {
-					type: rewardKinds[rewardTokens[0] ?? ""] ?? "",
-					itemId: rewardTokens[1] ?? "",
-					quantity: rewardQuantity,
-				}
-			: undefined;
+	const reward = parseReward(parts[1]);
 	return {
 		id,
 		room: room?.id,
@@ -162,7 +135,16 @@ function definition(key: string, value: string) {
 		requirements,
 		needed: needed ?? 0,
 		reward,
-		rewardMalformed: Boolean(parts[1]?.trim()) && !reward,
+		// The game indexes aliases but GetBundleRewards searches the saved
+		// key for the canonical room name. Keep existing flags clearable.
+		rewardBlockReason:
+			room && split[0] !== room.key
+				? "The game skips rewards under this room alias"
+				: isBlueprint(reward)
+					? "Recipe rewards can crash the game"
+					: undefined,
+		// Imported counts can be read even when unsafe to activate.
+		rewardMalformed: Boolean(parts[1]) && (!reward || reward.quantity <= 0),
 		supported,
 	};
 }
@@ -204,14 +186,15 @@ export function readCommunity(document: SaveDocument): CommunityView {
 		const key = entry.key;
 		// One disabled ambiguity row avoids duplicate keyed elements without dropping any saved entries.
 		if (bundles.some((row) => row.key === key)) continue;
-		const parsed = definition(key, entry.value);
+		// Keep nil definitions visible as unsupported rows without inventing progress.
+		const parsed = definition(key, entry.value ?? "");
 		const peers = data.progress.entries.filter(
 			(row) => progressId(row) === parsed?.id,
 		);
 		const flags = peers.length === 1 ? submissionFlags(peers[0]) : undefined;
 		const duplicate =
 			definitions.filter((row) => {
-				return nonnegative(row.key.split("/")[1]) === parsed?.id;
+				return bundleInteger(row.key.split("/")[1]) === parsed?.id;
 			}).length !== 1;
 		const supported =
 			data.supported &&
@@ -245,6 +228,14 @@ export function readCommunity(document: SaveDocument): CommunityView {
 			submitted,
 			completed: supported && submitted >= (parsed?.needed ?? 0),
 			reward: parsed?.reward,
+			rewardBlockReason: parsed.rewardBlockReason,
+			// Clearing a unique flag does not require editable donation slots.
+			rewardIdentified:
+				data.supported &&
+				!duplicate &&
+				parsed.id !== undefined &&
+				rewards.length === 1 &&
+				typeof pending === "boolean",
 			rewardAvailable: pending === true,
 			rewardSupported:
 				!parsed?.rewardMalformed &&

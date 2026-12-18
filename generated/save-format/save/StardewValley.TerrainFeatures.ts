@@ -7,7 +7,7 @@ import { T_Microsoft_Xna_Framework_Vector2Schema } from "./Microsoft.Xna.Framewo
 import { T_StardewValley_CropSchema, T_StardewValley_ItemSchema } from "./StardewValley.ts";
 
 export type T_StardewValley_TerrainFeatures_BushPayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"tilePosition"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"isDestroyedByNPCTrample"?: boolean;
 	"size"?: number;
@@ -23,7 +23,7 @@ export type T_StardewValley_TerrainFeatures_BushPayload = {
 export type T_StardewValley_TerrainFeatures_Bush = T_StardewValley_TerrainFeatures_BushPayload & { readonly $type?: "StardewValley.TerrainFeatures.Bush" };
 
 export const T_StardewValley_TerrainFeatures_BushPayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["tilePosition"]: { xmlName: "tilePosition", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["isDestroyedByNPCTrample"]: { xmlName: "isDestroyedByNPCTrample", codec: Xml.scalar("System.Boolean"), optional: true },
 	["size"]: { xmlName: "size", codec: Xml.scalar("System.Int32"), optional: true },
@@ -38,7 +38,7 @@ export const T_StardewValley_TerrainFeatures_BushPayloadSchema = Xml.object({
 export const T_StardewValley_TerrainFeatures_BushSchema: Xml.Codec<T_StardewValley_TerrainFeatures_Bush> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.Bush", [{ id: "StardewValley.TerrainFeatures.Bush", name: "Bush", namespace: "", codec: T_StardewValley_TerrainFeatures_BushPayloadSchema }], true)) as Xml.Codec<T_StardewValley_TerrainFeatures_Bush>;
 
 export type T_StardewValley_TerrainFeatures_CosmeticPlantPayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"grassType"?: number;
 	"numberOfWeeds"?: number;
 	"grassSourceOffset"?: number;
@@ -48,7 +48,7 @@ export type T_StardewValley_TerrainFeatures_CosmeticPlantPayload = {
 export type T_StardewValley_TerrainFeatures_CosmeticPlant = T_StardewValley_TerrainFeatures_CosmeticPlantPayload & { readonly $type?: "StardewValley.TerrainFeatures.CosmeticPlant" };
 
 export const T_StardewValley_TerrainFeatures_CosmeticPlantPayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["grassType"]: { xmlName: "grassType", codec: Xml.scalar("System.Byte"), optional: true },
 	["numberOfWeeds"]: { xmlName: "numberOfWeeds", codec: Xml.scalar("System.Int32"), optional: true },
 	["grassSourceOffset"]: { xmlName: "grassSourceOffset", codec: Xml.scalar("System.Int32"), optional: true },
@@ -57,7 +57,7 @@ export const T_StardewValley_TerrainFeatures_CosmeticPlantPayloadSchema = Xml.ob
 export const T_StardewValley_TerrainFeatures_CosmeticPlantSchema: Xml.Codec<T_StardewValley_TerrainFeatures_CosmeticPlant> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.CosmeticPlant", [{ id: "StardewValley.TerrainFeatures.CosmeticPlant", name: "CosmeticPlant", namespace: "", codec: T_StardewValley_TerrainFeatures_CosmeticPlantPayloadSchema }], true)) as Xml.Codec<T_StardewValley_TerrainFeatures_CosmeticPlant>;
 
 export type T_StardewValley_TerrainFeatures_FlooringPayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"whichFloor"?: string;
 	"whichView"?: number;
 	[extra: string]: unknown;
@@ -65,14 +65,14 @@ export type T_StardewValley_TerrainFeatures_FlooringPayload = {
 export type T_StardewValley_TerrainFeatures_Flooring = T_StardewValley_TerrainFeatures_FlooringPayload & { readonly $type?: "StardewValley.TerrainFeatures.Flooring" };
 
 export const T_StardewValley_TerrainFeatures_FlooringPayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["whichFloor"]: { xmlName: "whichFloor", codec: Xml.scalar("System.String"), optional: true },
 	["whichView"]: { xmlName: "whichView", codec: Xml.scalar("System.Int32"), optional: true },
 });
 export const T_StardewValley_TerrainFeatures_FlooringSchema: Xml.Codec<T_StardewValley_TerrainFeatures_Flooring> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.Flooring", [{ id: "StardewValley.TerrainFeatures.Flooring", name: "Flooring", namespace: "", codec: T_StardewValley_TerrainFeatures_FlooringPayloadSchema }], true)) as Xml.Codec<T_StardewValley_TerrainFeatures_Flooring>;
 
 export type T_StardewValley_TerrainFeatures_FruitTreePayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"growthStage"?: number;
 	"treeType"?: string;
 	"treeId"?: string;
@@ -90,7 +90,7 @@ export type T_StardewValley_TerrainFeatures_FruitTreePayload = {
 export type T_StardewValley_TerrainFeatures_FruitTree = T_StardewValley_TerrainFeatures_FruitTreePayload & { readonly $type?: "StardewValley.TerrainFeatures.FruitTree" };
 
 export const T_StardewValley_TerrainFeatures_FruitTreePayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["growthStage"]: { xmlName: "growthStage", codec: Xml.scalar("System.Int32"), optional: true },
 	["treeType"]: { xmlName: "treeType", codec: Xml.scalar("System.String"), optional: true },
 	["treeId"]: { xmlName: "treeId", codec: Xml.scalar("System.String"), optional: true },
@@ -107,7 +107,7 @@ export const T_StardewValley_TerrainFeatures_FruitTreePayloadSchema = Xml.object
 export const T_StardewValley_TerrainFeatures_FruitTreeSchema: Xml.Codec<T_StardewValley_TerrainFeatures_FruitTree> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.FruitTree", [{ id: "StardewValley.TerrainFeatures.FruitTree", name: "FruitTree", namespace: "", codec: T_StardewValley_TerrainFeatures_FruitTreePayloadSchema }], true)) as Xml.Codec<T_StardewValley_TerrainFeatures_FruitTree>;
 
 export type T_StardewValley_TerrainFeatures_GiantCropPayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"width"?: number;
 	"height"?: number;
 	"parentSheetIndex"?: number;
@@ -120,7 +120,7 @@ export type T_StardewValley_TerrainFeatures_GiantCropPayload = {
 export type T_StardewValley_TerrainFeatures_GiantCrop = T_StardewValley_TerrainFeatures_GiantCropPayload & { readonly $type?: "StardewValley.TerrainFeatures.GiantCrop" };
 
 export const T_StardewValley_TerrainFeatures_GiantCropPayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["width"]: { xmlName: "width", codec: Xml.scalar("System.Int32"), optional: true },
 	["height"]: { xmlName: "height", codec: Xml.scalar("System.Int32"), optional: true },
 	["parentSheetIndex"]: { xmlName: "parentSheetIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -132,7 +132,7 @@ export const T_StardewValley_TerrainFeatures_GiantCropPayloadSchema = Xml.object
 export const T_StardewValley_TerrainFeatures_GiantCropSchema: Xml.Codec<T_StardewValley_TerrainFeatures_GiantCrop> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.GiantCrop", [{ id: "StardewValley.TerrainFeatures.GiantCrop", name: "GiantCrop", namespace: "", codec: T_StardewValley_TerrainFeatures_GiantCropPayloadSchema }], true)) as Xml.Codec<T_StardewValley_TerrainFeatures_GiantCrop>;
 
 export type T_StardewValley_TerrainFeatures_GrassPayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"grassType"?: number;
 	"numberOfWeeds"?: number;
 	"grassSourceOffset"?: number;
@@ -141,7 +141,7 @@ export type T_StardewValley_TerrainFeatures_GrassPayload = {
 export type T_StardewValley_TerrainFeatures_Grass = (T_StardewValley_TerrainFeatures_CosmeticPlantPayload & { readonly $type: "StardewValley.TerrainFeatures.CosmeticPlant" }) | (T_StardewValley_TerrainFeatures_GrassPayload & { readonly $type: "StardewValley.TerrainFeatures.Grass" }) | Xml.UnknownObject;
 
 export const T_StardewValley_TerrainFeatures_GrassPayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["grassType"]: { xmlName: "grassType", codec: Xml.scalar("System.Byte"), optional: true },
 	["numberOfWeeds"]: { xmlName: "numberOfWeeds", codec: Xml.scalar("System.Int32"), optional: true },
 	["grassSourceOffset"]: { xmlName: "grassSourceOffset", codec: Xml.scalar("System.Int32"), optional: true },
@@ -149,7 +149,7 @@ export const T_StardewValley_TerrainFeatures_GrassPayloadSchema = Xml.object({
 export const T_StardewValley_TerrainFeatures_GrassSchema: Xml.Codec<T_StardewValley_TerrainFeatures_Grass> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.Grass", [{ id: "StardewValley.TerrainFeatures.CosmeticPlant", name: "CosmeticPlant", namespace: "", codec: T_StardewValley_TerrainFeatures_CosmeticPlantPayloadSchema }, { id: "StardewValley.TerrainFeatures.Grass", name: "Grass", namespace: "", codec: T_StardewValley_TerrainFeatures_GrassPayloadSchema }], true)) as Xml.Codec<T_StardewValley_TerrainFeatures_Grass>;
 
 export type T_StardewValley_TerrainFeatures_HoeDirtPayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"state"?: number;
 	"fertilizer"?: string;
 	"Tile"?: T_Microsoft_Xna_Framework_Vector2;
@@ -159,7 +159,7 @@ export type T_StardewValley_TerrainFeatures_HoeDirtPayload = {
 export type T_StardewValley_TerrainFeatures_HoeDirt = T_StardewValley_TerrainFeatures_HoeDirtPayload & { readonly $type?: "StardewValley.TerrainFeatures.HoeDirt" };
 
 export const T_StardewValley_TerrainFeatures_HoeDirtPayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["state"]: { xmlName: "state", codec: Xml.scalar("System.Int32"), optional: true },
 	["fertilizer"]: { xmlName: "fertilizer", codec: Xml.scalar("System.String"), optional: true },
 	["Tile"]: { xmlName: "Tile", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema), optional: true },
@@ -168,7 +168,7 @@ export const T_StardewValley_TerrainFeatures_HoeDirtPayloadSchema = Xml.object({
 export const T_StardewValley_TerrainFeatures_HoeDirtSchema: Xml.Codec<T_StardewValley_TerrainFeatures_HoeDirt> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.HoeDirt", [{ id: "StardewValley.TerrainFeatures.HoeDirt", name: "HoeDirt", namespace: "", codec: T_StardewValley_TerrainFeatures_HoeDirtPayloadSchema }], true)) as Xml.Codec<T_StardewValley_TerrainFeatures_HoeDirt>;
 
 export type T_StardewValley_TerrainFeatures_LargeTerrainFeaturePayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"tilePosition"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"isDestroyedByNPCTrample"?: boolean;
 	[extra: string]: unknown;
@@ -176,14 +176,14 @@ export type T_StardewValley_TerrainFeatures_LargeTerrainFeaturePayload = {
 export type T_StardewValley_TerrainFeatures_LargeTerrainFeature = (T_StardewValley_TerrainFeatures_BushPayload & { readonly $type: "StardewValley.TerrainFeatures.Bush" }) | Xml.UnknownObject;
 
 export const T_StardewValley_TerrainFeatures_LargeTerrainFeaturePayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["tilePosition"]: { xmlName: "tilePosition", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["isDestroyedByNPCTrample"]: { xmlName: "isDestroyedByNPCTrample", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_TerrainFeatures_LargeTerrainFeatureSchema: Xml.Codec<T_StardewValley_TerrainFeatures_LargeTerrainFeature> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.LargeTerrainFeature", [{ id: "StardewValley.TerrainFeatures.Bush", name: "Bush", namespace: "", codec: T_StardewValley_TerrainFeatures_BushPayloadSchema }])) as Xml.Codec<T_StardewValley_TerrainFeatures_LargeTerrainFeature>;
 
 export type T_StardewValley_TerrainFeatures_ResourceClumpPayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"width"?: number;
 	"height"?: number;
 	"parentSheetIndex"?: number;
@@ -195,7 +195,7 @@ export type T_StardewValley_TerrainFeatures_ResourceClumpPayload = {
 export type T_StardewValley_TerrainFeatures_ResourceClump = (T_StardewValley_TerrainFeatures_GiantCropPayload & { readonly $type: "StardewValley.TerrainFeatures.GiantCrop" }) | (T_StardewValley_TerrainFeatures_ResourceClumpPayload & { readonly $type: "StardewValley.TerrainFeatures.ResourceClump" }) | Xml.UnknownObject;
 
 export const T_StardewValley_TerrainFeatures_ResourceClumpPayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["width"]: { xmlName: "width", codec: Xml.scalar("System.Int32"), optional: true },
 	["height"]: { xmlName: "height", codec: Xml.scalar("System.Int32"), optional: true },
 	["parentSheetIndex"]: { xmlName: "parentSheetIndex", codec: Xml.scalar("System.Int32"), optional: true },
@@ -206,18 +206,18 @@ export const T_StardewValley_TerrainFeatures_ResourceClumpPayloadSchema = Xml.ob
 export const T_StardewValley_TerrainFeatures_ResourceClumpSchema: Xml.Codec<T_StardewValley_TerrainFeatures_ResourceClump> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.ResourceClump", [{ id: "StardewValley.TerrainFeatures.GiantCrop", name: "GiantCrop", namespace: "", codec: T_StardewValley_TerrainFeatures_GiantCropPayloadSchema }, { id: "StardewValley.TerrainFeatures.ResourceClump", name: "ResourceClump", namespace: "", codec: T_StardewValley_TerrainFeatures_ResourceClumpPayloadSchema }], true)) as Xml.Codec<T_StardewValley_TerrainFeatures_ResourceClump>;
 
 export type T_StardewValley_TerrainFeatures_TerrainFeaturePayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_TerrainFeatures_TerrainFeature = (T_StardewValley_TerrainFeatures_BushPayload & { readonly $type: "StardewValley.TerrainFeatures.Bush" }) | (T_StardewValley_TerrainFeatures_CosmeticPlantPayload & { readonly $type: "StardewValley.TerrainFeatures.CosmeticPlant" }) | (T_StardewValley_TerrainFeatures_FlooringPayload & { readonly $type: "StardewValley.TerrainFeatures.Flooring" }) | (T_StardewValley_TerrainFeatures_FruitTreePayload & { readonly $type: "StardewValley.TerrainFeatures.FruitTree" }) | (T_StardewValley_TerrainFeatures_GiantCropPayload & { readonly $type: "StardewValley.TerrainFeatures.GiantCrop" }) | (T_StardewValley_TerrainFeatures_GrassPayload & { readonly $type: "StardewValley.TerrainFeatures.Grass" }) | (T_StardewValley_TerrainFeatures_HoeDirtPayload & { readonly $type: "StardewValley.TerrainFeatures.HoeDirt" }) | (T_StardewValley_TerrainFeatures_ResourceClumpPayload & { readonly $type: "StardewValley.TerrainFeatures.ResourceClump" }) | (T_StardewValley_TerrainFeatures_TreePayload & { readonly $type: "StardewValley.TerrainFeatures.Tree" }) | Xml.UnknownObject;
 
 export const T_StardewValley_TerrainFeatures_TerrainFeaturePayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_TerrainFeatures_TerrainFeatureSchema: Xml.Codec<T_StardewValley_TerrainFeatures_TerrainFeature> = Xml.lazy(() => Xml.polymorphic("StardewValley.TerrainFeatures.TerrainFeature", [{ id: "StardewValley.TerrainFeatures.Bush", name: "Bush", namespace: "", codec: T_StardewValley_TerrainFeatures_BushPayloadSchema }, { id: "StardewValley.TerrainFeatures.CosmeticPlant", name: "CosmeticPlant", namespace: "", codec: T_StardewValley_TerrainFeatures_CosmeticPlantPayloadSchema }, { id: "StardewValley.TerrainFeatures.Flooring", name: "Flooring", namespace: "", codec: T_StardewValley_TerrainFeatures_FlooringPayloadSchema }, { id: "StardewValley.TerrainFeatures.FruitTree", name: "FruitTree", namespace: "", codec: T_StardewValley_TerrainFeatures_FruitTreePayloadSchema }, { id: "StardewValley.TerrainFeatures.GiantCrop", name: "GiantCrop", namespace: "", codec: T_StardewValley_TerrainFeatures_GiantCropPayloadSchema }, { id: "StardewValley.TerrainFeatures.Grass", name: "Grass", namespace: "", codec: T_StardewValley_TerrainFeatures_GrassPayloadSchema }, { id: "StardewValley.TerrainFeatures.HoeDirt", name: "HoeDirt", namespace: "", codec: T_StardewValley_TerrainFeatures_HoeDirtPayloadSchema }, { id: "StardewValley.TerrainFeatures.ResourceClump", name: "ResourceClump", namespace: "", codec: T_StardewValley_TerrainFeatures_ResourceClumpPayloadSchema }, { id: "StardewValley.TerrainFeatures.Tree", name: "Tree", namespace: "", codec: T_StardewValley_TerrainFeatures_TreePayloadSchema }])) as Xml.Codec<T_StardewValley_TerrainFeatures_TerrainFeature>;
 
 export type T_StardewValley_TerrainFeatures_TreePayload = {
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"growthStage"?: number;
 	"treeType"?: string;
 	"health"?: number;
@@ -234,7 +234,7 @@ export type T_StardewValley_TerrainFeatures_TreePayload = {
 export type T_StardewValley_TerrainFeatures_Tree = T_StardewValley_TerrainFeatures_TreePayload & { readonly $type?: "StardewValley.TerrainFeatures.Tree" };
 
 export const T_StardewValley_TerrainFeatures_TreePayloadSchema = Xml.object({
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["growthStage"]: { xmlName: "growthStage", codec: Xml.scalar("System.Int32"), optional: true },
 	["treeType"]: { xmlName: "treeType", codec: Xml.scalar("System.String"), optional: true },
 	["health"]: { xmlName: "health", codec: Xml.scalar("System.Single"), optional: true },

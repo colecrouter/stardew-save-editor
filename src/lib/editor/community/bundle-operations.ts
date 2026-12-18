@@ -157,7 +157,8 @@ const complete = Effect.fn("Bundles.prepareSpringForaging")(function* (
 	let roomComplete = true;
 	for (const definition of roomDefinitions) {
 		const id = Number(definition.key.split("/")[1]);
-		const parts = definition.value.split("/");
+		// A nil definition has no requirements and fails the checks below.
+		const parts = definition.value?.split("/") ?? [];
 		const tokens = parts[2]?.trim().split(/\s+/) ?? [];
 		const required =
 			parts[4] != null && parts[4] !== ""

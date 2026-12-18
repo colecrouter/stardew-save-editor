@@ -42,7 +42,7 @@ export type T_StardewValley_Locations_AbandonedJojaMartPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_AbandonedJojaMart = T_StardewValley_Locations_AbandonedJojaMartPayload & { readonly $type?: "StardewValley.Locations.AbandonedJojaMart" };
@@ -72,7 +72,7 @@ export const T_StardewValley_Locations_AbandonedJojaMartPayloadSchema = Xml.obje
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_AbandonedJojaMartSchema: Xml.Codec<T_StardewValley_Locations_AbandonedJojaMart> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.AbandonedJojaMart", [{ id: "StardewValley.Locations.AbandonedJojaMart", name: "AbandonedJojaMart", namespace: "", codec: T_StardewValley_Locations_AbandonedJojaMartPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_AbandonedJojaMart>;
 
@@ -101,7 +101,7 @@ export type T_StardewValley_Locations_AdventureGuildPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"Gil"?: T_StardewValley_NPC;
 	"talkedToGil"?: boolean;
 	[extra: string]: unknown;
@@ -133,7 +133,7 @@ export const T_StardewValley_Locations_AdventureGuildPayloadSchema = Xml.object(
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["Gil"]: { xmlName: "Gil", codec: Xml.lazy(() => T_StardewValley_NPCSchema), optional: true },
 	["talkedToGil"]: { xmlName: "talkedToGil", codec: Xml.scalar("System.Boolean"), optional: true },
 });
@@ -164,7 +164,7 @@ export type T_StardewValley_Locations_BathHousePoolPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_BathHousePool = T_StardewValley_Locations_BathHousePoolPayload & { readonly $type?: "StardewValley.Locations.BathHousePool" };
@@ -194,7 +194,7 @@ export const T_StardewValley_Locations_BathHousePoolPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_BathHousePoolSchema: Xml.Codec<T_StardewValley_Locations_BathHousePool> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.BathHousePool", [{ id: "StardewValley.Locations.BathHousePool", name: "BathHousePool", namespace: "", codec: T_StardewValley_Locations_BathHousePoolPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_BathHousePool>;
 
@@ -223,7 +223,7 @@ export type T_StardewValley_Locations_BeachPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"bridgeFixed"?: boolean;
 	[extra: string]: unknown;
 };
@@ -254,7 +254,7 @@ export const T_StardewValley_Locations_BeachPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["bridgeFixed"]: { xmlName: "bridgeFixed", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_Locations_BeachSchema: Xml.Codec<T_StardewValley_Locations_Beach> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Beach", [{ id: "StardewValley.Locations.Beach", name: "Beach", namespace: "", codec: T_StardewValley_Locations_BeachPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Beach>;
@@ -284,7 +284,7 @@ export type T_StardewValley_Locations_BeachNightMarketPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_BeachNightMarket = T_StardewValley_Locations_BeachNightMarketPayload & { readonly $type?: "StardewValley.Locations.BeachNightMarket" };
@@ -314,7 +314,7 @@ export const T_StardewValley_Locations_BeachNightMarketPayloadSchema = Xml.objec
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_BeachNightMarketSchema: Xml.Codec<T_StardewValley_Locations_BeachNightMarket> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.BeachNightMarket", [{ id: "StardewValley.Locations.BeachNightMarket", name: "BeachNightMarket", namespace: "", codec: T_StardewValley_Locations_BeachNightMarketPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_BeachNightMarket>;
 
@@ -343,7 +343,7 @@ export type T_StardewValley_Locations_BoatTunnelPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"gateRect"?: T_Microsoft_Xna_Framework_Rectangle;
 	"_plankPosition"?: number;
 	"_plankDirection"?: number;
@@ -378,7 +378,7 @@ export const T_StardewValley_Locations_BoatTunnelPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["gateRect"]: { xmlName: "gateRect", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["_plankPosition"]: { xmlName: "_plankPosition", codec: Xml.scalar("System.Single"), optional: true },
 	["_plankDirection"]: { xmlName: "_plankDirection", codec: Xml.scalar("System.Single"), optional: true },
@@ -412,7 +412,7 @@ export type T_StardewValley_Locations_BugLandPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"hasSpawnedBugsToday"?: boolean;
 	[extra: string]: unknown;
 };
@@ -443,7 +443,7 @@ export const T_StardewValley_Locations_BugLandPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["hasSpawnedBugsToday"]: { xmlName: "hasSpawnedBugsToday", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_Locations_BugLandSchema: Xml.Codec<T_StardewValley_Locations_BugLand> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.BugLand", [{ id: "StardewValley.Locations.BugLand", name: "BugLand", namespace: "", codec: T_StardewValley_Locations_BugLandPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_BugLand>;
@@ -473,7 +473,7 @@ export type T_StardewValley_Locations_BusStopPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_BusStop = T_StardewValley_Locations_BusStopPayload & { readonly $type?: "StardewValley.Locations.BusStop" };
@@ -503,7 +503,7 @@ export const T_StardewValley_Locations_BusStopPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_BusStopSchema: Xml.Codec<T_StardewValley_Locations_BusStop> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.BusStop", [{ id: "StardewValley.Locations.BusStop", name: "BusStop", namespace: "", codec: T_StardewValley_Locations_BusStopPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_BusStop>;
 
@@ -532,11 +532,11 @@ export type T_StardewValley_Locations_CabinPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"wallPaper"?: Array<number>;
-	"appliedWallpaper"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedWallpaper"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"floor"?: Array<number>;
-	"appliedFloor"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedFloor"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"fridge"?: T_StardewValley_Objects_Chest | null;
 	"fridgePosition"?: T_Microsoft_Xna_Framework_Point;
 	"cellarWarps"?: Array<(T_StardewValley_Warp) | null>;
@@ -572,11 +572,11 @@ export const T_StardewValley_Locations_CabinPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["wallPaper"]: { xmlName: "wallPaper", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["floor"]: { xmlName: "floor", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["fridge"]: { xmlName: "fridge", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_Objects_ChestSchema)), optional: true },
 	["fridgePosition"]: { xmlName: "fridgePosition", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_PointSchema), optional: true },
 	["cellarWarps"]: { xmlName: "cellarWarps", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_WarpSchema)), "Warp", undefined), optional: true },
@@ -611,7 +611,7 @@ export type T_StardewValley_Locations_CalderaPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"visited"?: boolean;
 	[extra: string]: unknown;
@@ -643,7 +643,7 @@ export const T_StardewValley_Locations_CalderaPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["visited"]: { xmlName: "visited", codec: Xml.scalar("System.Boolean"), optional: true },
 });
@@ -674,7 +674,7 @@ export type T_StardewValley_Locations_CellarPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_Cellar = T_StardewValley_Locations_CellarPayload & { readonly $type?: "StardewValley.Locations.Cellar" };
@@ -704,7 +704,7 @@ export const T_StardewValley_Locations_CellarPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_CellarSchema: Xml.Codec<T_StardewValley_Locations_Cellar> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Cellar", [{ id: "StardewValley.Locations.Cellar", name: "Cellar", namespace: "", codec: T_StardewValley_Locations_CellarPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Cellar>;
 
@@ -733,7 +733,7 @@ export type T_StardewValley_Locations_ClubPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_Club = T_StardewValley_Locations_ClubPayload & { readonly $type?: "StardewValley.Locations.Club" };
@@ -763,7 +763,7 @@ export const T_StardewValley_Locations_ClubPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_ClubSchema: Xml.Codec<T_StardewValley_Locations_Club> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Club", [{ id: "StardewValley.Locations.Club", name: "Club", namespace: "", codec: T_StardewValley_Locations_ClubPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Club>;
 
@@ -792,7 +792,7 @@ export type T_StardewValley_Locations_CommunityCenterPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"areasComplete"?: Array<boolean>;
 	"numberOfStarsOnPlaque"?: number;
 	"bundles"?: Array<{ key: number; value: Array<boolean>; [extra: string]: unknown }>;
@@ -826,7 +826,7 @@ export const T_StardewValley_Locations_CommunityCenterPayloadSchema = Xml.object
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["areasComplete"]: { xmlName: "areasComplete", codec: Xml.wrapped(Xml.scalar("System.Boolean"), "boolean", undefined), optional: true },
 	["numberOfStarsOnPlaque"]: { xmlName: "numberOfStarsOnPlaque", codec: Xml.scalar("System.Int32"), optional: true },
 	["bundles"]: { xmlName: "bundles", codec: Xml.dictionary(Xml.scalar("System.Int32"), "int", Xml.wrapped(Xml.scalar("System.Boolean"), "boolean"), "ArrayOfBoolean"), optional: true },
@@ -859,11 +859,11 @@ export type T_StardewValley_Locations_DecoratableLocationPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"wallPaper"?: Array<number>;
-	"appliedWallpaper"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedWallpaper"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"floor"?: Array<number>;
-	"appliedFloor"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedFloor"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_DecoratableLocation = (T_StardewValley_Locations_CabinPayload & { readonly $type: "StardewValley.Locations.Cabin" }) | (T_StardewValley_Locations_DecoratableLocationPayload & { readonly $type: "StardewValley.Locations.DecoratableLocation" }) | (T_StardewValley_Locations_FarmHousePayload & { readonly $type: "StardewValley.Locations.FarmHouse" }) | (T_StardewValley_Locations_IslandFarmHousePayload & { readonly $type: "StardewValley.Locations.IslandFarmHouse" }) | (T_StardewValley_ShedPayload & { readonly $type: "StardewValley.Shed" }) | (T_StardewValley_SlimeHutchPayload & { readonly $type: "StardewValley.SlimeHutch" }) | Xml.UnknownObject;
@@ -893,11 +893,11 @@ export const T_StardewValley_Locations_DecoratableLocationPayloadSchema = Xml.ob
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["wallPaper"]: { xmlName: "wallPaper", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["floor"]: { xmlName: "floor", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 });
 export const T_StardewValley_Locations_DecoratableLocationSchema: Xml.Codec<T_StardewValley_Locations_DecoratableLocation> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.DecoratableLocation", [{ id: "StardewValley.Locations.Cabin", name: "Cabin", namespace: "", codec: T_StardewValley_Locations_CabinPayloadSchema }, { id: "StardewValley.Locations.DecoratableLocation", name: "DecoratableLocation", namespace: "", codec: T_StardewValley_Locations_DecoratableLocationPayloadSchema }, { id: "StardewValley.Locations.FarmHouse", name: "FarmHouse", namespace: "", codec: T_StardewValley_Locations_FarmHousePayloadSchema }, { id: "StardewValley.Locations.IslandFarmHouse", name: "IslandFarmHouse", namespace: "", codec: T_StardewValley_Locations_IslandFarmHousePayloadSchema }, { id: "StardewValley.Shed", name: "Shed", namespace: "", codec: T_StardewValley_ShedPayloadSchema }, { id: "StardewValley.SlimeHutch", name: "SlimeHutch", namespace: "", codec: T_StardewValley_SlimeHutchPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_DecoratableLocation>;
 
@@ -926,7 +926,7 @@ export type T_StardewValley_Locations_DesertPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"drivingOff"?: boolean;
 	"drivingBack"?: boolean;
 	"leaving"?: boolean;
@@ -959,7 +959,7 @@ export const T_StardewValley_Locations_DesertPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["drivingOff"]: { xmlName: "drivingOff", codec: Xml.scalar("System.Boolean"), optional: true },
 	["drivingBack"]: { xmlName: "drivingBack", codec: Xml.scalar("System.Boolean"), optional: true },
 	["leaving"]: { xmlName: "leaving", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -991,7 +991,7 @@ export type T_StardewValley_Locations_DesertFestivalPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"drivingOff"?: boolean;
 	"drivingBack"?: boolean;
 	"leaving"?: boolean;
@@ -1025,7 +1025,7 @@ export const T_StardewValley_Locations_DesertFestivalPayloadSchema = Xml.object(
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["drivingOff"]: { xmlName: "drivingOff", codec: Xml.scalar("System.Boolean"), optional: true },
 	["drivingBack"]: { xmlName: "drivingBack", codec: Xml.scalar("System.Boolean"), optional: true },
 	["leaving"]: { xmlName: "leaving", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -1058,7 +1058,7 @@ export type T_StardewValley_Locations_FarmCavePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_FarmCave = T_StardewValley_Locations_FarmCavePayload & { readonly $type?: "StardewValley.Locations.FarmCave" };
@@ -1088,7 +1088,7 @@ export const T_StardewValley_Locations_FarmCavePayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_FarmCaveSchema: Xml.Codec<T_StardewValley_Locations_FarmCave> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.FarmCave", [{ id: "StardewValley.Locations.FarmCave", name: "FarmCave", namespace: "", codec: T_StardewValley_Locations_FarmCavePayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_FarmCave>;
 
@@ -1117,11 +1117,11 @@ export type T_StardewValley_Locations_FarmHousePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"wallPaper"?: Array<number>;
-	"appliedWallpaper"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedWallpaper"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"floor"?: Array<number>;
-	"appliedFloor"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedFloor"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"fridge"?: T_StardewValley_Objects_Chest | null;
 	"fridgePosition"?: T_Microsoft_Xna_Framework_Point;
 	"cellarWarps"?: Array<(T_StardewValley_Warp) | null>;
@@ -1155,11 +1155,11 @@ export const T_StardewValley_Locations_FarmHousePayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["wallPaper"]: { xmlName: "wallPaper", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["floor"]: { xmlName: "floor", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["fridge"]: { xmlName: "fridge", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_Objects_ChestSchema)), optional: true },
 	["fridgePosition"]: { xmlName: "fridgePosition", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_PointSchema), optional: true },
 	["cellarWarps"]: { xmlName: "cellarWarps", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_WarpSchema)), "Warp", undefined), optional: true },
@@ -1192,7 +1192,7 @@ export type T_StardewValley_Locations_FishShopPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"itemsFromPlayerToSell"?: Array<(T_StardewValley_Item) | null>;
 	"itemsToStartSellingTomorrow"?: Array<(T_StardewValley_Item) | null>;
 	[extra: string]: unknown;
@@ -1224,7 +1224,7 @@ export const T_StardewValley_Locations_FishShopPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["itemsFromPlayerToSell"]: { xmlName: "itemsFromPlayerToSell", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_ItemSchema)), "Item", undefined), optional: true },
 	["itemsToStartSellingTomorrow"]: { xmlName: "itemsToStartSellingTomorrow", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_ItemSchema)), "Item", undefined), optional: true },
 });
@@ -1255,7 +1255,7 @@ export type T_StardewValley_Locations_ForestPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"MarnieLivestockArea"?: T_Microsoft_Xna_Framework_Rectangle;
 	"log"?: T_StardewValley_TerrainFeatures_ResourceClump;
 	"stumpFixed"?: boolean;
@@ -1288,7 +1288,7 @@ export const T_StardewValley_Locations_ForestPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["MarnieLivestockArea"]: { xmlName: "MarnieLivestockArea", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_RectangleSchema), optional: true },
 	["log"]: { xmlName: "log", codec: Xml.lazy(() => T_StardewValley_TerrainFeatures_ResourceClumpSchema), optional: true },
 	["stumpFixed"]: { xmlName: "stumpFixed", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -1320,7 +1320,7 @@ export type T_StardewValley_Locations_IslandEastPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"bananaShrineComplete"?: boolean | null;
 	"bananaShrineNutAwarded"?: boolean | null;
@@ -1353,7 +1353,7 @@ export const T_StardewValley_Locations_IslandEastPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["bananaShrineComplete"]: { xmlName: "bananaShrineComplete", codec: Xml.single(Xml.scalar("System.Boolean"), "boolean"), optional: true },
 	["bananaShrineNutAwarded"]: { xmlName: "bananaShrineNutAwarded", codec: Xml.single(Xml.scalar("System.Boolean"), "boolean"), optional: true },
@@ -1385,7 +1385,7 @@ export type T_StardewValley_Locations_IslandFarmCavePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"gourmandRequestsFulfilled"?: number;
 	[extra: string]: unknown;
@@ -1417,7 +1417,7 @@ export const T_StardewValley_Locations_IslandFarmCavePayloadSchema = Xml.object(
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["gourmandRequestsFulfilled"]: { xmlName: "gourmandRequestsFulfilled", codec: Xml.scalar("System.Int32"), optional: true },
 });
@@ -1448,11 +1448,11 @@ export type T_StardewValley_Locations_IslandFarmHousePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"wallPaper"?: Array<number>;
-	"appliedWallpaper"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedWallpaper"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"floor"?: Array<number>;
-	"appliedFloor"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"appliedFloor"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"fridge"?: T_StardewValley_Objects_Chest | null;
 	"fridgePosition"?: T_Microsoft_Xna_Framework_Point;
 	"visited"?: boolean | null;
@@ -1485,11 +1485,11 @@ export const T_StardewValley_Locations_IslandFarmHousePayloadSchema = Xml.object
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["wallPaper"]: { xmlName: "wallPaper", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedWallpaper"]: { xmlName: "appliedWallpaper", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["floor"]: { xmlName: "floor", codec: Xml.wrapped(Xml.scalar("System.Int32"), "int", undefined), optional: true },
-	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["appliedFloor"]: { xmlName: "appliedFloor", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["fridge"]: { xmlName: "fridge", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_Objects_ChestSchema)), optional: true },
 	["fridgePosition"]: { xmlName: "fridgePosition", codec: Xml.lazy(() => T_Microsoft_Xna_Framework_PointSchema), optional: true },
 	["visited"]: { xmlName: "visited", codec: Xml.single(Xml.scalar("System.Boolean"), "boolean"), optional: true },
@@ -1521,7 +1521,7 @@ export type T_StardewValley_Locations_IslandFieldOfficePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"uncollectedRewards"?: Array<T_StardewValley_Item>;
 	"piecesDonated"?: Array<boolean>;
@@ -1561,7 +1561,7 @@ export const T_StardewValley_Locations_IslandFieldOfficePayloadSchema = Xml.obje
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["uncollectedRewards"]: { xmlName: "uncollectedRewards", codec: Xml.sequence(Xml.lazy(() => T_StardewValley_ItemSchema), undefined), repeated: true, optional: true },
 	["piecesDonated"]: { xmlName: "piecesDonated", codec: Xml.sequence(Xml.scalar("System.Boolean"), undefined), repeated: true, optional: true },
@@ -1600,7 +1600,7 @@ export type T_StardewValley_Locations_IslandForestLocationPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	[extra: string]: unknown;
 };
@@ -1631,7 +1631,7 @@ export const T_StardewValley_Locations_IslandForestLocationPayloadSchema = Xml.o
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 });
 export const T_StardewValley_Locations_IslandForestLocationSchema: Xml.Codec<T_StardewValley_Locations_IslandForestLocation> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.IslandForestLocation", [{ id: "StardewValley.Locations.IslandEast", name: "IslandEast", namespace: "", codec: T_StardewValley_Locations_IslandEastPayloadSchema }, { id: "StardewValley.Locations.IslandForestLocation", name: "IslandForestLocation", namespace: "", codec: T_StardewValley_Locations_IslandForestLocationPayloadSchema }, { id: "StardewValley.Locations.IslandShrine", name: "IslandShrine", namespace: "", codec: T_StardewValley_Locations_IslandShrinePayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_IslandForestLocation>;
@@ -1661,7 +1661,7 @@ export type T_StardewValley_Locations_IslandHutPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"treeNutObtained"?: boolean | null;
 	"firstParrotDone"?: boolean;
@@ -1695,7 +1695,7 @@ export const T_StardewValley_Locations_IslandHutPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["treeNutObtained"]: { xmlName: "treeNutObtained", codec: Xml.single(Xml.scalar("System.Boolean"), "boolean"), optional: true },
 	["firstParrotDone"]: { xmlName: "firstParrotDone", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -1728,7 +1728,7 @@ export type T_StardewValley_Locations_IslandLocationPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	[extra: string]: unknown;
 };
@@ -1759,7 +1759,7 @@ export const T_StardewValley_Locations_IslandLocationPayloadSchema = Xml.object(
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 });
 export const T_StardewValley_Locations_IslandLocationSchema: Xml.Codec<T_StardewValley_Locations_IslandLocation> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.IslandLocation", [{ id: "StardewValley.Locations.Caldera", name: "Caldera", namespace: "", codec: T_StardewValley_Locations_CalderaPayloadSchema }, { id: "StardewValley.Locations.IslandEast", name: "IslandEast", namespace: "", codec: T_StardewValley_Locations_IslandEastPayloadSchema }, { id: "StardewValley.Locations.IslandFarmCave", name: "IslandFarmCave", namespace: "", codec: T_StardewValley_Locations_IslandFarmCavePayloadSchema }, { id: "StardewValley.Locations.IslandFieldOffice", name: "IslandFieldOffice", namespace: "", codec: T_StardewValley_Locations_IslandFieldOfficePayloadSchema }, { id: "StardewValley.Locations.IslandForestLocation", name: "IslandForestLocation", namespace: "", codec: T_StardewValley_Locations_IslandForestLocationPayloadSchema }, { id: "StardewValley.Locations.IslandHut", name: "IslandHut", namespace: "", codec: T_StardewValley_Locations_IslandHutPayloadSchema }, { id: "StardewValley.Locations.IslandLocation", name: "IslandLocation", namespace: "", codec: T_StardewValley_Locations_IslandLocationPayloadSchema }, { id: "StardewValley.Locations.IslandNorth", name: "IslandNorth", namespace: "", codec: T_StardewValley_Locations_IslandNorthPayloadSchema }, { id: "StardewValley.Locations.IslandSecret", name: "IslandSecret", namespace: "", codec: T_StardewValley_Locations_IslandSecretPayloadSchema }, { id: "StardewValley.Locations.IslandShrine", name: "IslandShrine", namespace: "", codec: T_StardewValley_Locations_IslandShrinePayloadSchema }, { id: "StardewValley.Locations.IslandSouth", name: "IslandSouth", namespace: "", codec: T_StardewValley_Locations_IslandSouthPayloadSchema }, { id: "StardewValley.Locations.IslandSouthEast", name: "IslandSouthEast", namespace: "", codec: T_StardewValley_Locations_IslandSouthEastPayloadSchema }, { id: "StardewValley.Locations.IslandSouthEastCave", name: "IslandSouthEastCave", namespace: "", codec: T_StardewValley_Locations_IslandSouthEastCavePayloadSchema }, { id: "StardewValley.Locations.IslandWest", name: "IslandWest", namespace: "", codec: T_StardewValley_Locations_IslandWestPayloadSchema }, { id: "StardewValley.Locations.IslandWestCave1", name: "IslandWestCave1", namespace: "", codec: T_StardewValley_Locations_IslandWestCave1PayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_IslandLocation>;
@@ -1789,7 +1789,7 @@ export type T_StardewValley_Locations_IslandNorthPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"bridgeFixed"?: boolean;
 	"traderActivated"?: boolean;
@@ -1824,7 +1824,7 @@ export const T_StardewValley_Locations_IslandNorthPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["bridgeFixed"]: { xmlName: "bridgeFixed", codec: Xml.scalar("System.Boolean"), optional: true },
 	["traderActivated"]: { xmlName: "traderActivated", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -1858,7 +1858,7 @@ export type T_StardewValley_Locations_IslandSecretPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	[extra: string]: unknown;
 };
@@ -1889,7 +1889,7 @@ export const T_StardewValley_Locations_IslandSecretPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 });
 export const T_StardewValley_Locations_IslandSecretSchema: Xml.Codec<T_StardewValley_Locations_IslandSecret> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.IslandSecret", [{ id: "StardewValley.Locations.IslandSecret", name: "IslandSecret", namespace: "", codec: T_StardewValley_Locations_IslandSecretPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_IslandSecret>;
@@ -1919,7 +1919,7 @@ export type T_StardewValley_Locations_IslandShrinePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"puzzleFinished"?: boolean;
 	[extra: string]: unknown;
@@ -1951,7 +1951,7 @@ export const T_StardewValley_Locations_IslandShrinePayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["puzzleFinished"]: { xmlName: "puzzleFinished", codec: Xml.scalar("System.Boolean"), optional: true },
 });
@@ -1982,7 +1982,7 @@ export type T_StardewValley_Locations_IslandSouthPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"shouldToggleResort"?: boolean;
 	"resortOpenToday"?: boolean;
@@ -2017,7 +2017,7 @@ export const T_StardewValley_Locations_IslandSouthPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["shouldToggleResort"]: { xmlName: "shouldToggleResort", codec: Xml.scalar("System.Boolean"), optional: true },
 	["resortOpenToday"]: { xmlName: "resortOpenToday", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -2051,7 +2051,7 @@ export type T_StardewValley_Locations_IslandSouthEastPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"mermaidPuzzleFinished"?: boolean;
 	"fishedWalnut"?: boolean;
@@ -2084,7 +2084,7 @@ export const T_StardewValley_Locations_IslandSouthEastPayloadSchema = Xml.object
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["mermaidPuzzleFinished"]: { xmlName: "mermaidPuzzleFinished", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fishedWalnut"]: { xmlName: "fishedWalnut", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -2116,7 +2116,7 @@ export type T_StardewValley_Locations_IslandSouthEastCavePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"drinksClaimed"?: Array<bigint>;
 	[extra: string]: unknown;
@@ -2148,7 +2148,7 @@ export const T_StardewValley_Locations_IslandSouthEastCavePayloadSchema = Xml.ob
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["drinksClaimed"]: { xmlName: "drinksClaimed", codec: Xml.wrapped(Xml.scalar("System.Int64"), "long", undefined), optional: true },
 });
@@ -2179,7 +2179,7 @@ export type T_StardewValley_Locations_IslandWestPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"sandDuggy"?: T_StardewValley_BellsAndWhistles_SandDuggy | null;
 	"farmhouseRestored"?: boolean;
@@ -2215,7 +2215,7 @@ export const T_StardewValley_Locations_IslandWestPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["sandDuggy"]: { xmlName: "sandDuggy", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_BellsAndWhistles_SandDuggySchema)), optional: true },
 	["farmhouseRestored"]: { xmlName: "farmhouseRestored", codec: Xml.scalar("System.Boolean"), optional: true },
@@ -2250,7 +2250,7 @@ export type T_StardewValley_Locations_IslandWestCave1Payload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"locationGemBird"?: T_StardewValley_IslandGemBird | null;
 	"completed"?: boolean;
 	[extra: string]: unknown;
@@ -2282,7 +2282,7 @@ export const T_StardewValley_Locations_IslandWestCave1PayloadSchema = Xml.object
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["locationGemBird"]: { xmlName: "locationGemBird", codec: Xml.optionalReference(Xml.lazy(() => T_StardewValley_IslandGemBirdSchema)), optional: true },
 	["completed"]: { xmlName: "completed", codec: Xml.scalar("System.Boolean"), optional: true },
 });
@@ -2313,7 +2313,7 @@ export type T_StardewValley_Locations_JojaMartPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_JojaMart = T_StardewValley_Locations_JojaMartPayload & { readonly $type?: "StardewValley.Locations.JojaMart" };
@@ -2343,7 +2343,7 @@ export const T_StardewValley_Locations_JojaMartPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_JojaMartSchema: Xml.Codec<T_StardewValley_Locations_JojaMart> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.JojaMart", [{ id: "StardewValley.Locations.JojaMart", name: "JojaMart", namespace: "", codec: T_StardewValley_Locations_JojaMartPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_JojaMart>;
 
@@ -2372,8 +2372,8 @@ export type T_StardewValley_Locations_LibraryMuseumPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
-	"museumPieces"?: Array<{ key: T_Microsoft_Xna_Framework_Vector2; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
+	"museumPieces"?: Array<{ key: T_Microsoft_Xna_Framework_Vector2; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_LibraryMuseum = T_StardewValley_Locations_LibraryMuseumPayload & { readonly $type?: "StardewValley.Locations.LibraryMuseum" };
@@ -2403,8 +2403,8 @@ export const T_StardewValley_Locations_LibraryMuseumPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
-	["museumPieces"]: { xmlName: "museumPieces", codec: Xml.dictionary(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema), "Vector2", Xml.scalar("System.String"), "string", "Microsoft.Xna.Framework.Vector2"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
+	["museumPieces"]: { xmlName: "museumPieces", codec: Xml.dictionary(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema), "Vector2", Xml.nullable(Xml.scalar("System.String")), "string", "Microsoft.Xna.Framework.Vector2"), optional: true },
 });
 export const T_StardewValley_Locations_LibraryMuseumSchema: Xml.Codec<T_StardewValley_Locations_LibraryMuseum> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.LibraryMuseum", [{ id: "StardewValley.Locations.LibraryMuseum", name: "LibraryMuseum", namespace: "", codec: T_StardewValley_Locations_LibraryMuseumPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_LibraryMuseum>;
 
@@ -2433,7 +2433,7 @@ export type T_StardewValley_Locations_ManorHousePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_ManorHouse = T_StardewValley_Locations_ManorHousePayload & { readonly $type?: "StardewValley.Locations.ManorHouse" };
@@ -2463,7 +2463,7 @@ export const T_StardewValley_Locations_ManorHousePayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_ManorHouseSchema: Xml.Codec<T_StardewValley_Locations_ManorHouse> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.ManorHouse", [{ id: "StardewValley.Locations.ManorHouse", name: "ManorHouse", namespace: "", codec: T_StardewValley_Locations_ManorHousePayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_ManorHouse>;
 
@@ -2492,7 +2492,7 @@ export type T_StardewValley_Locations_MermaidHousePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_MermaidHouse = T_StardewValley_Locations_MermaidHousePayload & { readonly $type?: "StardewValley.Locations.MermaidHouse" };
@@ -2522,7 +2522,7 @@ export const T_StardewValley_Locations_MermaidHousePayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_MermaidHouseSchema: Xml.Codec<T_StardewValley_Locations_MermaidHouse> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.MermaidHouse", [{ id: "StardewValley.Locations.MermaidHouse", name: "MermaidHouse", namespace: "", codec: T_StardewValley_Locations_MermaidHousePayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_MermaidHouse>;
 
@@ -2551,7 +2551,7 @@ export type T_StardewValley_Locations_MinePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_Mine = T_StardewValley_Locations_MinePayload & { readonly $type?: "StardewValley.Locations.Mine" };
@@ -2581,7 +2581,7 @@ export const T_StardewValley_Locations_MinePayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_MineSchema: Xml.Codec<T_StardewValley_Locations_Mine> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Mine", [{ id: "StardewValley.Locations.Mine", name: "Mine", namespace: "", codec: T_StardewValley_Locations_MinePayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Mine>;
 
@@ -2627,7 +2627,7 @@ export type T_StardewValley_Locations_MineShaftPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"mineRandom"?: T_System_Random;
 	"fogTime"?: number;
 	"isFogUp"?: boolean | null;
@@ -2683,7 +2683,7 @@ export const T_StardewValley_Locations_MineShaftPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["mineRandom"]: { xmlName: "mineRandom", codec: Xml.lazy(() => T_System_RandomSchema), optional: true },
 	["fogTime"]: { xmlName: "fogTime", codec: Xml.scalar("System.Int32"), optional: true },
 	["isFogUp"]: { xmlName: "isFogUp", codec: Xml.single(Xml.scalar("System.Boolean"), "boolean"), optional: true },
@@ -2738,7 +2738,7 @@ export type T_StardewValley_Locations_MountainPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_Mountain = T_StardewValley_Locations_MountainPayload & { readonly $type?: "StardewValley.Locations.Mountain" };
@@ -2768,7 +2768,7 @@ export const T_StardewValley_Locations_MountainPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_MountainSchema: Xml.Codec<T_StardewValley_Locations_Mountain> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Mountain", [{ id: "StardewValley.Locations.Mountain", name: "Mountain", namespace: "", codec: T_StardewValley_Locations_MountainPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Mountain>;
 
@@ -2797,7 +2797,7 @@ export type T_StardewValley_Locations_MovieTheaterPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"dayFirstEntered"?: number;
 	[extra: string]: unknown;
 };
@@ -2828,7 +2828,7 @@ export const T_StardewValley_Locations_MovieTheaterPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["dayFirstEntered"]: { xmlName: "dayFirstEntered", codec: Xml.scalar("System.Int32"), optional: true },
 });
 export const T_StardewValley_Locations_MovieTheaterSchema: Xml.Codec<T_StardewValley_Locations_MovieTheater> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.MovieTheater", [{ id: "StardewValley.Locations.MovieTheater", name: "MovieTheater", namespace: "", codec: T_StardewValley_Locations_MovieTheaterPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_MovieTheater>;
@@ -2858,7 +2858,7 @@ export type T_StardewValley_Locations_RailroadPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"witchStatueGone"?: boolean;
 	[extra: string]: unknown;
 };
@@ -2889,7 +2889,7 @@ export const T_StardewValley_Locations_RailroadPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["witchStatueGone"]: { xmlName: "witchStatueGone", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_Locations_RailroadSchema: Xml.Codec<T_StardewValley_Locations_Railroad> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Railroad", [{ id: "StardewValley.Locations.Railroad", name: "Railroad", namespace: "", codec: T_StardewValley_Locations_RailroadPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Railroad>;
@@ -2919,7 +2919,7 @@ export type T_StardewValley_Locations_SeedShopPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"itemsFromPlayerToSell"?: Array<(T_StardewValley_Item) | null>;
 	"itemsToStartSellingTomorrow"?: Array<(T_StardewValley_Item) | null>;
 	[extra: string]: unknown;
@@ -2951,7 +2951,7 @@ export const T_StardewValley_Locations_SeedShopPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["itemsFromPlayerToSell"]: { xmlName: "itemsFromPlayerToSell", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_ItemSchema)), "Item", undefined), optional: true },
 	["itemsToStartSellingTomorrow"]: { xmlName: "itemsToStartSellingTomorrow", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_ItemSchema)), "Item", undefined), optional: true },
 });
@@ -2982,7 +2982,7 @@ export type T_StardewValley_Locations_SewerPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_Sewer = T_StardewValley_Locations_SewerPayload & { readonly $type?: "StardewValley.Locations.Sewer" };
@@ -3012,7 +3012,7 @@ export const T_StardewValley_Locations_SewerPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_SewerSchema: Xml.Codec<T_StardewValley_Locations_Sewer> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Sewer", [{ id: "StardewValley.Locations.Sewer", name: "Sewer", namespace: "", codec: T_StardewValley_Locations_SewerPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Sewer>;
 
@@ -3041,7 +3041,7 @@ export type T_StardewValley_Locations_ShopLocationPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"itemsFromPlayerToSell"?: Array<(T_StardewValley_Item) | null>;
 	"itemsToStartSellingTomorrow"?: Array<(T_StardewValley_Item) | null>;
 	[extra: string]: unknown;
@@ -3073,7 +3073,7 @@ export const T_StardewValley_Locations_ShopLocationPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["itemsFromPlayerToSell"]: { xmlName: "itemsFromPlayerToSell", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_ItemSchema)), "Item", undefined), optional: true },
 	["itemsToStartSellingTomorrow"]: { xmlName: "itemsToStartSellingTomorrow", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_ItemSchema)), "Item", undefined), optional: true },
 });
@@ -3104,7 +3104,7 @@ export type T_StardewValley_Locations_SubmarinePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"submerged"?: boolean;
 	"ascending"?: boolean;
 	[extra: string]: unknown;
@@ -3136,7 +3136,7 @@ export const T_StardewValley_Locations_SubmarinePayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["submerged"]: { xmlName: "submerged", codec: Xml.scalar("System.Boolean"), optional: true },
 	["ascending"]: { xmlName: "ascending", codec: Xml.scalar("System.Boolean"), optional: true },
 });
@@ -3167,7 +3167,7 @@ export type T_StardewValley_Locations_SummitPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_Summit = T_StardewValley_Locations_SummitPayload & { readonly $type?: "StardewValley.Locations.Summit" };
@@ -3197,7 +3197,7 @@ export const T_StardewValley_Locations_SummitPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_SummitSchema: Xml.Codec<T_StardewValley_Locations_Summit> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Summit", [{ id: "StardewValley.Locations.Summit", name: "Summit", namespace: "", codec: T_StardewValley_Locations_SummitPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Summit>;
 
@@ -3226,7 +3226,7 @@ export type T_StardewValley_Locations_TownPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"daysUntilCommunityUpgrade"?: number;
 	[extra: string]: unknown;
 };
@@ -3257,7 +3257,7 @@ export const T_StardewValley_Locations_TownPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["daysUntilCommunityUpgrade"]: { xmlName: "daysUntilCommunityUpgrade", codec: Xml.scalar("System.Int32"), optional: true },
 });
 export const T_StardewValley_Locations_TownSchema: Xml.Codec<T_StardewValley_Locations_Town> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Town", [{ id: "StardewValley.Locations.Town", name: "Town", namespace: "", codec: T_StardewValley_Locations_TownPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Town>;
@@ -3287,7 +3287,7 @@ export type T_StardewValley_Locations_WizardHousePayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	[extra: string]: unknown;
 };
 export type T_StardewValley_Locations_WizardHouse = T_StardewValley_Locations_WizardHousePayload & { readonly $type?: "StardewValley.Locations.WizardHouse" };
@@ -3317,7 +3317,7 @@ export const T_StardewValley_Locations_WizardHousePayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 });
 export const T_StardewValley_Locations_WizardHouseSchema: Xml.Codec<T_StardewValley_Locations_WizardHouse> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.WizardHouse", [{ id: "StardewValley.Locations.WizardHouse", name: "WizardHouse", namespace: "", codec: T_StardewValley_Locations_WizardHousePayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_WizardHouse>;
 
@@ -3346,7 +3346,7 @@ export type T_StardewValley_Locations_WoodsPayload = {
 	"furniture"?: Array<(T_StardewValley_Objects_Furniture) | null>;
 	"Animals"?: (Array<{ key: bigint; value: T_StardewValley_FarmAnimal; [extra: string]: unknown }>) | null | null;
 	"IsGreenhouse"?: boolean;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"hasUnlockedStatue"?: boolean;
 	[extra: string]: unknown;
 };
@@ -3377,7 +3377,7 @@ export const T_StardewValley_Locations_WoodsPayloadSchema = Xml.object({
 	["furniture"]: { xmlName: "furniture", codec: Xml.wrapped(Xml.nullable(Xml.lazy(() => T_StardewValley_Objects_FurnitureSchema)), "Furniture", undefined), optional: true },
 	["Animals"]: { xmlName: "Animals", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.Int64"), "long", Xml.lazy(() => T_StardewValley_FarmAnimalSchema), "FarmAnimal")), "SerializableDictionaryOfInt64FarmAnimal"), optional: true },
 	["IsGreenhouse"]: { xmlName: "IsGreenhouse", codec: Xml.scalar("System.Boolean"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["hasUnlockedStatue"]: { xmlName: "hasUnlockedStatue", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_Locations_WoodsSchema: Xml.Codec<T_StardewValley_Locations_Woods> = Xml.lazy(() => Xml.polymorphic("StardewValley.Locations.Woods", [{ id: "StardewValley.Locations.Woods", name: "Woods", namespace: "", codec: T_StardewValley_Locations_WoodsPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Locations_Woods>;

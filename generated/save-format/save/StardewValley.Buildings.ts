@@ -33,7 +33,7 @@ export type T_StardewValley_Buildings_BarnPayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	[extra: string]: unknown;
 };
@@ -64,7 +64,7 @@ export const T_StardewValley_Buildings_BarnPayloadSchema = Xml.object({
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_Buildings_BarnSchema: Xml.Codec<T_StardewValley_Buildings_Barn> = Xml.lazy(() => Xml.polymorphic("StardewValley.Buildings.Barn", [{ id: "StardewValley.Buildings.Barn", name: "Barn", namespace: "", codec: T_StardewValley_Buildings_BarnPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Buildings_Barn>;
@@ -94,7 +94,7 @@ export type T_StardewValley_Buildings_BuildingPayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	[extra: string]: unknown;
 };
@@ -125,7 +125,7 @@ export const T_StardewValley_Buildings_BuildingPayloadSchema = Xml.object({
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_Buildings_BuildingSchema: Xml.Codec<T_StardewValley_Buildings_Building> = Xml.lazy(() => Xml.polymorphic("StardewValley.Buildings.Building", [{ id: "StardewValley.Buildings.Barn", name: "Barn", namespace: "", codec: T_StardewValley_Buildings_BarnPayloadSchema }, { id: "StardewValley.Buildings.Building", name: "Building", namespace: "", codec: T_StardewValley_Buildings_BuildingPayloadSchema }, { id: "StardewValley.Buildings.Coop", name: "Coop", namespace: "", codec: T_StardewValley_Buildings_CoopPayloadSchema }, { id: "StardewValley.Buildings.FishPond", name: "FishPond", namespace: "", codec: T_StardewValley_Buildings_FishPondPayloadSchema }, { id: "StardewValley.Buildings.GreenhouseBuilding", name: "GreenhouseBuilding", namespace: "", codec: T_StardewValley_Buildings_GreenhouseBuildingPayloadSchema }, { id: "StardewValley.Buildings.JunimoHut", name: "JunimoHut", namespace: "", codec: T_StardewValley_Buildings_JunimoHutPayloadSchema }, { id: "StardewValley.Buildings.Mill", name: "Mill", namespace: "", codec: T_StardewValley_Buildings_MillPayloadSchema }, { id: "StardewValley.Buildings.PetBowl", name: "PetBowl", namespace: "", codec: T_StardewValley_Buildings_PetBowlPayloadSchema }, { id: "StardewValley.Buildings.ShippingBin", name: "ShippingBin", namespace: "", codec: T_StardewValley_Buildings_ShippingBinPayloadSchema }, { id: "StardewValley.Buildings.Stable", name: "Stable", namespace: "", codec: T_StardewValley_Buildings_StablePayloadSchema }], true)) as Xml.Codec<T_StardewValley_Buildings_Building>;
@@ -155,7 +155,7 @@ export type T_StardewValley_Buildings_CoopPayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	[extra: string]: unknown;
 };
@@ -186,7 +186,7 @@ export const T_StardewValley_Buildings_CoopPayloadSchema = Xml.object({
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_Buildings_CoopSchema: Xml.Codec<T_StardewValley_Buildings_Coop> = Xml.lazy(() => Xml.polymorphic("StardewValley.Buildings.Coop", [{ id: "StardewValley.Buildings.Coop", name: "Coop", namespace: "", codec: T_StardewValley_Buildings_CoopPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Buildings_Coop>;
@@ -216,7 +216,7 @@ export type T_StardewValley_Buildings_FishPondPayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	"fishType"?: (string) | null | null;
 	"lastUnlockedPopulationGate"?: number | null;
@@ -260,7 +260,7 @@ export const T_StardewValley_Buildings_FishPondPayloadSchema = Xml.object({
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fishType"]: { xmlName: "fishType", codec: Xml.single(Xml.nullable(Xml.scalar("System.String")), "int"), optional: true },
 	["lastUnlockedPopulationGate"]: { xmlName: "lastUnlockedPopulationGate", codec: Xml.single(Xml.scalar("System.Int32"), "int"), optional: true },
@@ -303,7 +303,7 @@ export type T_StardewValley_Buildings_GreenhouseBuildingPayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	[extra: string]: unknown;
 };
@@ -334,7 +334,7 @@ export const T_StardewValley_Buildings_GreenhouseBuildingPayloadSchema = Xml.obj
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_Buildings_GreenhouseBuildingSchema: Xml.Codec<T_StardewValley_Buildings_GreenhouseBuilding> = Xml.lazy(() => Xml.polymorphic("StardewValley.Buildings.GreenhouseBuilding", [{ id: "StardewValley.Buildings.GreenhouseBuilding", name: "GreenhouseBuilding", namespace: "", codec: T_StardewValley_Buildings_GreenhouseBuildingPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Buildings_GreenhouseBuilding>;
@@ -364,7 +364,7 @@ export type T_StardewValley_Buildings_JunimoHutPayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	"cropHarvestRadius"?: number;
 	"output"?: T_StardewValley_Objects_Chest;
@@ -401,7 +401,7 @@ export const T_StardewValley_Buildings_JunimoHutPayloadSchema = Xml.object({
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 	["cropHarvestRadius"]: { xmlName: "cropHarvestRadius", codec: Xml.scalar("System.Int32"), optional: true },
 	["output"]: { xmlName: "output", codec: Xml.lazy(() => T_StardewValley_Objects_ChestSchema), optional: true },
@@ -437,7 +437,7 @@ export type T_StardewValley_Buildings_MillPayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	"input"?: T_StardewValley_Objects_Chest;
 	"output"?: T_StardewValley_Objects_Chest;
@@ -470,7 +470,7 @@ export const T_StardewValley_Buildings_MillPayloadSchema = Xml.object({
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 	["input"]: { xmlName: "input", codec: Xml.lazy(() => T_StardewValley_Objects_ChestSchema), optional: true },
 	["output"]: { xmlName: "output", codec: Xml.lazy(() => T_StardewValley_Objects_ChestSchema), optional: true },
@@ -502,7 +502,7 @@ export type T_StardewValley_Buildings_PetBowlPayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	"watered"?: boolean;
 	"petGuid"?: string;
@@ -535,7 +535,7 @@ export const T_StardewValley_Buildings_PetBowlPayloadSchema = Xml.object({
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 	["watered"]: { xmlName: "watered", codec: Xml.scalar("System.Boolean"), optional: true },
 	["petGuid"]: { xmlName: "petGuid", codec: Xml.scalar("System.Guid"), optional: true },
@@ -567,7 +567,7 @@ export type T_StardewValley_Buildings_ShippingBinPayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	[extra: string]: unknown;
 };
@@ -598,7 +598,7 @@ export const T_StardewValley_Buildings_ShippingBinPayloadSchema = Xml.object({
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 });
 export const T_StardewValley_Buildings_ShippingBinSchema: Xml.Codec<T_StardewValley_Buildings_ShippingBin> = Xml.lazy(() => Xml.polymorphic("StardewValley.Buildings.ShippingBin", [{ id: "StardewValley.Buildings.ShippingBin", name: "ShippingBin", namespace: "", codec: T_StardewValley_Buildings_ShippingBinPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Buildings_ShippingBin>;
@@ -628,7 +628,7 @@ export type T_StardewValley_Buildings_StablePayload = {
 	"magical"?: boolean;
 	"fadeWhenPlayerIsBehind"?: boolean;
 	"owner"?: bigint;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"isMoving"?: boolean;
 	"HorseId"?: string;
 	[extra: string]: unknown;
@@ -660,7 +660,7 @@ export const T_StardewValley_Buildings_StablePayloadSchema = Xml.object({
 	["magical"]: { xmlName: "magical", codec: Xml.scalar("System.Boolean"), optional: true },
 	["fadeWhenPlayerIsBehind"]: { xmlName: "fadeWhenPlayerIsBehind", codec: Xml.scalar("System.Boolean"), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["isMoving"]: { xmlName: "isMoving", codec: Xml.scalar("System.Boolean"), optional: true },
 	["HorseId"]: { xmlName: "HorseId", codec: Xml.scalar("System.Guid"), optional: true },
 });

@@ -17,7 +17,7 @@ export type T_StardewValley_Objects_Trinkets_TrinketPayload = {
 	"isRecipe"?: boolean;
 	"quality"?: number;
 	"stack"?: number;
-	"modData"?: Array<{ key: string; value: string; [extra: string]: unknown }>;
+	"modData"?: Array<{ key: string; value: (string) | null; [extra: string]: unknown }>;
 	"SpecialVariable"?: number;
 	"tileLocation"?: T_Microsoft_Xna_Framework_Vector2 | null;
 	"owner"?: bigint;
@@ -54,7 +54,7 @@ export type T_StardewValley_Objects_Trinkets_TrinketPayload = {
 	"displayNameFormat"?: string;
 	"displayNameOverrideTemplate"?: (string) | null | null;
 	"descriptionSubstitutionTemplates"?: Array<(string) | null>;
-	"trinketMetadata"?: (Array<{ key: string; value: string; [extra: string]: unknown }>) | null | null;
+	"trinketMetadata"?: (Array<{ key: string; value: (string) | null; [extra: string]: unknown }>) | null | null;
 	"generationSeed"?: number;
 	[extra: string]: unknown;
 };
@@ -71,7 +71,7 @@ export const T_StardewValley_Objects_Trinkets_TrinketPayloadSchema = Xml.object(
 	["isRecipe"]: { xmlName: "isRecipe", codec: Xml.scalar("System.Boolean"), optional: true },
 	["quality"]: { xmlName: "quality", codec: Xml.scalar("System.Int32"), optional: true },
 	["stack"]: { xmlName: "stack", codec: Xml.scalar("System.Int32"), optional: true },
-	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string"), optional: true },
+	["modData"]: { xmlName: "modData", codec: Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["SpecialVariable"]: { xmlName: "SpecialVariable", codec: Xml.scalar("System.Int32"), optional: true },
 	["tileLocation"]: { xmlName: "tileLocation", codec: Xml.optionalReference(Xml.lazy(() => T_Microsoft_Xna_Framework_Vector2Schema)), optional: true },
 	["owner"]: { xmlName: "owner", codec: Xml.scalar("System.Int64"), optional: true },
@@ -108,7 +108,7 @@ export const T_StardewValley_Objects_Trinkets_TrinketPayloadSchema = Xml.object(
 	["displayNameFormat"]: { xmlName: "displayNameFormat", codec: Xml.scalar("System.String"), optional: true },
 	["displayNameOverrideTemplate"]: { xmlName: "displayNameOverrideTemplate", codec: Xml.single(Xml.nullable(Xml.scalar("System.String")), "string"), optional: true },
 	["descriptionSubstitutionTemplates"]: { xmlName: "descriptionSubstitutionTemplates", codec: Xml.wrapped(Xml.nullable(Xml.scalar("System.String")), "string", undefined), optional: true },
-	["trinketMetadata"]: { xmlName: "trinketMetadata", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.scalar("System.String"), "string")), "SerializableDictionaryOfStringString"), optional: true },
+	["trinketMetadata"]: { xmlName: "trinketMetadata", codec: Xml.single(Xml.nullable(Xml.dictionary(Xml.scalar("System.String"), "string", Xml.nullable(Xml.scalar("System.String")), "string")), "SerializableDictionaryOfStringString"), optional: true },
 	["generationSeed"]: { xmlName: "generationSeed", codec: Xml.scalar("System.Int32"), optional: true },
 });
 export const T_StardewValley_Objects_Trinkets_TrinketSchema: Xml.Codec<T_StardewValley_Objects_Trinkets_Trinket> = Xml.lazy(() => Xml.polymorphic("StardewValley.Objects.Trinkets.Trinket", [{ id: "StardewValley.Objects.Trinkets.Trinket", name: "Trinket", namespace: "", codec: T_StardewValley_Objects_Trinkets_TrinketPayloadSchema }], true)) as Xml.Codec<T_StardewValley_Objects_Trinkets_Trinket>;

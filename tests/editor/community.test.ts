@@ -10,6 +10,7 @@ import {
 } from "../../src/lib/editor/community/community-data";
 import { setCommunityProgress } from "../../src/lib/editor/community/community-operations";
 import { communityRooms } from "../../src/lib/editor/community/communityCenterData";
+import { setRecipe } from "../../src/lib/editor/progress/recipe-operations.ts";
 import { makeHistorySession } from "../../src/lib/editor/session/history";
 import { record } from "../../src/lib/editor/session/plain-data";
 import { stringifySavedData } from "../../src/lib/editor/session/saved-data.ts";
@@ -334,45 +335,47 @@ it.effect(
 		}),
 );
 
-it.effect.each(["BAD 388 1", "O 388 2147483648"])(
-	"never makes unsafe reward %s claimable",
-	(reward) =>
-		Effect.gen(function* () {
-			const document = communityCenterFixture(),
-				data = inspectCommunity(document);
-			const entry = data.definitions.entries.find(
-				(row) => record(row) && row.key === "Crafts Room/13",
-			);
-			if (
-				!record(entry) ||
-				typeof entry.value !== "string" ||
-				typeof entry.value !== "string"
-			)
-				throw new Error("Missing Spring bundle definition");
-			const parts = entry.value.split("/");
-			parts[1] = reward;
-			entry.value = parts.join("/");
-			const session = yield* makeHistorySession(document),
-				before = yield* session.snapshot;
-			expect(
-				readCommunity(document).bundles.find((row) => row.id === 13)
-					?.rewardSupported,
-			).toBe(false);
-			expect(
-				Result.isFailure(
-					yield* Effect.result(
-						session.transact(
-							setCommunityProgress({
-								type: "bundle",
-								bundleKey: "Crafts Room/13",
-								value: true,
-							}),
-						),
+it.effect.each([
+	"BAD 388 1",
+	"O 388 2147483648",
+	"O 495  30",
+	"O 495 \u00a030",
+	"O\t495 30",
+	" O 495 30",
+	"O  1",
+])("never makes unsafe reward %s claimable", (reward) =>
+	Effect.gen(function* () {
+		const document = communityCenterFixture(),
+			data = inspectCommunity(document);
+		const entry = data.definitions.entries.find(
+			(row) => record(row) && row.key === "Crafts Room/13",
+		);
+		if (!record(entry) || typeof entry.value !== "string")
+			throw new Error("Missing Spring bundle definition");
+		const parts = entry.value.split("/");
+		parts[1] = reward;
+		entry.value = parts.join("/");
+		const session = yield* makeHistorySession(document),
+			before = yield* session.snapshot;
+		expect(
+			readCommunity(document).bundles.find((row) => row.id === 13)
+				?.rewardSupported,
+		).toBe(false);
+		expect(
+			Result.isFailure(
+				yield* Effect.result(
+					session.transact(
+						setCommunityProgress({
+							type: "bundle",
+							bundleKey: "Crafts Room/13",
+							value: true,
+						}),
 					),
 				),
-			).toBe(true);
-			expect(yield* session.snapshot).toEqual(before);
-		}),
+			),
+		).toBe(true);
+		expect(yield* session.snapshot).toEqual(before);
+	}),
 );
 it.effect(
 	"keeps unclaimed cabin placeholders byte-equivalent through membership and project completion",
@@ -448,4 +451,113 @@ it.each([
 		expect(bundle.color).toBe(color);
 		expect(document).toEqual(before);
 	},
+);
+
+// Torch is restored on load. Wicked Statue has two item IDs with the same
+// internal name, so checking a recipe output ID would miss the alternate one.
+it.effect.each([
+	["Crafts Room/13", "BL 93 1"],
+	["Crafts Room/13", "BBL 84 1"],
+	["CraftsRoom/13", "O 495 30"],
+] as const)(
+	"completes a room without activating unsafe reward for %s (%s)",
+	([key, reward]) =>
+		Effect.gen(function* () {
+			const document = communityCenterFixture();
+			const entry = required(document.SaveGame.bundleData?.[0]);
+			entry.key = key;
+			entry.value = `Spring Foraging/${reward}/16 1 0/0`;
+			const session = yield* makeHistorySession(document);
+			yield* session.transact(
+				setCommunityProgress({ type: "room", room: 1, value: true }),
+			);
+			// Other bundles in this room continue to grant their ordinary rewards.
+			const saved = parser.parse(
+				exportDocument((yield* session.snapshot).document),
+			);
+			const bundles = readCommunity(saved).bundles;
+			expect(bundles.find((row) => row.id === 13)).toMatchObject({
+				completed: true,
+				rewardAvailable: false,
+			});
+			expect(bundles.find((row) => row.id === 14)?.rewardAvailable).toBe(true);
+			const enable = setCommunityProgress({
+				type: "reward",
+				bundleKey: entry.key,
+				value: true,
+			});
+			expect(
+				Result.isFailure(yield* Effect.result(session.transact(enable))),
+			).toBe(true);
+		}),
+);
+
+it.effect.each([
+	["Crafts Room/+13", "BBL 62 +1"],
+	["CraftsRoom/13", "BBL 62 1 extra"],
+] as const)(
+	"guards learning until the pending reward for %s (%s) is collected",
+	([key, reward]) =>
+		Effect.gen(function* () {
+			const document = communityCenterFixture();
+			const entry = required(document.SaveGame.bundleData?.[0]);
+			// Start from an imported reward. The editor never creates pending blueprints.
+			entry.key = key;
+			entry.value = `Spring Foraging/${reward}/16 1 0/0`;
+			required(inspectCommunity(document).rewards.entries[0]).value = true;
+			document.SaveGame.player.craftingRecipes = [];
+			const session = yield* makeHistorySession(document);
+			const learn = setRecipe({
+				kind: "known",
+				farmerId: "1",
+				recipeKind: "crafting",
+				name: "Garden Pot",
+				value: true,
+			});
+			expect(
+				Result.isFailure(yield* Effect.result(session.transact(learn))),
+			).toBe(true);
+			yield* session.transact(
+				setCommunityProgress({
+					type: "reward",
+					bundleKey: entry.key,
+					value: false,
+				}),
+			);
+			yield* session.transact(learn);
+			expect(
+				(yield* session.snapshot).document.SaveGame.player.craftingRecipes,
+			).toEqual([{ key: "Garden Pot", value: 0 }]);
+		}),
+);
+
+it.effect(
+	"clears a malformed reward with missing donations only when its flag is unique",
+	() =>
+		Effect.gen(function* () {
+			const document = communityCenterFixture();
+			const data = inspectCommunity(document);
+			const entry = required(data.definitions.entries[0]);
+			entry.value = "Spring Foraging/O 495  30/16 1 0/0";
+			data.progress.entries.splice(0, 1);
+			const flag = required(data.rewards.entries[0]);
+			flag.value = true;
+			const clear = setCommunityProgress({
+				type: "reward",
+				bundleKey: entry.key,
+				value: false,
+			});
+			const session = yield* makeHistorySession(structuredClone(document));
+			yield* session.transact(clear);
+			expect(
+				inspectCommunity((yield* session.snapshot).document).rewards.entries[0]
+					?.value,
+			).toBe(false);
+			// An ambiguous flag must never authorize a first-match write.
+			data.rewards.entries.push({ ...flag });
+			const ambiguous = yield* makeHistorySession(document);
+			expect(
+				Result.isFailure(yield* Effect.result(ambiguous.transact(clear))),
+			).toBe(true);
+		}),
 );

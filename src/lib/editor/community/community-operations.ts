@@ -219,11 +219,10 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			// A malformed imported reward may be cleared when its flag is
 			// unambiguous. Enabling it still requires a readable reward.
 			if (
-				!(bundle?.supported === true) ||
-				bundle.id === undefined ||
-				(value && !bundle.rewardSupported) ||
-				data.rewards.entries.filter((row) => progressId(row) === bundle.id)
-					.length > 1
+				bundle?.id === undefined ||
+				(value
+					? !bundle.supported || !bundle.rewardSupported
+					: bundle.rewardIdentified !== true)
 			)
 				return yield* invalid("This bundle's reward flags are unsupported.");
 			if (
@@ -361,7 +360,10 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 				: "Reopen Joja Movie Theater project";
 		} else {
 			const bundle = before.bundles.find((row) => row.key === change.bundleKey);
-			if (!(bundle?.supported === true))
+			if (
+				!bundle ||
+				(!bundle.supported && !(change.type === "reward" && !change.value))
+			)
 				return yield* invalid(bundle?.reason ?? "Choose a supported bundle.");
 			if (change.type === "donation") {
 				const requirement = bundle.requirements.find(

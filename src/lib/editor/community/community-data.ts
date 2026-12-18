@@ -1,6 +1,11 @@
 import type { Farmer, SaveDocument } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
-import { isBlueprint, parseReward } from "./bundle-reward.ts";
+import {
+	bundleInteger,
+	bundleRoom,
+	isBlueprint,
+	parseReward,
+} from "./bundle-reward.ts";
 import { CCRoom, communityRooms } from "./communityCenterData.ts";
 
 export interface CommunityRequirementView {
@@ -34,6 +39,7 @@ export interface CommunityBundleView {
 	rewardAvailable: boolean;
 	rewardSupported: boolean;
 	blueprint?: boolean;
+	rewardIdentified?: boolean;
 }
 export interface CommunityView {
 	supported: boolean;
@@ -69,8 +75,10 @@ export function mailStrings(raw: Farmer["mailReceived"]) {
 /** Bounded definition parser: unfamiliar/malformed formats are visible, not rewritten by a permissive parseInt. */
 function definition(key: string, value: string) {
 	const split = key.split("/"),
-		id = nonnegative(split[1]);
-	const room = communityRooms.find((row) => row.key === split[0]);
+		id = bundleInteger(split[1]);
+	const room = communityRooms.find(
+		(row) => row.key === bundleRoom(split[0] ?? ""),
+	);
 	const parts = value.split("/"),
 		tokens = parts[2]?.trim().split(/\s+/) ?? [];
 	const requirements: Omit<CommunityRequirementView, "submitted">[] = [];
@@ -127,7 +135,8 @@ function definition(key: string, value: string) {
 		requirements,
 		needed: needed ?? 0,
 		reward,
-		rewardMalformed: Boolean(parts[1]) && !reward,
+		// Imported counts can be read even when unsafe to activate.
+		rewardMalformed: Boolean(parts[1]) && (!reward || reward.quantity <= 0),
 		supported,
 	};
 }
@@ -177,7 +186,7 @@ export function readCommunity(document: SaveDocument): CommunityView {
 		const flags = peers.length === 1 ? submissionFlags(peers[0]) : undefined;
 		const duplicate =
 			definitions.filter((row) => {
-				return nonnegative(row.key.split("/")[1]) === parsed?.id;
+				return bundleInteger(row.key.split("/")[1]) === parsed?.id;
 			}).length !== 1;
 		const supported =
 			data.supported &&
@@ -212,6 +221,13 @@ export function readCommunity(document: SaveDocument): CommunityView {
 			completed: supported && submitted >= (parsed?.needed ?? 0),
 			reward: parsed?.reward,
 			blueprint: isBlueprint(parsed?.reward),
+			// Clearing a unique flag does not require editable donation slots.
+			rewardIdentified:
+				data.supported &&
+				!duplicate &&
+				parsed.id !== undefined &&
+				rewards.length === 1 &&
+				typeof pending === "boolean",
 			rewardAvailable: pending === true,
 			rewardSupported:
 				!parsed?.rewardMalformed &&

@@ -23,24 +23,42 @@ const rewardKinds: Record<string, string> = {
 	C: "C",
 };
 
+// Convert.ToInt32 accepts a sign and surrounding whitespace for both the
+// bundle index and reward count. Match the whole token and reject overflow.
+export function bundleInteger(text: string | undefined) {
+	const token = text?.trim() ?? "";
+	if (!/^[+-]?\d+$/.test(token)) return;
+	const value = Number(token);
+	return value >= -2147483648 && value <= 2147483647 ? value : undefined;
+}
+
+// CommunityCenter accepts these aliases when indexing rooms. Keep the original
+// dictionary key in the save and use the canonical name only for lookups.
+const aliases = new Map([
+	["CraftsRoom", "Crafts Room"],
+	["FishTank", "Fish Tank"],
+	["BoilerRoom", "Boiler Room"],
+	["BulletinBoard", "Bulletin Board"],
+	["Bulletin", "Bulletin Board"],
+]);
+export function bundleRoom(name: string) {
+	return aliases.get(name) ?? name;
+}
+
 export function parseReward(text: string | undefined) {
-	// Utility splits on one literal space and reads the first three positions.
-	// Collapsing whitespace could turn an empty stack token into a valid reward.
-	const rewardTokens = text?.trimEnd().split(" ") ?? [];
-	const stack = rewardTokens[2] ?? "";
-	const rewardQuantity = /^\d+$/.test(stack) ? Number(stack) : undefined;
-	return rewardTokens.length === 3 &&
-		Boolean(rewardTokens[1]) &&
-		rewardQuantity !== undefined &&
-		rewardQuantity > 0 &&
-		rewardQuantity <= 2147483647 &&
-		Object.hasOwn(rewardKinds, rewardTokens[0] ?? "")
-		? {
-				type: rewardKinds[rewardTokens[0] ?? ""] ?? "",
-				itemId: rewardTokens[1] ?? "",
-				quantity: rewardQuantity,
-			}
-		: undefined;
+	// Utility reads only the first three literal space-delimited tokens.
+	// Preserve empty positions and recognize imported blueprints even when
+	// the stack is nonpositive or extra tokens follow the count.
+	const [kind = "", itemId, stack] = text?.split(" ", 3) ?? [];
+	const quantity = bundleInteger(stack);
+	if (
+		!Object.hasOwn(rewardKinds, kind) ||
+		itemId == null ||
+		itemId === "" ||
+		quantity === undefined
+	)
+		return;
+	return { type: rewardKinds[kind] ?? "", itemId, quantity };
 }
 
 // The game restores default and level recipes on load and tests item names,

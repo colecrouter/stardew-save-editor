@@ -161,7 +161,7 @@
 		{/each}
 	</div>
 
-	{#if bundle.rewardItem || (bundle.rewardAvailable && bundle.id !== 36)}
+	{#if bundle.rewardItem || (bundle.rewardAvailable && (bundle.id !== 36 || !bundle.rewardSupported))}
 		<footer>
 			{#if bundle.rewardItem}
 				<div class="reward">
@@ -176,7 +176,7 @@
 				<span class="bundle-note">Unrecognized reward</span>
 			{/if}
 
-			{#if bundle.id === 36}
+			{#if bundle.id === 36 && !bundle.rewardAvailable}
 				<span class="bundle-note">No claimable item reward</span>
 			{:else if bundle.blueprint && !bundle.rewardAvailable}
 				<span class="bundle-note">Recipe rewards can crash the game</span>
@@ -186,9 +186,11 @@
 						type="checkbox"
 						checked={bundle.rewardAvailable}
 						disabled={disabled ||
-							!bundle.supported ||
-							(!bundle.rewardAvailable &&
-								(!bundle.rewardSupported || !bundle.completed))}
+							(bundle.rewardAvailable
+								? !bundle.rewardIdentified
+								: !bundle.supported ||
+									!bundle.rewardSupported ||
+									!bundle.completed)}
 						onchange={(event) => void reward(event)}
 					/>
 

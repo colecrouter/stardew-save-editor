@@ -486,35 +486,73 @@ it.effect.each(["BL 93 1", "BBL 84 1"])(
 		}),
 );
 
-it.effect("allows learning a recipe once its pending reward is collected", () =>
-	Effect.gen(function* () {
-		const document = communityCenterFixture();
-		const entry = required(document.SaveGame.bundleData?.[0]);
-		// Start from an imported reward. The editor never creates pending blueprints.
-		entry.value = "Spring Foraging/BBL 62 1/16 1 0/0";
-		required(inspectCommunity(document).rewards.entries[0]).value = true;
-		document.SaveGame.player.craftingRecipes = [];
-		const session = yield* makeHistorySession(document);
-		const learn = setRecipe({
-			kind: "known",
-			farmerId: "1",
-			recipeKind: "crafting",
-			name: "Garden Pot",
-			value: true,
-		});
-		expect(
-			Result.isFailure(yield* Effect.result(session.transact(learn))),
-		).toBe(true);
-		yield* session.transact(
-			setCommunityProgress({
+it.effect.each([
+	["Crafts Room/13", "BBL 62 1"],
+	["Crafts Room/+13", "BBL 62 +1"],
+	["CraftsRoom/13", "BBL 62 1 extra"],
+] as const)(
+	"guards learning until the pending reward for %s (%s) is collected",
+	([key, reward]) =>
+		Effect.gen(function* () {
+			const document = communityCenterFixture();
+			const entry = required(document.SaveGame.bundleData?.[0]);
+			// Start from an imported reward. The editor never creates pending blueprints.
+			entry.key = key;
+			entry.value = `Spring Foraging/${reward}/16 1 0/0`;
+			required(inspectCommunity(document).rewards.entries[0]).value = true;
+			document.SaveGame.player.craftingRecipes = [];
+			const session = yield* makeHistorySession(document);
+			const learn = setRecipe({
+				kind: "known",
+				farmerId: "1",
+				recipeKind: "crafting",
+				name: "Garden Pot",
+				value: true,
+			});
+			expect(
+				Result.isFailure(yield* Effect.result(session.transact(learn))),
+			).toBe(true);
+			yield* session.transact(
+				setCommunityProgress({
+					type: "reward",
+					bundleKey: entry.key,
+					value: false,
+				}),
+			);
+			yield* session.transact(learn);
+			expect(
+				(yield* session.snapshot).document.SaveGame.player.craftingRecipes,
+			).toEqual([{ key: "Garden Pot", value: 0 }]);
+		}),
+);
+
+it.effect(
+	"clears a malformed reward with missing donations only when its flag is unique",
+	() =>
+		Effect.gen(function* () {
+			const document = communityCenterFixture();
+			const data = inspectCommunity(document);
+			const entry = required(data.definitions.entries[0]);
+			entry.value = "Spring Foraging/O 495  30/16 1 0/0";
+			data.progress.entries.splice(0, 1);
+			const flag = required(data.rewards.entries[0]);
+			flag.value = true;
+			const clear = setCommunityProgress({
 				type: "reward",
 				bundleKey: entry.key,
 				value: false,
-			}),
-		);
-		yield* session.transact(learn);
-		expect(
-			(yield* session.snapshot).document.SaveGame.player.craftingRecipes,
-		).toEqual([{ key: "Garden Pot", value: 0 }]);
-	}),
+			});
+			const session = yield* makeHistorySession(structuredClone(document));
+			yield* session.transact(clear);
+			expect(
+				inspectCommunity((yield* session.snapshot).document).rewards.entries[0]
+					?.value,
+			).toBe(false);
+			// An ambiguous flag must never authorize a first-match write.
+			data.rewards.entries.push({ ...flag });
+			const ambiguous = yield* makeHistorySession(document);
+			expect(
+				Result.isFailure(yield* Effect.result(ambiguous.transact(clear))),
+			).toBe(true);
+		}),
 );

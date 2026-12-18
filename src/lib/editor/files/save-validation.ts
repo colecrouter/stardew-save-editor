@@ -1,3 +1,5 @@
+import { isBlueprint, parseReward } from "../community/bundle-reward.ts";
+
 /**
  * Checks a decoded save document for
  * some known problems that would stop the game from loading it, or crash it
@@ -34,6 +36,23 @@ const HAT_RARECROW_ID = "126";
 const MISSING_BUNDLE = 36;
 const ABANDONED_JOJA_MART_AREA = 6;
 const MISSING_BUNDLE_KEY = "Abandoned Joja Mart/36";
+
+// CommunityCenter.getAreaNumberFromName accepts these historical aliases
+// alongside the current room names. Other prefixes index a missing area (-1).
+const bundleRooms = new Set<string>([
+	"Crafts Room",
+	"Pantry",
+	"Fish Tank",
+	"Boiler Room",
+	"Bulletin Board",
+	"Vault",
+	"Abandoned Joja Mart",
+	"CraftsRoom",
+	"FishTank",
+	"BoilerRoom",
+	"BulletinBoard",
+	"Bulletin",
+]);
 
 type Json = Record<string, unknown>;
 
@@ -256,15 +275,26 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 
 	// SetBundleData reads the numeric suffix and third value field before
 	// loading locations. The Community Center also indexes IDs across rooms.
+	const cc = locations.find((l) => l["name"] === "CommunityCenter");
+	// Imported pending rewards can predate the editor's activation guards.
+	// Warn about blueprints since only the running game knows every unlock.
+	const pendingRewards = new Set(
+		savedList(cc?.["bundleRewards"])
+			.filter(isObject)
+			.filter((entry) => isTrue(entry["value"]))
+			.map((entry) => toInteger(entry["key"])),
+	);
 	const bundleIds = new Set<number>();
 	for (const bundle of savedList(game["bundleData"]).filter(isObject)) {
 		const key = scalarText(bundle["key"]) ?? "";
-		const suffix = key.split("/")[1]?.trim() ?? "";
+		const [room, index] = key.split("/");
+		const suffix = index?.trim() ?? "";
 		const bundleId = /^[+-]?\d+$/.test(suffix)
 			? toInt32(Number(suffix))
 			: undefined;
 		const value = bundle["value"];
 		if (
+			!bundleRooms.has(room ?? "") ||
 			bundleId === undefined ||
 			typeof value !== "string" ||
 			value.split("/").length < 3
@@ -272,11 +302,23 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 			errors.push(`The game cannot read bundle definition "${key}"`);
 		else if (bundleIds.has(bundleId))
 			errors.push(`Multiple bundle definitions use ID ${bundleId}`);
-		else bundleIds.add(bundleId);
+		else {
+			bundleIds.add(bundleId);
+			if (!pendingRewards.has(bundleId)) continue;
+			const text = value.split("/")[1];
+			const reward = parseReward(text);
+			if (isBlueprint(reward))
+				warnings.push(
+					`Bundle "${key}" has a pending recipe reward that can crash the game if already learned. Mark it collected in the Community Center.`,
+				);
+			else if (!reward && (key !== MISSING_BUNDLE_KEY || text !== ""))
+				warnings.push(
+					`Bundle "${key}" has an unreadable pending reward that may crash the game.`,
+				);
+		}
 	}
 
 	// Community Center
-	const cc = locations.find((l) => l["name"] === "CommunityCenter");
 	if (cc) {
 		// The game normally saves six rooms. Also accept saves with a seventh entry.
 		const areas = savedList(cc["areasComplete"]);
@@ -288,13 +330,7 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 		// Normal donations set the pending flag even for the Missing Bundle. The
 		// missed-rewards chest only tries to claim it if area 6 exists and is complete.
 		if (isTrue(areas[ABANDONED_JOJA_MART_AREA])) {
-			const pending = savedList(cc["bundleRewards"])
-				.filter(isObject)
-				.some(
-					(reward) =>
-						toInteger(reward["key"]) === MISSING_BUNDLE &&
-						isTrue(reward["value"]),
-				);
+			const pending = pendingRewards.has(MISSING_BUNDLE);
 			// The chest parses the second slash-delimited field as an item. The
 			// vanilla Missing Bundle leaves it empty, while a mod can supply an item.
 			const hasEmptyReward = savedList(game["bundleData"])

@@ -216,16 +216,20 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			const bundle = readCommunity(document).bundles.find(
 				(row) => row.key === bundleKey,
 			);
+			// A malformed imported reward may be cleared when its flag is
+			// unambiguous. Enabling it still requires a readable reward.
 			if (
 				!(bundle?.supported === true) ||
 				bundle.id === undefined ||
-				!bundle.rewardSupported
+				(value && !bundle.rewardSupported) ||
+				data.rewards.entries.filter((row) => progressId(row) === bundle.id)
+					.length > 1
 			)
 				return yield* invalid("This bundle's reward flags are unsupported.");
 			if (
 				value &&
 				(bundle.id === 36 ||
-					bundle.knownRecipe === true ||
+					bundle.blueprint === true ||
 					!bundle.completed ||
 					!bundle.reward)
 			)
@@ -261,11 +265,11 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			if (!after.rewardSupported)
 				return yield* invalid("This bundle's reward flags are unsupported.");
 			const pending =
-				// Completing a room can still award its other items. Only suppress
-				// the recipe the game would discard before assigning its bundle ID.
+				// Completing a room can still award its other items. Skip recipes
+				// because the game can learn them before the reward is collected.
 				after.completed &&
 				after.id !== 36 &&
-				after.knownRecipe !== true &&
+				after.blueprint !== true &&
 				Boolean(after.reward);
 			if (entry) entry.value = pending;
 			else if (pending)

@@ -482,6 +482,7 @@ describe("validateSave", () => {
 	});
 
 	it.each([
+		["Unknown/99", "Crops/O 74 1/24 1 0"],
 		["Pantry/99", null],
 		["Pantry/99", "Missing fields"],
 		["Pantry/invalid", "Crops/O 74 1/24 1 0"],
@@ -494,6 +495,27 @@ describe("validateSave", () => {
 			const parsed = loadParsed();
 			parsed.SaveGame.bundleData?.push({ key, value });
 			expect(validateSave(parsed).errors[0]).toContain("bundle definition");
+		},
+	);
+
+	it.each(["BBL 84 1", "O 495  30"])(
+		"flags an imported pending reward %s",
+		(reward) => {
+			const parsed = loadParsed();
+			const entry = parsed.SaveGame.bundleData?.find(
+				(row) => row.key === "Crafts Room/13",
+			);
+			const flag = communityCenter(parsed).bundleRewards?.find(
+				(row) => row.key === 13,
+			);
+			if (!entry || !flag) throw new Error("Missing Spring Foraging data");
+			entry.value = `Spring Foraging/${reward}/16 1 0/0`;
+			flag.value = true;
+			expect(validateSave(parsed).warnings).toContainEqual(
+				expect.stringContaining(entry.key),
+			);
+			flag.value = false;
+			expect(validateSave(parsed).warnings).toEqual([]);
 		},
 	);
 

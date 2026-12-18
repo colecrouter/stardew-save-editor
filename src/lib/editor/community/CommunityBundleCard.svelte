@@ -161,21 +161,25 @@
 		{/each}
 	</div>
 
-	{#if bundle.rewardItem}
+	{#if bundle.rewardItem || (bundle.rewardAvailable && bundle.id !== 36)}
 		<footer>
-			<div class="reward">
-				<BackpackItemVisual visual={bundle.rewardItem.visual} />
+			{#if bundle.rewardItem}
+				<div class="reward">
+					<BackpackItemVisual visual={bundle.rewardItem.visual} />
 
-				<span>
-					<span class="reward-label">Bundle reward</span>
-					{bundle.rewardItem.quantity} × {bundle.rewardItem.name}
-				</span>
-			</div>
+					<span>
+						<span class="reward-label">Bundle reward</span>
+						{bundle.rewardItem.quantity} × {bundle.rewardItem.name}
+					</span>
+				</div>
+			{:else}
+				<span class="bundle-note">Unrecognized reward</span>
+			{/if}
 
 			{#if bundle.id === 36}
 				<span class="bundle-note">No claimable item reward</span>
-			{:else if bundle.knownRecipe && !bundle.rewardAvailable}
-				<span class="bundle-note">Recipe already known</span>
+			{:else if bundle.blueprint && !bundle.rewardAvailable}
+				<span class="bundle-note">Recipe rewards can crash the game</span>
 			{:else}
 				<label class="availability">
 					<input
@@ -183,8 +187,8 @@
 						checked={bundle.rewardAvailable}
 						disabled={disabled ||
 							!bundle.supported ||
-							!bundle.rewardSupported ||
-							!bundle.completed}
+							(!bundle.rewardAvailable &&
+								(!bundle.rewardSupported || !bundle.completed))}
 						onchange={(event) => void reward(event)}
 					/>
 

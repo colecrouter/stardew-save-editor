@@ -349,11 +349,7 @@ it.effect.each([
 		const entry = data.definitions.entries.find(
 			(row) => record(row) && row.key === "Crafts Room/13",
 		);
-		if (
-			!record(entry) ||
-			typeof entry.value !== "string" ||
-			typeof entry.value !== "string"
-		)
+		if (!record(entry) || typeof entry.value !== "string")
 			throw new Error("Missing Spring bundle definition");
 		const parts = entry.value.split("/");
 		parts[1] = reward;
@@ -456,59 +452,54 @@ it.each([
 	},
 );
 
-it.effect("completes a room without offering a recipe a farmhand knows", () =>
-	Effect.gen(function* () {
-		const document = communityCenterFixture();
-		const entry = required(document.SaveGame.bundleData?.[0]);
-		entry.value = "Spring Foraging/BBL 130 1/16 1 0/0";
-		required(document.SaveGame.farmhands[0]).craftingRecipes = [
-			{ key: "Chest", value: 0 },
-		];
-		const session = yield* makeHistorySession(document);
-		yield* session.transact(
-			setCommunityProgress({ type: "room", room: 1, value: true }),
-		);
-		// A zero crafting count still means the recipe is known. The other
-		// bundles in this room continue to grant their ordinary rewards.
-		const saved = parser.parse(
-			exportDocument((yield* session.snapshot).document),
-		);
-		const bundles = readCommunity(saved).bundles;
-		expect(bundles.find((row) => row.id === 13)).toMatchObject({
-			completed: true,
-			rewardAvailable: false,
-		});
-		expect(bundles.find((row) => row.id === 14)?.rewardAvailable).toBe(true);
-		const enable = setCommunityProgress({
-			type: "reward",
-			bundleKey: entry.key,
-			value: true,
-		});
-		expect(
-			Result.isFailure(yield* Effect.result(session.transact(enable))),
-		).toBe(true);
-	}),
+// Torch is restored on load. Wicked Statue has two item IDs with the same
+// internal name, so checking a recipe output ID would miss the alternate one.
+it.effect.each(["BL 93 1", "BBL 84 1"])(
+	"completes a room without activating blueprint %s",
+	(reward) =>
+		Effect.gen(function* () {
+			const document = communityCenterFixture();
+			const entry = required(document.SaveGame.bundleData?.[0]);
+			entry.value = `Spring Foraging/${reward}/16 1 0/0`;
+			const session = yield* makeHistorySession(document);
+			yield* session.transact(
+				setCommunityProgress({ type: "room", room: 1, value: true }),
+			);
+			// Other bundles in this room continue to grant their ordinary rewards.
+			const saved = parser.parse(
+				exportDocument((yield* session.snapshot).document),
+			);
+			const bundles = readCommunity(saved).bundles;
+			expect(bundles.find((row) => row.id === 13)).toMatchObject({
+				completed: true,
+				rewardAvailable: false,
+			});
+			expect(bundles.find((row) => row.id === 14)?.rewardAvailable).toBe(true);
+			const enable = setCommunityProgress({
+				type: "reward",
+				bundleKey: entry.key,
+				value: true,
+			});
+			expect(
+				Result.isFailure(yield* Effect.result(session.transact(enable))),
+			).toBe(true);
+		}),
 );
 
 it.effect("allows learning a recipe once its pending reward is collected", () =>
 	Effect.gen(function* () {
 		const document = communityCenterFixture();
 		const entry = required(document.SaveGame.bundleData?.[0]);
-		entry.value = "Spring Foraging/BL 93 1/16 1 0/0";
+		// Start from an imported reward. The editor never creates pending blueprints.
+		entry.value = "Spring Foraging/BBL 62 1/16 1 0/0";
+		required(inspectCommunity(document).rewards.entries[0]).value = true;
 		document.SaveGame.player.craftingRecipes = [];
 		const session = yield* makeHistorySession(document);
-		yield* session.transact(
-			setCommunityProgress({
-				type: "bundle",
-				bundleKey: entry.key,
-				value: true,
-			}),
-		);
 		const learn = setRecipe({
 			kind: "known",
 			farmerId: "1",
 			recipeKind: "crafting",
-			name: "Torch",
+			name: "Garden Pot",
 			value: true,
 		});
 		expect(
@@ -524,6 +515,6 @@ it.effect("allows learning a recipe once its pending reward is collected", () =>
 		yield* session.transact(learn);
 		expect(
 			(yield* session.snapshot).document.SaveGame.player.craftingRecipes,
-		).toEqual([{ key: "Torch", value: 0 }]);
+		).toEqual([{ key: "Garden Pot", value: 0 }]);
 	}),
 );

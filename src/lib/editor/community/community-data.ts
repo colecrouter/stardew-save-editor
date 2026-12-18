@@ -1,7 +1,6 @@
-import { farmers } from "../farmers/saved-farmers.ts";
-import { recipeDefinitions } from "../progress/recipe-data.ts";
 import type { Farmer, SaveDocument } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
+import { isBlueprint, parseReward } from "./bundle-reward.ts";
 import { CCRoom, communityRooms } from "./communityCenterData.ts";
 
 export interface CommunityRequirementView {
@@ -34,7 +33,7 @@ export interface CommunityBundleView {
 		| undefined;
 	rewardAvailable: boolean;
 	rewardSupported: boolean;
-	knownRecipe?: boolean;
+	blueprint?: boolean;
 }
 export interface CommunityView {
 	supported: boolean;
@@ -67,30 +66,6 @@ export function mailStrings(raw: Farmer["mailReceived"]) {
 		supported: entries.every((value) => value !== null),
 	};
 }
-// The game’s standard reward decoder dereferences an item even when a type is
-// unknown. Gate claimability to its known type tokens and signed 32-bit stacks.
-const rewardKinds: Record<string, string> = {
-	Furniture: "F",
-	F: "F",
-	Object: "O",
-	O: "O",
-	Ring: "R",
-	R: "R",
-	BigObject: "BO",
-	BO: "BO",
-	Boot: "B",
-	B: "B",
-	Weapon: "W",
-	W: "W",
-	Blueprint: "BL",
-	BL: "BL",
-	Hat: "H",
-	H: "H",
-	BigBlueprint: "BBL",
-	BBl: "BBL",
-	BBL: "BBL",
-	C: "C",
-};
 /** Bounded definition parser: unfamiliar/malformed formats are visible, not rewritten by a permissive parseInt. */
 function definition(key: string, value: string) {
 	const split = key.split("/"),
@@ -143,23 +118,7 @@ function definition(key: string, value: string) {
 			: requirements.length;
 	supported &&=
 		needed !== undefined && needed > 0 && needed <= requirements.length;
-	// Utility splits on one literal space and reads the first three positions.
-	// Collapsing whitespace could turn an empty stack token into a valid reward.
-	const rewardTokens = parts[1]?.trimEnd().split(" ") ?? [];
-	const rewardQuantity = nonnegative(rewardTokens[2]);
-	const reward =
-		rewardTokens.length === 3 &&
-		Boolean(rewardTokens[1]) &&
-		rewardQuantity !== undefined &&
-		rewardQuantity > 0 &&
-		rewardQuantity <= 2147483647 &&
-		Object.hasOwn(rewardKinds, rewardTokens[0] ?? "")
-			? {
-					type: rewardKinds[rewardTokens[0] ?? ""] ?? "",
-					itemId: rewardTokens[1] ?? "",
-					quantity: rewardQuantity,
-				}
-			: undefined;
+	const reward = parseReward(parts[1]);
 	return {
 		id,
 		room: room?.id,
@@ -200,43 +159,6 @@ export function submissionFlags(
 ): boolean[] | undefined {
 	return entry?.value;
 }
-// Recipe rewards use object or big-craftable IDs, while the farmer stores
-// recipe names. Resolve through the same output catalog as the Recipes panel.
-export function recipeRewardId(reward: CommunityBundleView["reward"]) {
-	if (reward?.type === "BL") return `(O)${reward.itemId}`;
-	if (reward?.type === "BBL") return `(BC)${reward.itemId}`;
-	return undefined;
-}
-
-// Combine the static catalogs once. A single output may have multiple recipe
-// keys, and Farmer.knowsRecipe searches both saved knowledge dictionaries.
-const recipes = [
-	...recipeDefinitions("crafting"),
-	...recipeDefinitions("cooking"),
-];
-
-function alreadyKnown(
-	document: SaveDocument,
-	reward: CommunityBundleView["reward"],
-) {
-	const id = recipeRewardId(reward);
-	if (id === undefined) return false;
-	// Any farmer can open the rewards menu. The game returns null for a known
-	// blueprint and then tries to assign the bundle ID to that missing item.
-	const recipients = farmers(document);
-	return recipes.some(
-		(recipe) =>
-			recipe.qualifiedOutputId === id &&
-			recipients.some(
-				(farmer) =>
-					farmer.craftingRecipes?.some((entry) => entry.key === recipe.name) ===
-						true ||
-					farmer.cookingRecipes?.some((entry) => entry.key === recipe.name) ===
-						true,
-			),
-	);
-}
-
 /** Loading does not repair rewards, normalize bundle strings or recompute world unlocks. */
 export function readCommunity(document: SaveDocument): CommunityView {
 	const data = inspectCommunity(document),
@@ -289,7 +211,7 @@ export function readCommunity(document: SaveDocument): CommunityView {
 			submitted,
 			completed: supported && submitted >= (parsed?.needed ?? 0),
 			reward: parsed?.reward,
-			knownRecipe: alreadyKnown(document, parsed?.reward),
+			blueprint: isBlueprint(parsed?.reward),
 			rewardAvailable: pending === true,
 			rewardSupported:
 				!parsed?.rewardMalformed &&

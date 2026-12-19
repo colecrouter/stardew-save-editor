@@ -131,38 +131,74 @@
 	cursor: default;
 }
 
-/* Severity is expressed in the icon, explicit title and surface together. */
+/* The dark icon tile carries the toast palette. Pale surfaces keep inline
+   explanations readable alongside fields and larger sections of parchment. */
 .study-notice {
 	display: grid;
-	grid-template-columns: 28px minmax(0, 1fr);
-	gap: 12px;
-	padding: 16px;
-	border: 2px solid currentColor;
+	grid-template-columns: 34px minmax(0, 1fr);
+	align-items: start;
+	gap: 10px;
+	padding: 12px;
+	border: 1px solid var(--notice-ink);
+	border-inline-start-width: 3px;
 	background: var(--notice-surface);
-	color: var(--notice-ink);
+	color: var(--study-ink);
+}
+.study-notice--compact {
+	padding: 7px 9px;
+	gap: 8px;
 }
 .study-notice--info {
-	--notice-ink: var(--study-info);
+	--notice-ink: #253b51;
 	--notice-surface: var(--study-info-surface);
+	--notice-frame: -24px;
 }
 .study-notice--success {
-	--notice-ink: var(--study-success);
+	--notice-ink: #244333;
 	--notice-surface: var(--study-success-surface);
+	--notice-frame: 0px;
 }
 .study-notice--warning {
-	--notice-ink: var(--study-warning);
+	--notice-ink: #513510;
 	--notice-surface: var(--study-warning-surface);
+	--notice-frame: -48px;
 }
 .study-notice--danger {
-	--notice-ink: var(--study-danger);
+	--notice-ink: #532c29;
 	--notice-surface: var(--study-danger-surface);
+	--notice-frame: -72px;
+}
+.study-notice-icon {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	background: var(--notice-ink);
+	box-shadow:
+		inset 0 1px #ffffff24,
+		inset 0 -1px #0005;
+}
+.study-notice-icon::before {
+	content: "";
+	width: 24px;
+	height: 24px;
+	background: url("../art/notification-icons.png") var(--notice-frame) 0
+		no-repeat;
+	image-rendering: pixelated;
 }
 .study-notice-title {
 	font-size: 20px !important;
-	margin-bottom: 6px !important;
+	margin: 0 0 4px !important;
 }
-.study-notice-body {
-	color: var(--study-ink);
+.study-notice--compact .study-notice-title {
+	font-size: 17px !important;
+	margin-bottom: 2px !important;
+}
+.study-notice-body > p:first-child {
+	margin-block-start: 0;
+}
+.study-notice-body > :last-child {
+	margin-block-end: 0;
 }
 .study-aside {
 	display: flex;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
+	import { tick } from "svelte";
 	import { flip } from "svelte/animate";
 	import { cubicOut } from "svelte/easing";
 	import { MediaQuery } from "svelte/reactivity";
@@ -8,7 +9,8 @@
 	import type { EditorModel } from "../session/editor-model.ts";
 	import NoticeCard from "./NoticeCard.svelte";
 
-	let { model }: { model: EditorModel } = $props();
+	let { model, paused = false }: { model: EditorModel; paused?: boolean } =
+		$props();
 	const notices = useAtomValue(() => model.atomBindings.notice);
 	const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
 	const front = $derived(notices.current.at(-1));
@@ -16,7 +18,7 @@
 
 	function dismissFront(id: number) {
 		// A callback from a card leaving the front cannot dismiss a waiting notice.
-		if (front?.id !== id) return;
+		if (paused || front?.id !== id) return;
 		const card = stack.querySelector<HTMLDivElement>(
 			".front-card:not(.leaving)",
 		);
@@ -24,8 +26,16 @@
 		// changing the grid. Pin the old card after Svelte measures the batch
 		// but before the browser can paint the new layout.
 		const bounds = card?.getBoundingClientRect();
+		const restoreFocus = card?.contains(document.activeElement);
 		model.dismissNotice(id);
 		if (card && bounds) queueMicrotask(() => pinOutgoing(card, bounds));
+		// Keep keyboard dismissal in the stack when another action is waiting.
+		if (restoreFocus)
+			void tick().then(() =>
+				stack
+					.querySelector<HTMLButtonElement>(".front-card:not(.leaving) button")
+					?.focus(),
+			);
 	}
 
 	function pinOutgoing(card: HTMLDivElement, bounds: DOMRect) {
@@ -52,7 +62,7 @@
 	role="status"
 	aria-live="polite"
 >
-	{#each notices.current.slice(-3) as notice, index (notice.id)}
+	{#each paused ? [] : notices.current.slice(-3) as notice, index (notice.id)}
 		{@const depth = Math.min(3, notices.current.length) - index - 1}
 
 		<!-- Existing cards move between slots via FLIP. New cards have no
@@ -142,14 +152,9 @@
 
 	@media (max-width: 600px) {
 		.command-toasts {
-			position: relative;
-			inset: auto;
-			width: 100%;
-		}
-
-		/* Reserve space for the edges without shifting the row as depth changes. */
-		.command-toasts:has(.front-card) {
-			margin-block-start: 10px;
+			inset-inline: 12px;
+			bottom: max(12px, env(safe-area-inset-bottom));
+			width: auto;
 		}
 	}
 </style>

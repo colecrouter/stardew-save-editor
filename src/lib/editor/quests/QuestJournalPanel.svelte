@@ -101,7 +101,10 @@
 <details class="journal-help">
 	<summary>About quest completion</summary>
 
-	<StudyAlert title="Completing a journal quest">
+	<StudyAlert
+		title="Completing a journal quest"
+		landmark
+	>
 		<p>
 			Gold stays in the journal to collect in-game. Completion starts supported
 			follow-ups and counts Help Wanted quests toward Prize Tickets; requested

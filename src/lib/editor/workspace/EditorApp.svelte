@@ -152,11 +152,9 @@
 				return {
 					outcome: "failed",
 					message: result.result.failure.message,
-					offerDownloadCopy: false,
 				};
 			if (result.outcome !== "failed") return { outcome: result.outcome };
 
-			// A browser download can recover from native picker and write errors.
 			const message =
 				result.stage === "picker"
 					? "The save picker couldn't open."
@@ -168,8 +166,6 @@
 			return {
 				outcome: "failed",
 				message,
-				offerDownloadCopy:
-					result.stage !== "export" && result.stage !== "download",
 			};
 		} finally {
 			if (active === current) downloading = false;

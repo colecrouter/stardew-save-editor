@@ -8,12 +8,14 @@
 		live,
 		compact = false,
 		heading = "h3",
+		landmark = false,
 		children,
 	}: {
 		title?: string;
 		tone?: "info" | "success" | "warning" | "danger";
 		compact?: boolean;
 		heading?: "h2" | "h3" | "h4";
+		landmark?: boolean;
 		live?: "polite" | "assertive";
 		children: Snippet;
 	} = $props();
@@ -21,7 +23,9 @@
 
 <!-- Static notices do not announce on every mount. Callers opt into live feedback
      for dynamic outcomes; the icon is decorative because the text carries the message. -->
-<div
+<svelte:element
+	this={landmark ? "aside" : "div"}
+	aria-label={landmark ? title : undefined}
 	class={[
 		"study-kit",
 		"study-notice",
@@ -51,4 +55,4 @@
 
 		<div class="study-notice-body">{@render children()}</div>
 	</div>
-</div>
+</svelte:element>

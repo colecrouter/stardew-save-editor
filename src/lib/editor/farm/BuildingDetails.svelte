@@ -299,7 +299,10 @@
 			<details class="tier-note">
 				<summary>What changes with a tier?</summary>
 
-				<StudyAlert title="Changing tiers">
+				<StudyAlert
+					title="Changing tiers"
+					landmark
+				>
 					Tier changes update the interior, capacity and progression together.
 					Items that cannot move back during a downgrade are retained.
 				</StudyAlert>

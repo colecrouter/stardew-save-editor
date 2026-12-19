@@ -167,9 +167,9 @@
 	});
 
 	function showExport(open: boolean) {
-		// A fresh export starts at the choices. Keep recovery available if the
-		// user briefly closes the dialog to correct an edit and retry.
-		if (open && exportFeedback?.outcome !== "failed" && !exporting)
+		// Keep recovery after closing to edit. A receipt completed in the
+		// background remains available until the user closes it after viewing.
+		if (!open && !exporting && exportFeedback?.outcome !== "failed")
 			exportFeedback = undefined;
 		exportOpen = open;
 	}
@@ -186,8 +186,25 @@
 				mode,
 				(status) => (exportStatus = status),
 			);
-			if (feedback.outcome !== "cancelled" && feedback.outcome !== "abandoned")
-				exportFeedback = feedback;
+			if (feedback.outcome === "cancelled" || feedback.outcome === "abandoned")
+				return;
+			exportFeedback = feedback;
+			// Closing the dialog leaves the attempt running. Surface its outcome
+			// in the editor as well, since the modal is no longer visible.
+			if (!exportOpen) {
+				if (feedback.outcome === "failed")
+					model.showNotice(
+						`${feedback.message} Your edits are still open.`,
+						"error",
+					);
+				else
+					model.showNotice(
+						feedback.outcome === "written"
+							? "Save exported."
+							: "Download started.",
+						"info",
+					);
+			}
 		} finally {
 			exporting = false;
 		}
@@ -389,16 +406,14 @@
 											: "Choose save location"}
 									</StudyButton>
 								{/if}
-								{#if !pickerAvailable || exportFeedback?.outcome !== "failed" || exportFeedback.offerDownloadCopy}
-									<StudyButton
-										intent="constructive"
-										variant={pickerAvailable ? "plain" : "filled"}
-										disabled={exportBlocked}
-										onclick={() => void runExport("download")}
-									>
-										Download a copy
-									</StudyButton>
-								{/if}
+								<StudyButton
+									intent="constructive"
+									variant={pickerAvailable ? "plain" : "filled"}
+									disabled={exportBlocked}
+									onclick={() => void runExport("download")}
+								>
+									Download a copy
+								</StudyButton>
 								<StudyButton onclick={close}>Cancel</StudyButton>
 							{/if}
 						{/if}
@@ -703,10 +718,11 @@
 	</EditorShell>
 
 	<!-- Hold passive notices in the session while the modal owns attention.
-	     Mounting the presenter again gives the front card its reading time. -->
-	{#if !exportOpen}
-		<CommandToasts {model} />
-	{/if}
+	     Keep the region mounted so the front notice can be announced on return. -->
+	<CommandToasts
+		{model}
+		paused={exportOpen}
+	/>
 </div>
 
 <style>

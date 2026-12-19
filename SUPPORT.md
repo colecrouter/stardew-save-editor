@@ -46,8 +46,8 @@ not a promise that a browser can access them; see the
    current save with the imported file. Undo/Redo affects the open session. A new
    edit after Undo discards the redo branch. History is bounded, so older actions
    may stop being undoable even though they remain part of the net changes.
-5. Choose **Export save**. Some browsers offer a save-location picker; others
-   download a file. Wait for completion. The editor requests the original filename;
+5. Open **Export save**, then select **Choose save location** if available or
+   **Download a copy**. Wait for the result in the dialog. The editor requests the original filename;
    your browser may append a duplicate suffix such as `(1)`.
 6. With the game closed, copy the downloaded file into the original farm folder,
    replacing only the main file. Its name must match the original exactly. Leave

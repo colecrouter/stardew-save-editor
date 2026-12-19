@@ -190,6 +190,8 @@
 	image-rendering: pixelated;
 }
 .study-notice-title {
+	padding: 0;
+	font-family: "Pixelify Sans", sans-serif;
 	font-size: 20px !important;
 	line-height: 1.2;
 	margin: 0 0 0.375rem !important;

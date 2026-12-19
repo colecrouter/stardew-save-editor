@@ -66,6 +66,7 @@
 	}
 	async function perform(
 		name: string,
+		verb: "Learned" | "Forgot" | "Reset",
 		action: () => Promise<CommandResult<unknown, { message: string }>>,
 	) {
 		const target = targetKey;
@@ -78,9 +79,9 @@
 			// Commands retain their original farmer/category. A late rejection must not
 			// appear beside a different farmer's recipe after navigation or selection.
 			if (!result) return;
-			// Direct resets can finish after the row has left the visible list.
+			// Confirm the requested operation even if its row leaves the visible list.
 			if (Result.isSuccess(result))
-				model.showNotice(`Reset ${name}.`, "success");
+				model.showNotice(`${verb} ${name}.`, "success");
 			else if (targetKey === target)
 				feedback = { target, message: result.failure.message };
 			else model.showNotice(result.failure.message, "error");
@@ -265,7 +266,11 @@
 									aria-label={`${row.known ? "Forget" : "Learn"} ${row.name}`}
 									disabled={!row.supported || !!pending}
 									onclick={() =>
-										void perform(row.name, () => row.setKnown(!row.known))}
+										void perform(
+											row.name,
+											row.known ? "Forgot" : "Learned",
+											() => row.setKnown(!row.known),
+										)}
 								>
 									{row.known ? "Forget" : "Learn"}
 								</StudyButton>
@@ -285,7 +290,7 @@
 								<StudyButton
 									aria-label={`Reset ${row.name} count`}
 									disabled={!row.countSupported || !row.count || !!pending}
-									onclick={() => void perform(row.name, row.reset)}
+									onclick={() => void perform(row.name, "Reset", row.reset)}
 								>
 									Reset
 								</StudyButton>

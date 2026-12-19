@@ -152,28 +152,35 @@
 	) {
 		if (pending) return;
 		const scope = model.edits.scope;
+		const farmer = view.current?.farmerChoices.find(
+			(choice) => choice.farmerId === target.farmerId,
+		)?.name;
 		pending = true;
 		feedback = undefined;
 		try {
 			const result = await action();
-			// Commands retain the captured farmer. Late results must not clear input
-			// or display a message in another farmer's view (or another file scope).
-			if (
-				!result ||
-				model.edits.scope !== scope ||
-				domain?.farmerId !== target.farmerId
-			)
-				return;
+			if (!result || model.edits.scope !== scope) return;
+			// Label session-wide confirmations with their captured farmer. Only
+			// change the input or show inline errors for the still-selected farmer.
+			const sameFarmer = domain?.farmerId === target.farmerId;
 			if (Result.isFailure(result)) {
-				feedback = {
-					scope,
-					farmerId: target.farmerId,
-					message: result.failure.message,
-				};
+				if (sameFarmer)
+					feedback = {
+						scope,
+						farmerId: target.farmerId,
+						message: result.failure.message,
+					};
+				else
+					model.showNotice(
+						farmer
+							? `${farmer}: ${result.failure.message}`
+							: result.failure.message,
+						"error",
+					);
 			} else {
-				// The record can move out of the filtered list after commit.
-				model.showNotice(success, "success");
-				if (submitted !== undefined && newId === submitted) newId = "";
+				model.showNotice(farmer ? `${farmer}: ${success}` : success, "success");
+				if (sameFarmer && submitted !== undefined && newId === submitted)
+					newId = "";
 			}
 		} finally {
 			pending = false;

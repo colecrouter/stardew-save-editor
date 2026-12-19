@@ -376,3 +376,13 @@
 		font-size: 22px;
 	}
 }
+
+/* Export uses the next heading size while retaining a compact mobile scale. */
+.study-dialog-title.study-dialog-title--large {
+	font-size: 32px;
+}
+@media (max-width: 480px) {
+	.study-dialog-title.study-dialog-title--large {
+		font-size: 26px;
+	}
+}

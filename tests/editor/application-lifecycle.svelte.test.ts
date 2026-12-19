@@ -118,12 +118,16 @@ it.each(["picker", "stream"] as const)(
 				expect(page.getByRole("button", { name: "Export save" })).toBeTruthy(),
 			);
 			await fireEvent.click(page.getByRole("button", { name: "Export save" }));
+			await fireEvent.click(
+				await page.findByRole("button", { name: "Choose save location" }),
+			);
 			await waitForIO(() =>
 				expect(
 					stage === "stream" ? createWritable : picker,
 				).toHaveBeenCalledOnce(),
 			);
-			await fireEvent.click(page.getByRole("button", { name: "Exit" }));
+			await fireEvent.click(page.getByRole("button", { name: "Close" }));
+			await fireEvent.click(await page.findByRole("button", { name: "Exit" }));
 			await waitForIO(released);
 			await fireEvent.change(page.getByLabelText("Save file"), {
 				target: { files: [new File([fixtureXml], "SecondFarm")] },
@@ -142,6 +146,9 @@ it.each(["picker", "stream"] as const)(
 			expect(close).not.toHaveBeenCalled();
 			// The prior export's finally block must not disable the replacement's export.
 			await fireEvent.click(page.getByRole("button", { name: "Export save" }));
+			await fireEvent.click(
+				await page.findByRole("button", { name: "Choose save location" }),
+			);
 			await waitForIO(() => expect(write).toHaveBeenCalledOnce());
 			await waitForIO(() => expect(close).toHaveBeenCalledOnce());
 			expect(page.queryByRole("alert")).toBeNull();

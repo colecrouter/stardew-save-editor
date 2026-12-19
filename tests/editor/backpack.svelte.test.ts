@@ -227,6 +227,9 @@ describe("backpack workflow", () => {
 			await fireEvent.click(page.getByRole("button", { name: "Redo" }));
 			await waitFor(() => expect(quality("Iridium").checked).toBe(true));
 			await fireEvent.click(page.getByRole("button", { name: "Export save" }));
+			await fireEvent.click(
+				await page.findByRole("button", { name: "Choose save location" }),
+			);
 			await waitFor(() => expect(written).toBeTruthy());
 			if (!written)
 				throw Error("Expected the browser writer to receive the save");

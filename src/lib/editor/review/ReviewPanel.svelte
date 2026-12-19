@@ -94,7 +94,9 @@
 				),
 			},
 		]);
+		// This proof action reverses slot order, independent of the review diff.
 		if (result && Result.isFailure(result)) error = result.failure.message;
+		else if (result) model.showNotice("Reversed backpack order.", "success");
 	}
 </script>
 

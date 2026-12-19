@@ -58,7 +58,6 @@
 		scope: symbol;
 		farmerId: string;
 		message: string;
-		failed: boolean;
 	}>();
 	const typedId = $derived(newId.trim());
 	const parsedId = $derived(toEventId(typedId));
@@ -164,14 +163,17 @@
 				domain?.farmerId !== target.farmerId
 			)
 				return;
-			const failed = Result.isFailure(result);
-			feedback = {
-				scope,
-				farmerId: target.farmerId,
-				failed,
-				message: failed ? result.failure.message : success,
-			};
-			if (!failed && submitted !== undefined && newId === submitted) newId = "";
+			if (Result.isFailure(result)) {
+				feedback = {
+					scope,
+					farmerId: target.farmerId,
+					message: result.failure.message,
+				};
+			} else {
+				// The record can move out of the filtered list after commit.
+				model.showNotice(success, "success");
+				if (submitted !== undefined && newId === submitted) newId = "";
+			}
 		} finally {
 			pending = false;
 		}
@@ -245,7 +247,7 @@
 			{inputHint}
 		</p>{/if}
 	{#if feedback?.scope === model.edits.scope && feedback.farmerId === domain.farmerId}
-		<p role={feedback.failed ? "alert" : "status"}>{feedback.message}</p>
+		<p role="alert">{feedback.message}</p>
 	{/if}
 
 	<div class="filters">

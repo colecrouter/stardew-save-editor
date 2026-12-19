@@ -4,14 +4,10 @@
 	import { beforeNavigate } from "$app/navigation";
 	import { asset, resolve } from "$app/paths";
 	import { page, updated } from "$app/state";
-	import { setToastManager } from "$lib/ui/controls/ToastManager.svelte";
-	import Toasts from "$lib/ui/controls/Toasts.svelte";
 
 	let { children } = $props();
 	// The editor's section routes share the root workspace layout and styling.
 	const inWorkspace = $derived(page.route.id?.startsWith("/editor/") ?? false);
-
-	setToastManager();
 
 	// Signal that the initial page mounted so the static startup fallback
 	// can stop watching for errors and let the app handle later failures.
@@ -50,8 +46,6 @@
 <main class:calendar-workspace={inWorkspace}>
 	{@render children?.()}
 </main>
-
-<Toasts />
 
 <!-- FOOTER -->
 <small class:v2-credits={inWorkspace}>

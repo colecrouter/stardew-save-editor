@@ -1,67 +1,155 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
+	import { flip } from "svelte/animate";
+	import { cubicOut } from "svelte/easing";
+	import { MediaQuery } from "svelte/reactivity";
+	import { fade } from "svelte/transition";
 
 	import type { EditorModel } from "../session/editor-model.ts";
+	import NoticeCard from "./NoticeCard.svelte";
 
 	let { model }: { model: EditorModel } = $props();
-	const notice = useAtomValue(() => model.atomBindings.notice);
-	// One session-level presenter handles notices from every command. A newer
-	// message resets the timeout, and unmount releases it without retaining a save.
-	$effect(() => {
-		const message = notice.current;
-		const owner = model;
-		if (!message) return;
-		const timer = setTimeout(() => owner.dismissNotice(), 8000);
-		return () => clearTimeout(timer);
-	});
+	const notices = useAtomValue(() => model.atomBindings.notice);
+	const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
+	const front = $derived(notices.current.at(-1));
+	let stack: HTMLDivElement;
+
+	function dismissFront(id: number) {
+		// A callback from a card leaving the front cannot dismiss a waiting notice.
+		if (front?.id !== id) return;
+		const card = stack.querySelector<HTMLDivElement>(
+			".front-card:not(.leaving)",
+		);
+		// Capture the painted position, including any in-flight FLIP, before
+		// changing the grid. Pin the old card after Svelte measures the batch
+		// but before the browser can paint the new layout.
+		const bounds = card?.getBoundingClientRect();
+		model.dismissNotice(id);
+		if (card && bounds) queueMicrotask(() => pinOutgoing(card, bounds));
+	}
+
+	function pinOutgoing(card: HTMLDivElement, bounds: DOMRect) {
+		const { top, left, width, height } = bounds;
+		Object.assign(card.style, {
+			position: "fixed",
+			top: `${top}px`,
+			left: `${left}px`,
+			width: `${width}px`,
+			height: `${height}px`,
+			gridArea: "auto",
+			transform: "none",
+		});
+		for (const animation of card.getAnimations()) animation.cancel();
+		card.classList.add("leaving");
+	}
 </script>
 
+<!-- Keep the live region mounted before notices arrive. The front and two
+     shaded cards share an anchor. Deeper notices wait offscreen for a slot. -->
 <div
 	class="command-toasts"
+	bind:this={stack}
 	role="status"
 	aria-live="polite"
 >
-	{#if notice.current}
+	{#each notices.current.slice(-3) as notice, index (notice.id)}
+		{@const depth = Math.min(3, notices.current.length) - index - 1}
+
+		<!-- Existing cards move between slots via FLIP. New cards have no
+		     previous position, so they fade in. Mount readable content and
+		     its timer only while the card is at the front. -->
 		<div
-			class="toast"
-			class:success={notice.current.successRevision !== undefined}
+			class="stack-card"
+			class:front-card={depth === 0}
+			class:back-card={depth > 0}
+			class:deeper-card={depth === 2}
+			aria-hidden={depth > 0}
+			animate:flip={{
+				duration: reducedMotion.current ? 0 : 160,
+				easing: cubicOut,
+			}}
 		>
-			<p>{notice.current.message}</p>
-			<button
-				type="button"
-				onclick={() => model.dismissNotice()}
-				aria-label="Dismiss notification"
+			<!-- Fade the contents separately so opacity animation cannot prevent
+			     Svelte from pinning the FLIP wrapper during removal. -->
+			<div
+				class="card-surface"
+				transition:fade={{ duration: reducedMotion.current ? 0 : 100 }}
+				onoutrostart={(event) =>
+					event.currentTarget.parentElement?.classList.add("leaving")}
+				onintrostart={(event) =>
+					event.currentTarget.parentElement?.classList.remove("leaving")}
 			>
-				Close
-			</button>
+				{#if depth === 0}
+					<NoticeCard
+						kind={notice.kind}
+						message={notice.message}
+						ondismiss={() => dismissFront(notice.id)}
+					/>
+				{/if}
+			</div>
 		</div>
-	{/if}
+	{/each}
 </div>
 
 <style>
 	.command-toasts {
 		position: fixed;
-		bottom: 20px;
-		left: 50%;
-		transform: translateX(-50%);
-		width: min(500px, calc(100% - 32px));
+		right: 24px;
+		bottom: 24px;
+		display: grid;
+		width: min(360px, calc(100% - 48px));
 		z-index: 100;
 	}
-	.toast {
-		padding: 16px;
-		background: #ffe2aa;
-		color: #351b0e;
-		border: 3px solid #8a1c19;
-		box-shadow: 0 4px 12px #0005;
+
+	.stack-card {
+		grid-area: 1 / 1;
+		position: relative;
+		transform-origin: bottom center;
 	}
-	.toast.success {
-		border-color: #42724a;
+
+	.front-card {
+		z-index: 1;
 	}
-	p {
-		margin: 0 0 8px;
+
+	/* The outgoing layer can fade without covering the incoming front card. */
+	.stack-card:global(.leaving) {
+		z-index: 0;
+		pointer-events: none;
 	}
-	button {
-		min-height: 40px;
-		font: inherit;
+
+	/* Use layout offsets so FLIP can measure each card's resting position.
+	   The front card supplies the height and covers the shaded cards. */
+	.back-card {
+		top: -5px;
+		margin-inline: 5px;
+		display: grid;
+		pointer-events: none;
+	}
+
+	.back-card .card-surface {
+		border: 2px solid #241916;
+		background: #59443a;
+	}
+
+	.deeper-card {
+		top: -10px;
+		margin-inline: 10px;
+	}
+
+	.deeper-card .card-surface {
+		background: #3d302a;
+	}
+
+	@media (max-width: 600px) {
+		.command-toasts {
+			position: relative;
+			inset: auto;
+			width: 100%;
+		}
+
+		/* Reserve space for the edges without shifting the row as depth changes. */
+		.command-toasts:has(.front-card) {
+			margin-block-start: 10px;
+		}
 	}
 </style>

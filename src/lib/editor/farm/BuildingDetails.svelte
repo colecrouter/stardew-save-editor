@@ -35,11 +35,13 @@
 
 	let {
 		building,
+		onnotice,
 		ownerField,
 		ownerId,
 		takenNames,
 	}: {
 		building: BuildingDomain;
+		onnotice: (message: string) => void;
 		ownerField: ImmediateField<string>;
 		// Selection may be cleared while this keyed building remains mounted.
 		ownerId?: string | undefined;
@@ -79,10 +81,13 @@
 		error = "";
 		notices = [];
 		try {
-			const result = await building.upgrade(tier);
+			const upgradeTier = tier;
+			const result = await building.upgrade(upgradeTier);
 			if (result && Result.isFailure(result)) error = result.failure.message;
 			if (result && Result.isSuccess(result)) {
+				// Keep placement details inline and confirm the committed tier separately.
 				notices = result.success.map(describeUnplaced);
+				onnotice(`Upgraded to ${upgradeTier}.`);
 				target = "";
 			}
 		} finally {
@@ -102,6 +107,7 @@
 				// Keep the chosen species available for another adoption, with
 				// no unapplied changes until the user changes the form again.
 				appliedAnimalType = animalType;
+				onnotice(`Adopted ${proposedName || type}.`);
 				name = undefined;
 			}
 		} finally {

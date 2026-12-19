@@ -187,7 +187,9 @@ it.effect(
 							]);
 							yield* Effect.promise(() =>
 								expect
-									.poll(() => registry.get(model.atomBindings.notice)?.message)
+									.poll(
+										() => registry.get(model.atomBindings.notice)[0]?.message,
+									)
 									.toBe(
 										"The save view couldn’t be refreshed. Please reopen the save.",
 									),

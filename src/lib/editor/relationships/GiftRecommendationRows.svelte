@@ -11,6 +11,7 @@
 <script lang="ts">
 	import { type Snippet, untrack } from "svelte";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import { giftTastesResource } from "./gift-tastes.ts";
 
@@ -48,7 +49,13 @@
 {#if result === "loading"}
 	<p role="status">Loading gift recommendations…</p>
 {:else if result === "failed"}
-	<p role="status">Gift recommendations could not be loaded.</p>
+	<StudyAlert
+		tone="warning"
+		live="polite"
+		compact
+	>
+		<p>Gift recommendations could not be loaded.</p>
+	</StudyAlert>
 {/if}
 
 {@render children(typeof result === "string" ? undefined : result)}

@@ -3,6 +3,7 @@
 	import { RegistryProvider } from "effect-atom-svelte";
 	import { type ComponentProps, onDestroy, type Snippet, tick } from "svelte";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import {
 		runBackupCommand,
 		writeOriginalBackup,
@@ -205,7 +206,13 @@
 			<p role="status">{openingStatus}</p>
 		{/if}
 		{#if error}
-			<p role="alert">{error}</p>
+			<StudyAlert
+				tone="danger"
+				live="assertive"
+				compact
+			>
+				<p>{error}</p>
+			</StudyAlert>
 		{/if}
 		{#if active.model.loadValidation.errors.length || active.model.loadValidation.warnings.length}
 			<details class="validation">
@@ -282,8 +289,5 @@
 			flex: 1;
 			min-height: 0;
 		}
-	}
-	[role="alert"] {
-		color: #8a1c19;
 	}
 </style>

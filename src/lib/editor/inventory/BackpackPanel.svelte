@@ -3,6 +3,7 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { onDestroy, tick } from "svelte";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -433,7 +434,13 @@
 									{/each}
 								</div>
 							{:else}
-								<p role="status">{chest.reason}</p>
+								<StudyAlert
+									tone="warning"
+									live="polite"
+									compact
+								>
+									<p>{chest.reason}</p>
+								</StudyAlert>
 							{/if}
 						{:else}
 							<p role="status">
@@ -510,7 +517,13 @@
 						/>
 					{:catch}
 						<div class="empty-detail">
-							<p role="status">Could not load the item picker.</p>
+							<StudyAlert
+								tone="warning"
+								live="polite"
+								compact
+							>
+								<p>Could not load the item picker.</p>
+							</StudyAlert>
 
 							<p>
 								If retrying fails, export any edits before reloading the editor.
@@ -531,12 +544,13 @@
 					</p>
 				{/if}
 				{#if operationError && !browsing}
-					<p
-						role="status"
-						class="operation-error"
+					<StudyAlert
+						tone="danger"
+						live="polite"
+						compact
 					>
-						{operationError}
-					</p>
+						<p>{operationError}</p>
+					</StudyAlert>
 				{/if}
 			</div>
 		</div>
@@ -807,9 +821,6 @@
 		padding-bottom: 12px;
 		margin-bottom: 16px;
 		border-bottom: 1px solid #be8d4d;
-	}
-	.operation-error {
-		color: #8c2f1b;
 	}
 	.empty-detail p {
 		color: #694621;

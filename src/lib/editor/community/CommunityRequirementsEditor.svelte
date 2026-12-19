@@ -407,10 +407,12 @@
 		{/if}
 	</fieldset>
 
-	<p class="note">
-		An edit cannot finish or reopen the bundle. Change its donations separately
-		first.
-	</p>
+	<StudyAlert compact>
+		<p>
+			An edit cannot finish or reopen the bundle. Change its donations
+			separately first.
+		</p>
+	</StudyAlert>
 
 	{#if error}
 		<StudyAlert
@@ -534,9 +536,6 @@
 		align-items: center;
 		gap: 8px;
 		text-align: left;
-	}
-	.note {
-		font-size: 17px;
 	}
 	.sr-only {
 		position: absolute;

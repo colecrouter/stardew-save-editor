@@ -2,7 +2,7 @@
 	import { useAtomValue } from "effect-atom-svelte";
 
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
-	import StudyAside from "../../ui/kit/StudyAside.svelte";
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyPanel from "../../ui/kit/StudyPanel.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
@@ -65,9 +65,12 @@
 					/>
 				</div>
 			</StudyPanel>
-			<StudyAside title="Shared across farmers">
+			<StudyAlert
+				title="Shared across farmers"
+				compact
+			>
 				<p>Farm name and profit margin update every farmer’s copy.</p>
-			</StudyAside>
+			</StudyAlert>
 		</div>
 		<div class="creation">
 			<StudyPanel

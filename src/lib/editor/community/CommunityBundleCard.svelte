@@ -115,7 +115,13 @@
 				{catalog}
 			/>
 		{:catch}
-			<p role="status">Bundle items could not be loaded.</p>
+			<StudyAlert
+				tone="warning"
+				live="polite"
+				compact
+			>
+				<p>Bundle items could not be loaded.</p>
+			</StudyAlert>
 		{/await}
 	</div>
 

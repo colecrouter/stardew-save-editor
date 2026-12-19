@@ -5,7 +5,6 @@
 
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
@@ -180,12 +179,12 @@
 					</label>
 				</fieldset>
 
-				<StudyAside title="A change of route">
+				<StudyAlert title="A change of route">
 					<p>
 						Completed rooms keep their restoration benefits. This edit does not
 						spend gold or remove items.
 					</p>
-				</StudyAside>
+				</StudyAlert>
 
 				{#if membershipError}
 					<StudyAlert
@@ -357,9 +356,9 @@
 				{/if}
 
 				{#if !bundles.length}
-					<StudyAside title="No saved bundles">
+					<StudyAlert title="No saved bundles">
 						<p>No saved bundles were found for this room.</p>
-					</StudyAside>
+					</StudyAlert>
 				{/if}
 
 				{#each bundles as bundle (bundle.key)}

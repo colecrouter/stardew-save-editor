@@ -4,6 +4,7 @@
 
 	import { asset } from "$app/paths";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
@@ -247,7 +248,13 @@
 			{inputHint}
 		</p>{/if}
 	{#if feedback?.scope === model.edits.scope && feedback.farmerId === domain.farmerId}
-		<p role="alert">{feedback.message}</p>
+		<StudyAlert
+			tone="danger"
+			live="assertive"
+			compact
+		>
+			<p>{feedback.message}</p>
+		</StudyAlert>
 	{/if}
 
 	<div class="filters">
@@ -372,7 +379,13 @@
 		.
 	</p>
 {:else}
-	<p role="status">{domain?.reason ?? "No supported farmer is available."}</p>
+	<StudyAlert
+		tone="warning"
+		live="polite"
+		compact
+	>
+		<p>{domain?.reason ?? "No supported farmer is available."}</p>
+	</StudyAlert>
 {/if}
 
 <style>

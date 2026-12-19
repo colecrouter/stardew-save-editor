@@ -2,6 +2,7 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { tick } from "svelte";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
 	import { completeSpringForaging } from "./bundle-operations.ts";
@@ -24,7 +25,13 @@
 		Leek, and Dandelion.
 	</p>
 	{#if !view.current?.bundle.supported}
-		<p role="status">{view.current?.bundle.reason}</p>
+		<StudyAlert
+			tone="warning"
+			live="polite"
+			compact
+		>
+			<p>{view.current?.bundle.reason}</p>
+		</StudyAlert>
 	{:else if view.current.bundle.completed}
 		<p
 			role="status"

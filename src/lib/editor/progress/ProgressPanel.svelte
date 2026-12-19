@@ -4,6 +4,7 @@
 	import { hasOwnKey } from "../../shared/unknown.ts";
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyCheckbox from "../../ui/kit/StudyCheckbox.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import StudyTabs from "../../ui/kit/StudyTabs.svelte";
@@ -204,7 +205,13 @@
 		{:then progress}
 			{@render perfectionDetails(progress)}
 		{:catch}
-			<p role="alert">Perfection requirements could not be loaded.</p>
+			<StudyAlert
+				tone="danger"
+				live="assertive"
+				compact
+			>
+				<p>Perfection requirements could not be loaded.</p>
+			</StudyAlert>
 		{/await}
 	{/if}
 {/snippet}
@@ -383,10 +390,15 @@
 						{/if}
 
 						{#if category.unknown}
-							<p class="uncertain-note">
-								{category.unknown} requirements cannot be determined from this saved
-								data.
-							</p>
+							<StudyAlert
+								tone="warning"
+								compact
+							>
+								<p>
+									{category.unknown} requirements cannot be determined from this saved
+									data.
+								</p>
+							</StudyAlert>
 						{/if}
 
 						<h4>Missing or uncertain requirements</h4>
@@ -455,7 +467,13 @@
 			)}
 			{@render achievementDetails(farmer?.achievements ?? [])}
 		{:catch}
-			<p role="alert">Achievement requirements could not be loaded.</p>
+			<StudyAlert
+				tone="danger"
+				live="assertive"
+				compact
+			>
+				<p>Achievement requirements could not be loaded.</p>
+			</StudyAlert>
 		{/await}
 	{/if}
 {/snippet}
@@ -496,7 +514,12 @@
 				max={achievements.length}
 			/>
 		{:else}
-			<p>Saved award status unavailable</p>
+			<StudyAlert
+				tone="warning"
+				compact
+			>
+				<p>Saved award status unavailable</p>
+			</StudyAlert>
 		{/if}
 
 		<details class="guide">
@@ -827,7 +850,6 @@
 	.category-details > p {
 		margin-block: 0.75rem;
 	}
-	.uncertain-note,
 	.uncertain {
 		color: var(--study-warning);
 	}

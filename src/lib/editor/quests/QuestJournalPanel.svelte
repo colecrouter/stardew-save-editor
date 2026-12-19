@@ -2,9 +2,7 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
-	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import NumberField from "../fields/NumberField.svelte";
@@ -103,13 +101,13 @@
 <details class="journal-help">
 	<summary>About quest completion</summary>
 
-	<StudyAside title="Completing a journal quest">
+	<StudyAlert title="Completing a journal quest">
 		<p>
 			Gold stays in the journal to collect in-game. Completion starts supported
 			follow-ups and counts Help Wanted quests toward Prize Tickets; requested
 			items and friendship are unchanged.
 		</p>
-	</StudyAside>
+	</StudyAlert>
 </details>
 
 {#if feedback && feedback.farmerId === domain?.farmerId && feedback.scope === model.edits.scope}
@@ -203,15 +201,16 @@
 
 						{#if quest.ticketDue}
 							{#if quest.ticketRoom === false}
-								<p class="warning">
-									<StudyIcon
-										name="warning"
-										size={18}
-									/>
-									This completion earns a Prize Ticket, but the backpack has no safe
-									destination. Free a slot first, or complete it and add the lost
-									ticket manually from Inventory.
-								</p>
+								<StudyAlert
+									tone="warning"
+									compact
+								>
+									<p>
+										This completion earns a Prize Ticket, but the backpack has
+										no safe destination. Free a slot first, or complete it and
+										add the lost ticket manually from Inventory.
+									</p>
+								</StudyAlert>
 							{:else}
 								<p>
 									Completing this quest earns a Prize Ticket. It is added to an
@@ -221,22 +220,22 @@
 						{/if}
 
 						{#if quest.completed}
-							<p class="warning">
-								<StudyIcon
-									name="warning"
-									size={18}
-								/>
-								Removing this quest forfeits its uncollected reward.
-							</p>
+							<StudyAlert
+								tone="warning"
+								compact
+							>
+								<p>Removing this quest forfeits its uncollected reward.</p>
+							</StudyAlert>
 						{:else if !quest.canBeCancelled}
-							<p class="warning">
-								<StudyIcon
-									name="warning"
-									size={18}
-								/>
-								The game does not allow this quest to be cancelled. Removing it may
-								prevent further progress.
-							</p>
+							<StudyAlert
+								tone="warning"
+								compact
+							>
+								<p>
+									The game does not allow this quest to be cancelled. Removing
+									it may prevent further progress.
+								</p>
+							</StudyAlert>
 						{/if}
 
 						{#if quest.reason}
@@ -264,15 +263,16 @@
 										{/if}
 
 										{#if preview.skipped.length}
-											<p class="warning">
-												<StudyIcon
-													name="warning"
-													size={18}
-												/>
-												Finish this quest in-game to start {preview.skipped.join(
-													", ",
-												)}. The editor cannot create those follow-ups.
-											</p>
+											<StudyAlert
+												tone="warning"
+												compact
+											>
+												<p>
+													Finish this quest in-game to start {preview.skipped.join(
+														", ",
+													)}. The editor cannot create those follow-ups.
+												</p>
+											</StudyAlert>
 										{/if}
 
 										{@render completionAction(
@@ -282,10 +282,16 @@
 											false,
 										)}
 									{:catch}
-										<p role="alert">
-											Quest follow-ups could not be loaded. Reload the editor to
-											try again.
-										</p>
+										<StudyAlert
+											tone="danger"
+											live="assertive"
+											compact
+										>
+											<p>
+												Quest follow-ups could not be loaded. Reload the editor
+												to try again.
+											</p>
+										</StudyAlert>
 
 										{@render completionAction(quest, domain.farmerId, [], true)}
 									{/await}
@@ -402,14 +408,6 @@
 		padding: 10px 14px;
 		background: #f6e4bb;
 		color: #715124;
-	}
-	.warning {
-		color: #8a351c;
-		font-size: 18px;
-	}
-	.warning :global(svg) {
-		vertical-align: text-bottom;
-		margin-right: 4px;
 	}
 	.actions {
 		flex-wrap: wrap;

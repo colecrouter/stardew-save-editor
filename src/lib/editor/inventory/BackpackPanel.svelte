@@ -1,26 +1,22 @@
 <script lang="ts">
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
-	import { onDestroy, tick } from "svelte";
+	import { onDestroy } from "svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { createStorageDomain } from "../storage/storage-domain.ts";
-	import BackpackItemEditor from "./BackpackItemEditor.svelte";
-	import BackpackItemPicker from "./BackpackItemPicker.svelte";
-	import BackpackItemVisual from "./BackpackItemVisual.svelte";
-	import {
-		createInventoryDrag,
-		type InventoryDragSource,
-	} from "./inventory-drag.svelte.ts";
-	import { createInventorySelection } from "./inventory-selection.svelte.ts";
+	import { createInventoryDrag } from "./inventory-drag.svelte.ts";
+	import { createBackpackSelection } from "./inventory-selection.svelte.ts";
+	import { createInventorySlotActions } from "./inventory-slot-actions.svelte.ts";
 	import {
 		type InventorySlot,
 		isEquipmentSlot as isEquipment,
 	} from "./inventory-slot.ts";
-	import { itemConstructionResource } from "./item-construction.svelte.ts";
+	import InventorySlotButton from "./InventorySlotButton.svelte";
+	import InventorySlotDetails from "./InventorySlotDetails.svelte";
 	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
 
 	let { model }: { model: EditorModel } = $props();
@@ -63,8 +59,6 @@
 			organizing = false;
 		}
 	}
-	let removing = $state(false);
-	let moving = $state(false);
 	let inventory = $state<HTMLDivElement>();
 	let inspector = $state<HTMLDivElement>();
 	let possessions = $state<HTMLDivElement>();
@@ -72,7 +66,7 @@
 	const inspectorId = `${dragToken}-details`;
 	// Effects/events connect these peers after initialization. Cross-controller
 	// callbacks stay lazy so neither factory needs its peer during construction.
-	const selection = createInventorySelection({
+	const navigation = createBackpackSelection({
 		owners: () => owners,
 		backpack: () => backpack,
 		chests: () => chests,
@@ -90,38 +84,38 @@
 			operationError = "";
 		},
 	});
+	const { selection } = navigation;
 	const drag = createInventoryDrag({
 		token: dragToken,
 		owners: () => owners,
-		visibleOwners: () => [backpack, selection.chest],
+		visibleOwners: () => [backpack, navigation.chest],
 		root: () => inventory,
 		scrollRoot: () => possessions,
-		movePending: () => moving,
+		movePending: () => organizing || moving,
 		selectedEntity: () => selection.entityId,
 		ownerOf: selection.ownerOf,
 		choose: selection.choose,
 		move: (item, source) => {
-			void moveItem(item, source);
+			void actions.move(item, source);
 		},
 	});
 	onDestroy(drag.dispose);
-	const matchingChests = $derived(selection.matchingChests);
-	const chest = $derived(selection.chest);
+	const matchingChests = $derived(navigation.matchingChests);
+	const chest = $derived(navigation.chest);
 	const selectedOwner = $derived(selection.selectedOwner);
 	const selected = $derived(selection.selected);
 	const browsing = $derived(selected?.empty && !isEquipment(selected));
 
-	function canFocusPicker() {
-		// A late load can complete after focus has moved to another control.
-		// Transfer focus only from the empty slot that still owns this picker.
-		return (
-			document.activeElement?.getAttribute("data-inventory-entity") ===
-			selected?.entityId
-		);
-	}
-	type SlotChange =
-		| { kind: "add"; catalogId: string; name?: string | undefined }
-		| { kind: "remove" };
+	const actions = createInventorySlotActions(
+		() => model,
+		selection,
+		(message) => {
+			operationError = message;
+		},
+		() => organizing,
+		() => drag.clearHighlight(),
+	);
+	const moving = $derived(actions.moving);
 	// Keep clothing and footwear together before accessories in the grid.
 	const equipmentOrder = [
 		"hat",
@@ -144,156 +138,17 @@
 		const label = owner?.kind === "chest" ? "Chest slot" : "Slot";
 		return `${label} ${item.slot + 1}: ${name}`;
 	}
-
-	async function moveItem(item: InventorySlot, source: InventoryDragSource) {
-		const destination = selection.ownerOf(item);
-		if (!destination || moving) return;
-		const version = selection.version;
-		const destinationOwnerId = destination.ownerId;
-		moving = true;
-		operationError = "";
-		try {
-			// Both endpoint handles are rechecked in the queue. Equipment policy checks
-			// both exchanged records; the UI never writes optimistic slot replacements.
-			const result = await model.commands.moveInventoryItem({
-				type: "backpack-move",
-				ownerId: source.ownerId,
-				entityId: source.entityId,
-				toOwnerId: destinationOwnerId,
-				toEntityId: item.entityId,
-				fromLocation: source.location,
-				toLocation: isEquipment(item) ? item.key : "backpack",
-			});
-			if (!result) return;
-			if (Result.isFailure(result)) {
-				if (selection.isCurrent(version))
-					operationError = result.failure.message;
-				return;
-			}
-			if (selection.followMove(result.success.entityId, version)) {
-				drag.clearHighlight();
-				moving = false;
-				await selection.focus(version);
-			}
-		} finally {
-			moving = false;
-			drag.clearHighlight();
-		}
-	}
-	async function changeSlot(change: SlotChange) {
-		if (!selectedOwner || !selected || isEquipment(selected)) return false;
-		const ownerId = selectedOwner.ownerId;
-		const target = selected;
-		const version = selection.version;
-		const invokingControl = document.activeElement;
-		operationError = "";
-		const result = await model.commands.changeInventorySlot(
-			change.kind === "add"
-				? {
-						type: "backpack-add",
-						ownerId: ownerId,
-						entityId: target.entityId,
-						catalogId: change.catalogId,
-					}
-				: {
-						type: "backpack-remove",
-						ownerId: ownerId,
-						entityId: target.entityId,
-					},
-		);
-		if (!result) return false;
-		if (Result.isFailure(result)) {
-			if (selection.isCurrent(version)) operationError = result.failure.message;
-			else model.showNotice(result.failure.message, "error");
-			return false;
-		}
-		// Announce the captured item before focus follows its committed replacement.
-		const name = change.kind === "add" ? change.name : target.name;
-		model.showNotice(
-			`${change.kind === "add" ? "Added" : "Removed"} ${name || "item"}.`,
-			"success",
-		);
-		// The exact committed replacement pair keeps selection stable even if a later
-		// queued Undo runs before this callback completes. Later user selection wins.
-		if (selection.followReplacement(result.success.entityId, version)) {
-			await tick();
-			if (
-				change.kind === "add" &&
-				(document.activeElement === invokingControl ||
-					document.activeElement === document.body)
-			)
-				await selection.focus(version);
-		}
-		return true;
-	}
-	async function removeSelected() {
-		if (removing) return;
-		removing = true;
-		try {
-			await changeSlot({ kind: "remove" });
-		} finally {
-			removing = false;
-		}
-	}
 </script>
 
 {#snippet slot(item: InventorySlot)}
-	<button
-		type="button"
-		class="slot"
-		class:equipment-slot={isEquipment(item)}
-		class:active={selected?.entityId === item.entityId}
-		class:drop-target={drag.targetId === item.entityId}
-		aria-pressed={selected?.entityId === item.entityId}
-		aria-label={slotLabel(item)}
-		data-inventory-entity={item.entityId}
-		title={isEquipment(item) && item.locked
-			? `${slotLabel(item)} (locked)`
-			: slotLabel(item)}
-		disabled={moving}
-		draggable={!item.empty && !moving}
-		onclick={(event) => {
-			// Safari does not focus clicked buttons. Establish the slot as the
-			// focus owner so the picker can hand off without stealing focus later.
-			if (item.empty && !isEquipment(item))
-				event.currentTarget.focus({ preventScroll: true });
-			drag.click(event, item);
-		}}
-		onpointerdown={(event) => drag.pointerDown(event, item)}
-		onpointermove={drag.pointerMove}
-		onpointerup={drag.pointerUp}
-		onpointercancel={drag.pointerCancel}
-		ondragstart={(event) => drag.startNative(event, item)}
-		ondragover={(event) => drag.overNative(event, item)}
-		ondragleave={() => drag.leaveNative(item)}
-		ondrop={(event) => drag.dropNative(event, item)}
-		ondragend={drag.endNative}
-	>
-		{#if !isEquipment(item)}
-			<span
-				class="slot-number"
-				aria-hidden="true"
-			>
-				{item.slot + 1}
-			</span>
-		{/if}
-		{#if !item.empty}
-			<BackpackItemVisual visual={item.visual} />
-		{:else if isEquipment(item)}
-			<span
-				class="empty-equipment"
-				aria-hidden="true"
-			></span>
-		{/if}
-		{#if !isEquipment(item) && item.quantity !== undefined && item.quantity > 1}
-			<span
-				class="quantity"
-				aria-hidden="true"
-			>
-				{item.quantity}
-			</span>
-		{/if}
-	</button>
+	<InventorySlotButton
+		{item}
+		label={slotLabel(item)}
+		active={selected?.entityId === item.entityId}
+		disabled={organizing || moving}
+		{drag}
+		onclick={drag.click}
+	/>
 {/snippet}
 
 <div class="inventory-workbench">
@@ -397,7 +252,7 @@
 									type="search"
 									placeholder="Name or location"
 									bind:value={
-										() => selection.query, (value) => selection.search(value)
+										() => navigation.query, (value) => navigation.search(value)
 									}
 								/>
 							</label>
@@ -407,7 +262,7 @@
 									<select
 										bind:value={
 											() => chest?.ownerId,
-											(value) => selection.selectChest(value)
+											(value) => navigation.selectChest(value)
 										}
 									>
 										{#each matchingChests as owner (owner.ownerId)}
@@ -463,86 +318,19 @@
 				tabindex="-1"
 			>
 				<div class="inspector-heading">Selected slot</div>
-				{#if selectedOwner && selected && !selected.empty}
-					{#key JSON.stringify([selectedOwner?.ownerId, selected.entityId])}
-						<BackpackItemEditor
-							{model}
-							ownerId={selectedOwner.ownerId}
-							inventoryKind={selectedOwner.kind === "chest"
-								? "chest"
-								: "backpack"}
-							item={selected}
-							locationLabel={isEquipment(selected)
-								? selected.label
-								: selectedOwner?.kind === "chest"
-									? `${selectedOwner.name} · Slot ${selected.slot + 1}`
-									: undefined}
-							onremove={isEquipment(selected) ? undefined : removeSelected}
-							{removing}
-						/>
-					{/key}
-				{:else if selected && isEquipment(selected)}
-					<section
-						class="empty-detail"
-						aria-label="Empty equipment slot"
-					>
-						<h2>{selected.label}</h2>
-						<p>
-							{selected.locked
-								? "This slot is locked in this save."
-								: "Drag a compatible item here from the backpack."}
+				<InventorySlotDetails
+					{model}
+					{selected}
+					{selectedOwner}
+					{actions}
+					error={operationError}
+				>
+					{#snippet fallback()}
+						<p role="status">
+							The selected item is no longer available. Select another slot.
 						</p>
-					</section>
-				{:else if selected?.empty}
-					{#await itemConstructionResource.catalogPromise}
-						<div class="empty-detail">
-							<p role="status">Loading items…</p>
-						</div>
-					{:then catalog}
-						<BackpackItemPicker
-							entries={catalog.catalogChoices}
-							slot={selected.slot}
-							inventoryKind={selectedOwner?.kind === "chest"
-								? "chest"
-								: "backpack"}
-							error={operationError}
-							canFocusSearch={canFocusPicker}
-							onadd={(id) =>
-								changeSlot({
-									kind: "add",
-									catalogId: id,
-									name: catalog.catalogChoices.find((item) => item.id === id)
-										?.name,
-								})}
-						/>
-					{:catch}
-						<div class="empty-detail">
-							<StudyAlert
-								tone="warning"
-								live="polite"
-								compact
-							>
-								<p>Could not load the item picker.</p>
-							</StudyAlert>
-
-							<p>
-								If retrying fails, export any edits before reloading the editor.
-							</p>
-
-							<button
-								type="button"
-								class="study-button"
-								onclick={() => itemConstructionResource.retryCatalog()}
-							>
-								Try again
-							</button>
-						</div>
-					{/await}
-				{:else}
-					<p role="status">
-						The selected item is no longer available. Select another slot.
-					</p>
-				{/if}
+					{/snippet}
+				</InventorySlotDetails>
 				{#if operationError && !browsing}
 					<StudyAlert
 						tone="danger"
@@ -729,82 +517,6 @@
 		);
 		gap: 2px;
 	}
-	.slot {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		aspect-ratio: 1;
-		min-height: 44px;
-		min-width: 0;
-		width: 100%;
-		padding: 2px;
-		border: 2px solid #b98b52;
-		background: #f7d7a4;
-		box-shadow:
-			inset 1px 1px #fff0cc,
-			inset -1px -1px #d1a56c;
-		cursor: pointer;
-	}
-	.equipment-slot {
-		width: 48px;
-		height: 48px;
-	}
-	.empty-equipment {
-		width: 18px;
-		height: 18px;
-		border: 1px dashed #b98b52;
-	}
-	.slot:hover {
-		background: #fff0d3;
-	}
-	.slot.active {
-		background: #fff3c5;
-		border-color: #8a451f;
-		box-shadow: inset 0 0 0 2px #e6a23e;
-	}
-	.slot.drop-target {
-		background: #cce5ef;
-		outline: 2px solid #176fb4;
-		outline-offset: 1px;
-	}
-	.slot:focus-visible {
-		outline: 2px solid #311304;
-		outline-offset: 3px;
-	}
-	.slot[draggable="true"] {
-		cursor: grab;
-		/* Keep touch drags on occupied slots local; the rest of the page and empty
-		   slots retain native scrolling. Mouse dragging still uses HTML drag/drop. */
-		touch-action: none;
-		user-select: none;
-	}
-	.slot:disabled {
-		cursor: wait;
-	}
-	.slot-number {
-		position: absolute;
-		top: 1px;
-		left: 3px;
-		font-size: 13px;
-		color: #694621;
-	}
-	.quantity {
-		position: absolute;
-		bottom: 0;
-		right: 2px;
-		font-size: 17px;
-		line-height: 1;
-		font-variant-numeric: tabular-nums;
-		/* Outline the count itself so it stays legible over sprites without
-		   covering the item with a rectangular label background. */
-		color: #fff2d3;
-		text-shadow:
-			-1px -1px #311304,
-			1px -1px #311304,
-			-1px 1px #311304,
-			1px 1px #311304;
-	}
 	.inspector {
 		/* A named detail area gives both the editor and catalog a permanent home.
 		   Inline containment also lets the catalog adapt to its actual rail width. */
@@ -821,9 +533,6 @@
 		padding-bottom: 12px;
 		margin-bottom: 16px;
 		border-bottom: 1px solid #be8d4d;
-	}
-	.empty-detail p {
-		color: #694621;
 	}
 	@media (width > 900px) and (pointer: fine) {
 		/* Bring the backpack and chest grids higher in the workbench
@@ -896,10 +605,6 @@
 		}
 		.equipment-label {
 			font-size: 16px;
-		}
-		.equipment-slot {
-			width: 44px;
-			height: 44px;
 		}
 		.inventory-layout {
 			gap: 20px;

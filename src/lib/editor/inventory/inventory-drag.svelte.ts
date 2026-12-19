@@ -241,7 +241,7 @@ export function createInventoryDrag(input: DragInput) {
 		// the source button. Suppress its synthetic click after a completed drag.
 		ignorePointerClick = true;
 		const target = pointerTarget(event);
-		if (target) input.move(target, gesture.source);
+		if (target && !input.movePending()) input.move(target, gesture.source);
 		else {
 			dragSource = undefined;
 			dropEntity = undefined;
@@ -282,11 +282,13 @@ export function createInventoryDrag(input: DragInput) {
 		pointerMove,
 		pointerUp,
 		pointerCancel,
-		click(event: MouseEvent, item: InventorySlot) {
+		click(event: MouseEvent, item: InventorySlot, selectable = true) {
 			if (ignorePointerClick && event.detail !== 0) {
 				ignorePointerClick = false;
 				return false;
 			}
+			// Consume a compatibility click even when the panel cannot select this slot.
+			if (!selectable) return false;
 			input.choose(item.entityId);
 			return true;
 		},

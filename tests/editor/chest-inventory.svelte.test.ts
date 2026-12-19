@@ -1,15 +1,18 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
+import { readChests } from "../../src/lib/editor/inventory/inventory-views.ts";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
+import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import {
 	dispatchDragPointer,
 	installSyntheticPointerCapture,
 } from "../helpers/synthetic-pointer-capture.ts";
 import BackpackHarness from "./BackpackHarness.svelte";
+import StorageHarness from "./StorageHarness.svelte";
 
 // Place only the two chests used by the interaction tests. The real session
 // still publishes edits to their compact slot lists through the panel subscriptions.
@@ -240,6 +243,118 @@ describe("placed chest inventory controls", () => {
 			await opened.close();
 		}
 	});
+	it.each(["Storage", "Single-chest Storage"])(
+		"%s uses the shared picker, removal and Undo",
+		async (entry) => {
+			const opened = await openTestEditor(chestFixture());
+			const townChest = readChests(
+				await opened.model.snapshot(),
+				testItemMetadata,
+			).find((owner) => owner.capacity === 70);
+			if (!townChest) throw new Error("Missing Big Chest fixture");
+			// The map embeds StoragePanel with just this owner. Exercise both
+			// configurations against the same compact chest representation.
+			const page = render(StorageHarness, {
+				model: opened.model,
+				...(entry === "Single-chest Storage"
+					? { onlyOwnerId: townChest.ownerId }
+					: {}),
+			});
+			try {
+				// The map’s scoped panel shows one owner and omits batch controls.
+				const globalStorage = entry === "Storage";
+				expect(
+					page.queryByRole("button", { name: "Slot 1: Wood" }) !== null,
+				).toBe(globalStorage);
+				expect(
+					page.queryByRole("checkbox", { name: "Select multiple items" }) !==
+						null,
+				).toBe(globalStorage);
+
+				await fireEvent.click(
+					page.getByRole("button", { name: "Slot 70: Empty" }),
+				);
+				await fireEvent.input(
+					await page.findByRole("searchbox", { name: "Search items" }),
+					{ target: { value: "Parsnip" } },
+				);
+				await fireEvent.click(
+					page.getByRole("button", { name: "Preview Parsnip ((O)24)" }),
+				);
+				await fireEvent.click(
+					page.getByRole("button", { name: "Add to slot 70" }),
+				);
+				const parsnip = await page.findByRole("button", {
+					name: "Slot 1: Parsnip",
+					pressed: true,
+				});
+				await waitFor(() => expect(document.activeElement).toBe(parsnip));
+
+				await fireEvent.click(
+					page.getByRole("button", { name: "Remove item" }),
+				);
+				await page.findByRole("button", {
+					name: "Slot 1: Empty",
+					pressed: true,
+				});
+				await opened.model.commands.undo();
+				await page.findByRole("button", {
+					name: "Slot 1: Parsnip",
+					pressed: true,
+				});
+			} finally {
+				page.unmount();
+				await opened.close();
+			}
+		},
+	);
+
+	it("keeps Storage search focus and locks its write controls during a move", async () => {
+		const opened = await openTestEditor(chestFixture());
+		const page = render(StorageHarness, { model: opened.model });
+		const commands = opened.model.commands;
+		const move = commands.moveInventoryItem.bind(commands);
+		const release = Promise.withResolvers<void>();
+		const delayedMove = vi
+			.spyOn(commands, "moveInventoryItem")
+			.mockImplementation(async (request) => {
+				await release.promise;
+				return move(request);
+			});
+		try {
+			const source = requireInstance(
+				page.getByRole("button", { name: "Slot 1: Wood" }),
+				HTMLButtonElement,
+			);
+			const organize = requireInstance(
+				page.getByRole("button", { name: "Organize all storage" }),
+				HTMLButtonElement,
+			);
+			const search = requireInstance(
+				page.getByRole("searchbox", { name: "Search stored items" }),
+				HTMLInputElement,
+			);
+			source.focus();
+			await drag(source, page.getByRole("button", { name: "Slot 70: Empty" }));
+			expect(delayedMove).toHaveBeenCalledOnce();
+			expect(organize.disabled).toBe(true);
+
+			// Moving can finish after the user starts using another control.
+			search.focus();
+			release.resolve();
+			await waitFor(() => expect(organize.disabled).toBe(false));
+			expect(document.activeElement).toBe(search);
+			expect(
+				page.getByRole("button", { name: "Slot 1: Wood", pressed: true }),
+			).toBeTruthy();
+		} finally {
+			release.resolve();
+			delayedMove.mockRestore();
+			page.unmount();
+			await opened.close();
+		}
+	});
+
 	it("scrolls held touch drags at the viewport edge and cancels the frame without writes", async () => {
 		const opened = await openTestEditor(chestFixture());
 		const page = render(BackpackHarness, { model: opened.model });

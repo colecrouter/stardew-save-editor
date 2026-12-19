@@ -12,6 +12,7 @@
 	import QualityBadge from "./QualityBadge.svelte";
 
 	interface Props {
+		disabled?: boolean;
 		model: EditorModel;
 		ownerId: string;
 		item: InventorySlotView | EquipmentSlotView;
@@ -21,6 +22,7 @@
 		removing?: boolean;
 	}
 	let {
+		disabled = false,
 		model,
 		ownerId,
 		item,
@@ -174,7 +176,7 @@
 			<button
 				type="button"
 				class="study-button study-button--destructive"
-				disabled={removing}
+				disabled={disabled || removing}
 				onclick={() => void onremove?.()}
 			>
 				{removing ? "Removing…" : "Remove item"}

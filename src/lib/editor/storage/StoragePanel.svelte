@@ -8,18 +8,17 @@
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyCheckbox from "../../ui/kit/StudyCheckbox.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
-	import BackpackItemEditor from "../inventory/BackpackItemEditor.svelte";
-	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import {
 		createInventoryDrag,
 		type InventoryDragSource,
 	} from "../inventory/inventory-drag.svelte.ts";
 	import { inventoryQualities } from "../inventory/inventory-policy.ts";
+	import { createInventorySelection } from "../inventory/inventory-selection.svelte.ts";
+	import { createInventorySlotActions } from "../inventory/inventory-slot-actions.svelte.ts";
 	import type { InventorySlot } from "../inventory/inventory-slot.ts";
-	import type {
-		InventorySlotView,
-		InventoryView,
-	} from "../inventory/inventory-views.ts";
+	import type { InventorySlotView } from "../inventory/inventory-views.ts";
+	import InventorySlotButton from "../inventory/InventorySlotButton.svelte";
+	import InventorySlotDetails from "../inventory/InventorySlotDetails.svelte";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import QualityBadge from "../inventory/QualityBadge.svelte";
 	import type { CommandResult } from "../session/command-result.ts";
@@ -43,12 +42,13 @@
 	);
 	let search = $state("");
 	let location = $state("");
-	let selectedId = $state<string>();
 	let picked = $state<string[]>([]);
 	let selectMany = $state(false);
 	let busy = $state(false);
 	let error = $state("");
+	let addError = $state("");
 	let root = $state<HTMLDivElement>();
+	let inspector = $state<HTMLElement>();
 	const token = $props.id();
 	const inspectorId = `${token}-details`;
 	const containersId = `${token}-containers`;
@@ -74,11 +74,6 @@
 				.map((item) => ({ owner, item })),
 		),
 	);
-	const selected = $derived(
-		owners
-			.flatMap((owner) => owner.slots.map((item) => ({ owner, item })))
-			.find((row) => row.item.entityId === selectedId),
-	);
 	const pickedItems = $derived(
 		visibleItems.filter((row) => picked.includes(row.item.entityId)),
 	);
@@ -87,14 +82,55 @@
 			(row) => row.item.canQuality,
 		),
 	);
-	const ownerOf = (item: InventorySlot): InventoryView | undefined =>
-		owners.find((owner) =>
-			owner.slots.some((entry) => entry.entityId === item.entityId),
-		);
+	// Storage starts with no inspected item. Search and batch selection stay
+	// local, while the shared selection tracks single-slot replacements and Undo.
+	const selection = createInventorySelection({
+		owners: () => owners,
+		root: () => root,
+		onChoose: () => {
+			// Start newly selected details at the top of their own scroll pane.
+			if (inspector) inspector.scrollTop = 0;
+			error = "";
+			addError = "";
+			drag.clearHighlight();
+		},
+	});
+	const selected = $derived(selection.selected);
+	// Search can hide a container after its last matching item is removed.
+	// Keep the instance selected internally so Undo can reveal it again.
+	const visibleSelection = $derived(
+		selected &&
+			shown.some((owner) => owner.ownerId === selection.selectedOwner?.ownerId)
+			? selected
+			: undefined,
+	);
+	// Batch mode owns the inspector space. Add failures stay with the picker.
+	const inspected = $derived(
+		!selectMany && pickedItems.length === 0 ? visibleSelection : undefined,
+	);
+	// The item that can seed a new batch remains highlighted when batch mode
+	// hides its inspector. Only items matching the filter can join a batch.
+	const batchSeed = $derived(
+		visibleSelection &&
+			!visibleSelection.empty &&
+			(!search.trim() || matchIds.has(visibleSelection.entityId))
+			? visibleSelection.entityId
+			: undefined,
+	);
+	const actions = createInventorySlotActions(
+		() => model,
+		selection,
+		(message, action) => {
+			error = action === "add" ? "" : message;
+			addError = action === "add" ? message : "";
+		},
+		() => busy,
+		() => drag.clearHighlight(),
+	);
+	const controlsBusy = $derived(busy || actions.moving);
 	function choose(entityId: string) {
-		selectedId = entityId;
-		// Beginning a drag on one of the picked instances retains the batch; choosing
-		// an unrelated item starts a fresh selection without retargeting pending work.
+		selection.choose(entityId);
+		// Dragging a picked instance retains the batch. Other slots start fresh.
 		if (!picked.includes(entityId)) picked = [];
 	}
 	const drag = createInventoryDrag({
@@ -102,26 +138,53 @@
 		owners: () => owners,
 		visibleOwners: () => shown,
 		root: () => root,
-		movePending: () => busy,
-		selectedEntity: () => selectedId,
-		ownerOf,
+		movePending: () => controlsBusy,
+		selectedEntity: () => selection.entityId,
+		ownerOf: selection.ownerOf,
 		choose,
 		move: (item, source) => void move(item, source),
 	});
 	onDestroy(drag.dispose);
+	let previousSearch = "";
+	let previousLocation = "";
 	$effect(() => {
+		const filterChanged =
+			search !== previousSearch || location !== previousLocation;
+		previousSearch = search;
+		previousLocation = location;
+
 		const eligible = new Set(visibleItems.map((row) => row.item.entityId));
-		if (picked.some((id) => !eligible.has(id)))
-			picked = picked.filter((id) => eligible.has(id));
-		if (selectedId && !eligible.has(selectedId)) selectedId = undefined;
+		const current = selected?.entityId;
+		const remaining = picked.filter((id) => eligible.has(id));
+		if (remaining.length !== picked.length) {
+			// A discarded batch member must never seed a later batch.
+			if (
+				current !== undefined &&
+				picked.includes(current) &&
+				!eligible.has(current)
+			)
+				selection.choose(remaining.at(-1));
+			picked = remaining;
+		}
+		if (
+			filterChanged &&
+			selected &&
+			(!visibleSelection ||
+				(!selected.empty && !eligible.has(selected.entityId)))
+		) {
+			// Explicit filtering clears an excluded selection. A save change can
+			// hide the same slot temporarily, so preserve its identity for Undo.
+			selection.choose(remaining.at(-1));
+		}
 	});
 	async function perform(
 		action: () => Promise<CommandResult<unknown, { message: string }>>,
 		success?: string,
 	) {
-		if (busy) return;
+		if (controlsBusy) return;
 		busy = true;
 		error = "";
+		addError = "";
 		try {
 			const result = await action();
 			if (result && Result.isFailure(result)) error = result.failure.message;
@@ -133,12 +196,15 @@
 			drag.clearHighlight();
 		}
 	}
-	function select(event: MouseEvent, item: InventorySlotView) {
-		const previous = picked,
-			previousSelected = selectedId;
+	function select(event: MouseEvent, item: InventorySlot) {
+		const previous = picked;
+		const previousSelected = batchSeed;
+		const selectable = item.empty
+			? !selectMany
+			: !search.trim() || matchIds.has(item.entityId);
 		// The shared controller rejects the compatibility click following a touch
 		// drag before any multiselect state can toggle.
-		if (!drag.click(event, item)) return;
+		if (!drag.click(event, item, selectable)) return;
 		if (
 			onlyOwnerId === undefined &&
 			!item.empty &&
@@ -157,13 +223,11 @@
 					];
 			// The last toggled-off item no longer owns single-item feedback. Keep
 			// the surviving picked handle as the eventual inspector target.
-			selectedId = picked.at(-1);
+			selection.choose(picked.at(-1));
 		} else picked = [];
 	}
 
 	async function move(item: InventorySlot, source: InventoryDragSource) {
-		const owner = ownerOf(item);
-		if (!owner) return;
 		const batch =
 			pickedItems.some((row) => row.item.entityId === source.entityId) &&
 			pickedItems.length > 1
@@ -173,19 +237,14 @@
 					}))
 				: undefined;
 		if (batch) {
+			const owner = selection.ownerOf(item);
+			if (!owner || controlsBusy) {
+				drag.clearHighlight();
+				return;
+			}
 			await perform(() => domain.transfer(batch, owner.ownerId));
 		} else {
-			await perform(() =>
-				model.commands.moveInventoryItem({
-					type: "backpack-move",
-					ownerId: source.ownerId,
-					entityId: source.entityId,
-					toOwnerId: owner.ownerId,
-					toEntityId: item.entityId,
-					fromLocation: source.location,
-					toLocation: "backpack",
-				}),
-			);
+			await actions.move(item, source);
 		}
 	}
 	async function changeType(ownerId: string, control: HTMLSelectElement) {
@@ -222,7 +281,7 @@
 			{#if onlyOwnerId === undefined}
 				<StudyButton
 					type="button"
-					disabled={busy || !owners.some((owner) => owner.supported)}
+					disabled={controlsBusy || !owners.some((owner) => owner.supported)}
 					onclick={() =>
 						void perform(
 							() =>
@@ -305,6 +364,9 @@
 					type="button"
 					onclick={() => {
 						picked = [];
+						// In batch mode this clears the selection completely. Outside
+						// it, keep the last item open for individual edits.
+						if (selectMany) selection.choose(undefined);
 					}}
 				>
 					Clear selection
@@ -320,7 +382,7 @@
 							type="button"
 							aria-label={quality.label}
 							title={quality.label}
-							disabled={busy || !qualityItems.length}
+							disabled={controlsBusy || !qualityItems.length}
 							onclick={() => {
 								const captured = qualityItems.map((row) => ({
 									ownerId: row.owner.ownerId,
@@ -390,7 +452,7 @@
 						</div>
 						<StudyButton
 							type="button"
-							disabled={busy || !owner.supported}
+							disabled={controlsBusy || !owner.supported}
 							onclick={() =>
 								void perform(
 									() => domain.organize(owner.ownerId),
@@ -405,7 +467,7 @@
 							Container type
 							<select
 								value={owner.storage.typeId}
-								disabled={busy || !owner.supported}
+								disabled={controlsBusy || !owner.supported}
 								onchange={(event) =>
 									void changeType(owner.ownerId, event.currentTarget)}
 							>
@@ -424,7 +486,7 @@
 					{#if onlyOwnerId === undefined && owner.storage?.miniShippingBin}
 						<StudyButton
 							type="button"
-							disabled={busy ||
+							disabled={controlsBusy ||
 								!owner.supported ||
 								!!owner.storage.expansionReason}
 							title={owner.storage.expansionReason}
@@ -447,45 +509,22 @@
 					{:else}
 						<div class="slots">
 							{#each owner.slots as item (item.entityId)}
-								<button
-									type="button"
-									class="slot"
-									class:picked={picked.includes(item.entityId)}
-									class:selected={selectedId === item.entityId}
-									class:dimmed={!!search.trim() &&
+								<InventorySlotButton
+									{item}
+									label={label(item)}
+									active={inspected?.entityId === item.entityId ||
+										(selectMany &&
+											!picked.length &&
+											batchSeed === item.entityId)}
+									picked={picked.includes(item.entityId)}
+									dimmed={inspected?.entityId !== item.entityId &&
+										!!search.trim() &&
 										!item.empty &&
 										!matchIds.has(item.entityId)}
-									class:drop={drag.targetId === item.entityId}
-									aria-label={label(item)}
-									aria-pressed={picked.length
-										? picked.includes(item.entityId)
-										: selectedId === item.entityId}
-									disabled={busy}
-									data-inventory-entity={item.entityId}
-									draggable={!item.empty && !busy}
-									onclick={(event) => select(event, item)}
-									ondragstart={(event) => drag.startNative(event, item)}
-									ondragover={(event) => drag.overNative(event, item)}
-									ondrop={(event) => drag.dropNative(event, item)}
-									ondragleave={() => drag.leaveNative(item)}
-									ondragend={drag.endNative}
-									onpointerdown={(event) => drag.pointerDown(event, item)}
-									onpointermove={drag.pointerMove}
-									onpointerup={drag.pointerUp}
-									onpointercancel={drag.pointerCancel}
-								>
-									{#if !item.empty}
-										<BackpackItemVisual visual={item.visual} />
-									{/if}
-									{#if item.quantity !== undefined && item.quantity > 1}
-										<span
-											class="quantity"
-											aria-hidden="true"
-										>
-											{item.quantity}
-										</span>
-									{/if}
-								</button>
+									disabled={controlsBusy}
+									{drag}
+									onclick={select}
+								/>
 							{/each}
 						</div>
 					{/if}
@@ -501,6 +540,7 @@
 		<!-- Reserve the desktop inspector column before a drag begins. Selecting
              its source must not reflow the grids underneath the active pointer. -->
 		<aside
+			bind:this={inspector}
 			aria-label="Stored item details"
 			id={inspectorId}
 		>
@@ -513,24 +553,23 @@
 					Back to containers
 				</a>
 			</div>
-			{#if selected && !selected.item.empty && !selectMany && pickedItems.length === 0}
-				{#key selected.item.entityId}
-					<BackpackItemEditor
-						{model}
-						ownerId={selected.owner.ownerId}
-						item={selected.item}
-						locationLabel={`${selected.owner.name} · Slot ${selected.item.slot + 1}`}
-						inventoryKind="chest"
-					/>
-				{/key}
-			{:else}
-				<p class="inspector-hint">
-					Select an item to inspect its quantity, quality and properties.
-					{#if onlyOwnerId === undefined}
-						Select multiple items to apply a quality or move them together.
-					{/if}
-				</p>
-			{/if}
+			<!-- A batch owns its own controls, so it never exposes a single-item action. -->
+			<InventorySlotDetails
+				{model}
+				selected={inspected}
+				selectedOwner={selection.selectedOwner}
+				{actions}
+				error={addError}
+			>
+				{#snippet fallback()}
+					<p class="inspector-hint">
+						Select an item to edit it or an empty slot to add an item.
+						{#if onlyOwnerId === undefined}
+							Select multiple items to apply a quality or move them together.
+						{/if}
+					</p>
+				{/snippet}
+			</InventorySlotDetails>
 		</aside>
 	</div>
 </div>
@@ -710,68 +749,6 @@
 		grid-template-columns: repeat(auto-fill, 44px);
 		gap: 4px;
 		margin-top: 10px;
-	}
-	.slot {
-		position: relative;
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		padding: 2px;
-		border: 2px solid #b98b52;
-		background: #f7d7a4;
-		box-shadow:
-			inset 1px 1px #fff0cc,
-			inset -1px -1px #d1a56c;
-		cursor: pointer;
-	}
-	.slot:hover {
-		background: #fff0d3;
-	}
-	.slot.selected {
-		background: #fff3c5;
-		border-color: #8a451f;
-		box-shadow: inset 0 0 0 2px #e6a23e;
-	}
-	.slot.picked {
-		background: #d9e4b1;
-		outline: 2px solid #537130;
-		outline-offset: -2px;
-	}
-	.slot.dimmed {
-		opacity: 0.35;
-	}
-	.slot.drop {
-		outline: 3px solid #176fb4;
-		background: #cce5ef;
-	}
-	.slot:focus-visible {
-		outline: 2px solid #311304;
-		outline-offset: 2px;
-	}
-	.slot[draggable="true"] {
-		touch-action: none;
-		user-select: none;
-		cursor: grab;
-	}
-	.slot:disabled {
-		opacity: 0.65;
-		cursor: wait;
-	}
-	.quantity {
-		position: absolute;
-		bottom: 0;
-		right: 2px;
-		font-size: 17px;
-		line-height: 1;
-		font-variant-numeric: tabular-nums;
-		color: #fff2d3;
-		text-shadow:
-			-1px -1px #311304,
-			1px -1px #311304,
-			-1px 1px #311304,
-			1px 1px #311304;
-		pointer-events: none;
 	}
 	aside {
 		min-width: 0;

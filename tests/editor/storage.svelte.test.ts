@@ -130,6 +130,38 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			page.getByRole("region", { name: "Selected chest item" }),
 		).toBeTruthy();
 		expect(page.getByRole("heading", { name: "Wood" })).toBeTruthy();
+
+		// A filter that discards the selected item also removes it as the seed
+		// of a later batch, even after clearing the search.
+		const search = page.getByRole("searchbox", { name: "Search stored items" });
+		await fireEvent.click(
+			page.getByRole("checkbox", { name: "Select multiple items" }),
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Slot 2: Wood" }));
+		await fireEvent.input(search, { target: { value: "Parsnip" } });
+		await fireEvent.input(search, { target: { value: "" } });
+		await fireEvent.click(parsnip);
+		expect(page.getByText("1 selected")).toBeTruthy();
+		expect(
+			page.getByRole("button", { name: "Slot 2: Wood", pressed: false }),
+		).toBeTruthy();
+
+		// An empty target still accepts drops, but clicking it in batch mode
+		// should leave the picked items and the single-item picker alone.
+		const empty = page.getAllByRole("button", { name: "Slot 3: Empty" })[0];
+		if (!empty) throw new Error("Missing empty batch target");
+		await fireEvent.click(empty);
+		expect(page.getByText("1 selected")).toBeTruthy();
+		expect(page.queryByRole("region", { name: "Add chest item" })).toBeNull();
+
+		// Clearing an active batch also clears its last item as a possible
+		// seed. A later click must create a batch containing just that item.
+		await fireEvent.click(
+			page.getByRole("button", { name: "Clear selection" }),
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Slot 2: Wood" }));
+		expect(page.getByText("1 selected")).toBeTruthy();
+		expect(parsnip.getAttribute("aria-pressed")).toBe("false");
 	} finally {
 		page.unmount();
 		await opened.close();

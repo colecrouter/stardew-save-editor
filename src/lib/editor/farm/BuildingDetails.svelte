@@ -3,7 +3,6 @@
 
 	import BuildingSprite from "../../ui/art/BuildingSprite.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyTooltip from "../../ui/kit/StudyTooltip.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
@@ -175,7 +174,13 @@
 					{:catch}
 						{@render materials(guidance, undefined)}
 
-						<p role="status">Material illustrations could not be loaded.</p>
+						<StudyAlert
+							tone="warning"
+							live="polite"
+							compact
+						>
+							<p>Material illustrations could not be loaded.</p>
+						</StudyAlert>
 					{/await}
 				{:else}
 					{@render materials(guidance, undefined)}
@@ -187,7 +192,13 @@
 			</aside>
 		{/if}
 	{:catch}
-		<p role="alert">Building guidance could not be loaded.</p>
+		<StudyAlert
+			tone="danger"
+			live="assertive"
+			compact
+		>
+			<p>Building guidance could not be loaded.</p>
+		</StudyAlert>
 	{/await}
 	{#if building.reason}
 		<StudyAlert
@@ -288,10 +299,10 @@
 			<details class="tier-note">
 				<summary>What changes with a tier?</summary>
 
-				<StudyAside title="Changing tiers">
+				<StudyAlert title="Changing tiers">
 					Tier changes update the interior, capacity and progression together.
 					Items that cannot move back during a downgrade are retained.
-				</StudyAside>
+				</StudyAlert>
 			</details>
 			{#if selectedTier?.reason}
 				<p role="status">{selectedTier.reason}</p>
@@ -395,7 +406,13 @@
 						</StudyButton>
 					</form>
 				{:catch}
-					<p role="alert">Animal types could not be loaded.</p>
+					<StudyAlert
+						tone="danger"
+						live="assertive"
+						compact
+					>
+						<p>Animal types could not be loaded.</p>
+					</StudyAlert>
 				{/await}
 			{/if}
 		</details>

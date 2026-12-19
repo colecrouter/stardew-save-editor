@@ -2,7 +2,6 @@
 	import { Result } from "effect";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import type { AppearanceView } from "../appearance/appearance-operations.ts";
 	import FarmerPortrait from "../appearance/FarmerPortrait.svelte";
@@ -189,26 +188,30 @@
 	{/each}
 </div>
 
-<StudyAside title="Reassigning farmer slots">
+<StudyAlert title="Reassigning farmer slots">
 	<p>
 		Drag a farmer's name onto another card, or use Move up and Move down. Their
 		belongings and progress move with them; homes and cellars stay with their
 		slots. One Undo restores the whole exchange.
 	</p>
-</StudyAside>
+</StudyAlert>
 
 {#if domain.players.length < 2}
-	<p class="note">
-		This save has one named farmer. There is nobody to exchange slots with.
-	</p>
+	<StudyAlert compact>
+		<p>
+			This save has one named farmer. There is nobody to exchange slots with.
+		</p>
+	</StudyAlert>
 {/if}
 
 {#if domain.placeholders > 0}
-	<p class="note">
-		{domain.placeholders} unclaimed cabin {domain.placeholders === 1
-			? "placeholder stays"
-			: "placeholders stay"} in the original saved slots.
-	</p>
+	<StudyAlert compact>
+		<p>
+			{domain.placeholders} unclaimed cabin {domain.placeholders === 1
+				? "placeholder stays"
+				: "placeholders stay"} in the original saved slots.
+		</p>
+	</StudyAlert>
 {/if}
 
 <style>
@@ -326,11 +329,6 @@
 	}
 	.actions :global(button + button) {
 		border-top: 1px solid #b98b52;
-	}
-	.note {
-		color: #694621;
-		font-size: 17px;
-		line-height: 1.4;
 	}
 	@media (max-width: 900px) {
 		/* Keep both actions flush while allowing statistics to wrap under identity.

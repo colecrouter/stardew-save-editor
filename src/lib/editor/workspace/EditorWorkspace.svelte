@@ -6,6 +6,7 @@
 	import { page } from "$app/state";
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	// Native action controls need their base styles even when no legacy UI
 	// component has been loaded in this session. Theme rules refine these tokens.
 	import "../../ui/controls/controls.css";
@@ -455,7 +456,13 @@
 			</div>
 		{/snippet}
 		{#if error}
-			<p role="alert">{error}</p>
+			<StudyAlert
+				tone="danger"
+				live="assertive"
+				compact
+			>
+				<p>{error}</p>
+			</StudyAlert>
 		{/if}
 		{#if children}
 			<div class:inventory-section={tab === "inventory"}>
@@ -469,10 +476,16 @@
 					{:then panel}
 						<panel.default {model} />
 					{:catch}
-						<p role="alert">
-							The inventory view could not be loaded. Reopen the editor to try
-							again.
-						</p>
+						<StudyAlert
+							tone="danger"
+							live="assertive"
+							compact
+						>
+							<p>
+								The inventory view could not be loaded. Reopen the editor to try
+								again.
+							</p>
+						</StudyAlert>
 					{/await}
 				</div>
 			{/if}
@@ -483,10 +496,16 @@
 					{:then panel}
 						<panel.default {model} />
 					{:catch}
-						<p role="alert">
-							The buildings view could not be loaded. Reopen the editor to try
-							again.
-						</p>
+						<StudyAlert
+							tone="danger"
+							live="assertive"
+							compact
+						>
+							<p>
+								The buildings view could not be loaded. Reopen the editor to try
+								again.
+							</p>
+						</StudyAlert>
 					{/await}
 				</div>
 			{/if}
@@ -507,10 +526,16 @@
 					{:then panel}
 						<panel.default {model} />
 					{:catch}
-						<p role="alert">
-							The Community Center view could not be loaded. Reopen the editor
-							to try again.
-						</p>
+						<StudyAlert
+							tone="danger"
+							live="assertive"
+							compact
+						>
+							<p>
+								The Community Center view could not be loaded. Reopen the editor
+								to try again.
+							</p>
+						</StudyAlert>
 					{/await}
 				</div>
 			{/if}
@@ -522,10 +547,16 @@
 					{:then panel}
 						<panel.default {model} />
 					{:catch}
-						<p role="alert">
-							The storage view could not be loaded. Reopen the editor to try
-							again.
-						</p>
+						<StudyAlert
+							tone="danger"
+							live="assertive"
+							compact
+						>
+							<p>
+								The storage view could not be loaded. Reopen the editor to try
+								again.
+							</p>
+						</StudyAlert>
 					{/await}
 				</div>
 			{/if}

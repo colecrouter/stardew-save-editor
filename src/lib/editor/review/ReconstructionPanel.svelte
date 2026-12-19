@@ -1,5 +1,5 @@
 <script lang="ts">
-	import StudyAside from "../../ui/kit/StudyAside.svelte";
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyCheckbox from "../../ui/kit/StudyCheckbox.svelte";
 	import { getEditorPanel } from "../session/panel-context.ts";
 	import EditorPanelLink from "../workspace/EditorPanelLink.svelte";
@@ -55,7 +55,7 @@
 
 <h1>Rebuild lost progress</h1>
 
-<StudyAside title="Lost your farm and starting over?">
+<StudyAlert title="Lost your farm and starting over?">
 	<p>
 		If you’ve lost your old save and opened a new farm here, this guide helps
 		you get back to where you left off. Start with what matters most to you,
@@ -68,7 +68,7 @@
 		as you go, skip anything you don’t remember, and review your changes before
 		exporting.
 	</p>
-</StudyAside>
+</StudyAlert>
 
 <ol>
 	{#each steps as step (step.section)}

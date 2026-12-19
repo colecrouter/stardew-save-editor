@@ -175,6 +175,7 @@
 
 					<StudyAlert
 						title="Some changes are listed as save fields"
+						heading="h4"
 						compact
 					>
 						<p>

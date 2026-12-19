@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import {
 		appearanceLayers,
@@ -21,5 +22,11 @@
 {:then [items, appearance]}
 	<AppearancePreview preview={appearanceLayers(farmer, items, appearance)} />
 {:catch}
-	<p role="alert">Farmer preview could not be loaded.</p>
+	<StudyAlert
+		tone="danger"
+		live="assertive"
+		compact
+	>
+		<p>Farmer preview could not be loaded.</p>
+	</StudyAlert>
 {/await}

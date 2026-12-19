@@ -5,7 +5,6 @@
 
 	import WeatherIcon from "../../ui/art/WeatherIcon.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import { createRuneDraft } from "../fields/field.svelte.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -261,7 +260,7 @@
 			<p>{error}</p>
 		</StudyAlert>
 	{/if}
-	<StudyAside title="Changing the date">
+	<StudyAlert title="Changing the date">
 		<p>
 			Apply date to update the farm and player date records and the host’s
 			days-played statistic, whether moving forward or backward. The new date
@@ -275,7 +274,7 @@
 			growth stage, and quest, animal, and construction timers keep their saved
 			values. Tomorrow’s weather changes the forecast.
 		</p>
-	</StudyAside>
+	</StudyAlert>
 {/if}
 
 <style>

@@ -1,43 +1,63 @@
-# Stardew Valley Save Editor
+<h1 align="center">
+  <img src="static/img/ui/brand/app-mark.png" width="96" height="96" alt="">
+  <br>
+  Stardew Valley Save Editor
+</h1>
 
-A browser-based editor for Stardew Valley saves. [Open the hosted editor](https://colecrouter.github.io/stardew-save-editor/).
+<p align="center">
+  Edit Stardew Valley 1.6.x saves in your browser. Customize your farmer, manage your farm or rebuild lost progress.
+</p>
 
-## Features
+<p align="center">
+  <strong><a href="https://colecrouter.github.io/stardew-save-editor/">Open the editor</a></strong>
+  · <a href="SUPPORT.md#find-your-save">Find your save</a>
+  · <a href="SUPPORT.md">Save guide</a>
+</p>
 
-- Character details, money, skills, professions, mastery and appearance preview.
-- Relationships, events, cooking/crafting recipes, quest journals and Qi orders.
-- Vanilla Perfection diagnostics, multiplayer category contributions and saved
-  achievements with supported requirement checks, plus shipping and fishing collection count editing.
-- Existing-child names, appearance, hats and age/development stage, with linked
-  friendship and gift-history preservation.
-- Inventory/equipment editing, item selection, actual backpack sizes and transfers.
-- Storage search, multiple-item transfers, bulk quality, Organize and supported
-  chest conversions. Organize keeps stacks separate.
-- Farm settings, date/weather editing, buildings, animal editing and adoption.
-- Existing pets’ names, shared friendship points and cat/dog/turtle appearances.
-- Community Center/remixed bundles, Joja projects and explicit theater progression.
-- Farmhand reassignment, change review, grouped Undo/Redo, import/export and original
-  save backups.
-- A guided walkthrough for rebuilding remembered progress in a new farm save.
+![The Locations editor showing a farm map with tools to remove obstacles, flooring and objects](docs/images/locations.png)
 
-## Using the editor
+## Edit your first save
 
-Keep a separate copy of the entire save folder before editing. Choose the main
-farm save, make your edits, review the changes, then export and replace that file
-with the game closed. A download does not automatically update the game's save.
+1. Close Stardew Valley and **back up the entire save folder** somewhere separate.
+2. Open the [editor](https://colecrouter.github.io/stardew-save-editor/) and choose
+   the main file, usually named something like `Farmer_123456789`. Leave `SaveGameInfo` in place.
+3. Make your edits, then open **Review changes** to compare them with the original.
+   Use **Undo** and **Redo** to adjust your changes before exporting.
+4. Choose **Export save**. If your browser downloads a copy, replace only the main
+   file in the farm folder with the game still closed. Keep the original filename exactly.
 
-The [save guide](SUPPORT.md) explains file selection, desktop/iOS/Android locations,
-review and Undo, downloading/replacement, browser backup limits and troubleshooting.
+See the [save guide](SUPPORT.md) for desktop and mobile instructions, browser
+backup limits and troubleshooting.
+
+## What you can change
+
+- **Farmer and family** — Preview your appearance, adjust money, skills, professions
+  and mastery, edit relationships and existing children, or reassign farmhands.
+- **Inventory and storage** — Edit equipment and backpack contents, search chests,
+  transfer multiple items, change quality in bulk or organize stacks without merging them.
+- **Farm and animals** — Clear obstacles on the map, edit buildings, adopt animals,
+  customize pets or change the date and weather.
+- **Community** — Complete standard or remixed bundles, manage Joja projects and
+  unlock the movie theater.
+- **Progress** — Edit events, recipes, quests, Qi orders and collection counts.
+  Review saved achievements, check supported requirements and see how each farmer
+  contributes to vanilla Perfection.
+
+Lost a save? Start a new farm and use **Rebuild lost progress** to walk through
+the milestones you remember.
+
+<details>
+<summary>See the inventory and chest editor</summary>
+
+![Equipment, backpack and chest slots alongside the selected Rusty Sword’s stats](docs/images/inventory.png)
+
+</details>
 
 ## Compatibility
 
-V2 accepts saves tagged **Stardew Valley 1.6.x**; older versions are rejected.
-Recognized saved fields can be edited, while unfamiliar or ambiguous data may be
-read-only. Modded-save support is not guaranteed.
-
-Console save extraction and repacking are outside this editor's supported workflow.
-Browser file access and save replacement depend on the device and operating system;
-see the [save guide](SUPPORT.md) for platform instructions.
+The editor accepts **Stardew Valley 1.6.x** saves and rejects older versions.
+Unfamiliar or ambiguous data may be read-only. Modded-save support is not guaranteed.
+Console save extraction and repacking are unsupported.
 
 ## Development
 

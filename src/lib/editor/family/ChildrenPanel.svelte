@@ -51,10 +51,12 @@
 	</div>
 
 	{#if view.current?.children.length}
-		<p class="note">
-			Apply a child's changes together, then review or Undo them. Renaming keeps
-			friendship and daily interactions for every farmer.
-		</p>
+		<StudyAlert compact>
+			<p>
+				Apply a child's changes together, then review or Undo them. Renaming
+				keeps friendship and daily interactions for every farmer.
+			</p>
+		</StudyAlert>
 	{/if}
 </div>
 
@@ -79,8 +81,7 @@
 		margin: 0;
 	}
 	.intro,
-	.total,
-	.note {
+	.total {
 		color: var(--study-muted, #694621);
 	}
 	.intro {
@@ -93,10 +94,5 @@
 	.child-list {
 		display: grid;
 		gap: 18px;
-	}
-	.note {
-		font-size: 17px;
-		margin: 20px 0 0;
-		line-height: 1.4;
 	}
 </style>

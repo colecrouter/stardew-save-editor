@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import type { AppearancePreviewView } from "./appearance-preview.ts";
 	import AppearanceFigure from "./AppearanceFigure.svelte";
 
@@ -16,7 +17,12 @@
 	<AppearanceFigure {preview} />
 </div>
 {#if preview.notice}
-	<p class="notice">{preview.notice}</p>
+	<StudyAlert
+		tone="warning"
+		compact
+	>
+		<p>{preview.notice}</p>
+	</StudyAlert>
 {/if}
 
 <style>
@@ -36,8 +42,5 @@
 		border: 2px solid #a57542;
 		box-shadow: inset 0 0 0 4px #f0d3a1;
 		image-rendering: pixelated;
-	}
-	p {
-		font-size: 17px;
 	}
 </style>

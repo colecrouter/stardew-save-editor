@@ -137,9 +137,9 @@ it("validates custom IDs and keeps late add/remove work and feedback with its ca
 				.find((owner) => owner.farmerId === "2")
 				?.seen.some((event) => event.id === "42"),
 		).toBe(false);
-		await waitFor(() =>
-			expect(page.queryByText("Marked #42 as seen.")).toBeNull(),
-		);
+		// The session-wide receipt identifies the farmer whose record changed.
+		const firstReceipt = await page.findByText(/.+: Marked #42 as seen\./);
+		expect(firstReceipt.textContent).not.toMatch(/^Guest:/);
 		// A successful add may clear its input before selection is published.
 		// Enter the next ID before waiting for its pending guard to release.
 		await fireEvent.input(input, { target: { value: "Mod.Example_Event" } });
@@ -151,7 +151,9 @@ it("validates custom IDs and keeps late add/remove work and feedback with its ca
 		);
 		await model.snapshot();
 		await waitFor(() =>
-			expect(page.getByText("Marked #Mod.Example_Event as seen.")).toBeTruthy(),
+			expect(
+				page.getByText("Guest: Marked #Mod.Example_Event as seen."),
+			).toBeTruthy(),
 		);
 		await fireEvent.input(
 			page.getByRole("searchbox", { name: "Search events" }),

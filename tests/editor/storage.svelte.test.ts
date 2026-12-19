@@ -130,6 +130,28 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			page.getByRole("region", { name: "Selected chest item" }),
 		).toBeTruthy();
 		expect(page.getByRole("heading", { name: "Wood" })).toBeTruthy();
+		// Check the notice emitted by each Storage button.
+		const { registry, notice } = opened.model.atomBindings;
+		await fireEvent.input(
+			page.getByRole("searchbox", { name: "Search stored items" }),
+			{
+				target: { value: "Wood" },
+			},
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Organize" }));
+		await waitFor(() =>
+			expect(registry.get(notice).at(-1)?.message).toMatch(
+				/Organized .*Apple Storage/,
+			),
+		);
+		await fireEvent.click(
+			page.getByRole("button", { name: "Organize all storage" }),
+		);
+		await waitFor(() =>
+			expect(registry.get(notice).at(-1)?.message).toBe(
+				"Organized all supported storage.",
+			),
+		);
 	} finally {
 		page.unmount();
 		await opened.close();

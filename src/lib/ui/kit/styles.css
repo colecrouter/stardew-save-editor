@@ -131,50 +131,85 @@
 	cursor: default;
 }
 
-/* Severity is expressed in the icon, explicit title and surface together. */
+/* The dark icon tile carries the toast palette. Pale surfaces keep inline
+   explanations readable alongside fields and larger sections of parchment. */
 .study-notice {
 	display: grid;
-	grid-template-columns: 28px minmax(0, 1fr);
-	gap: 12px;
-	padding: 16px;
-	border: 2px solid currentColor;
+	grid-template-columns: 34px minmax(0, 1fr);
+	align-items: start;
+	gap: 10px;
+	padding: 12px;
+	/* Separate full-width callouts from neighboring copy, cards, and details. */
+	margin-block: 0.625rem;
+	border: 1px solid var(--notice-ink);
+	border-inline-start-width: 3px;
 	background: var(--notice-surface);
-	color: var(--notice-ink);
+	color: var(--study-ink);
+	overflow-wrap: anywhere;
+}
+.study-notice--compact {
+	padding: 7px 9px;
+	gap: 8px;
 }
 .study-notice--info {
-	--notice-ink: var(--study-info);
+	--notice-ink: #253b51;
 	--notice-surface: var(--study-info-surface);
+	--notice-frame: -24px;
 }
 .study-notice--success {
-	--notice-ink: var(--study-success);
+	--notice-ink: #244333;
 	--notice-surface: var(--study-success-surface);
+	--notice-frame: 0px;
 }
 .study-notice--warning {
-	--notice-ink: var(--study-warning);
+	--notice-ink: #513510;
 	--notice-surface: var(--study-warning-surface);
+	--notice-frame: -48px;
 }
 .study-notice--danger {
-	--notice-ink: var(--study-danger);
+	--notice-ink: #532c29;
 	--notice-surface: var(--study-danger-surface);
+	--notice-frame: -72px;
+}
+.study-notice-icon {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	background: var(--notice-ink);
+	box-shadow:
+		inset 0 1px #ffffff24,
+		inset 0 -1px #0005;
+}
+.study-notice-icon::before {
+	content: "";
+	width: 24px;
+	height: 24px;
+	background: url("../art/notification-icons.png") var(--notice-frame) 0
+		no-repeat;
+	image-rendering: pixelated;
 }
 .study-notice-title {
+	padding: 0;
+	font-family: "Pixelify Sans", sans-serif;
 	font-size: 20px !important;
-	margin-bottom: 6px !important;
+	line-height: 1.2;
+	margin: 0 0 0.375rem !important;
 }
+.study-notice--compact .study-notice-title {
+	font-size: 17px !important;
+	margin-bottom: 0.25rem !important;
+}
+/* Own the spacing between alert paragraphs, lists, and actions. Each element
+   still keeps its normal inline alignment and list indentation. */
 .study-notice-body {
-	color: var(--study-ink);
+	line-height: 1.3;
 }
-.study-aside {
-	display: flex;
-	gap: 12px;
-	padding: 16px;
-	background: var(--study-paper-inset);
+.study-notice-body > * {
+	margin-block: 0;
 }
-.study-aside > .study-icon {
-	flex: none;
-}
-.study-aside h3 {
-	margin-bottom: 6px;
+.study-notice-body > * + * {
+	margin-block-start: 0.5rem;
 }
 
 .study-tabs-list {
@@ -341,5 +376,15 @@
 @media (max-width: 480px) {
 	.study-dialog-title {
 		font-size: 22px;
+	}
+}
+
+/* Export uses the next heading size while retaining a compact mobile scale. */
+.study-dialog-title.study-dialog-title--large {
+	font-size: 32px;
+}
+@media (max-width: 480px) {
+	.study-dialog-title.study-dialog-title--large {
+		font-size: 26px;
 	}
 }

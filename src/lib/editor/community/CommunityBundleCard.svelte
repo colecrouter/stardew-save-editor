@@ -13,8 +13,13 @@
 
 	let {
 		bundle,
+		onnotice,
 		disabled = false,
-	}: { bundle: CommunityBundleDomain; disabled?: boolean } = $props();
+	}: {
+		bundle: CommunityBundleDomain;
+		onnotice: (message: string) => void;
+		disabled?: boolean;
+	} = $props();
 	let error = $state("");
 	async function perform(
 		action: () => Promise<CommandResult<unknown, { message: string }>>,
@@ -27,6 +32,16 @@
 			return false;
 		}
 		return true;
+	}
+	// Only the explicit bundle action gets a toast. Donation checkboxes use
+	// the same error handling and report their accepted value in place.
+	async function changeCompletion() {
+		const completed = !bundle.completed;
+		const name = bundle.name;
+		if (await perform(() => bundle.complete(completed)))
+			onnotice(
+				completed ? `Completed ${name} bundle.` : `Reset ${name} bundle.`,
+			);
 	}
 	async function donate(
 		event: Event & { currentTarget: HTMLInputElement },
@@ -83,7 +98,7 @@
 		<StudyButton
 			intent={bundle.completed ? "neutral" : "constructive"}
 			disabled={disabled || !bundle.supported}
-			onclick={() => void perform(() => bundle.complete(!bundle.completed))}
+			onclick={() => void changeCompletion()}
 		>
 			{bundle.completed ? "Reopen bundle" : "Complete bundle"}
 		</StudyButton>
@@ -94,12 +109,19 @@
 			<p role="status">Loading bundle items…</p>
 		{:then catalog}
 			<CommunityRequirementsEditor
+				{onnotice}
 				{bundle}
 				{disabled}
 				{catalog}
 			/>
 		{:catch}
-			<p role="status">Bundle items could not be loaded.</p>
+			<StudyAlert
+				tone="warning"
+				live="polite"
+				compact
+			>
+				<p>Bundle items could not be loaded.</p>
+			</StudyAlert>
 		{/await}
 	</div>
 

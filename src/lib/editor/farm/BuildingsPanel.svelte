@@ -116,6 +116,7 @@
 			{#if domain}
 				{#key domain.id}
 					<BuildingDetails
+						onnotice={(message) => model.showNotice(message, "success")}
 						building={domain}
 						{ownerField}
 						ownerId={farmer.current}

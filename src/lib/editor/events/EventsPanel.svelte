@@ -4,6 +4,7 @@
 
 	import { asset } from "$app/paths";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
@@ -58,7 +59,6 @@
 		scope: symbol;
 		farmerId: string;
 		message: string;
-		failed: boolean;
 	}>();
 	const typedId = $derived(newId.trim());
 	const parsedId = $derived(toEventId(typedId));
@@ -152,26 +152,36 @@
 	) {
 		if (pending) return;
 		const scope = model.edits.scope;
+		const farmer = view.current?.farmerChoices.find(
+			(choice) => choice.farmerId === target.farmerId,
+		)?.name;
 		pending = true;
 		feedback = undefined;
 		try {
 			const result = await action();
-			// Commands retain the captured farmer. Late results must not clear input
-			// or display a message in another farmer's view (or another file scope).
-			if (
-				!result ||
-				model.edits.scope !== scope ||
-				domain?.farmerId !== target.farmerId
-			)
-				return;
-			const failed = Result.isFailure(result);
-			feedback = {
-				scope,
-				farmerId: target.farmerId,
-				failed,
-				message: failed ? result.failure.message : success,
-			};
-			if (!failed && submitted !== undefined && newId === submitted) newId = "";
+			if (!result || model.edits.scope !== scope) return;
+			// Label session-wide confirmations with their captured farmer. Only
+			// change the input or show inline errors for the still-selected farmer.
+			const sameFarmer = domain?.farmerId === target.farmerId;
+			if (Result.isFailure(result)) {
+				if (sameFarmer)
+					feedback = {
+						scope,
+						farmerId: target.farmerId,
+						message: result.failure.message,
+					};
+				else
+					model.showNotice(
+						farmer
+							? `${farmer}: ${result.failure.message}`
+							: result.failure.message,
+						"error",
+					);
+			} else {
+				model.showNotice(farmer ? `${farmer}: ${success}` : success, "success");
+				if (sameFarmer && submitted !== undefined && newId === submitted)
+					newId = "";
+			}
 		} finally {
 			pending = false;
 		}
@@ -245,7 +255,13 @@
 			{inputHint}
 		</p>{/if}
 	{#if feedback?.scope === model.edits.scope && feedback.farmerId === domain.farmerId}
-		<p role={feedback.failed ? "alert" : "status"}>{feedback.message}</p>
+		<StudyAlert
+			tone="danger"
+			live="assertive"
+			compact
+		>
+			<p>{feedback.message}</p>
+		</StudyAlert>
 	{/if}
 
 	<div class="filters">
@@ -370,7 +386,13 @@
 		.
 	</p>
 {:else}
-	<p role="status">{domain?.reason ?? "No supported farmer is available."}</p>
+	<StudyAlert
+		tone="warning"
+		live="polite"
+		compact
+	>
+		<p>{domain?.reason ?? "No supported farmer is available."}</p>
+	</StudyAlert>
 {/if}
 
 <style>

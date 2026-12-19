@@ -47,7 +47,7 @@ it("a defect after staged writes reports once, clears pending and preserves redo
 		expect(report.mock.calls[0]?.[1]).toContain("TypeError: test defect");
 		const bindings = opened.model.atomBindings;
 		expect(bindings.registry.get(bindings.pending)).toBe(0);
-		expect(bindings.registry.get(bindings.notice)?.message).toContain(
+		expect(bindings.registry.get(bindings.notice)[0]?.message).toContain(
 			"couldn’t be completed",
 		);
 		const next = await opened.model.commands.redo();

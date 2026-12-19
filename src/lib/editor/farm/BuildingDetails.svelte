@@ -3,7 +3,6 @@
 
 	import BuildingSprite from "../../ui/art/BuildingSprite.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyTooltip from "../../ui/kit/StudyTooltip.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
@@ -35,11 +34,13 @@
 
 	let {
 		building,
+		onnotice,
 		ownerField,
 		ownerId,
 		takenNames,
 	}: {
 		building: BuildingDomain;
+		onnotice: (message: string) => void;
 		ownerField: ImmediateField<string>;
 		// Selection may be cleared while this keyed building remains mounted.
 		ownerId?: string | undefined;
@@ -79,10 +80,13 @@
 		error = "";
 		notices = [];
 		try {
-			const result = await building.upgrade(tier);
+			const upgradeTier = tier;
+			const result = await building.upgrade(upgradeTier);
 			if (result && Result.isFailure(result)) error = result.failure.message;
 			if (result && Result.isSuccess(result)) {
+				// Keep placement details inline and confirm the committed tier separately.
 				notices = result.success.map(describeUnplaced);
+				onnotice(`Upgraded to ${upgradeTier}.`);
 				target = "";
 			}
 		} finally {
@@ -102,6 +106,7 @@
 				// Keep the chosen species available for another adoption, with
 				// no unapplied changes until the user changes the form again.
 				appliedAnimalType = animalType;
+				onnotice(`Adopted ${proposedName || type}.`);
 				name = undefined;
 			}
 		} finally {
@@ -169,7 +174,13 @@
 					{:catch}
 						{@render materials(guidance, undefined)}
 
-						<p role="status">Material illustrations could not be loaded.</p>
+						<StudyAlert
+							tone="warning"
+							live="polite"
+							compact
+						>
+							<p>Material illustrations could not be loaded.</p>
+						</StudyAlert>
 					{/await}
 				{:else}
 					{@render materials(guidance, undefined)}
@@ -181,7 +192,13 @@
 			</aside>
 		{/if}
 	{:catch}
-		<p role="alert">Building guidance could not be loaded.</p>
+		<StudyAlert
+			tone="danger"
+			live="assertive"
+			compact
+		>
+			<p>Building guidance could not be loaded.</p>
+		</StudyAlert>
 	{/await}
 	{#if building.reason}
 		<StudyAlert
@@ -282,10 +299,13 @@
 			<details class="tier-note">
 				<summary>What changes with a tier?</summary>
 
-				<StudyAside title="Changing tiers">
+				<StudyAlert
+					title="Changing tiers"
+					landmark
+				>
 					Tier changes update the interior, capacity and progression together.
 					Items that cannot move back during a downgrade are retained.
-				</StudyAside>
+				</StudyAlert>
 			</details>
 			{#if selectedTier?.reason}
 				<p role="status">{selectedTier.reason}</p>
@@ -389,7 +409,13 @@
 						</StudyButton>
 					</form>
 				{:catch}
-					<p role="alert">Animal types could not be loaded.</p>
+					<StudyAlert
+						tone="danger"
+						live="assertive"
+						compact
+					>
+						<p>Animal types could not be loaded.</p>
+					</StudyAlert>
 				{/await}
 			{/if}
 		</details>

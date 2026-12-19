@@ -89,12 +89,15 @@
 			"No Qi orders match your search.",
 		)}
 	{:catch}
-		<p
-			class="catalog-status"
-			role="alert"
+		<StudyAlert
+			tone="danger"
+			live="assertive"
+			compact
 		>
-			Qi order templates could not be loaded. Reload the editor to try again.
-		</p>
+			<p>
+				Qi order templates could not be loaded. Reload the editor to try again.
+			</p>
+		</StudyAlert>
 
 		{@render orderBoard(
 			presentQiOrders(saved),

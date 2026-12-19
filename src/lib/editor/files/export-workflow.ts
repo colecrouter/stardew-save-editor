@@ -8,7 +8,10 @@ import {
 	type SaveDownloadStage,
 } from "./downloadSave.ts";
 
-type ExportMode = "picker" | "download";
+export type ExportMode = "picker" | "download";
+export type ExportFeedback =
+	| { outcome: "written" | "download_started" | "cancelled" | "abandoned" }
+	| { outcome: "failed"; message: string; offerDownloadCopy: boolean };
 type ExportStage = SaveDownloadStage | "export";
 type ExportCommand = EditorModel["commands"]["export"];
 

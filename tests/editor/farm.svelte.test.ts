@@ -290,6 +290,9 @@ describe("farm editing workflow", () => {
 			name.focus();
 			await fireEvent.input(name, { target: { value: "Export Farm" } });
 			await fireEvent.click(page.getByRole("button", { name: "Export save" }));
+			await fireEvent.click(
+				await page.findByRole("button", { name: "Choose save location" }),
+			);
 			await waitFor(() => expect(written).toBeTruthy());
 			if (!written)
 				throw Error("Expected the browser file writer to receive a save");

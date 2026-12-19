@@ -7,6 +7,8 @@
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
+	import StudyButton from "../../ui/kit/StudyButton.svelte";
+	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
 	// Native action controls need their base styles even when no legacy UI
 	// component has been loaded in this session. Theme rules refine these tokens.
 	import "../../ui/controls/controls.css";
@@ -27,6 +29,7 @@
 	import FarmPanel from "../farm/FarmPanel.svelte";
 	import FarmerRosterPanel from "../farmers/FarmerRosterPanel.svelte";
 	import { createRuneDraft } from "../fields/field.svelte.ts";
+	import type { ExportFeedback, ExportMode } from "../files/export-workflow.ts";
 	import LocationInspector from "../locations/LocationInspector.svelte";
 	import PetsPanel from "../pets/PetsPanel.svelte";
 	import ProgressPanel from "../progress/ProgressPanel.svelte";
@@ -36,7 +39,6 @@
 	import RelationshipPanel from "../relationships/RelationshipPanel.svelte";
 	import ReconstructionPanel from "../review/ReconstructionPanel.svelte";
 	import ReviewPanel from "../review/ReviewPanel.svelte";
-	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import {
 		historyShortcut,
@@ -52,30 +54,21 @@
 	interface Props {
 		includeProofs?: boolean;
 		children?: Snippet;
-		downloading?: boolean;
-		downloadStatus?: string;
-		downloadError?: string;
-		offerDownloadCopy?: boolean;
 		model: EditorModel;
 		filename: string;
 		onclose: () => void;
-		ondismissdownloaderror?: () => void;
 		ondownload: (
-			mode?: "picker" | "download",
-		) => Promise<undefined | CommandResult<unknown, { message: string }>>;
+			mode: ExportMode,
+			onProgress: (status: string) => void,
+		) => Promise<ExportFeedback>;
 	}
 	let {
 		model,
 		filename,
 		onclose,
-		ondismissdownloaderror,
 		ondownload,
 		includeProofs = false,
 		children,
-		downloading = false,
-		downloadStatus = "Preparing save…",
-		downloadError = "",
-		offerDownloadCopy = false,
 	}: Props = $props();
 
 	// Hooks subscribe through the nearest file provider. Keep the accessor object:
@@ -162,16 +155,44 @@
 		localSection = section;
 	}
 
-	let error = $state("");
-	async function perform(
-		action: () => Promise<
-			undefined | CommandResult<unknown, { message: string }>
-		>,
-	) {
-		error = "";
-		const result = await action();
-		if (result && Result.isFailure(result)) error = result.failure.message;
+	let exportOpen = $state(false);
+	let exporting = $state(false);
+	let exportStatus = $state("");
+	let exportFeedback = $state<ExportFeedback>();
+	let pickerAvailable = $state(false);
+
+	onMount(() => {
+		// Browsers without a native picker can still hand off a downloaded copy.
+		pickerAvailable = "showSaveFilePicker" in window;
+	});
+
+	function showExport(open: boolean) {
+		// A fresh export starts at the choices. Keep recovery available if the
+		// user briefly closes the dialog to correct an edit and retry.
+		if (open && exportFeedback?.outcome !== "failed" && !exporting)
+			exportFeedback = undefined;
+		exportOpen = open;
 	}
+
+	async function runExport(mode: ExportMode) {
+		if (exporting || exportBlocked) return;
+		exporting = true;
+		exportStatus =
+			mode === "picker" ? "Choose where to save…" : "Preparing save…";
+		try {
+			// Invoke the native picker within the confirmation click. A cancelled
+			// picker restores the prior dialog state, including recovery actions.
+			const feedback = await ondownload(
+				mode,
+				(status) => (exportStatus = status),
+			);
+			if (feedback.outcome !== "cancelled" && feedback.outcome !== "abandoned")
+				exportFeedback = feedback;
+		} finally {
+			exporting = false;
+		}
+	}
+
 	// Buttons and shortcuts share the same history feedback. Expected failures
 	// need a workspace notice because the affected field may be off-screen.
 	async function performHistory(action: "undo" | "redo") {
@@ -310,28 +331,79 @@
 						{filename}
 					</div>
 				</div>
-				<!-- Export joins the command queue after a field's blur commit;
-					     disabling it during that commit would swallow the same click. -->
-				<button
-					type="button"
-					class="study-button study-button--constructive study-button--filled export"
-					disabled={downloading || exportBlocked}
-					aria-busy={downloading}
-					aria-label="Export save"
-					onclick={() => void perform(ondownload)}
+				<StudyDialog
+					trigger="Export save"
+					triggerClass="study-button--constructive study-button--filled export"
+					title="Export save"
+					largeTitle
+					showClose={false}
+					description="Save your edited game to a file. Your edits stay open in the editor."
+					bind:open={() => exportOpen, showExport}
+					disabled={exportBlocked}
 				>
-					<StudyIcon
-						name="save"
-						size={22}
-					/>
+					{#if exporting}
+						<p role="status">{exportStatus}</p>
+					{:else if exportFeedback?.outcome === "failed"}
+						<StudyAlert
+							title="Export could not finish"
+							tone="danger"
+							live="assertive"
+						>
+							<p>{exportFeedback.message} Your edits are still open.</p>
+						</StudyAlert>
+					{:else if exportFeedback?.outcome === "written"}
+						<StudyAlert
+							title="Save exported"
+							tone="success"
+							live="polite"
+						>
+							<p>The edited save was written to the file you selected.</p>
+						</StudyAlert>
+					{:else if exportFeedback?.outcome === "download_started"}
+						<StudyAlert
+							title="Download started"
+							tone="success"
+							live="polite"
+						>
+							<p>Find the edited save in your browser’s downloads.</p>
+						</StudyAlert>
+					{/if}
 
-					{downloading ? "Exporting…" : "Export save"}
-				</button>
-				<!-- Announce the active phase without changing the button's stable name.
-				     The pending button prevents duplicate exports; Exit stays usable. -->
-				{#if downloading}
-					<span role="status">{downloadStatus}</span>
-				{/if}
+					{#snippet actions(close)}
+						{#if exporting}
+							<!-- Closing the dialog leaves the browser attempt owned by the save. -->
+							<StudyButton onclick={close}>Close</StudyButton>
+						{:else}
+							{#if exportFeedback?.outcome === "written" || exportFeedback?.outcome === "download_started"}
+								<StudyButton onclick={close}>Done</StudyButton>
+							{:else}
+								{#if pickerAvailable}
+									<StudyButton
+										intent="constructive"
+										variant="filled"
+										disabled={exportBlocked}
+										onclick={() => void runExport("picker")}
+									>
+										{exportFeedback?.outcome === "failed"
+											? "Try exporting again"
+											: "Choose save location"}
+									</StudyButton>
+								{/if}
+								{#if !pickerAvailable || exportFeedback?.outcome !== "failed" || exportFeedback.offerDownloadCopy}
+									<StudyButton
+										intent="constructive"
+										variant={pickerAvailable ? "plain" : "filled"}
+										disabled={exportBlocked}
+										onclick={() => void runExport("download")}
+									>
+										Download a copy
+									</StudyButton>
+								{/if}
+								<StudyButton onclick={close}>Cancel</StudyButton>
+							{/if}
+						{/if}
+					{/snippet}
+				</StudyDialog>
 			</header>
 		{/snippet}
 		{#snippet navigation()}
@@ -455,15 +527,6 @@
 				</div>
 			</div>
 		{/snippet}
-		{#if error}
-			<StudyAlert
-				tone="danger"
-				live="assertive"
-				compact
-			>
-				<p>{error}</p>
-			</StudyAlert>
-		{/if}
 		{#if children}
 			<div class:inventory-section={tab === "inventory"}>
 				{@render children()}
@@ -639,51 +702,10 @@
 		{/if}
 	</EditorShell>
 
-	<CommandToasts {model} />
-
-	{#if downloadError}
-		<!-- Keep recovery in the workspace so it follows the active save. The
-		     fixed toast leaves the toolbar and editor layout in place. -->
-		<section
-			class="export-recovery"
-			aria-label="Export recovery"
-		>
-			<p role="alert">
-				{downloadError} Your edits are still open.
-			</p>
-
-			<div class="export-recovery-actions">
-				<button
-					type="button"
-					class="study-button"
-					disabled={downloading || exportBlocked}
-					onclick={() => void perform(ondownload)}
-				>
-					Try exporting again
-				</button>
-
-				{#if offerDownloadCopy}
-					<button
-						type="button"
-						class="study-button study-button--constructive study-button--filled"
-						disabled={downloading || exportBlocked}
-						onclick={() => void ondownload("download")}
-					>
-						Download a copy
-					</button>
-				{/if}
-				{#if ondismissdownloaderror}
-					<!-- Let users uncover editor controls while they correct the save. -->
-					<button
-						type="button"
-						class="study-button"
-						onclick={ondismissdownloaderror}
-					>
-						Dismiss
-					</button>
-				{/if}
-			</div>
-		</section>
+	<!-- Hold passive notices in the session while the modal owns attention.
+	     Mounting the presenter again gives the front card its reading time. -->
+	{#if !exportOpen}
+		<CommandToasts {model} />
 	{/if}
 </div>
 
@@ -752,34 +774,6 @@
 		white-space: nowrap;
 		margin-top: 2px;
 	}
-	.export {
-		flex: none;
-		min-width: 144px;
-	}
-	.export-recovery {
-		/* Reserve a gutter on narrow screens and float over the editor content. */
-		position: fixed;
-		z-index: 20;
-		inset-inline-end: 16px;
-		bottom: max(16px, env(safe-area-inset-bottom));
-		inline-size: min(380px, calc(100% - 32px));
-		padding: 12px;
-		border: 2px solid #a36a35;
-		border-radius: 8px;
-		background: #fff0ce;
-		box-shadow: 0 4px 16px #54271055;
-		font-size: 16px;
-	}
-	.export-recovery-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin-top: 8px;
-	}
-	.export-recovery p {
-		margin: 0;
-		color: #8a1c19;
-	}
 	.navigation-content {
 		display: flex;
 		flex-direction: column;
@@ -816,9 +810,6 @@
 		min-width: 0;
 		padding-inline: 8px;
 		font-size: 20px;
-	}
-	[role="alert"] {
-		color: #8a1c19;
 	}
 	@media (width > 900px) and (pointer: fine) {
 		:global(:root:has(.editor.study-theme)) {
@@ -961,7 +952,7 @@
 			font-size: 20px;
 			line-height: 1.15;
 		}
-		.export {
+		.toolbar :global(.export) {
 			min-height: 44px;
 			font-size: 18px;
 			min-width: 0;

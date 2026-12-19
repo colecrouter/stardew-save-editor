@@ -55,7 +55,10 @@
 
 <h1>Rebuild lost progress</h1>
 
-<StudyAlert title="Lost your farm and starting over?">
+<StudyAlert
+	title="Lost your farm and starting over?"
+	landmark
+>
 	<p>
 		If you’ve lost your old save and opened a new farm here, this guide helps
 		you get back to where you left off. Start with what matters most to you,

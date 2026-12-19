@@ -153,10 +153,13 @@ try {
 							Reflect.set(globalThis, "smokeExportObserved", true);
 					});
 				});
+				await page
+					.getByRole("button", { name: "Export save", exact: true })
+					.click();
 				const [download] = await Promise.all([
 					page.waitForEvent("download"),
 					page
-						.getByRole("button", { name: "Export save", exact: true })
+						.getByRole("button", { name: "Download a copy", exact: true })
 						.click(),
 				]);
 				assert.equal(await download.failure(), null);
@@ -269,11 +272,16 @@ try {
 					.getByRole("button", { name: "Slot 5: Parsnip", exact: true })
 					.waitFor();
 			}
-			const downloadPending = page.waitForEvent("download");
 			await page
 				.getByRole("button", { name: "Export save", exact: true })
 				.click();
-			const download = await downloadPending;
+			const [download] = await Promise.all([
+				page.waitForEvent("download"),
+				page
+					.getByRole("button", { name: "Download a copy", exact: true })
+					.click(),
+			]);
+			await page.getByRole("button", { name: "Done", exact: true }).click();
 			assert.equal(download.suggestedFilename(), "SmokeFarm_123");
 			const exportedBytes = readFileSync(await download.path());
 			assertExportedSave(exportedBytes, changedName);

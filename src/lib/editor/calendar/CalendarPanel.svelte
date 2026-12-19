@@ -260,7 +260,10 @@
 			<p>{error}</p>
 		</StudyAlert>
 	{/if}
-	<StudyAlert title="Changing the date">
+	<StudyAlert
+		title="Changing the date"
+		landmark
+	>
 		<p>
 			Apply date to update the farm and player date records and the host’s
 			days-played statistic, whether moving forward or backward. The new date

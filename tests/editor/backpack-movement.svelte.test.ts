@@ -176,7 +176,7 @@ describe("inventory drag and equipment controls", () => {
 			await waitFor(() =>
 				expect(
 					page.getByText(/cannot|compatible|hat/i, {
-						selector: '[role="status"] p',
+						selector: '[aria-label="Selected slot details"] [role="status"] p',
 					}),
 				).toBeTruthy(),
 			);
@@ -190,7 +190,7 @@ describe("inventory drag and equipment controls", () => {
 			await waitFor(() =>
 				expect(
 					page.getByText(/cannot|compatible|pants/i, {
-						selector: '[role="status"] p',
+						selector: '[aria-label="Selected slot details"] [role="status"] p',
 					}),
 				).toBeTruthy(),
 			);

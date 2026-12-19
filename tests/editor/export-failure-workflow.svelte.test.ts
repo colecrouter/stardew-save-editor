@@ -57,6 +57,8 @@ it.each([
 		outcomes.mockClear();
 		const abort = vi.fn<() => Promise<void>>(() => Promise.resolve());
 		const writes: Blob[] = [];
+		const writeStarted = Promise.withResolvers<void>();
+		const writeFailure = Promise.withResolvers<void>();
 		const create = vi
 			.spyOn(URL, "createObjectURL")
 			.mockImplementation((blob) => {
@@ -86,9 +88,11 @@ it.each([
 			return Promise.resolve({
 				write: (blob: Blob) => {
 					writes.push(blob);
-					return first && stage === "write"
-						? Promise.reject(failure)
-						: Promise.resolve();
+					if (first && stage === "write") {
+						writeStarted.resolve();
+						return writeFailure.promise;
+					}
+					return Promise.resolve();
 				},
 				close: () =>
 					first && stage === "close"
@@ -138,6 +142,19 @@ it.each([
 			await fireEvent.click(
 				await page.findByRole("button", { name: "Choose save location" }),
 			);
+			// A write can finish after the user closes the dialog. The editor must
+			// announce the failure there and retain recovery on reopen.
+			if (stage === "write") {
+				await writeStarted.promise;
+				await fireEvent.click(page.getByRole("button", { name: "Close" }));
+				writeFailure.reject(failure);
+				await page.findByText(
+					"The edited save couldn't be written to the selected file. Your edits are still open.",
+				);
+				await fireEvent.click(
+					await page.findByRole("button", { name: "Export save" }),
+				);
+			}
 			const dialog = await page.findByRole("dialog", { name: "Export save" });
 			await page.findByText("Export could not finish");
 			const retryButton = page.getByRole("button", {

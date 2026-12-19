@@ -11,7 +11,7 @@ import {
 export type ExportMode = "picker" | "download";
 export type ExportFeedback =
 	| { outcome: "written" | "download_started" | "cancelled" | "abandoned" }
-	| { outcome: "failed"; message: string; offerDownloadCopy: boolean };
+	| { outcome: "failed"; message: string };
 type ExportStage = SaveDownloadStage | "export";
 type ExportCommand = EditorModel["commands"]["export"];
 
@@ -59,7 +59,10 @@ export function startEditorExport(
 			try: () => exportSave(),
 			catch: (cause) => ({ stage: "export" as const, cause }),
 		});
-		if (!result || signal.aborted) return { outcome: "abandoned" } as const;
+		if (signal.aborted) return { outcome: "abandoned" } as const;
+		// A live export command can return null after handling a defect.
+		// The dialog still needs a preparation failure for that attempt.
+		if (!result) return { outcome: "failed", stage: "export" } as const;
 		if (Result.isFailure(result)) {
 			report("export", "export_rejected");
 			return { outcome: "export_rejected", result } as const;

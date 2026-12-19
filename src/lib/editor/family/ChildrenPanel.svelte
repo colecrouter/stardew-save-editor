@@ -81,7 +81,9 @@
 		margin: 0;
 	}
 	.intro,
-	.total,
+	.total {
+		color: var(--study-muted, #694621);
+	}
 	.intro {
 		margin: 6px 0 0;
 	}

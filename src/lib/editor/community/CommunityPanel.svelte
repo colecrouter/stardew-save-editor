@@ -179,7 +179,10 @@
 					</label>
 				</fieldset>
 
-				<StudyAlert title="A change of route">
+				<StudyAlert
+					title="A change of route"
+					landmark
+				>
 					<p>
 						Completed rooms keep their restoration benefits. This edit does not
 						spend gold or remove items.
@@ -356,7 +359,10 @@
 				{/if}
 
 				{#if !bundles.length}
-					<StudyAlert title="No saved bundles">
+					<StudyAlert
+						title="No saved bundles"
+						landmark
+					>
 						<p>No saved bundles were found for this room.</p>
 					</StudyAlert>
 				{/if}

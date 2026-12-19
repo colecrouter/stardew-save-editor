@@ -188,7 +188,10 @@
 	{/each}
 </div>
 
-<StudyAlert title="Reassigning farmer slots">
+<StudyAlert
+	title="Reassigning farmer slots"
+	landmark
+>
 	<p>
 		Drag a farmer's name onto another card, or use Move up and Move down. Their
 		belongings and progress move with them; homes and cellars stay with their

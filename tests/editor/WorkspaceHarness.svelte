@@ -22,7 +22,6 @@
 				return {
 					outcome: "failed",
 					message: result.failure.message,
-					offerDownloadCopy: false,
 				};
 			return { outcome: "written" };
 		}}

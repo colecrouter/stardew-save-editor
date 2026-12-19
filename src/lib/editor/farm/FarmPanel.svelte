@@ -67,6 +67,7 @@
 			</StudyPanel>
 			<StudyAlert
 				title="Shared across farmers"
+				landmark
 				compact
 			>
 				<p>Farm name and profit margin update every farmer’s copy.</p>

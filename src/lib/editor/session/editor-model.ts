@@ -435,7 +435,7 @@ export const makeEditorModel = (
 		let nextGesture = 0;
 		const pendingAtom = Atom.make(0).pipe(Atom.keepAlive);
 		// Notifications belong to the session boundary, not individual features.
-		// Store only a generic message; no document or operation payload is logged.
+		// Retain presentation text only. The toast presenter masks it in replay.
 		type NoticeKind = "success" | "info" | "warning" | "error";
 		type Notice = {
 			id: number;
@@ -456,10 +456,10 @@ export const makeEditorModel = (
 		// Commands and the file-owned observer share one defect reporter. A failed
 		// observer cannot safely retry arbitrary projection code; tell the owner to
 		// reopen rather than silently leaving a permanently stale screen.
-		const reportCause = (cause: Cause.Cause<unknown>, message: string) => {
+		const reportCause = (cause: Cause.Cause<unknown>, message?: string) => {
 			if (Cause.hasInterruptsOnly(cause)) return;
 			console.error("V2 command defect", Cause.pretty(cause));
-			showNotice(message, "error");
+			if (message !== undefined) showNotice(message, "error");
 		};
 
 		// Serialize commands and export together: an export requested after Apply
@@ -761,7 +761,7 @@ export const makeEditorModel = (
 		// the boundary distinguishes expected failures, cancellation and defects.
 		const submit = <A, E>(
 			work: () => Effect.Effect<A, E>,
-			preserveEdit = false,
+			{ preserveEdit = false, dialogOwnsFailure = false } = {},
 		): Promise<CommandResult<A, E | MutationError>> => {
 			if (closed || !acceptingCommands) return Promise.resolve(null);
 			return command(async () => {
@@ -787,7 +787,9 @@ export const makeEditorModel = (
 				}
 				reportCause(
 					exit.cause,
-					"The action couldn’t be completed. Please try again.",
+					dialogOwnsFailure
+						? undefined
+						: "The action couldn’t be completed. Please try again.",
 				);
 				return null;
 			});
@@ -801,21 +803,26 @@ export const makeEditorModel = (
 		const edits = {
 			// Symbols survive reactive descriptor wrapping without proxy identity drift.
 			scope: Symbol("editor-fields"),
-			endActive: () => submit(() => live().endEdit(), true),
+			endActive: () => submit(() => live().endEdit(), { preserveEdit: true }),
 			begin: (fieldKey: string): EditGesture => {
 				const gesture = Object.freeze({ fieldKey });
 				gestures.set(gesture, `edit:${++nextGesture}:${fieldKey}`);
 				return gesture;
 			},
 			end: (gesture: EditGesture) =>
-				submit(() => {
-					const key = gestures.get(gesture);
-					return key === undefined
-						? Effect.fail(
-								new MutationError("This edit belongs to another save session."),
-							)
-						: live().endEdit(key);
-				}, true),
+				submit(
+					() => {
+						const key = gestures.get(gesture);
+						return key === undefined
+							? Effect.fail(
+									new MutationError(
+										"This edit belongs to another save session.",
+									),
+								)
+							: live().endEdit(key);
+					},
+					{ preserveEdit: true },
+				),
 		};
 		// Read the history entry inside the command queue, after preceding edits
 		// have published. A queued shortcut may run against a newer history cursor.
@@ -826,10 +833,18 @@ export const makeEditorModel = (
 					direction === "undo"
 						? before?.entries.findLast((row) => row.applied)
 						: before?.entries.find((row) => !row.applied);
-				return Effect.map(
-					publishEffect(publication()[direction]),
-					() => entry?.label,
-				);
+				return Effect.map(publishEffect(publication()[direction]), () => {
+					// Undo can invalidate earlier success statements. Keep history
+					// notices themselves so repeated Undo and Redo still stack.
+					if (entry && direction === "undo" && registry)
+						registry.set(
+							noticeAtom,
+							registry
+								.get(noticeAtom)
+								.filter((notice) => notice.kind !== "success"),
+						);
+					return entry?.label;
+				});
 			});
 		const commands = {
 			/** Build a detached immutable export comparison only for review consumers.
@@ -841,7 +856,7 @@ export const makeEditorModel = (
 						Effect.map(live().snapshot, (state) =>
 							immutableView(projectReview(state, catalog)),
 						),
-					true,
+					{ preserveEdit: true },
 				),
 			edit: <E>(
 				program: Effect.Effect<
@@ -851,16 +866,19 @@ export const makeEditorModel = (
 				>,
 				gesture: EditGesture,
 			) =>
-				submit(() => {
-					const key = gestures.get(gesture);
-					if (key === undefined)
-						return Effect.fail(
-							new MutationError("This edit belongs to another save session."),
+				submit(
+					() => {
+						const key = gestures.get(gesture);
+						if (key === undefined)
+							return Effect.fail(
+								new MutationError("This edit belongs to another save session."),
+							);
+						return Effect.asVoid(
+							publishEffect(publication().transact(program, undefined, key)),
 						);
-					return Effect.asVoid(
-						publishEffect(publication().transact(program, undefined, key)),
-					);
-				}, true),
+					},
+					{ preserveEdit: true },
+				),
 			selectFarmer: (farmerId: string) =>
 				submit(() =>
 					Effect.gen(function* () {
@@ -982,16 +1000,19 @@ export const makeEditorModel = (
 			undo: () => stepHistory("undo"),
 			redo: () => stepHistory("redo"),
 			export: () =>
-				submit(() =>
-					Effect.gen(function* () {
-						const state = yield* live().snapshot;
-						// The queue fixes the export revision before transport detaches it.
-						// Browser exports encode and validate in the file-owned worker.
-						return yield* processor.export(
-							state.document,
-							options.validateExport !== false,
-						);
-					}),
+				submit(
+					() =>
+						Effect.gen(function* () {
+							const state = yield* live().snapshot;
+							// The queue fixes the export revision before transport detaches it.
+							// Browser exports encode and validate in the file-owned worker.
+							return yield* processor.export(
+								state.document,
+								options.validateExport !== false,
+							);
+						}),
+					// The modal reports preparation failure, so do not enqueue a duplicate toast.
+					{ dialogOwnsFailure: true },
 				),
 		};
 		// Each field snapshot captures its source revision. A dirty draft keeps that

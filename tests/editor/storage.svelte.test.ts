@@ -130,7 +130,7 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			page.getByRole("region", { name: "Selected chest item" }),
 		).toBeTruthy();
 		expect(page.getByRole("heading", { name: "Wood" })).toBeTruthy();
-		// Exercise both Storage buttons through their shared command presenter.
+		// Check the notice emitted by each Storage button.
 		const { registry, notice } = opened.model.atomBindings;
 		await fireEvent.input(
 			page.getByRole("searchbox", { name: "Search stored items" }),

@@ -52,6 +52,7 @@
 	let feedback = $state<{ target: string; message: string }>();
 	async function perform(
 		name: string,
+		verb: "Learned" | "Forgot" | "Reset",
 		action: () => Promise<CommandResult<unknown, { message: string }>>,
 	) {
 		const target = targetKey;
@@ -61,10 +62,14 @@
 		feedback = undefined;
 		try {
 			const result = await action();
-			// Each tab owns its command feedback. Scope late rejections to the
-			// farmer whose recipe was edited.
-			if (result && Result.isFailure(result) && targetKey === target)
+			if (!result) return;
+			// Each tab owns its inline feedback for the selected farmer. Use
+			// a notice for committed changes or failures after selection moves.
+			if (Result.isSuccess(result))
+				model.showNotice(`${verb} ${name}.`, "success");
+			else if (targetKey === target)
 				feedback = { target, message: result.failure.message };
+			else model.showNotice(result.failure.message, "error");
 		} finally {
 			if (pending === key) pending = undefined;
 		}
@@ -219,7 +224,11 @@
 									aria-label={`${row.known ? "Forget" : "Learn"} ${row.name}`}
 									disabled={!row.supported || !!pending}
 									onclick={() =>
-										void perform(row.name, () => row.setKnown(!row.known))}
+										void perform(
+											row.name,
+											row.known ? "Forgot" : "Learned",
+											() => row.setKnown(!row.known),
+										)}
 								>
 									{row.known ? "Forget" : "Learn"}
 								</StudyButton>
@@ -239,7 +248,7 @@
 								<StudyButton
 									aria-label={`Reset ${row.name} count`}
 									disabled={!row.countSupported || !row.count || !!pending}
-									onclick={() => void perform(row.name, row.reset)}
+									onclick={() => void perform(row.name, "Reset", row.reset)}
 								>
 									Reset
 								</StudyButton>

@@ -49,7 +49,8 @@ try {
 							event.target instanceof Element
 								? event.target.closest("button")
 								: null;
-						if (button?.textContent.includes("Export save") !== true) return;
+						if (button?.textContent.includes("Choose save location") !== true)
+							return;
 						probe.cloneCalls = [];
 						probe.started = performance.now();
 						probe.lastTick = probe.started;
@@ -128,6 +129,9 @@ try {
 						() => window.exportBenchmark.samples.length,
 					);
 					await button.click();
+					await page
+						.getByRole("button", { name: "Choose save location", exact: true })
+						.click();
 					await page.waitForFunction(
 						(count) => window.exportBenchmark.samples.length > count,
 						before,
@@ -139,6 +143,7 @@ try {
 					assert(sample, "Export finished without a recorded sample");
 					assert(Number.isFinite(sample.elapsedMs));
 					samples.push(sample);
+					await page.getByRole("button", { name: "Done", exact: true }).click();
 				}
 				const warmed = samples
 					.slice(1)

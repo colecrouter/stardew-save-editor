@@ -48,7 +48,7 @@
 		aria-hidden="true"
 	></span>
 
-	<p>{message}</p>
+	<p data-sentry-mask="">{message}</p>
 
 	<button
 		type="button"

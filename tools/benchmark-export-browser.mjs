@@ -49,7 +49,15 @@ try {
 							event.target instanceof Element
 								? event.target.closest("button")
 								: null;
-						if (button?.textContent.includes("Choose save location") !== true)
+						const name = button?.textContent.trim();
+						// A pre-dialog baseline starts export from the toolbar itself.
+						if (
+							name !== "Choose save location" &&
+							!(
+								name === "Export save" &&
+								button?.getAttribute("aria-haspopup") !== "dialog"
+							)
+						)
 							return;
 						probe.cloneCalls = [];
 						probe.started = performance.now();
@@ -116,6 +124,8 @@ try {
 				exact: true,
 			});
 			await button.waitFor({ timeout: 120_000 });
+			const usesDialog =
+				(await button.getAttribute("aria-haspopup")) === "dialog";
 			const cdp = await page.context().newCDPSession(page);
 			for (const rate of [1, 6]) {
 				// CDP throttles this renderer's main thread, while workers run at their ordinary speed.
@@ -129,9 +139,13 @@ try {
 						() => window.exportBenchmark.samples.length,
 					);
 					await button.click();
-					await page
-						.getByRole("button", { name: "Choose save location", exact: true })
-						.click();
+					if (usesDialog)
+						await page
+							.getByRole("button", {
+								name: "Choose save location",
+								exact: true,
+							})
+							.click();
 					await page.waitForFunction(
 						(count) => window.exportBenchmark.samples.length > count,
 						before,
@@ -143,7 +157,10 @@ try {
 					assert(sample, "Export finished without a recorded sample");
 					assert(Number.isFinite(sample.elapsedMs));
 					samples.push(sample);
-					await page.getByRole("button", { name: "Done", exact: true }).click();
+					if (usesDialog)
+						await page
+							.getByRole("button", { name: "Done", exact: true })
+							.click();
 				}
 				const warmed = samples
 					.slice(1)

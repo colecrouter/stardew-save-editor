@@ -113,6 +113,10 @@
 
 	p {
 		margin: 0;
+		/* Imported labels can be long. Scroll the text without moving Dismiss
+		   outside the viewport or letting a toast cover the whole editor. */
+		max-block-size: min(12rem, 30dvh);
+		overflow-y: auto;
 	}
 
 	button {

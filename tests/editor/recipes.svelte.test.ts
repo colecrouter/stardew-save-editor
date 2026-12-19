@@ -179,7 +179,7 @@ it("forgets cooking without losing cooked progress and confirms crafting removal
 				?.cooking.find((row) => row.name === "Fried Egg"),
 		).toMatchObject({ count: 0, hasCookedEntry: true });
 		await model.commands.undo();
-		await fireEvent.click(page.getByRole("button", { name: /^Crafting$/ }));
+		await fireEvent.click(page.getByRole("tab", { name: "Crafting" }));
 		// Chest and Tuna share ID 130. The crafting output must select the
 		// big-craftable description while leaving the recipe title intact.
 		const search = page.getByRole("searchbox", { name: "Search recipes" });
@@ -224,7 +224,7 @@ it("forgets cooking without losing cooked progress and confirms crafting removal
 		).toBe(true);
 		await model.commands.undo();
 		expect((await model.snapshot()).document).toEqual(before.document);
-		await fireEvent.click(page.getByRole("button", { name: /^Cooking$/ }));
+		await fireEvent.click(page.getByRole("tab", { name: "Cooking" }));
 		expect(
 			requireInstance(
 				page.getByRole("spinbutton", {

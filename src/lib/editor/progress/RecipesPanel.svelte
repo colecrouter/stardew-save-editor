@@ -5,6 +5,7 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
+	import StudyTabs from "../../ui/kit/StudyTabs.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import NumberField from "../fields/NumberField.svelte";
@@ -37,6 +38,7 @@
 		view.current?.recipes.find((owner) => owner.farmerId === selection.current),
 	);
 	let kind = $state<"cooking" | "crafting">("cooking");
+	let helpOpen = $state(false);
 	let search = $state("");
 	let filter = $state("all");
 	let limit = $state(24);
@@ -58,7 +60,9 @@
 	const targetKey = $derived(`${selection.current}:${kind}`);
 	let pending = $state<string>();
 	let feedback = $state<{ target: string; message: string }>();
-	function chooseKind(next: "cooking" | "crafting") {
+	function chooseKind(next: string) {
+		// Only a change to a supported recipe category should reset pagination.
+		if ((next !== "cooking" && next !== "crafting") || next === kind) return;
 		// A category switch ends the current Undo gesture before replacing its fields.
 		void model.edits.endActive();
 		kind = next;
@@ -92,225 +96,235 @@
 	</div>
 	<FarmerSelector field={farmerField} />
 </div>
-<div
-	class="categories"
-	role="group"
-	aria-label="Recipe category"
->
-	<StudyButton
-		variant={kind === "cooking" ? "filled" : "plain"}
-		aria-pressed={kind === "cooking"}
-		onclick={() => chooseKind("cooking")}
-	>
-		Cooking
-	</StudyButton>
-	<StudyButton
-		variant={kind === "crafting" ? "filled" : "plain"}
-		aria-pressed={kind === "crafting"}
-		onclick={() => chooseKind("crafting")}
-	>
-		Crafting
-	</StudyButton>
+<div class="categories">
+	<StudyTabs
+		label="Recipe category"
+		bind:value={() => kind, chooseKind}
+		items={[
+			{ value: "cooking", label: "Cooking", content: cooking },
+			{ value: "crafting", label: "Crafting", content: crafting },
+		]}
+	/>
 </div>
-<details class="progress-help">
-	<summary>How recipe progress works</summary>
-	<p class="intro">
-		{#if kind === "cooking"}
-			Learn or forget recipes separately from the number of dishes cooked.
-			Forgetting a recipe keeps its cooking history, but completion credit also
-			requires learning it. A zero count still counts as cooked until you reset
-			its recorded entry.
-		{:else}
-			Crafted counts record items produced. Forgetting a recipe also clears its
-			crafted count; Undo restores both.
-		{/if}
-	</p>
-</details>
-<div class="toolbar">
-	<StudyField label="Search recipes">
-		{#snippet children(attributes)}
-			<input
-				{...attributes}
-				type="search"
-				placeholder="Recipe name"
-				class="study-input"
-				bind:value={search}
-			/>
-		{/snippet}
-	</StudyField>
-	<StudyField label="Show recipes">
-		{#snippet children(attributes)}
-			<select
-				{...attributes}
-				class="study-input"
-				bind:value={filter}
-			>
-				<option value="all">All recipes</option>
-				<option value="known">Learned recipes</option>
-				<option value="unknown">Not learned recipes</option>
-			</select>
-		{/snippet}
-	</StudyField>
-	<span role="status">{rows.length} recipes</span>
-</div>
-{#if feedback?.target === targetKey}
-	<StudyAlert
-		tone="danger"
-		title="Recipe change unavailable"
-		live="assertive"
+
+<!-- Mount recipe controls only in the active panel. The help disclosure and
+     browsing criteria stay in the parent so they carry across category changes. -->
+{#snippet cooking()}
+	{#if kind === "cooking"}
+		{@render recipeContent()}
+	{/if}
+{/snippet}
+
+{#snippet crafting()}
+	{#if kind === "crafting"}
+		{@render recipeContent()}
+	{/if}
+{/snippet}
+
+{#snippet recipeContent()}
+	<details
+		class="progress-help"
+		bind:open={helpOpen}
 	>
-		<p>{feedback.message}</p>
-	</StudyAlert>
-{/if}
-{#if domain?.supported}
-	{#key targetKey}
-		<div class="recipes">
-			{#each shown as row (row.name)}
-				<section
-					class:unlearned={!row.known}
-					aria-label={`${row.name} recipe`}
+		<summary>How recipe progress works</summary>
+		<p class="intro">
+			{#if kind === "cooking"}
+				Learn or forget recipes separately from the number of dishes cooked.
+				Forgetting a recipe keeps its cooking history, but completion credit
+				also requires learning it. A zero count still counts as cooked until you
+				reset its recorded entry.
+			{:else}
+				Crafted counts record items produced. Forgetting a recipe also clears
+				its crafted count; Undo restores both.
+			{/if}
+		</p>
+	</details>
+	<div class="toolbar">
+		<StudyField label="Search recipes">
+			{#snippet children(attributes)}
+				<input
+					{...attributes}
+					type="search"
+					placeholder="Recipe name"
+					class="study-input"
+					bind:value={search}
+				/>
+			{/snippet}
+		</StudyField>
+		<StudyField label="Show recipes">
+			{#snippet children(attributes)}
+				<select
+					{...attributes}
+					class="study-input"
+					bind:value={filter}
 				>
-					{#snippet summary(sprite: RecipePresentation["sprite"])}
-						<div class="recipe-summary">
-							<RecipeVisual {sprite} />
-							<div>
-								<h2>{row.name}</h2>
-								<span class="known">
-									{row.known ? "Learned" : "Not learned"}
-								</span>
-								{#if kind === "cooking" && row.hasCookedEntry}
-									<span class="recorded">Recorded as cooked</span>
+					<option value="all">All recipes</option>
+					<option value="known">Learned recipes</option>
+					<option value="unknown">Not learned recipes</option>
+				</select>
+			{/snippet}
+		</StudyField>
+		<span role="status">{rows.length} recipes</span>
+	</div>
+	{#if feedback?.target === targetKey}
+		<StudyAlert
+			tone="danger"
+			title="Recipe change unavailable"
+			live="assertive"
+		>
+			<p>{feedback.message}</p>
+		</StudyAlert>
+	{/if}
+	{#if domain?.supported}
+		{#key targetKey}
+			<div class="recipes">
+				{#each shown as row (row.name)}
+					<section
+						class:unlearned={!row.known}
+						aria-label={`${row.name} recipe`}
+					>
+						{#snippet summary(sprite: RecipePresentation["sprite"])}
+							<div class="recipe-summary">
+								<RecipeVisual {sprite} />
+								<div>
+									<h2>{row.name}</h2>
+									<span class="known">
+										{row.known ? "Learned" : "Not learned"}
+									</span>
+									{#if kind === "cooking" && row.hasCookedEntry}
+										<span class="recorded">Recorded as cooked</span>
+									{/if}
+								</div>
+							</div>
+						{/snippet}
+
+						<!-- Keep the recipe's controls independent of catalog artwork and
+							text. Reserve description space while either request is pending. -->
+						{#snippet description(text: string, scrollable = false)}
+							<!-- svelte-ignore a11y_no_noninteractive_tabindex (The reserved reading area needs keyboard scrolling.) -->
+							<div
+								class="description"
+								role="region"
+								tabindex={scrollable ? 0 : undefined}
+								aria-label={`${row.name} description`}
+							>
+								{text}
+							</div>
+						{/snippet}
+
+						{#if row.qualifiedOutputId}
+							{#await itemMetadataResource.promise}
+								{@render summary(undefined)}
+								{@render description("Loading description…")}
+							{:then metadata}
+								{@const presentation = recipePresentation(
+									row.qualifiedOutputId,
+									metadata,
+								)}
+								{@render summary(presentation.sprite)}
+
+								{#if presentation.descriptionKey}
+									{#await itemDescriptionsResource.promise}
+										{@render description("Loading description…")}
+									{:then catalog}
+										{@const text = catalog.get(presentation.descriptionKey)}
+										{@render description(
+											text ?? "No description available.",
+											!!text,
+										)}
+									{:catch}
+										{@render description("No description available.")}
+									{/await}
+								{:else}
+									{@render description("No description available.")}
+								{/if}
+							{:catch}
+								{@render summary(undefined)}
+								{@render description("No description available.")}
+							{/await}
+						{:else}
+							{@render summary(undefined)}
+							{@render description("No description available.")}
+						{/if}
+						<div class="recipe-controls">
+							<!-- Presentation stays compact; the binding keeps its captured farmer,
+	                             category and Undo gesture, including the full accessible recipe name. -->
+							<div class="count">
+								<NumberField
+									field={{
+										...row.fields.count,
+										label: kind === "cooking" ? "Cooked" : "Crafted items",
+									}}
+									aria-label={row.fields.count.label}
+								/>
+							</div>
+							<div class="actions">
+								{#if row.known && kind === "crafting" && (row.count ?? 0) > 0}
+									<ConfirmAction
+										title={`Forget ${row.name}?`}
+										description="This also clears the crafted count. Undo can restore the recipe and its count."
+										label={`Forget ${row.name}`}
+										triggerLabel="Forget"
+										disabled={!row.supported || !!pending}
+										commit={() => row.setKnown(false)}
+									/>
+								{:else}
+									<StudyButton
+										aria-label={`${row.known ? "Forget" : "Learn"} ${row.name}`}
+										disabled={!row.supported || !!pending}
+										onclick={() =>
+											void perform(row.name, () => row.setKnown(!row.known))}
+									>
+										{row.known ? "Forget" : "Learn"}
+									</StudyButton>
+								{/if}
+								{#if kind === "cooking"}
+									<ConfirmAction
+										title={`Reset ${row.name} cooking progress?`}
+										description="Clear the recorded cooking entry. The game counts an existing entry as cooked even when its count is zero. Undo can restore it."
+										label={`Reset ${row.name} count`}
+										triggerLabel="Reset"
+										disabled={!row.countSupported ||
+											!row.hasCookedEntry ||
+											!!pending}
+										commit={row.reset}
+									/>
+								{:else}
+									<StudyButton
+										aria-label={`Reset ${row.name} count`}
+										disabled={!row.countSupported || !row.count || !!pending}
+										onclick={() => void perform(row.name, row.reset)}
+									>
+										Reset
+									</StudyButton>
 								{/if}
 							</div>
 						</div>
-					{/snippet}
-
-					<!-- Keep the recipe's controls independent of catalog artwork and
-						text. Reserve description space while either request is pending. -->
-					{#snippet description(text: string, scrollable = false)}
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex (The reserved reading area needs keyboard scrolling.) -->
-						<div
-							class="description"
-							role="region"
-							tabindex={scrollable ? 0 : undefined}
-							aria-label={`${row.name} description`}
-						>
-							{text}
-						</div>
-					{/snippet}
-
-					{#if row.qualifiedOutputId}
-						{#await itemMetadataResource.promise}
-							{@render summary(undefined)}
-							{@render description("Loading description…")}
-						{:then metadata}
-							{@const presentation = recipePresentation(
-								row.qualifiedOutputId,
-								metadata,
-							)}
-							{@render summary(presentation.sprite)}
-
-							{#if presentation.descriptionKey}
-								{#await itemDescriptionsResource.promise}
-									{@render description("Loading description…")}
-								{:then catalog}
-									{@const text = catalog.get(presentation.descriptionKey)}
-									{@render description(
-										text ?? "No description available.",
-										!!text,
-									)}
-								{:catch}
-									{@render description("No description available.")}
-								{/await}
-							{:else}
-								{@render description("No description available.")}
-							{/if}
-						{:catch}
-							{@render summary(undefined)}
-							{@render description("No description available.")}
-						{/await}
-					{:else}
-						{@render summary(undefined)}
-						{@render description("No description available.")}
-					{/if}
-					<div class="recipe-controls">
-						<!-- Presentation stays compact; the binding keeps its captured farmer,
-                             category and Undo gesture, including the full accessible recipe name. -->
-						<div class="count">
-							<NumberField
-								field={{
-									...row.fields.count,
-									label: kind === "cooking" ? "Cooked" : "Crafted items",
-								}}
-								aria-label={row.fields.count.label}
-							/>
-						</div>
-						<div class="actions">
-							{#if row.known && kind === "crafting" && (row.count ?? 0) > 0}
-								<ConfirmAction
-									title={`Forget ${row.name}?`}
-									description="This also clears the crafted count. Undo can restore the recipe and its count."
-									label={`Forget ${row.name}`}
-									triggerLabel="Forget"
-									disabled={!row.supported || !!pending}
-									commit={() => row.setKnown(false)}
-								/>
-							{:else}
-								<StudyButton
-									aria-label={`${row.known ? "Forget" : "Learn"} ${row.name}`}
-									disabled={!row.supported || !!pending}
-									onclick={() =>
-										void perform(row.name, () => row.setKnown(!row.known))}
-								>
-									{row.known ? "Forget" : "Learn"}
-								</StudyButton>
-							{/if}
-							{#if kind === "cooking"}
-								<ConfirmAction
-									title={`Reset ${row.name} cooking progress?`}
-									description="Clear the recorded cooking entry. The game counts an existing entry as cooked even when its count is zero. Undo can restore it."
-									label={`Reset ${row.name} count`}
-									triggerLabel="Reset"
-									disabled={!row.countSupported ||
-										!row.hasCookedEntry ||
-										!!pending}
-									commit={row.reset}
-								/>
-							{:else}
-								<StudyButton
-									aria-label={`Reset ${row.name} count`}
-									disabled={!row.countSupported || !row.count || !!pending}
-									onclick={() => void perform(row.name, row.reset)}
-								>
-									Reset
-								</StudyButton>
-							{/if}
-						</div>
-					</div>
-					{#if row.reason}
-						<p class="reason">{row.reason}</p>
-					{/if}
-				</section>
-			{:else}
-				<StudyAlert title="No recipes match your search">
-					<p>Try another name or recipe filter.</p>
-				</StudyAlert>
-			{/each}
-		</div>
-		{#if rows.length > shown.length}
-			<StudyButton onclick={() => (limit += 24)}>
-				Show more recipes ({rows.length - shown.length} remaining)
-			</StudyButton>
-		{/if}
-	{/key}
-{:else}
-	<StudyAlert
-		title="Recipes unavailable"
-		tone="warning"
-	>
-		<p>{domain?.reason ?? "No supported farmer is available."}</p>
-	</StudyAlert>
-{/if}
+						{#if row.reason}
+							<p class="reason">{row.reason}</p>
+						{/if}
+					</section>
+				{:else}
+					<StudyAlert title="No recipes match your search">
+						<p>Try another name or recipe filter.</p>
+					</StudyAlert>
+				{/each}
+			</div>
+			{#if rows.length > shown.length}
+				<StudyButton onclick={() => (limit += 24)}>
+					Show more recipes ({rows.length - shown.length} remaining)
+				</StudyButton>
+			{/if}
+		{/key}
+	{:else}
+		<StudyAlert
+			title="Recipes unavailable"
+			tone="warning"
+		>
+			<p>{domain?.reason ?? "No supported farmer is available."}</p>
+		</StudyAlert>
+	{/if}
+{/snippet}
 
 <style>
 	.heading {
@@ -328,9 +342,7 @@
 		margin: 8px 0 0;
 	}
 	.categories {
-		display: flex;
-		gap: 8px;
-		margin: 20px 0 12px;
+		margin-top: 20px;
 	}
 	.progress-help {
 		color: #694621;

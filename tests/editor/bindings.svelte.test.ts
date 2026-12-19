@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/svelte";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import { flushSync, mount, unmount } from "svelte";
 import { expect, it } from "vitest";
@@ -63,6 +64,10 @@ it("a centrally handled defect shows one toast and the mounted UI can keep editi
 	const component = mount(Probe, { target, props: { model: opened.model } });
 	try {
 		flushSync();
+		// The production presenter must exist before the first announcement.
+		const region = target.querySelector('[role="status"]');
+		expect(region?.getAttribute("aria-live")).toBe("polite");
+		expect(region?.querySelector(".toast")).toBeNull();
 		expect(
 			await opened.model.commands.transact(
 				Effect.die(new Error("test defect")),
@@ -70,11 +75,45 @@ it("a centrally handled defect shows one toast and the mounted UI can keep editi
 		).toBeNull();
 		flushSync();
 		expect(target.querySelectorAll(".toast")).toHaveLength(1);
+		// Identical successes wait independently. Only the front message is readable.
+		opened.model.showNotice("Item data refreshed", "success");
+		opened.model.showNotice("Item data refreshed", "success");
+		const { registry, notice } = opened.model.atomBindings;
+		expect(registry.get(notice)).toHaveLength(3);
+		await waitFor(() => {
+			expect(target.querySelectorAll(".toast")).toHaveLength(1);
+			expect(target.querySelector(".toast")?.textContent).toContain(
+				"Item data refreshed",
+			);
+		});
+		expect(Boolean(region?.querySelector(".deeper-card"))).toBe(true);
+		const front = target.querySelector(".toast button");
+		const departing = front?.closest(".front-card");
+		const beforeDismiss = departing?.getBoundingClientRect();
+		front?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+		flushSync();
+		await Promise.resolve();
+		// The outgoing card keeps its painted position while the stack reflows.
+		expect(departing?.classList.contains("leaving")).toBe(true);
+		expect(departing?.getBoundingClientRect().top).toBeCloseTo(
+			beforeDismiss?.top ?? NaN,
+		);
+		await waitFor(() => {
+			expect(target.querySelectorAll(".toast")).toHaveLength(1);
+			expect(target.querySelector(".toast button")).not.toBe(front);
+		});
+		expect(registry.get(notice)).toHaveLength(2);
+		expect(registry.get(notice)[0]?.message).toContain("couldn’t be completed");
+		expect(Boolean(region?.querySelector(".back-card"))).toBe(true);
 		const outcome = await opened.model.commands.transact(
 			setCalendarDate({ day: 8 }),
 		);
 		flushSync();
 		expect(outcome && Result.isSuccess(outcome)).toBe(true);
+		// A later edit leaves the remaining confirmation visible until dismissal.
+		expect(target.querySelector(".toast.success")?.textContent).toContain(
+			"Item data refreshed",
+		);
 		expect(
 			target.querySelector('[aria-label="Adapter day"]')?.textContent?.trim(),
 		).toBe("8");

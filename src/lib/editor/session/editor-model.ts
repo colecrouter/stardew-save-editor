@@ -29,6 +29,7 @@ import {
 import { setCalendarDate } from "../calendar/calendar-operations.ts";
 import {
 	forcedWeather,
+	formatDate,
 	type GameDate,
 	greenRainDay,
 	MAX_YEAR,
@@ -435,19 +436,30 @@ export const makeEditorModel = (
 		const pendingAtom = Atom.make(0).pipe(Atom.keepAlive);
 		// Notifications belong to the session boundary, not individual features.
 		// Store only a generic message; no document or operation payload is logged.
-		const noticeAtom = Atom.make<
-			| { id: number; message: string; successRevision?: number | undefined }
-			| undefined
-		>(undefined).pipe(Atom.keepAlive);
+		type NoticeKind = "success" | "info" | "warning" | "error";
+		type Notice = {
+			id: number;
+			message: string;
+			kind: NoticeKind;
+		};
+		const noticeAtom = Atom.make<readonly Notice[]>([]).pipe(Atom.keepAlive);
 		let noticeId = 0;
+		const showNotice = (message: string, kind: NoticeKind) => {
+			if (closed || !registry) return;
+			// Each action gets its own card and timer, even when its message matches.
+			// The presenter sets aside older cards until it has room to show them.
+			registry.set(noticeAtom, [
+				...registry.get(noticeAtom),
+				{ id: ++noticeId, message, kind },
+			]);
+		};
 		// Commands and the file-owned observer share one defect reporter. A failed
 		// observer cannot safely retry arbitrary projection code; tell the owner to
 		// reopen rather than silently leaving a permanently stale screen.
 		const reportCause = (cause: Cause.Cause<unknown>, message: string) => {
 			if (Cause.hasInterruptsOnly(cause)) return;
 			console.error("V2 command defect", Cause.pretty(cause));
-			if (!closed && registry)
-				registry.set(noticeAtom, { id: ++noticeId, message });
+			showNotice(message, "error");
 		};
 
 		// Serialize commands and export together: an export requested after Apply
@@ -571,14 +583,6 @@ export const makeEditorModel = (
 					revision: publication.chestRevision,
 					projection: chests,
 				};
-				// A success message describes the revision that produced it.
-				// Undo and subsequent edits dismiss it before publishing newer data.
-				const notice = registry.get(noticeAtom);
-				if (
-					notice?.successRevision !== undefined &&
-					notice.successRevision < next.revision
-				)
-					registry.set(noticeAtom, undefined);
 				registry.set(viewAtom, next);
 				registry.set(itemMetadataAtom, publication.catalog);
 				// Selection belongs to the file, not a page index. Preserve its
@@ -813,6 +817,20 @@ export const makeEditorModel = (
 						: live().endEdit(key);
 				}, true),
 		};
+		// Read the history entry inside the command queue, after preceding edits
+		// have published. A queued shortcut may run against a newer history cursor.
+		const stepHistory = (direction: "undo" | "redo") =>
+			submit(() => {
+				const before = registry?.get(viewAtom);
+				const entry =
+					direction === "undo"
+						? before?.entries.findLast((row) => row.applied)
+						: before?.entries.find((row) => !row.applied);
+				return Effect.map(
+					publishEffect(publication()[direction]),
+					() => entry?.label,
+				);
+			});
 		const commands = {
 			/** Build a detached immutable export comparison only for review consumers.
 			 * The file queue orders it after pending writes; viewing never creates an
@@ -961,8 +979,8 @@ export const makeEditorModel = (
 						publication().execute(actions, undefined, expectedRevision),
 					),
 				),
-			undo: () => submit(() => publishEffect(publication().undo)),
-			redo: () => submit(() => publishEffect(publication().redo)),
+			undo: () => stepHistory("undo"),
+			redo: () => stepHistory("redo"),
 			export: () =>
 				submit(() =>
 					Effect.gen(function* () {
@@ -990,8 +1008,16 @@ export const makeEditorModel = (
 					: { year: 1, season: SEASONS[0], day: 1 },
 				revision: state?.revision ?? -1,
 				available: state !== undefined,
-				commit: (value: GameDate) =>
-					commands.transact(setCalendarDate(value), state?.revision),
+				commit: async (value: GameDate) => {
+					const result = await commands.transact(
+						setCalendarDate(value),
+						state?.revision,
+					);
+					// The calendar stages input separately. Announce only the committed Apply.
+					if (result && Result.isSuccess(result))
+						showNotice(`Farm date set to ${formatDate(value)}.`, "success");
+					return result;
+				},
 			})),
 		};
 
@@ -1028,16 +1054,15 @@ export const makeEditorModel = (
 					});
 				},
 			} satisfies Readable<string | undefined>,
-			showNotice: (message: string, kind: "success" | "error") => {
-				if (!closed && registry)
-					registry.set(noticeAtom, {
-						id: ++noticeId,
-						message,
-						successRevision:
-							kind === "success" ? registry.get(viewAtom)?.revision : undefined,
-					});
+			showNotice,
+			dismissNotice: (id: number) => {
+				if (!registry) return;
+				// A delayed timeout can only dismiss the card that started it.
+				registry.set(
+					noticeAtom,
+					registry.get(noticeAtom).filter((notice) => notice.id !== id),
+				);
 			},
-			dismissNotice: () => registry?.set(noticeAtom, undefined),
 			// Promise/rejection adapters remain for the original comparator tests.
 			// Rendered editing flows use commands and never inspect defect causes.
 			view,

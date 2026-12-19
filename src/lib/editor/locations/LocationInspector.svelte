@@ -1276,7 +1276,7 @@
 				edit.revision,
 			);
 			if (result && Result.isSuccess(result)) {
-				// Stamp the success notice after the edit's revision publishes.
+				// Let the map render the committed edit before announcing it.
 				await tick();
 				model.showNotice(edit.success, "success");
 			} else if (result && !confirmed)

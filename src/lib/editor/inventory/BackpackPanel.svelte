@@ -45,12 +45,19 @@
 	let organizing = $state(false);
 	async function organize(ownerId: string) {
 		if (organizing) return;
+		// Capture the container before the user can browse elsewhere.
+		const name = owners.find((owner) => owner.ownerId === ownerId)?.name;
 		organizing = true;
 		operationError = "";
 		try {
 			const result = await storage.organize(ownerId);
 			if (result && Result.isFailure(result))
 				operationError = result.failure.message;
+			else if (result)
+				model.showNotice(
+					name ? `Organized ${name}.` : "Organized inventory.",
+					"success",
+				);
 		} finally {
 			organizing = false;
 		}
@@ -111,7 +118,9 @@
 			selected?.entityId
 		);
 	}
-	type SlotChange = { kind: "add"; catalogId: string } | { kind: "remove" };
+	type SlotChange =
+		| { kind: "add"; catalogId: string; name?: string | undefined }
+		| { kind: "remove" };
 	// Keep clothing and footwear together before accessories in the grid.
 	const equipmentOrder = [
 		"hat",
@@ -194,8 +203,15 @@
 		if (!result) return false;
 		if (Result.isFailure(result)) {
 			if (selection.isCurrent(version)) operationError = result.failure.message;
+			else model.showNotice(result.failure.message, "error");
 			return false;
 		}
+		// Announce the captured item before focus follows its committed replacement.
+		const name = change.kind === "add" ? change.name : target.name;
+		model.showNotice(
+			`${change.kind === "add" ? "Added" : "Removed"} ${name || "item"}.`,
+			"success",
+		);
 		// The exact committed replacement pair keeps selection stable even if a later
 		// queued Undo runs before this callback completes. Later user selection wins.
 		if (selection.followReplacement(result.success.entityId, version)) {
@@ -484,7 +500,13 @@
 								: "backpack"}
 							error={operationError}
 							canFocusSearch={canFocusPicker}
-							onadd={(id) => changeSlot({ kind: "add", catalogId: id })}
+							onadd={(id) =>
+								changeSlot({
+									kind: "add",
+									catalogId: id,
+									name: catalog.catalogChoices.find((item) => item.id === id)
+										?.name,
+								})}
 						/>
 					{:catch}
 						<div class="empty-detail">

@@ -171,6 +171,19 @@
 		const result = await action();
 		if (result && Result.isFailure(result)) error = result.failure.message;
 	}
+	// Buttons and shortcuts share the same history feedback. Expected failures
+	// need a workspace notice because the affected field may be off-screen.
+	async function performHistory(action: "undo" | "redo") {
+		const result = await model.commands[action]();
+		if (!result) return;
+		if (Result.isFailure(result))
+			model.showNotice(result.failure.message, "error");
+		else if (result.success)
+			model.showNotice(
+				`${action === "undo" ? "Undid" : "Redid"}: ${result.success}`,
+				"info",
+			);
+	}
 	// Resolve platform hints after hydration, without browser globals during SSR.
 	let appleShortcuts = $state(false);
 	onMount(() => {
@@ -190,7 +203,7 @@
 		// Consume only an available save-history command. The existing command
 		// boundary serializes it with edits and reports expected errors/defects.
 		event.preventDefault();
-		void perform(action === "undo" ? model.commands.undo : model.commands.redo);
+		void performHistory(action);
 	}
 </script>
 
@@ -208,7 +221,6 @@
 />
 
 <div class="editor study-theme">
-	<CommandToasts {model} />
 	{#snippet sectionLinks(mode: "links" | "mobile" | "label" | "icon")}
 		{#snippet sectionLink(
 			id: string,
@@ -411,7 +423,7 @@
 							title={appleShortcuts ? "Undo (⌘Z)" : "Undo (Ctrl+Z)"}
 							aria-keyshortcuts={undoKeys}
 							disabled={!view.current?.canUndo}
-							onclick={() => void perform(model.commands.undo)}
+							onclick={() => void performHistory("undo")}
 						>
 							<StudyIcon
 								name="undo"
@@ -429,7 +441,7 @@
 								: "Redo (Ctrl+Y or Ctrl+Shift+Z)"}
 							aria-keyshortcuts={redoKeys}
 							disabled={!view.current?.canRedo}
-							onclick={() => void perform(model.commands.redo)}
+							onclick={() => void performHistory("redo")}
 						>
 							<StudyIcon
 								name="redo"
@@ -595,6 +607,8 @@
 				</div>{/if}
 		{/if}
 	</EditorShell>
+
+	<CommandToasts {model} />
 
 	{#if downloadError}
 		<!-- Keep recovery in the workspace so it follows the active save. The

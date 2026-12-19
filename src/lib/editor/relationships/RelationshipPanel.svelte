@@ -87,7 +87,9 @@
 				?.add();
 			// A captured operation may finish after selection changes. Its data still
 			// belongs to the original farmer; feedback belongs only to the current one.
-			if (
+			if (result && Result.isSuccess(result))
+				model.showNotice(`Added ${name} to relationships.`, "success");
+			else if (
 				domain?.farmerId === target.farmerId &&
 				result &&
 				Result.isFailure(result)

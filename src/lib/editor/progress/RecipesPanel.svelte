@@ -77,8 +77,13 @@
 			const result = await action();
 			// Commands retain their original farmer/category. A late rejection must not
 			// appear beside a different farmer's recipe after navigation or selection.
-			if (result && Result.isFailure(result) && targetKey === target)
+			if (!result) return;
+			// Direct resets can finish after the row has left the visible list.
+			if (Result.isSuccess(result))
+				model.showNotice(`Reset ${name}.`, "success");
+			else if (targetKey === target)
 				feedback = { target, message: result.failure.message };
+			else model.showNotice(result.failure.message, "error");
 		} finally {
 			if (pending === key) pending = undefined;
 		}

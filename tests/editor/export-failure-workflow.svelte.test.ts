@@ -222,9 +222,13 @@ it.each([
 			expect(picker).toHaveBeenCalledTimes(
 				acquisitionFailure && stage !== "picker" ? 1 : 2,
 			);
-			expect(
-				page.queryByText(`${message} Your edits are still open.`),
-			).toBeNull();
+			await fireEvent.click(page.getByRole("button", { name: "Done" }));
+			await waitForIO(() => {
+				expect(page.queryByRole("dialog", { name: "Export save" })).toBeNull();
+				expect(
+					page.queryByText(`${message} Your edits are still open.`),
+				).toBeNull();
+			});
 			expect(
 				page.getByText(/The original file could not be backed up/),
 			).toBeTruthy();

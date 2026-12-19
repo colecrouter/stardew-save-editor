@@ -159,6 +159,7 @@
 	let exporting = $state(false);
 	let exportStatus = $state("");
 	let exportFeedback = $state<ExportFeedback>();
+	let exportNoticeId: number | undefined;
 	let pickerAvailable = $state(false);
 
 	onMount(() => {
@@ -167,9 +168,13 @@
 	});
 
 	function showExport(open: boolean) {
-		// Keep recovery after closing to edit. A receipt completed in the
-		// background remains available until the user closes it after viewing.
-		if (!open && !exporting && exportFeedback?.outcome !== "failed")
+		// The dialog takes ownership of its background notification on reopen.
+		// Keep a failure available for recovery after closing to edit.
+		if (open && exportNoticeId !== undefined) {
+			model.dismissNotice(exportNoticeId);
+			exportNoticeId = undefined;
+		}
+		if (!open && exportFeedback?.outcome !== "failed")
 			exportFeedback = undefined;
 		exportOpen = open;
 	}
@@ -188,17 +193,18 @@
 			);
 			if (feedback.outcome === "cancelled" || feedback.outcome === "abandoned")
 				return;
-			exportFeedback = feedback;
-			// Closing the dialog leaves the attempt running. Surface its outcome
-			// in the editor as well, since the modal is no longer visible.
+			// Keep failed attempts available for recovery. A background success
+			// is announced once and must never stand in for a later export.
+			exportFeedback =
+				exportOpen || feedback.outcome === "failed" ? feedback : undefined;
 			if (!exportOpen) {
 				if (feedback.outcome === "failed")
-					model.showNotice(
+					exportNoticeId = model.showNotice(
 						`${feedback.message} Your edits are still open.`,
 						"error",
 					);
 				else
-					model.showNotice(
+					exportNoticeId = model.showNotice(
 						feedback.outcome === "written"
 							? "Save exported."
 							: "Download started.",

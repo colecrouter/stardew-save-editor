@@ -62,7 +62,10 @@ export function startEditorExport(
 		if (signal.aborted) return { outcome: "abandoned" } as const;
 		// A live export command can return null after handling a defect.
 		// The dialog still needs a preparation failure for that attempt.
-		if (!result) return { outcome: "failed", stage: "export" } as const;
+		if (!result) {
+			report("export", "failed");
+			return { outcome: "failed", stage: "export" } as const;
+		}
 		if (Result.isFailure(result)) {
 			report("export", "export_rejected");
 			return { outcome: "export_rejected", result } as const;

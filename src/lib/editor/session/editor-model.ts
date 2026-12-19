@@ -441,6 +441,7 @@ export const makeEditorModel = (
 			id: number;
 			message: string;
 			kind: NoticeKind;
+			historyId: number | undefined;
 		};
 		const noticeAtom = Atom.make<readonly Notice[]>([]).pipe(Atom.keepAlive);
 		let noticeId = 0;
@@ -448,10 +449,17 @@ export const makeEditorModel = (
 			if (closed || !registry) return;
 			// Each action gets its own card and timer, even when its message matches.
 			// The presenter sets aside older cards until it has room to show them.
+			const id = ++noticeId;
+			const historyId =
+				kind === "success"
+					? registry.get(viewAtom)?.entries.findLast((entry) => entry.applied)
+							?.id
+					: undefined;
 			registry.set(noticeAtom, [
 				...registry.get(noticeAtom),
-				{ id: ++noticeId, message, kind },
+				{ id, message, kind, historyId },
 			]);
+			return id;
 		};
 		// Commands and the file-owned observer share one defect reporter. A failed
 		// observer cannot safely retry arbitrary projection code; tell the owner to
@@ -834,14 +842,14 @@ export const makeEditorModel = (
 						? before?.entries.findLast((row) => row.applied)
 						: before?.entries.find((row) => !row.applied);
 				return Effect.map(publishEffect(publication()[direction]), () => {
-					// Undo can invalidate earlier success statements. Keep history
-					// notices themselves so repeated Undo and Redo still stack.
+					// Only the reverted entry's confirmations become stale. Other
+					// applied edits and repeated history notices still stack.
 					if (entry && direction === "undo" && registry)
 						registry.set(
 							noticeAtom,
 							registry
 								.get(noticeAtom)
-								.filter((notice) => notice.kind !== "success"),
+								.filter((notice) => notice.historyId !== entry.id),
 						);
 					return entry?.label;
 				});

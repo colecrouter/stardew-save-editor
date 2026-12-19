@@ -14,28 +14,31 @@
 	const notices = useAtomValue(() => model.atomBindings.notice);
 	const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
 	const front = $derived(notices.current.at(-1));
-	let stack: HTMLDivElement;
+	let stack: HTMLDivElement | undefined;
+
+	// When a replacement removes the focused dismiss button, transfer focus
+	// to the new one. Leave focus alone if the user is working elsewhere.
+	$effect.pre(() => {
+		if (!front || paused || !stack?.contains(document.activeElement)) return;
+		void tick().then(() =>
+			stack
+				?.querySelector<HTMLButtonElement>(".front-card:not(.leaving) button")
+				?.focus(),
+		);
+	});
 
 	function dismissFront(id: number) {
 		// A callback from a card leaving the front cannot dismiss a waiting notice.
 		if (paused || front?.id !== id) return;
-		const card = stack.querySelector<HTMLDivElement>(
+		const card = stack?.querySelector<HTMLDivElement>(
 			".front-card:not(.leaving)",
 		);
 		// Capture the painted position, including any in-flight FLIP, before
 		// changing the grid. Pin the old card after Svelte measures the batch
 		// but before the browser can paint the new layout.
 		const bounds = card?.getBoundingClientRect();
-		const restoreFocus = card?.contains(document.activeElement);
 		model.dismissNotice(id);
 		if (card && bounds) queueMicrotask(() => pinOutgoing(card, bounds));
-		// Keep keyboard dismissal in the stack when another action is waiting.
-		if (restoreFocus)
-			void tick().then(() =>
-				stack
-					.querySelector<HTMLButtonElement>(".front-card:not(.leaving) button")
-					?.focus(),
-			);
 	}
 
 	function pinOutgoing(card: HTMLDivElement, bounds: DOMRect) {

@@ -196,7 +196,7 @@ describe("placed chest storage", () => {
 		expect(found.container.items).toEqual([]);
 	});
 
-	it("compacts plain nils on structural writes, retaining every whole nonempty record", () => {
+	it("trims trailing nils while preserving interior positions and opaque records", () => {
 		const document = fixture({
 			name: "Farm",
 			objects: [
@@ -218,7 +218,10 @@ describe("placed chest storage", () => {
 		};
 		writeChestSlots(found, slots);
 		expect(found.container.items).toEqual([
+			null,
+			null,
 			item("Potato"),
+			...Array<null>(9).fill(null),
 			{
 				$type: "$unknown",
 				$xmlType: { name: "ModItem", namespace: "" },

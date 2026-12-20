@@ -15,7 +15,7 @@ import BackpackHarness from "./BackpackHarness.svelte";
 import StorageHarness from "./StorageHarness.svelte";
 
 // Place only the two chests used by the interaction tests. The real session
-// still publishes edits to their compact slot lists through the panel subscriptions.
+// still publishes edits to their saved slots through the panel subscriptions.
 function chestFixture() {
 	const document = backpackFixture();
 	const game = requireRecord(document.SaveGame);
@@ -206,12 +206,11 @@ describe("placed chest inventory controls", () => {
 			await fireEvent.click(
 				page.getByRole("button", { name: "Add to slot 70" }),
 			);
-			// The game stores a compact list: adding through a virtual empty slot
-			// returns the new identity after it settles into the first real position.
+			// Adding through the virtual tail keeps the chosen slot and its selection.
 			await waitFor(() =>
 				expect(
 					page
-						.getByRole("button", { name: "Chest slot 1: Parsnip" })
+						.getByRole("button", { name: "Chest slot 70: Parsnip" })
 						.getAttribute("aria-pressed"),
 				).toBe("true"),
 			);
@@ -219,7 +218,7 @@ describe("placed chest inventory controls", () => {
 			await waitFor(() =>
 				expect(
 					page
-						.getByRole("button", { name: "Chest slot 1: Empty" })
+						.getByRole("button", { name: "Chest slot 70: Empty" })
 						.getAttribute("aria-pressed"),
 				).toBe("true"),
 			);
@@ -227,7 +226,7 @@ describe("placed chest inventory controls", () => {
 			await waitFor(() =>
 				expect(
 					page
-						.getByRole("button", { name: "Chest slot 1: Parsnip" })
+						.getByRole("button", { name: "Chest slot 70: Parsnip" })
 						.getAttribute("aria-pressed"),
 				).toBe("true"),
 			);
@@ -253,7 +252,7 @@ describe("placed chest inventory controls", () => {
 			).find((owner) => owner.capacity === 70);
 			if (!townChest) throw new Error("Missing Big Chest fixture");
 			// The map embeds StoragePanel with just this owner. Exercise both
-			// configurations against the same compact chest representation.
+			// configurations against the same saved chest representation.
 			const page = render(StorageHarness, {
 				model: opened.model,
 				...(entry === "Single-chest Storage"
@@ -285,7 +284,7 @@ describe("placed chest inventory controls", () => {
 					page.getByRole("button", { name: "Add to slot 70" }),
 				);
 				const parsnip = await page.findByRole("button", {
-					name: "Slot 1: Parsnip",
+					name: "Slot 70: Parsnip",
 					pressed: true,
 				});
 				await waitFor(() => expect(document.activeElement).toBe(parsnip));
@@ -294,12 +293,12 @@ describe("placed chest inventory controls", () => {
 					page.getByRole("button", { name: "Remove item" }),
 				);
 				await page.findByRole("button", {
-					name: "Slot 1: Empty",
+					name: "Slot 70: Empty",
 					pressed: true,
 				});
 				await opened.model.commands.undo();
 				await page.findByRole("button", {
-					name: "Slot 1: Parsnip",
+					name: "Slot 70: Parsnip",
 					pressed: true,
 				});
 			} finally {
@@ -345,7 +344,7 @@ describe("placed chest inventory controls", () => {
 			await waitFor(() => expect(organize.disabled).toBe(false));
 			expect(document.activeElement).toBe(search);
 			expect(
-				page.getByRole("button", { name: "Slot 1: Wood", pressed: true }),
+				page.getByRole("button", { name: "Slot 70: Wood", pressed: true }),
 			).toBeTruthy();
 		} finally {
 			release.resolve();

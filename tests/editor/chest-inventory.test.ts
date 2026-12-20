@@ -138,7 +138,7 @@ describe("placed chest inventory boundary", () => {
 			}),
 	);
 	it.effect(
-		"moves chest records into actual backpack slots and compacts both XML and matching identities",
+		"moves chest records to exact backpack slots and leaves the chest gap and handles in place",
 		() =>
 			Effect.gen(function* () {
 				const original = fixture(),
@@ -152,10 +152,12 @@ describe("placed chest inventory boundary", () => {
 					chest(original).slots[0],
 				);
 				expect(chest(after.document).container.items).toEqual([
+					null,
 					chest(original).slots[1],
 				]);
 				expect(after.identities["1"]?.[1]).toBe(request.entityId);
-				expect(after.identities[id]?.[0]).toBe(before.identities[id]?.[1]);
+				expect(after.identities[id]?.[1]).toBe(before.identities[id]?.[1]);
+				expect(after.identities[id]?.[0]).toBe(before.identities["1"]?.[1]);
 				expect(chest(after.document).container["customModData"]).toEqual({
 					owner: "007",
 				});
@@ -168,7 +170,7 @@ describe("placed chest inventory boundary", () => {
 			}),
 	);
 	it.effect(
-		"rejects an opaque backpack nil that compact chest serialization cannot preserve",
+		"rejects an opaque backpack nil that chest serialization cannot preserve",
 		() =>
 			Effect.gen(function* () {
 				const original = fixture(),
@@ -218,7 +220,7 @@ describe("placed chest inventory boundary", () => {
 			}),
 	);
 	it.effect(
-		"adds to virtual slots with trusted defaults, compacts, removes, and restores exact singleton/empty shapes",
+		"keeps the chosen virtual slot across XML export, removal, and Undo",
 		() =>
 			Effect.gen(function* () {
 				for (const contents of [[], [item()]]) {
@@ -236,18 +238,29 @@ describe("placed chest inventory boundary", () => {
 					]);
 					const added = yield* session.snapshot,
 						newId = `item:${added.nextIdentity}`;
-					expect(added.identities[id]).toContain(newId);
+					expect(added.identities[id]?.[35]).toBe(newId);
+					const placed = chest(added.document).container.items;
+					expect(placed).toEqual([
+						...contents,
+						...Array<null>(35 - contents.length).fill(null),
+						item("Sneakers"),
+					]);
+					const reopened = parser.parse(exportDocument(added.document));
+					// The XML codec may normalize item fields. Compare the saved
+					// positions and item IDs separately from the record payload.
 					expect(
-						chest(added.document).slots.filter(
-							(value) =>
-								value !== null &&
-								typeof value === "object" &&
-								!("@_xsi:nil" in value),
+						chest(reopened).container.items?.map(
+							(slot) => slot?.itemId ?? null,
 						),
-					).toHaveLength(contents.length === 0 ? 1 : 2);
+					).toEqual(placed?.map((slot) => slot?.itemId ?? null));
 					yield* session.execute([
 						{ type: "backpack-remove", ownerId: id, entityId: newId },
 					]);
+					// An emptied tail need not be serialized. The slot is still
+					// available in the projected grid and Undo restores the item.
+					expect(
+						chest((yield* session.snapshot).document).container.items,
+					).toEqual(contents);
 					yield* session.undo;
 					expect((yield* session.snapshot).document).toEqual(added.document);
 					yield* session.undo;
@@ -404,24 +417,22 @@ describe("placed chest inventory boundary", () => {
 			}),
 	);
 
-	it.effect(
-		"does not compact a self-drop or erase redo for an imported plain-nil gap",
-		() =>
-			Effect.gen(function* () {
-				const original = fixture([nil, item()]),
-					id = ownerId(original),
-					session = yield* makeHistorySession(original),
-					before = yield* session.snapshot;
-				yield* session.execute([move(before, id, 1, "1", 1)]);
-				yield* session.undo;
-				yield* session.execute([move(before, id, 1, id, 1)]);
-				const after = yield* session.snapshot;
-				expect(after.document).toEqual(original);
-				expect(after.identities).toEqual(before.identities);
-				expect(after.cursor).toBe(0);
-				yield* session.redo;
-				expect((yield* session.snapshot).cursor).toBe(1);
-			}),
+	it.effect("leaves imported nil gaps and Redo untouched on a self-drop", () =>
+		Effect.gen(function* () {
+			const original = fixture([nil, item()]),
+				id = ownerId(original),
+				session = yield* makeHistorySession(original),
+				before = yield* session.snapshot;
+			yield* session.execute([move(before, id, 1, "1", 1)]);
+			yield* session.undo;
+			yield* session.execute([move(before, id, 1, id, 1)]);
+			const after = yield* session.snapshot;
+			expect(after.document).toEqual(original);
+			expect(after.identities).toEqual(before.identities);
+			expect(after.cursor).toBe(0);
+			yield* session.redo;
+			expect((yield* session.snapshot).cursor).toBe(1);
+		}),
 	);
 	it.effect(
 		"preserves imported overflow records and restores their extra identity on Undo",

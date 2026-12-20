@@ -63,7 +63,7 @@ export function inventoryContainers(
 			kind: "chest",
 			storage: chest,
 			slots: chest.slots,
-			// The writer compacts only null slots and preserves all stored item records.
+			// The writer omits unused trailing slots and keeps every occupied index.
 			write: (slots) => writeChestSlots(chest, slots),
 		});
 	}

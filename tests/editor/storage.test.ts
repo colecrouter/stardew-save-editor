@@ -96,11 +96,11 @@ describe("storage command boundary", () => {
 			}),
 	);
 	it.effect(
-		"organizes a compact chest and preserves each item handle and all raw members",
+		"packs chest gaps on Organize and preserves each item handle and raw member",
 		() =>
 			Effect.gen(function* () {
 				const { document } = fixture([
-						[item("Wood"), item("Parsnip"), item("Rusty Sword")],
+						[item("Wood"), null, item("Parsnip"), item("Rusty Sword")],
 					]),
 					session = yield* makeHistorySession(document),
 					before = yield* session.snapshot;
@@ -112,12 +112,14 @@ describe("storage command boundary", () => {
 					result = required(discoverPlacedChests(after.document)[0]);
 				expect(result.container["customModData"]).toEqual({ opaque: "007" });
 				expect(result.slots[0]).toMatchObject({ name: "Rusty Sword" });
-				expect(handle(after, chest.id, 0)).toBe(handle(before, chest.id, 2));
+				// Organize is the explicit action that closes gaps and sorts.
+				expect(result.serializedLength).toBe(3);
+				expect(handle(after, chest.id, 0)).toBe(handle(before, chest.id, 3));
 				expect(after.identities[chest.id]).toHaveLength(36);
 			}),
 	);
 	it.effect(
-		"transfers a captured set atomically and follows handles through source compaction",
+		"transfers a captured set atomically and trims an emptied source",
 		() =>
 			Effect.gen(function* () {
 				const { document } = fixture(),

@@ -11,10 +11,8 @@
 	import { createInventoryDrag } from "./inventory-drag.svelte.ts";
 	import { createBackpackSelection } from "./inventory-selection.svelte.ts";
 	import { createInventorySlotActions } from "./inventory-slot-actions.svelte.ts";
-	import {
-		type InventorySlot,
-		isEquipmentSlot as isEquipment,
-	} from "./inventory-slot.ts";
+	import { isEquipmentSlot as isEquipment } from "./inventory-slot.ts";
+	import InventoryGrid from "./InventoryGrid.svelte";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
 	import InventorySlotDetails from "./InventorySlotDetails.svelte";
 	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
@@ -131,25 +129,7 @@
 			(a, b) => equipmentOrder.indexOf(a.key) - equipmentOrder.indexOf(b.key),
 		),
 	);
-	function slotLabel(item: InventorySlot) {
-		const name = item.empty ? "Empty" : item.name;
-		if (isEquipment(item)) return `${item.label}: ${name}`;
-		const owner = selection.ownerOf(item);
-		const label = owner?.kind === "chest" ? "Chest slot" : "Slot";
-		return `${label} ${item.slot + 1}: ${name}`;
-	}
 </script>
-
-{#snippet slot(item: InventorySlot)}
-	<InventorySlotButton
-		{item}
-		label={slotLabel(item)}
-		active={selected?.entityId === item.entityId}
-		disabled={organizing || moving}
-		{drag}
-		onclick={drag.click}
-	/>
-{/snippet}
 
 <div class="inventory-workbench">
 	<div class="inventory-heading">
@@ -192,7 +172,14 @@
 							{#each equipment as item (item.entityId)}
 								<div class="equipment-entry">
 									<span class="equipment-label">{item.label}</span>
-									{@render slot(item)}
+									<InventorySlotButton
+										{item}
+										label={`${item.label}: ${item.empty ? "Empty" : item.name}`}
+										active={selected?.entityId === item.entityId}
+										disabled={organizing || moving}
+										{drag}
+										onclick={drag.click}
+									/>
 								</div>
 							{/each}
 						</div>
@@ -213,11 +200,13 @@
 								Organize backpack
 							</button>
 						</div>
-						<div class="slots">
-							{#each backpack.slots as item (item.entityId)}
-								{@render slot(item)}
-							{/each}
-						</div>
+						<InventoryGrid
+							slots={backpack.slots}
+							activeId={selected?.entityId}
+							disabled={organizing || moving}
+							{drag}
+							onclick={drag.click}
+						/>
 					</section>
 				{:else}
 					<p role="status">
@@ -280,14 +269,15 @@
 						{#if chest}
 							<p class="chest-location">{chest.location}</p>
 							{#if chest.supported}
-								<div
-									class="slots"
-									aria-label={chest.name}
-								>
-									{#each chest.slots as item (item.entityId)}
-										{@render slot(item)}
-									{/each}
-								</div>
+								<InventoryGrid
+									slots={chest.slots}
+									label={chest.name}
+									slotPrefix="Chest slot"
+									activeId={selected?.entityId}
+									disabled={organizing || moving}
+									{drag}
+									onclick={drag.click}
+								/>
 							{:else}
 								<StudyAlert
 									tone="warning"
@@ -503,19 +493,6 @@
 	.backpack-heading span {
 		font-size: 17px;
 		color: #694621;
-	}
-	.slots {
-		display: grid;
-		padding: 4px;
-		border: 2px solid #b98b52;
-		background: #d9a35f;
-		/* Cap at twelve columns, then wrap by available space rather than viewport.
-		   Every target remains at least 44px, including framed phone grids. */
-		grid-template-columns: repeat(
-			auto-fill,
-			minmax(max(44px, calc((100% - 22px) / 12)), 1fr)
-		);
-		gap: 2px;
 	}
 	.inspector {
 		/* A named detail area gives both the editor and catalog a permanent home.

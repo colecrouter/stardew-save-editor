@@ -17,7 +17,7 @@
 	import { createInventorySlotActions } from "../inventory/inventory-slot-actions.svelte.ts";
 	import type { InventorySlot } from "../inventory/inventory-slot.ts";
 	import type { InventorySlotView } from "../inventory/inventory-views.ts";
-	import InventorySlotButton from "../inventory/InventorySlotButton.svelte";
+	import InventoryGrid from "../inventory/InventoryGrid.svelte";
 	import InventorySlotDetails from "../inventory/InventorySlotDetails.svelte";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import QualityBadge from "../inventory/QualityBadge.svelte";
@@ -257,8 +257,20 @@
 		if (control.isConnected && current) control.value = current;
 	}
 
-	const label = (item: InventorySlotView) =>
-		`Slot ${item.slot + 1}: ${item.empty ? "Empty" : item.name}`;
+	// The screen supplies search and batch state. The grid owns the shared
+	// layout, labels and drop targets for every numbered slot.
+	const activeId = $derived(
+		inspected?.entityId ??
+			(selectMany && !picked.length ? batchSeed : undefined),
+	);
+	function isDimmed(item: InventorySlotView) {
+		return (
+			inspected?.entityId !== item.entityId &&
+			search.trim() !== "" &&
+			!item.empty &&
+			!matchIds.has(item.entityId)
+		);
+	}
 </script>
 
 <div class="storage">
@@ -507,26 +519,16 @@
 							<p>{owner.reason}</p>
 						</StudyAlert>
 					{:else}
-						<div class="slots">
-							{#each owner.slots as item (item.entityId)}
-								<InventorySlotButton
-									{item}
-									label={label(item)}
-									active={inspected?.entityId === item.entityId ||
-										(selectMany &&
-											!picked.length &&
-											batchSeed === item.entityId)}
-									picked={picked.includes(item.entityId)}
-									dimmed={inspected?.entityId !== item.entityId &&
-										!!search.trim() &&
-										!item.empty &&
-										!matchIds.has(item.entityId)}
-									disabled={controlsBusy}
-									{drag}
-									onclick={select}
-								/>
-							{/each}
-						</div>
+						<InventoryGrid
+							slots={owner.slots}
+							{activeId}
+							pickedIds={picked}
+							{isDimmed}
+							disabled={controlsBusy}
+							{drag}
+							onclick={select}
+							--inventory-grid-margin-top="10px"
+						/>
 					{/if}
 				</section>
 			{:else}
@@ -744,12 +746,6 @@
 		border: 2px solid #b98b52;
 		background: #fff2d3;
 	}
-	.slots {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, 44px);
-		gap: 4px;
-		margin-top: 10px;
-	}
 	aside {
 		min-width: 0;
 		height: 100%;
@@ -849,9 +845,6 @@
 		.type {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 4px;
-		}
-		.slots {
-			gap: 3px;
 		}
 	}
 </style>

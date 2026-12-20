@@ -164,27 +164,26 @@ describe("application file workflow", () => {
 				expect(page.getByRole("button", { name: "Export save" })).toBeTruthy(),
 			);
 			await fireEvent.click(page.getByRole("button", { name: "Export save" }));
-			// The recovery toast exposes the write failure and owns the retry action.
-			const recovery = await page.findByRole("region", {
-				name: "Export recovery",
+			await fireEvent.click(
+				await page.findByRole("button", { name: "Choose save location" }),
+			);
+			// The export dialog exposes the write failure and owns the retry action.
+			const recovery = await page.findByRole("dialog", {
+				name: "Export save",
 			});
-			expect(recovery.textContent).toContain(
+			const failure = await page.findByText(
 				"The edited save couldn't be written to the selected file. Your edits are still open.",
 			);
+			expect(recovery.contains(failure)).toBe(true);
 			await fireEvent.click(
 				page.getByRole("button", { name: "Try exporting again" }),
 			);
 			await waitFor(() => expect(picker).toHaveBeenCalledTimes(2));
+			await page.findByText("Save exported");
+			await fireEvent.click(page.getByRole("button", { name: "Done" }));
 			await waitFor(() =>
-				expect(
-					page
-						.getByRole("button", { name: "Export save" })
-						.hasAttribute("disabled"),
-				).toBe(false),
+				expect(page.queryByRole("dialog", { name: "Export save" })).toBeNull(),
 			);
-			expect(
-				page.queryByRole("region", { name: "Export recovery" }),
-			).toBeNull();
 			expect(
 				page.getByText(/The original file could not be backed up/),
 			).toBeTruthy();

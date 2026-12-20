@@ -83,7 +83,10 @@ it("previews calendar events without writing until Apply and restores the saved 
 		expect((await opened.model.snapshot()).entries).toHaveLength(
 			before.entries.length + 1,
 		);
+		// Staging stays quiet; the explicit Apply announces the committed date.
+		await page.findByText(/^Farm date set to .*13/);
 		await fireEvent.click(page.getByRole("button", { name: "Undo" }));
+		await page.findByText(/^Undid: Set date to /);
 		await waitFor(async () =>
 			expect((await opened.model.snapshot()).document).toEqual(before.document),
 		);

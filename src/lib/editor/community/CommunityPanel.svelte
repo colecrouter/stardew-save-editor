@@ -5,7 +5,6 @@
 
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import StudyAside from "../../ui/kit/StudyAside.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
@@ -79,6 +78,11 @@
 					roomId: targetRoom.id,
 					message: result.failure.message,
 				};
+			else if (result)
+				model.showNotice(
+					value ? `Completed ${targetRoom.name}.` : `Reset ${targetRoom.name}.`,
+					"success",
+				);
 		} finally {
 			roomBusy = false;
 		}
@@ -99,16 +103,21 @@
 		if (!target || membershipBusy) return;
 		membershipBusy = true;
 		membershipError = "";
+		const joining = desiredMembership;
 		try {
-			const result = await target.membershipChange(
-				desiredMembership,
-				membershipRevision,
-			);
+			const result = await target.membershipChange(joining, membershipRevision);
 			// Noncompletion already reached the shared defect/cancellation boundary.
 			// Expected failures stay in the open dialog so the user can retry or cancel.
 			if (!result) return;
 			if (Result.isFailure(result)) membershipError = result.failure.message;
-			else membershipOpen = false;
+			else {
+				membershipOpen = false;
+				// Confirm the selected route after the dialog closes.
+				model.showNotice(
+					joining ? "Added Joja membership." : "Removed Joja membership.",
+					"success",
+				);
+			}
 		} finally {
 			membershipBusy = false;
 		}
@@ -170,12 +179,15 @@
 					</label>
 				</fieldset>
 
-				<StudyAside title="A change of route">
+				<StudyAlert
+					title="A change of route"
+					landmark
+				>
 					<p>
 						Completed rooms keep their restoration benefits. This edit does not
 						spend gold or remove items.
 					</p>
-				</StudyAside>
+				</StudyAlert>
 
 				{#if membershipError}
 					<StudyAlert
@@ -347,13 +359,17 @@
 				{/if}
 
 				{#if !bundles.length}
-					<StudyAside title="No saved bundles">
+					<StudyAlert
+						title="No saved bundles"
+						landmark
+					>
 						<p>No saved bundles were found for this room.</p>
-					</StudyAside>
+					</StudyAlert>
 				{/if}
 
 				{#each bundles as bundle (bundle.key)}
 					<CommunityBundleCard
+						onnotice={(message) => model.showNotice(message, "success")}
 						bundle={domain.bundle(bundle)}
 						disabled={domain.membership === undefined}
 					/>

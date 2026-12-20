@@ -82,7 +82,13 @@
 								<StepperField {field} />
 							{/each}
 						{:catch}
-							<p role="alert">Style options could not be loaded.</p>
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>Style options could not be loaded.</p>
+							</StudyAlert>
 						{/await}
 					</div>
 				</section>

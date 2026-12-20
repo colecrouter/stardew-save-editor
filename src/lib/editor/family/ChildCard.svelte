@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, untrack } from "svelte";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import { createRuneDraft } from "../fields/field.svelte.ts";
@@ -294,7 +295,12 @@
 			</div>
 		</form>
 	{:else if child.reason}
-		<p>{child.reason}</p>
+		<StudyAlert
+			tone="warning"
+			compact
+		>
+			<p>{child.reason}</p>
+		</StudyAlert>
 	{/if}
 </section>
 

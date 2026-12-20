@@ -5,6 +5,9 @@
 
 	interface Props {
 		trigger: string;
+		triggerClass?: string;
+		showClose?: boolean;
+		largeTitle?: boolean;
 		title: string;
 		description?: string;
 		children?: Snippet;
@@ -17,6 +20,9 @@
 	}
 	let {
 		trigger,
+		triggerClass = "",
+		showClose = true,
+		largeTitle = false,
 		title,
 		description,
 		children,
@@ -35,7 +41,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Trigger
-		class="study-kit study-button"
+		class={`study-kit study-button ${triggerClass}`}
 		{disabled}
 	>
 		{trigger}
@@ -56,30 +62,35 @@
 			<div class="study-dialog-heading">
 				<Dialog.Title
 					level={2}
-					class="study-dialog-title"
+					class={[
+						"study-dialog-title",
+						{ "study-dialog-title--large": largeTitle },
+					]}
 				>
 					{title}
 				</Dialog.Title>
 
-				<Dialog.Close
-					class="study-close"
-					aria-label="Close dialog"
-					disabled={!dismissible}
-				>
-					<svg
-						aria-hidden="true"
-						width="20"
-						height="20"
-						viewBox="0 0 20 20"
+				{#if showClose}
+					<Dialog.Close
+						class="study-close"
+						aria-label="Close dialog"
+						disabled={!dismissible}
 					>
-						<path
-							d="m5 5 10 10M15 5 5 15"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-						/>
-					</svg>
-				</Dialog.Close>
+						<svg
+							aria-hidden="true"
+							width="20"
+							height="20"
+							viewBox="0 0 20 20"
+						>
+							<path
+								d="m5 5 10 10M15 5 5 15"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+							/>
+						</svg>
+					</Dialog.Close>
+				{/if}
 			</div>
 
 			{#if description}

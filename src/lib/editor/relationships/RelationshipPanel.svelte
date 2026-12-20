@@ -85,17 +85,18 @@
 			const result = await target.relationships
 				.find((row) => row.name === name)
 				?.add();
-			// A captured operation may finish after selection changes. Its data still
-			// belongs to the original farmer; feedback belongs only to the current one.
-			if (
-				domain?.farmerId === target.farmerId &&
-				result &&
-				Result.isFailure(result)
-			)
-				feedback = {
-					farmerId: target.farmerId,
-					message: result.failure.message,
-				};
+			// A late result belongs to the captured farmer. Keep errors inline
+			// only while that farmer is still selected.
+			if (result && Result.isSuccess(result))
+				model.showNotice(`Added ${name} to relationships.`, "success");
+			else if (result && Result.isFailure(result)) {
+				if (domain?.farmerId === target.farmerId)
+					feedback = {
+						farmerId: target.farmerId,
+						message: result.failure.message,
+					};
+				else model.showNotice(result.failure.message, "error");
+			}
 		} finally {
 			pending = false;
 		}

@@ -94,7 +94,9 @@
 				),
 			},
 		]);
+		// This proof action reverses slot order, independent of the review diff.
 		if (result && Result.isFailure(result)) error = result.failure.message;
+		else if (result) model.showNotice("Reversed backpack order.", "success");
 	}
 </script>
 
@@ -123,15 +125,14 @@
 				tone="warning"
 			>
 				<p>The comparison could not be completed. Your edits are kept.</p>
+				<StudyButton onclick={() => retry++}>Retry comparison</StudyButton>
 			</StudyAlert>
-
-			<StudyButton onclick={() => retry++}>Retry comparison</StudyButton>
 		{:else if comparison?.revision !== view.current.revision}
 			<p role="status">Updating comparison…</p>
 		{:else if view.current.net.length === 0}
 			<StudyAlert
 				title="No changes to export"
-				tone="success"
+				compact
 			>
 				<p>No exported changes from the imported save.</p>
 			</StudyAlert>
@@ -170,17 +171,18 @@
 					class="review-group other"
 					aria-label="Other save changes"
 				>
-					<h3>
-						<StudyIcon
-							name="notice-info"
-							size={26}
-						/> Other save changes
-					</h3>
+					<h3>Other save changes</h3>
 
-					<p>
-						{comparison.otherChanges.length} save-field changes have no complete domain
-						summary. Inspect them below.
-					</p>
+					<StudyAlert
+						title="Some changes are listed as save fields"
+						heading="h4"
+						compact
+					>
+						<p>
+							{comparison.otherChanges.length} save-field changes have no complete
+							domain summary. Inspect them below.
+						</p>
+					</StudyAlert>
 
 					{#each comparison.otherChanges as patch, index (index)}
 						<ReviewRawChange {patch} />
@@ -203,10 +205,15 @@
 			</p>
 
 			{#if view.current.dropped}
-				<p>
-					{view.current.dropped} older Undo entries are no longer retained. The export
-					comparison still includes their changes.
-				</p>
+				<StudyAlert
+					title="Older Undo entries"
+					compact
+				>
+					<p>
+						{view.current.dropped} older Undo entries are no longer retained. The
+						export comparison still includes their changes.
+					</p>
+				</StudyAlert>
 			{/if}
 
 			<ol>

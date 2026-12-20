@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Result } from "effect";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import type { CommandResult } from "../session/command-result.ts";
 
 	interface Props {
@@ -75,7 +76,13 @@
 	<h2 id={`${id}-title`}>{title}</h2>
 	<p id={`${id}-description`}>{description}</p>
 	{#if error}
-		<p role="alert">{error}</p>
+		<StudyAlert
+			tone="danger"
+			live="assertive"
+			compact
+		>
+			<p>{error}</p>
+		</StudyAlert>
 	{/if}
 	<form onsubmit={confirm}>
 		<button
@@ -139,9 +146,5 @@
 	button:disabled {
 		cursor: default;
 		opacity: 0.6;
-	}
-	[role="alert"] {
-		color: #8a1c19;
-		overflow-wrap: anywhere;
 	}
 </style>

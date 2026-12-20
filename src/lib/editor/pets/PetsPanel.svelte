@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyPanel from "../../ui/kit/StudyPanel.svelte";
 	import NumberField from "../fields/NumberField.svelte";
 	import SelectField from "../fields/SelectField.svelte";
@@ -83,7 +84,13 @@
 							description="Choose a type and breed together. Changing type also changes sounds, behavior and possible gifts. The preview shows vanilla game art."
 						/>
 					{:catch}
-						<p role="alert">Pet appearances could not be loaded.</p>
+						<StudyAlert
+							tone="danger"
+							live="assertive"
+							compact
+						>
+							<p>Pet appearances could not be loaded.</p>
+						</StudyAlert>
 					{/await}
 				</div>
 			</StudyPanel>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Result } from "effect";
 	import { RegistryProvider } from "effect-atom-svelte";
 
 	import type { EditorModel } from "../../src/lib/editor/session/editor-model";
@@ -14,6 +15,15 @@
 		{model}
 		filename="Character test"
 		onclose={() => {}}
-		ondownload={() => model.commands.export()}
+		ondownload={async () => {
+			const result = await model.commands.export();
+			if (!result) return { outcome: "abandoned" };
+			if (Result.isFailure(result))
+				return {
+					outcome: "failed",
+					message: result.failure.message,
+				};
+			return { outcome: "written" };
+		}}
 	/>
 </RegistryProvider>

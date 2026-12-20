@@ -9,6 +9,7 @@
 	import { buildingSpritesResource } from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -1276,7 +1277,7 @@
 				edit.revision,
 			);
 			if (result && Result.isSuccess(result)) {
-				// Stamp the success notice after the edit's revision publishes.
+				// Let the map render the committed edit before announcing it.
 				await tick();
 				model.showNotice(edit.success, "success");
 			} else if (result && !confirmed)
@@ -1759,9 +1760,15 @@
 					<p>No matching objects.</p>
 				{/if}
 			{:catch}
-				<p role="alert">
-					Seeds could not be loaded. Other placement choices remain available.
-				</p>
+				<StudyAlert
+					tone="danger"
+					live="assertive"
+					compact
+				>
+					<p>
+						Seeds could not be loaded. Other placement choices remain available.
+					</p>
+				</StudyAlert>
 			{/await}
 		{/if}
 	</div>
@@ -2192,7 +2199,13 @@
 					{/if}
 
 					{#if placement?.kind === "picking" && placement.error}
-						<p role="alert">{placement.error}</p>
+						<StudyAlert
+							tone="danger"
+							live="assertive"
+							compact
+						>
+							<p>{placement.error}</p>
+						</StudyAlert>
 					{/if}
 
 					{#if map && location.removalTargets !== undefined && !transferActive}
@@ -2443,10 +2456,16 @@
 												{/each}
 											</div>
 										{:catch}
-											<p role="alert">
-												Seeds could not be loaded. Other Ground tools remain
-												available.
-											</p>
+											<StudyAlert
+												tone="danger"
+												live="assertive"
+												compact
+											>
+												<p>
+													Seeds could not be loaded. Other Ground tools remain
+													available.
+												</p>
+											</StudyAlert>
 										{/await}
 
 										{#if selectedSeed}

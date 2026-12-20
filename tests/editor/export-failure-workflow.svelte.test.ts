@@ -57,6 +57,8 @@ it.each([
 		outcomes.mockClear();
 		const abort = vi.fn<() => Promise<void>>(() => Promise.resolve());
 		const writes: Blob[] = [];
+		const writeStarted = Promise.withResolvers<void>();
+		const writeFailure = Promise.withResolvers<void>();
 		const create = vi
 			.spyOn(URL, "createObjectURL")
 			.mockImplementation((blob) => {
@@ -86,9 +88,11 @@ it.each([
 			return Promise.resolve({
 				write: (blob: Blob) => {
 					writes.push(blob);
-					return first && stage === "write"
-						? Promise.reject(failure)
-						: Promise.resolve();
+					if (first && stage === "write") {
+						writeStarted.resolve();
+						return writeFailure.promise;
+					}
+					return Promise.resolve();
 				},
 				close: () =>
 					first && stage === "close"
@@ -133,10 +137,26 @@ it.each([
 				name: "Export save",
 			});
 			await fireEvent.click(exportButton);
-			// The toast offers both actions independently of the main toolbar.
-			const toast = await page.findByRole("region", {
-				name: "Export recovery",
-			});
+			// Opening the dialog does not start a native picker until confirmed.
+			expect(picker).not.toHaveBeenCalled();
+			await fireEvent.click(
+				await page.findByRole("button", { name: "Choose save location" }),
+			);
+			// A write can finish after the user closes the dialog. The editor must
+			// announce the failure there and retain recovery on reopen.
+			if (stage === "write") {
+				await writeStarted.promise;
+				await fireEvent.click(page.getByRole("button", { name: "Close" }));
+				writeFailure.reject(failure);
+				await page.findByText(
+					"The edited save couldn't be written to the selected file. Your edits are still open.",
+				);
+				await fireEvent.click(
+					await page.findByRole("button", { name: "Export save" }),
+				);
+			}
+			const dialog = await page.findByRole("dialog", { name: "Export save" });
+			await page.findByText("Export could not finish");
 			const retryButton = page.getByRole("button", {
 				name: "Try exporting again",
 			});
@@ -147,40 +167,47 @@ it.each([
 			const feedback = await page.findByText(
 				`${message} Your edits are still open.`,
 			);
-			expect(toast.contains(feedback)).toBe(true);
+			expect(dialog.contains(feedback)).toBe(true);
 			expect(
-				toast.contains(page.getByRole("button", { name: "Download a copy" })),
+				dialog.contains(page.getByRole("button", { name: "Download a copy" })),
 			).toBe(true);
-			expect(toast.contains(retryButton)).toBe(true);
+			expect(dialog.contains(retryButton)).toBe(true);
 			expect(abort.mock.calls).toEqual(acquisitionFailure ? [] : [[failure]]);
 			// Dismiss the retry in the picker case. Recovery must still be
 			// available after the attempted action has settled.
 			if (stage === "picker") await fireEvent.click(retryButton);
 			await waitForIO(() => {
 				expect(picker).toHaveBeenCalledTimes(stage === "picker" ? 2 : 1);
-				expect(exportButton.hasAttribute("disabled")).toBe(false);
+				expect(
+					page.getByRole("button", { name: "Try exporting again" }),
+				).toBeTruthy();
 			});
-			expect(toast.contains(feedback)).toBe(true);
+			expect(dialog.textContent).toContain(feedback.textContent);
 			expect(
 				page.getByRole("button", { name: "Download a copy" }),
 			).toBeTruthy();
-			await fireEvent.click(page.getByRole("link", { name: "Farm settings" }));
+			await fireEvent.click(page.getByRole("button", { name: "Cancel" }));
+			await fireEvent.click(
+				await page.findByRole("link", { name: "Farm settings" }),
+			);
 			await fireEvent.input(page.getByRole("textbox", { name: "Farm name" }), {
 				target: { value: "Retry Farm" },
 			});
+			await fireEvent.click(page.getByRole("button", { name: "Export save" }));
+			await page.findByText("Export could not finish");
 			// Recovery must serialize edits made after the failed attempt, rather
 			// than downloading cached bytes or reopening the failing picker.
 			await fireEvent.click(
 				acquisitionFailure
 					? page.getByRole("button", { name: "Download a copy" })
-					: retryButton,
+					: page.getByRole("button", { name: "Try exporting again" }),
 			);
 			await waitForIO(() => {
 				expect(attempt).toBe(
 					stage === "picker" ? 0 : acquisitionFailure ? 1 : 2,
 				);
 				expect(writes.length).toBeGreaterThan(0);
-				expect(exportButton.hasAttribute("disabled")).toBe(false);
+				expect(page.getByRole("button", { name: "Done" })).toBeTruthy();
 			});
 			const last = writes.at(-1);
 			if (!last) throw new Error("Missing retry bytes");
@@ -195,9 +222,13 @@ it.each([
 			expect(picker).toHaveBeenCalledTimes(
 				acquisitionFailure && stage !== "picker" ? 1 : 2,
 			);
-			expect(
-				page.queryByText(`${message} Your edits are still open.`),
-			).toBeNull();
+			await fireEvent.click(page.getByRole("button", { name: "Done" }));
+			await waitForIO(() => {
+				expect(page.queryByRole("dialog", { name: "Export save" })).toBeNull();
+				expect(
+					page.queryByText(`${message} Your edits are still open.`),
+				).toBeNull();
+			});
 			expect(
 				page.getByText(/The original file could not be backed up/),
 			).toBeTruthy();

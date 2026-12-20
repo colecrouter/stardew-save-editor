@@ -117,6 +117,7 @@
 	});
 	async function perform(
 		action: () => Promise<CommandResult<unknown, { message: string }>>,
+		success?: string,
 	) {
 		if (busy) return;
 		busy = true;
@@ -124,6 +125,9 @@
 		try {
 			const result = await action();
 			if (result && Result.isFailure(result)) error = result.failure.message;
+			// Organize can leave already sorted slots looking the same. Confirm
+			// completion while other storage actions keep their existing feedback.
+			else if (result && success) model.showNotice(success, "success");
 		} finally {
 			busy = false;
 			drag.clearHighlight();
@@ -220,12 +224,14 @@
 					type="button"
 					disabled={busy || !owners.some((owner) => owner.supported)}
 					onclick={() =>
-						void perform(() =>
-							domain.organizeAll(
-								owners
-									.filter((owner) => owner.supported)
-									.map((owner) => owner.ownerId),
-							),
+						void perform(
+							() =>
+								domain.organizeAll(
+									owners
+										.filter((owner) => owner.supported)
+										.map((owner) => owner.ownerId),
+								),
+							"Organized all supported storage.",
 						)}
 				>
 					Organize all storage
@@ -385,7 +391,11 @@
 						<StudyButton
 							type="button"
 							disabled={busy || !owner.supported}
-							onclick={() => void perform(() => domain.organize(owner.ownerId))}
+							onclick={() =>
+								void perform(
+									() => domain.organize(owner.ownerId),
+									`Organized ${owner.name}.`,
+								)}
 						>
 							Organize
 						</StudyButton>

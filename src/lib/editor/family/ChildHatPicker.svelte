@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Combobox } from "bits-ui";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
@@ -197,7 +198,13 @@
 		{#await catalogPromise}
 			<p role="status">Loading hats…</p>
 		{:catch}
-			<p role="status">The hat catalog could not be loaded.</p>
+			<StudyAlert
+				tone="warning"
+				live="polite"
+				compact
+			>
+				<p>The hat catalog could not be loaded.</p>
+			</StudyAlert>
 
 			<p>If retrying fails, export any edits before reloading the editor.</p>
 

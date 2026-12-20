@@ -24,9 +24,10 @@
 	interface Props {
 		bundle: CommunityBundleDomain;
 		catalog: ItemMetadata;
+		onnotice: (message: string) => void;
 		disabled?: boolean;
 	}
-	let { bundle, catalog, disabled = false }: Props = $props();
+	let { bundle, catalog, onnotice, disabled = false }: Props = $props();
 	interface DraftRow {
 		id: number;
 		sourceIndex?: number;
@@ -173,6 +174,7 @@
 		if (busy) return;
 		busy = true;
 		error = "";
+		const name = bundle.name;
 		try {
 			const requirements = rows.map(({ id: _id, ...row }) => row);
 			// The Vault stores price in quality too when that was its imported encoding.
@@ -185,7 +187,11 @@
 			const result = await apply(requirements, needed);
 			if (!result) return;
 			if (Result.isFailure(result)) error = result.failure.message;
-			else open = false;
+			else {
+				// Successful Apply closes the dialog; confirm the saved bundle outside it.
+				open = false;
+				onnotice(`Updated ${name} bundle requirements.`);
+			}
 		} finally {
 			busy = false;
 		}
@@ -401,10 +407,12 @@
 		{/if}
 	</fieldset>
 
-	<p class="note">
-		An edit cannot finish or reopen the bundle. Change its donations separately
-		first.
-	</p>
+	<StudyAlert compact>
+		<p>
+			An edit cannot finish or reopen the bundle. Change its donations
+			separately first.
+		</p>
+	</StudyAlert>
 
 	{#if error}
 		<StudyAlert
@@ -528,9 +536,6 @@
 		align-items: center;
 		gap: 8px;
 		text-align: left;
-	}
-	.note {
-		font-size: 17px;
 	}
 	.sr-only {
 		position: absolute;

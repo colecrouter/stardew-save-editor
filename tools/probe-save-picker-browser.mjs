@@ -36,10 +36,7 @@ try {
 							event.target instanceof Element
 								? event.target.closest("button")
 								: null;
-						if (
-							button?.getAttribute("aria-label") !== "Export save" &&
-							button?.textContent.includes("Export save") !== true
-						)
+						if (button?.textContent.includes("Choose save location") !== true)
 							return;
 						probe.started = performance.now();
 						probe.events.push({
@@ -84,6 +81,9 @@ try {
 			const cdp = await page.context().newCDPSession(page);
 			await cdp.send("Emulation.setCPUThrottlingRate", { rate });
 			await button.click();
+			await page
+				.getByRole("button", { name: "Choose save location", exact: true })
+				.click();
 			await page.waitForFunction(
 				() =>
 					window.pickerProbe.events.some(

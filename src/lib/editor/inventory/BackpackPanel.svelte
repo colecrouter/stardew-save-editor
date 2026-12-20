@@ -3,6 +3,7 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { onDestroy, tick } from "svelte";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -45,12 +46,19 @@
 	let organizing = $state(false);
 	async function organize(ownerId: string) {
 		if (organizing) return;
+		// Capture the container before the user can browse elsewhere.
+		const name = owners.find((owner) => owner.ownerId === ownerId)?.name;
 		organizing = true;
 		operationError = "";
 		try {
 			const result = await storage.organize(ownerId);
 			if (result && Result.isFailure(result))
 				operationError = result.failure.message;
+			else if (result)
+				model.showNotice(
+					name ? `Organized ${name}.` : "Organized inventory.",
+					"success",
+				);
 		} finally {
 			organizing = false;
 		}
@@ -111,7 +119,9 @@
 			selected?.entityId
 		);
 	}
-	type SlotChange = { kind: "add"; catalogId: string } | { kind: "remove" };
+	type SlotChange =
+		| { kind: "add"; catalogId: string; name?: string | undefined }
+		| { kind: "remove" };
 	// Keep clothing and footwear together before accessories in the grid.
 	const equipmentOrder = [
 		"hat",
@@ -194,8 +204,15 @@
 		if (!result) return false;
 		if (Result.isFailure(result)) {
 			if (selection.isCurrent(version)) operationError = result.failure.message;
+			else model.showNotice(result.failure.message, "error");
 			return false;
 		}
+		// Announce the captured item before focus follows its committed replacement.
+		const name = change.kind === "add" ? change.name : target.name;
+		model.showNotice(
+			`${change.kind === "add" ? "Added" : "Removed"} ${name || "item"}.`,
+			"success",
+		);
 		// The exact committed replacement pair keeps selection stable even if a later
 		// queued Undo runs before this callback completes. Later user selection wins.
 		if (selection.followReplacement(result.success.entityId, version)) {
@@ -417,7 +434,13 @@
 									{/each}
 								</div>
 							{:else}
-								<p role="status">{chest.reason}</p>
+								<StudyAlert
+									tone="warning"
+									live="polite"
+									compact
+								>
+									<p>{chest.reason}</p>
+								</StudyAlert>
 							{/if}
 						{:else}
 							<p role="status">
@@ -484,11 +507,23 @@
 								: "backpack"}
 							error={operationError}
 							canFocusSearch={canFocusPicker}
-							onadd={(id) => changeSlot({ kind: "add", catalogId: id })}
+							onadd={(id) =>
+								changeSlot({
+									kind: "add",
+									catalogId: id,
+									name: catalog.catalogChoices.find((item) => item.id === id)
+										?.name,
+								})}
 						/>
 					{:catch}
 						<div class="empty-detail">
-							<p role="status">Could not load the item picker.</p>
+							<StudyAlert
+								tone="warning"
+								live="polite"
+								compact
+							>
+								<p>Could not load the item picker.</p>
+							</StudyAlert>
 
 							<p>
 								If retrying fails, export any edits before reloading the editor.
@@ -509,12 +544,13 @@
 					</p>
 				{/if}
 				{#if operationError && !browsing}
-					<p
-						role="status"
-						class="operation-error"
+					<StudyAlert
+						tone="danger"
+						live="polite"
+						compact
 					>
-						{operationError}
-					</p>
+						<p>{operationError}</p>
+					</StudyAlert>
 				{/if}
 			</div>
 		</div>
@@ -785,9 +821,6 @@
 		padding-bottom: 12px;
 		margin-bottom: 16px;
 		border-bottom: 1px solid #be8d4d;
-	}
-	.operation-error {
-		color: #8c2f1b;
 	}
 	.empty-detail p {
 		color: #694621;

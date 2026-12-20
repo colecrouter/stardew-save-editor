@@ -3,11 +3,16 @@
 	import { RegistryProvider } from "effect-atom-svelte";
 	import { type ComponentProps, onDestroy, type Snippet, tick } from "svelte";
 
+	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import {
 		runBackupCommand,
 		writeOriginalBackup,
 	} from "../files/backup-operations.ts";
-	import { startEditorExport } from "../files/export-workflow.ts";
+	import {
+		type ExportFeedback,
+		type ExportMode,
+		startEditorExport,
+	} from "../files/export-workflow.ts";
 	import type { SaveProcessor } from "../files/save-processing.ts";
 	import { describeImportError, SaveReadError } from "../files/save-service.ts";
 	import UploadPanel from "../files/UploadPanel.svelte";
@@ -39,10 +44,7 @@
 	let openingStatus = $state("Opening save…");
 	let importController: AbortController | undefined;
 	let error = $state("");
-	let downloadError = $state("");
-	let offerDownloadCopy = $state(false);
-	let downloading = $state(false);
-	let downloadStatus = $state("");
+	let downloading = false;
 	// File reads cannot be canceled reliably. A generation token prevents an older
 	// import from installing its session after replacement, cancellation or unmount.
 	let generation = 0;
@@ -59,6 +61,7 @@
 		const previous = active;
 		previous?.model.stopAcceptingCommands();
 		active = undefined;
+		downloading = false;
 		downloadController.abort();
 		downloadController = new AbortController();
 		await tick();
@@ -67,10 +70,7 @@
 	async function close() {
 		generation++;
 		opening = false;
-		downloading = false;
 		error = "";
-		downloadError = "";
-		offerDownloadCopy = false;
 		await detach();
 	}
 	// Replacement releases the previous file before acquiring the next one.
@@ -80,8 +80,6 @@
 		opening = true;
 		openingStatus = "Reading save…";
 		error = "";
-		downloadError = "";
-		offerDownloadCopy = false;
 		await detach();
 		if (token !== generation) return;
 		const controller = new AbortController();
@@ -128,14 +126,15 @@
 			if (token === generation) opening = false;
 		}
 	}
-	// Keep feedback owned by the same session, even if a browser operation
-	// settles after the user closes or replaces the save.
-	async function download(mode: "picker" | "download" = "picker") {
+	// The file owner guards browser work and cancellation. The dialog receives
+	// an outcome only from the session that started the attempt.
+	async function download(
+		mode: ExportMode,
+		onProgress: (status: string) => void,
+	): Promise<ExportFeedback> {
 		const current = active;
-		if (!current || downloading) return;
+		if (!current || downloading) return { outcome: "abandoned" };
 		downloading = true;
-		downloadStatus =
-			mode === "picker" ? "Choose where to save…" : "Preparing save…";
 		try {
 			const result = await Effect.runPromise(
 				startEditorExport(
@@ -144,47 +143,30 @@
 					downloadController.signal,
 					current.model.commands.export,
 					(status) => {
-						if (active === current) downloadStatus = status;
+						if (active === current) onProgress(status);
 					},
 				),
 			);
-			if (active !== current) return;
-			switch (result.outcome) {
-				case "export_rejected":
-					// The workspace renders command failures. Copy runs outside
-					// its action handler, so publish its validation failure here.
-					if (mode === "download")
-						downloadError = result.result.failure.message;
-					return result.result;
-				case "written":
-				case "download_started":
-					downloadError = "";
-					offerDownloadCopy = false;
-					return;
-				case "failed":
-					// A browser download is an alternate route for native file failures.
-					offerDownloadCopy =
-						result.stage !== "export" && result.stage !== "download";
-					switch (result.stage) {
-						case "picker":
-							downloadError = "The save picker couldn't open.";
-							break;
-						case "export":
-							downloadError = "The edited save couldn't be prepared.";
-							break;
-						case "download":
-							downloadError = "The browser couldn't start the download.";
-							break;
-						default:
-							downloadError =
-								"The edited save couldn't be written to the selected file.";
-					}
-					return;
-				// Leave existing recovery visible if the user cancels a retry.
-				case "cancelled":
-				case "abandoned":
-					return;
-			}
+			if (active !== current) return { outcome: "abandoned" };
+			if (result.outcome === "export_rejected")
+				return {
+					outcome: "failed",
+					message: result.result.failure.message,
+				};
+			if (result.outcome !== "failed") return { outcome: result.outcome };
+
+			const message =
+				result.stage === "picker"
+					? "The save picker couldn't open."
+					: result.stage === "export"
+						? "The edited save couldn't be prepared."
+						: result.stage === "download"
+							? "The browser couldn't start the download."
+							: "The edited save couldn't be written to the selected file.";
+			return {
+				outcome: "failed",
+				message,
+			};
 		} finally {
 			if (active === current) downloading = false;
 		}
@@ -205,7 +187,13 @@
 			<p role="status">{openingStatus}</p>
 		{/if}
 		{#if error}
-			<p role="alert">{error}</p>
+			<StudyAlert
+				tone="danger"
+				live="assertive"
+				compact
+			>
+				<p>{error}</p>
+			</StudyAlert>
 		{/if}
 		{#if active.model.loadValidation.errors.length || active.model.loadValidation.warnings.length}
 			<details class="validation">
@@ -231,18 +219,9 @@
 				{@const workspace = {
 					model: session.model,
 					includeProofs,
-					downloading,
-					downloadStatus,
-					downloadError,
-					offerDownloadCopy,
 					filename,
 					onclose: () => void close(),
 					ondownload: download,
-					ondismissdownloaderror: () => {
-						// Dismiss only the feedback so the user can keep editing.
-						downloadError = "";
-						offerDownloadCopy = false;
-					},
 				}}
 				<!-- The route supplies the shell and outlet inside this save's registry.
 				     Standalone callers use the workspace's local panel controls. -->
@@ -282,8 +261,5 @@
 			flex: 1;
 			min-height: 0;
 		}
-	}
-	[role="alert"] {
-		color: #8a1c19;
 	}
 </style>

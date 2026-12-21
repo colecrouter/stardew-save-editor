@@ -91,7 +91,7 @@
 					.join(" · ")}
 				onclick={() => void choose(item.key)}
 			>
-				<strong>{item.title}</strong>
+				<strong class="study-display-font">{item.title}</strong>
 
 				{#if item.status}<span class="state">{item.status}</span>{/if}
 
@@ -256,7 +256,6 @@
 		outline-offset: 1px;
 	}
 	.notice strong {
-		font-family: "Pixelify Sans", sans-serif;
 		font-size: 20px;
 		overflow-wrap: anywhere;
 	}

@@ -93,7 +93,7 @@
 
 {#if view.current}
 	<header>
-		<h1>Date and weather</h1>
+		<h1 class="study-display-font">Date and weather</h1>
 		<p>Current save: {formatDate(view.current.calendar.date)}</p>
 	</header>
 	<div class="calendar-layout">
@@ -292,7 +292,6 @@
 		margin: 0 0 10px;
 	}
 	h1 {
-		font-family: "Pixelify Sans", sans-serif;
 		font-size: 32px;
 	}
 	h2 {

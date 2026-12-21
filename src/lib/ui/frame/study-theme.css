@@ -17,6 +17,15 @@
 	font-display: swap;
 }
 
+/* Pixelify's fi ligature resembles an A at editor sizes. Set its family
+   and shaping together for headings, portaled content, and display text. */
+.study-theme :is(h1, h2, h3),
+.study-kit :is(h1, h2, h3),
+.study-display-font {
+	font-family: "Pixelify Sans", sans-serif;
+	font-variant-ligatures: none;
+}
+
 .study-theme {
 	--ui-control-bg: #fdedd7;
 	--ui-control-selected: #8dccf5;
@@ -44,7 +53,6 @@
 .study-theme h3 {
 	padding: 0;
 	border: 0;
-	font-family: "Pixelify Sans", sans-serif;
 	line-height: 1.1;
 }
 .study-theme h1 {

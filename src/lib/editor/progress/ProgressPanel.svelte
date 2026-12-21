@@ -231,7 +231,7 @@
 				<h2>Farm Perfection</h2>
 			</div>
 
-			<p class="total">
+			<p class="total study-display-font">
 				{percent(progress.lower)}%{progress.lower !== progress.upper
 					? `–${percent(progress.upper)}%`
 					: ""}
@@ -342,7 +342,7 @@
 
 						<span class="category-content">
 							<span
-								class="category-title"
+								class="category-title study-display-font"
 								role="heading"
 								aria-level="3"
 							>
@@ -504,7 +504,9 @@
 	<div class="achievement-overview">
 		{#if recordedCount !== undefined}
 			<p>
-				<strong>{recordedCount} / {achievements.length}</strong>
+				<strong class="study-display-font">
+					{recordedCount} / {achievements.length}
+				</strong>
 				recorded in this save
 			</p>
 
@@ -593,7 +595,9 @@
 
 				<div class="award-content">
 					<div class="award-heading">
-						<h3>{concealed ? "Hidden achievement" : award.name}</h3>
+						<h3 class="study-display-font">
+							{concealed ? "Hidden achievement" : award.name}
+						</h3>
 
 						<p class="award-record">
 							{award.recorded === undefined
@@ -649,7 +653,9 @@
 				/>
 
 				<div>
-					<h3>No achievements match these filters.</h3>
+					<h3 class="study-display-font">
+						No achievements match these filters.
+					</h3>
 
 					<p class="muted">Try another name or show all achievements.</p>
 				</div>
@@ -714,7 +720,6 @@
 	}
 	h3,
 	.category-title {
-		font-family: "Pixelify Sans", sans-serif;
 		font-size: 21px;
 		line-height: 1.2;
 	}
@@ -741,7 +746,6 @@
 		margin-bottom: 1rem;
 	}
 	.total {
-		font-family: "Pixelify Sans", sans-serif;
 		font-size: clamp(2rem, 5vw, 3rem);
 		line-height: 1.1;
 		font-variant-numeric: tabular-nums;
@@ -881,7 +885,6 @@
 		max-width: 36rem;
 	}
 	.achievement-overview strong {
-		font-family: "Pixelify Sans", sans-serif;
 		font-size: 1.5rem;
 	}
 	.filters {

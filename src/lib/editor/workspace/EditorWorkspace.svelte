@@ -324,7 +324,7 @@
 					<div class="app-identity">
 						<AppMark />
 
-						<strong>Stardew Save Editor</strong>
+						<strong class="study-display-font">Stardew Save Editor</strong>
 					</div>
 
 					<!-- Wrap identity parts independently on phones; retain the source
@@ -764,7 +764,6 @@
 		padding: 16px 48px 16px 20px;
 	}
 	.toolbar strong {
-		font-family: "Pixelify Sans", sans-serif;
 		font-size: 24px;
 		line-height: 1.15;
 	}

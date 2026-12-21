@@ -17,7 +17,6 @@
 	box-sizing: border-box;
 }
 .study-kit :is(h1, h2, h3) {
-	font-family: "Pixelify Sans", sans-serif;
 	line-height: 1.15;
 	margin: 0;
 	padding: 0;
@@ -191,7 +190,6 @@
 }
 .study-notice-title {
 	padding: 0;
-	font-family: "Pixelify Sans", sans-serif;
 	font-size: 20px !important;
 	line-height: 1.2;
 	margin: 0 0 0.375rem !important;
@@ -369,9 +367,9 @@
 .study-dialog-title {
 	min-width: 0;
 	overflow-wrap: anywhere;
-	font:
-		var(--editor-kit-heading-size, 26px) / 1.15 "Pixelify Sans",
-		sans-serif;
+	font-size: var(--editor-kit-heading-size, 26px);
+	font-weight: 400;
+	line-height: 1.15;
 }
 @media (max-width: 480px) {
 	.study-dialog-title {

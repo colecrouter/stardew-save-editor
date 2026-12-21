@@ -37,7 +37,7 @@
 </script>
 
 <div
-	class="toast {kind}"
+	class="toast study-display-font {kind}"
 	role="group"
 	aria-label={kind}
 	onpointerenter={(event) => (hovered = event.pointerType !== "touch")}
@@ -75,9 +75,9 @@
 			inset 0 1px #ffffff24,
 			inset 0 -1px #0005,
 			2px 2px #28170edb;
-		font:
-			400 var(--editor-small-text-size, 19px) / 1.2 "Pixelify Sans",
-			sans-serif;
+		font-size: var(--editor-small-text-size, 19px);
+		font-weight: 400;
+		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
 

@@ -47,7 +47,7 @@
 		{#if title}
 			<svelte:element
 				this={heading}
-				class="study-notice-title"
+				class="study-notice-title study-display-font"
 			>
 				{title}
 			</svelte:element>

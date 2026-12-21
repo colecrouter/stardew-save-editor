@@ -7,6 +7,7 @@
 	import { itemDescriptionsResource } from "./item-descriptions.ts";
 
 	interface Props {
+		disabled?: boolean;
 		slot: number;
 		inventoryKind?: "backpack" | "chest";
 		entries: readonly CatalogChoice[];
@@ -16,6 +17,7 @@
 		error?: string;
 	}
 	let {
+		disabled = false,
 		slot,
 		entries,
 		canFocusSearch,
@@ -87,7 +89,7 @@
 		selectedId = undefined;
 	}
 	async function add() {
-		if (!selected || saving) return;
+		if (!selected || saving || disabled) return;
 		// Capture the preview before awaiting so search or slot navigation cannot
 		// turn this click into a request for a different catalog entry.
 		const catalogId = selected.id;
@@ -117,7 +119,7 @@
 				type="button"
 				class="back"
 				onclick={oncancel}
-				disabled={saving}
+				disabled={disabled || saving}
 			>
 				Back to backpack
 			</button>
@@ -291,7 +293,7 @@
 						type="button"
 						class="study-button study-button--constructive study-button--filled add"
 						onclick={() => void add()}
-						disabled={saving}
+						disabled={disabled || saving}
 					>
 						{saving ? "Adding…" : `Add to slot ${slot + 1}`}
 					</button>

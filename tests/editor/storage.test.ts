@@ -96,11 +96,11 @@ describe("storage command boundary", () => {
 			}),
 	);
 	it.effect(
-		"organizes a compact chest and preserves each item handle and all raw members",
+		"packs chest gaps on Organize and preserves each item handle and raw member",
 		() =>
 			Effect.gen(function* () {
 				const { document } = fixture([
-						[item("Wood"), item("Parsnip"), item("Rusty Sword")],
+						[item("Wood"), null, item("Parsnip"), item("Rusty Sword")],
 					]),
 					session = yield* makeHistorySession(document),
 					before = yield* session.snapshot;
@@ -112,12 +112,14 @@ describe("storage command boundary", () => {
 					result = required(discoverPlacedChests(after.document)[0]);
 				expect(result.container["customModData"]).toEqual({ opaque: "007" });
 				expect(result.slots[0]).toMatchObject({ name: "Rusty Sword" });
-				expect(handle(after, chest.id, 0)).toBe(handle(before, chest.id, 2));
+				// Organize is the explicit action that closes gaps and sorts.
+				expect(result.serializedLength).toBe(3);
+				expect(handle(after, chest.id, 0)).toBe(handle(before, chest.id, 3));
 				expect(after.identities[chest.id]).toHaveLength(36);
 			}),
 	);
 	it.effect(
-		"transfers a captured set atomically and follows handles through source compaction",
+		"transfers a captured set atomically and trims an emptied source",
 		() =>
 			Effect.gen(function* () {
 				const { document } = fixture(),
@@ -233,31 +235,37 @@ describe("storage command boundary", () => {
 			}),
 	);
 	it.effect(
-		"grows and shrinks a chest while retaining occupied IDs and rejecting a full downgrade",
+		"grows and shrinks a chest without moving items that fit in their slots",
 		() =>
 			Effect.gen(function* () {
-				const { document } = fixture([[item("Wood")]]),
+				const { document } = fixture([[item("Wood"), null, item("Parsnip")]]),
 					session = yield* makeHistorySession(document),
 					before = yield* session.snapshot;
 				const chest = required(discoverPlacedChests(before.document)[0]),
-					id = handle(before, chest.id, 0);
+					id = handle(before, chest.id, 2);
 				yield* session.execute([
 					{ type: "chest-type", ownerId: chest.id, itemId: "BigStoneChest" },
 				]);
 				const big = yield* session.snapshot;
 				expect(big.identities[chest.id]).toHaveLength(70);
-				expect(handle(big, chest.id, 0)).toBe(id);
+				expect(handle(big, chest.id, 2)).toBe(id);
 				expect(
 					required(discoverPlacedChests(big.document)[0]).container,
 				).toMatchObject({
 					itemId: "BigStoneChest",
+					items: [item("Wood"), null, item("Parsnip")],
 					currentLidFrame: 329,
 					customModData: { opaque: "007" },
 				});
 				yield* session.execute([
 					{ type: "chest-type", ownerId: chest.id, itemId: "232" },
 				]);
-				expect((yield* session.snapshot).identities[chest.id]).toHaveLength(36);
+				const small = yield* session.snapshot;
+				expect(small.identities[chest.id]).toHaveLength(36);
+				expect(handle(small, chest.id, 2)).toBe(id);
+				expect(
+					required(discoverPlacedChests(small.document)[0]).container.items,
+				).toEqual([item("Wood"), null, item("Parsnip")]);
 				yield* session.undo;
 				expect((yield* session.snapshot).identities).toEqual(big.identities);
 			}),

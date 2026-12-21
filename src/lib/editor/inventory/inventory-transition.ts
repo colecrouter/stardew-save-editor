@@ -8,7 +8,6 @@ import type {
 } from "../session/domain.ts";
 import { MutationError } from "../session/mutation-error.ts";
 import { nonemptyText } from "../session/plain-data.ts";
-import { emptyChestSlot } from "../storage/chest-storage.ts";
 import {
 	storageCapabilities,
 	storageTypes,
@@ -189,19 +188,13 @@ export function applyInventoryMutation(
 		// equipment bundles cannot be serialized as Item slots or silently dropped.
 		const pending: {
 			container: InventoryContainer;
-			ordered: Pair[];
+			pairs: Pair[];
 			slots: InventorySlot[];
 		}[] = [];
 		for (const { owner: container, pairs } of opened.values()) {
-			// Compact chest records and their lifetimes with one stable partition.
-			const ordered =
-				container.kind === "chest"
-					? [
-							...pairs.filter((pair) => !emptyChestSlot(pair.value)),
-							...pairs.filter((pair) => emptyChestSlot(pair.value)),
-						]
-					: pairs;
-			const slots = ordered.map((pair) => pair.value ?? null);
+			// Keep the chosen positions and their handles together for either owner.
+			// Only an explicit action such as Organize changes the order of other slots.
+			const slots = pairs.map((pair) => pair.value ?? null);
 			if (!slots.every(isInventorySlot))
 				return invalid("Unsupported inventory slot representation");
 			// Enrichers accept only fertilizer in their single real slot.
@@ -214,20 +207,22 @@ export function applyInventoryMutation(
 				)
 			)
 				return invalid("An Enricher only accepts fertilizer");
-			pending.push({ container, ordered, slots });
+			pending.push({ container, pairs, slots });
 		}
-		for (const { container, ordered, slots } of pending) {
+		for (const { container, pairs, slots } of pending) {
 			container.write(slots);
 			if (working) {
+				// Trailing nils normally return as virtual slots. A chest imported
+				// over capacity can lose excess empty slots after trimming.
 				const count =
 					container.kind === "chest"
 						? inventoryContainers(document).find(
 								(candidate) => candidate.id === container.id,
 							)?.slots.length
-						: ordered.length;
+						: pairs.length;
 				if (count === undefined)
 					return invalid("Chest changed during inventory operation");
-				const ids = ordered.slice(0, count).map((pair) => pair.id);
+				const ids = pairs.slice(0, count).map((pair) => pair.id);
 				if (ids.some((id) => id === undefined))
 					return invalid("Inventory identities are unavailable");
 				working = {
@@ -401,9 +396,16 @@ export function applyInventoryMutation(
 			);
 		if (inventory && pairs.some((pair) => !identitiesAvailable(pair)))
 			return invalid("Inventory identities are unavailable");
-		// Keep every occupied lifetime. Growth allocates only new empty handles;
-		// shrinking drops surplus virtual empties, which Undo restores exactly.
-		const arranged = [...occupied, ...empties].slice(0, target.capacity);
+		// Match map-based chest replacement. Keep exact slots when they fit
+		// and pack only when shrinking would leave an item outside the grid.
+		const needsPacking = pairs
+			.slice(target.capacity)
+			.some((pair) => !empty(pair.value));
+		const arranged = (needsPacking ? [...occupied, ...empties] : pairs).slice(
+			0,
+			target.capacity,
+		);
+		// Growth allocates new empty handles. Undo restores the original layout.
 		while (arranged.length < target.capacity)
 			arranged.push({ value: undefined, id: fresh() });
 		Object.assign(chest.container, {
@@ -499,7 +501,7 @@ export function applyInventoryMutation(
 	const destination = pairAt(destinationOwner, action.toSlot);
 	if (!identitiesAvailable(destination))
 		return invalid("Inventory identities are unavailable");
-	// A self-drop must not compact a chest or materialize absent equipment.
+	// A self-drop must not trim imported chest empties or materialize absent equipment.
 	if (owner.id === destinationOwner.id && action.slot === action.toSlot)
 		return Result.succeed({
 			label: "Move item",

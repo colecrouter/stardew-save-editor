@@ -1,8 +1,5 @@
 import type { T_StardewValley_Objects_Chest as Chest } from "../../../../generated/save-format/save.ts";
-import type {
-	InventorySlot,
-	InventoryValue,
-} from "../inventory/inventory-values.ts";
+import type { InventorySlot } from "../inventory/inventory-values.ts";
 import type { SavedObject } from "../locations/placement.ts";
 import type { Location, SaveDocument } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
@@ -85,10 +82,6 @@ function heldObjectStorage(value: SavedObject) {
 	return undefined;
 }
 
-/** Null slots are vacant; placed chests compact them only on an explicit edit. */
-export function emptyChestSlot(item: InventoryValue): boolean {
-	return item === null || item === undefined;
-}
 function describe(
 	container: Chest,
 	id: string,
@@ -159,7 +152,7 @@ function describe(
 		...(reason != null && reason !== "" ? { reason } : {}),
 		serializedLength: entries.length,
 		// Virtual nils give every empty display target an identity without writing
-		// capacity-sized arrays into a compact chest just because it was inspected.
+		// capacity-sized arrays into a chest just because it was inspected.
 		slots: supported
 			? Array.from(
 					{ length: slotCount },
@@ -290,13 +283,14 @@ export function discoverPlacedChests(
 	return result;
 }
 
-/** Replace only a supported chest's compact item list after an explicit structural edit. */
+/** Replace a supported chest's saved slots after an explicit structural edit. */
 export function writeChestSlots(
 	chest: PlacedChest,
 	slots: readonly InventorySlot[],
 ): void {
 	if (!chest.supported) throw new Error("Unsupported chest inventory");
-	// Storage stays compact; only the virtual nil slots are removed. Every
-	// occupied record, including opaque subclasses, retains its exact payload.
-	chest.container.items = slots.filter((value) => value !== null);
+	// Capacity supplies the unused tail when the chest is reopened. Keep
+	// leading and interior nils so occupied items retain their chosen positions.
+	const lastOccupied = slots.findLastIndex((value) => value !== null);
+	chest.container.items = slots.slice(0, lastOccupied + 1);
 }

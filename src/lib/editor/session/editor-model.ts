@@ -942,8 +942,8 @@ export const makeEditorModel = (
 							undefined,
 							before.revision,
 						);
-						// One lifecycle request allocates exactly one replacement. Chest
-						// compaction may move it away from the requested display position.
+						// One lifecycle request allocates exactly one replacement at the
+						// chosen slot, even if the saved chest omits its empty tail.
 						const entityId =
 							after.nextIdentity === before.nextIdentity + 1
 								? `item:${after.nextIdentity}`

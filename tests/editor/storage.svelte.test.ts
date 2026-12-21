@@ -130,6 +130,39 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			page.getByRole("region", { name: "Selected chest item" }),
 		).toBeTruthy();
 		expect(page.getByRole("heading", { name: "Wood" })).toBeTruthy();
+
+		// A filter that discards the selected item also removes it as the seed
+		// of a later batch, even after clearing the search.
+		const search = page.getByRole("searchbox", { name: "Search stored items" });
+		await fireEvent.click(
+			page.getByRole("checkbox", { name: "Select multiple items" }),
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Slot 2: Wood" }));
+		await fireEvent.input(search, { target: { value: "Parsnip" } });
+		await fireEvent.input(search, { target: { value: "" } });
+		await fireEvent.click(parsnip);
+		expect(page.getByText("1 selected")).toBeTruthy();
+		expect(
+			page.getByRole("button", { name: "Slot 2: Wood", pressed: false }),
+		).toBeTruthy();
+
+		// An empty target still accepts drops, but clicking it in batch mode
+		// should leave the picked items and the single-item picker alone.
+		const empty = page.getAllByRole("button", { name: "Slot 3: Empty" })[0];
+		if (!empty) throw new Error("Missing empty batch target");
+		await fireEvent.click(empty);
+		expect(page.getByText("1 selected")).toBeTruthy();
+		expect(page.queryByRole("region", { name: "Add chest item" })).toBeNull();
+
+		// Clearing an active batch also clears its last item as a possible
+		// seed. A later click must create a batch containing just that item.
+		await fireEvent.click(
+			page.getByRole("button", { name: "Clear selection" }),
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Slot 2: Wood" }));
+		expect(page.getByText("1 selected")).toBeTruthy();
+		expect(parsnip.getAttribute("aria-pressed")).toBe("false");
+
 		// Check the notice emitted by each Storage button.
 		const { registry, notice } = opened.model.atomBindings;
 		await fireEvent.input(
@@ -152,6 +185,36 @@ it("searches across chests, picks eligible items and changes quality with one Un
 				"Organized all supported storage.",
 			),
 		);
+		// Undo can remove the currently picked item entirely. Redo should
+		// restore its record without restoring its membership in a batch.
+		await fireEvent.click(
+			page.getByRole("checkbox", { name: "Select multiple items" }),
+		);
+		await fireEvent.input(search, { target: { value: "Wood" } });
+		await fireEvent.click(page.getByRole("button", { name: "Slot 3: Empty" }));
+		await fireEvent.input(
+			await page.findByRole("searchbox", { name: "Search items" }),
+			{ target: { value: "Potato" } },
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Add to slot 3" }));
+		const potato = await page.findByRole("button", { name: "Slot 3: Potato" });
+		await fireEvent.input(search, { target: { value: "" } });
+		await fireEvent.click(
+			page.getByRole("checkbox", { name: "Select multiple items" }),
+		);
+		await fireEvent.click(potato);
+		expect(page.getByText("1 selected")).toBeTruthy();
+
+		await opened.model.commands.undo();
+		await waitFor(() =>
+			expect(page.queryByRole("button", { name: "Slot 3: Potato" })).toBeNull(),
+		);
+		await opened.model.commands.redo();
+		await page.findByRole("button", { name: "Slot 3: Potato", pressed: false });
+		await fireEvent.click(
+			page.getByRole("button", { name: /Slot [12]: Wood/ }),
+		);
+		expect(page.getByText("1 selected")).toBeTruthy();
 	} finally {
 		page.unmount();
 		await opened.close();

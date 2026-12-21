@@ -185,6 +185,36 @@ it("searches across chests, picks eligible items and changes quality with one Un
 				"Organized all supported storage.",
 			),
 		);
+		// Undo can remove the currently picked item entirely. Redo should
+		// restore its record without restoring its membership in a batch.
+		await fireEvent.click(
+			page.getByRole("checkbox", { name: "Select multiple items" }),
+		);
+		await fireEvent.input(search, { target: { value: "Wood" } });
+		await fireEvent.click(page.getByRole("button", { name: "Slot 3: Empty" }));
+		await fireEvent.input(
+			await page.findByRole("searchbox", { name: "Search items" }),
+			{ target: { value: "Potato" } },
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Add to slot 3" }));
+		const potato = await page.findByRole("button", { name: "Slot 3: Potato" });
+		await fireEvent.input(search, { target: { value: "" } });
+		await fireEvent.click(
+			page.getByRole("checkbox", { name: "Select multiple items" }),
+		);
+		await fireEvent.click(potato);
+		expect(page.getByText("1 selected")).toBeTruthy();
+
+		await opened.model.commands.undo();
+		await waitFor(() =>
+			expect(page.queryByRole("button", { name: "Slot 3: Potato" })).toBeNull(),
+		);
+		await opened.model.commands.redo();
+		await page.findByRole("button", { name: "Slot 3: Potato", pressed: false });
+		await fireEvent.click(
+			page.getByRole("button", { name: /Slot [12]: Wood/ }),
+		);
+		expect(page.getByText("1 selected")).toBeTruthy();
 	} finally {
 		page.unmount();
 		await opened.close();

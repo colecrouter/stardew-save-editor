@@ -396,9 +396,16 @@ export function applyInventoryMutation(
 			);
 		if (inventory && pairs.some((pair) => !identitiesAvailable(pair)))
 			return invalid("Inventory identities are unavailable");
-		// Keep every occupied lifetime. Growth allocates only new empty handles;
-		// shrinking drops surplus virtual empties, which Undo restores exactly.
-		const arranged = [...occupied, ...empties].slice(0, target.capacity);
+		// Match map-based chest replacement. Keep exact slots when they fit
+		// and pack only when shrinking would leave an item outside the grid.
+		const needsPacking = pairs
+			.slice(target.capacity)
+			.some((pair) => !empty(pair.value));
+		const arranged = (needsPacking ? [...occupied, ...empties] : pairs).slice(
+			0,
+			target.capacity,
+		);
+		// Growth allocates new empty handles. Undo restores the original layout.
 		while (arranged.length < target.capacity)
 			arranged.push({ value: undefined, id: fresh() });
 		Object.assign(chest.container, {

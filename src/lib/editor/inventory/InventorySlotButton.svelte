@@ -6,6 +6,21 @@
 		isEquipmentSlot as isEquipment,
 	} from "./inventory-slot.ts";
 
+	interface Props {
+		item: InventorySlot;
+		label: string;
+		/** The panel's current slot, including the item that can start a batch. */
+		active: boolean;
+		/** A member of Storage's multiselect batch. */
+		picked?: boolean;
+		/** A filtered slot can receive a drop but cannot start a drag. */
+		dimmed?: boolean;
+		disabled: boolean;
+		/** Use the panel's controller so a drag can cross between its grids. */
+		drag: ReturnType<typeof createInventoryDrag>;
+		onclick: (event: MouseEvent, item: InventorySlot) => void;
+	}
+
 	let {
 		item,
 		label,
@@ -15,16 +30,7 @@
 		disabled,
 		drag,
 		onclick,
-	}: {
-		item: InventorySlot;
-		label: string;
-		active: boolean;
-		picked?: boolean;
-		dimmed?: boolean;
-		disabled: boolean;
-		drag: ReturnType<typeof createInventoryDrag>;
-		onclick: (event: MouseEvent, item: InventorySlot) => void;
-	} = $props();
+	}: Props = $props();
 </script>
 
 <button

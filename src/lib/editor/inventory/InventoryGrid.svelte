@@ -3,6 +3,24 @@
 	import type { InventorySlotView } from "./inventory-views.ts";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
 
+	interface Props {
+		/** Numbered slots in display order, including empty slots that can receive a drop. */
+		slots: readonly InventorySlotView[];
+		/** Accessible name for the whole grid when it needs one. */
+		label?: string;
+		/** Distinguishes chest slots from backpack slots when both grids are present. */
+		slotPrefix?: string;
+		/** The panel's active slot, tracked by entity ID so it can follow an item. */
+		activeId: string | undefined;
+		/** Storage batch members, tracked independently of the active slot. */
+		pickedIds?: readonly string[];
+		/** Marks slots outside the current filter while keeping their positions visible. */
+		isDimmed?: (item: InventorySlotView) => boolean;
+		disabled: boolean;
+		drag: ReturnType<typeof createInventoryDrag>;
+		onclick: (event: MouseEvent, item: InventorySlotView) => void;
+	}
+
 	let {
 		slots,
 		label,
@@ -13,22 +31,12 @@
 		disabled,
 		drag,
 		onclick,
-	}: {
-		slots: readonly InventorySlotView[];
-		label?: string;
-		slotPrefix?: string;
-		activeId: string | undefined;
-		pickedIds?: readonly string[];
-		isDimmed?: (item: InventorySlotView) => boolean;
-		disabled: boolean;
-		drag: ReturnType<typeof createInventoryDrag>;
-		onclick: (event: MouseEvent, item: InventorySlotView) => void;
-	} = $props();
+	}: Props = $props();
 </script>
 
 <div
 	class="slots"
-	role="group"
+	role={label === undefined ? undefined : "group"}
 	aria-label={label}
 >
 	<!-- Key by item instance so a reorder keeps the same button and focus.

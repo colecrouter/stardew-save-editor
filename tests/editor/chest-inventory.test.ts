@@ -419,7 +419,7 @@ describe("placed chest inventory boundary", () => {
 
 	it.effect("leaves imported nil gaps and Redo untouched on a self-drop", () =>
 		Effect.gen(function* () {
-			const original = fixture([nil, item()]),
+			const original = fixture([nil, item(), nil]),
 				id = ownerId(original),
 				session = yield* makeHistorySession(original),
 				before = yield* session.snapshot;

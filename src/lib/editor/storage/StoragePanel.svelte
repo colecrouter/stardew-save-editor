@@ -104,7 +104,8 @@
 			? selected
 			: undefined,
 	);
-	// Batch mode owns the inspector space. Add failures stay with the picker.
+	// Batch mode owns the inspector space. Send add failures to the picker
+	// while it is visible and to the panel if the user has switched modes.
 	const inspected = $derived(
 		!selectMany && pickedItems.length === 0 ? visibleSelection : undefined,
 	);
@@ -121,8 +122,9 @@
 		() => model,
 		selection,
 		(message, action) => {
-			error = action === "add" ? "" : message;
-			addError = action === "add" ? message : "";
+			const pickerVisible = action === "add" && inspected?.empty === true;
+			error = pickerVisible ? "" : message;
+			addError = pickerVisible ? message : "";
 		},
 		() => busy,
 		() => drag.clearHighlight(),
@@ -154,7 +156,8 @@
 		previousLocation = location;
 
 		const eligible = new Set(visibleItems.map((row) => row.item.entityId));
-		const current = selected?.entityId;
+		// Undo can remove the selected record entirely before the batch is pruned.
+		const current = selected?.entityId ?? selection.entityId;
 		const remaining = picked.filter((id) => eligible.has(id));
 		if (remaining.length !== picked.length) {
 			// A discarded batch member must never seed a later batch.

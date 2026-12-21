@@ -13,21 +13,22 @@
 	import type { InventoryView } from "./inventory-views.ts";
 	import { itemConstructionResource } from "./item-construction.svelte.ts";
 
-	let {
-		model,
-		selected,
-		selectedOwner,
-		actions,
-		error,
-		fallback,
-	}: {
+	interface Props {
 		model: EditorModel;
+		/** An occupied slot opens the editor, and an empty numbered slot opens the picker. */
 		selected: InventorySlot | undefined;
+		/** Supplies the owner ID for item edits and the context for the slot label. */
 		selectedOwner: InventoryView | undefined;
+		/** The panel's shared add and remove commands, with their pending state. */
 		actions: ReturnType<typeof createInventorySlotActions>;
+		/** Feedback to show in the picker. The panel handles feedback elsewhere. */
 		error: string;
+		/** Panel guidance to show when there is no slot to inspect. */
 		fallback: Snippet;
-	} = $props();
+	}
+
+	let { model, selected, selectedOwner, actions, error, fallback }: Props =
+		$props();
 
 	function canFocusPicker() {
 		// A late catalog load may finish after focus has moved to another control.

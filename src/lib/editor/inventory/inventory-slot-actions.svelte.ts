@@ -44,7 +44,8 @@ export function createInventorySlotActions(
 		try {
 			// The queue checks the captured endpoint identities and their roles,
 			// including equipment rules for both sides of an exchange.
-			const result = await model().commands.moveInventoryItem({
+			const editor = model();
+			const result = await editor.commands.moveInventoryItem({
 				type: "backpack-move",
 				ownerId: source.ownerId,
 				entityId: source.entityId,
@@ -57,6 +58,7 @@ export function createInventorySlotActions(
 			if (Result.isFailure(result)) {
 				if (selection.isCurrent(version))
 					setError(result.failure.message, "move");
+				else editor.showNotice(result.failure.message, "error");
 				return;
 			}
 			if (!selection.followMove(result.success.entityId, version)) return;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from "svelte/elements";
 
+	import FieldFeedback from "./FieldFeedback.svelte";
 	import { createImmediateFieldController } from "./immediate-field.svelte.ts";
 	import type { ImmediateField } from "./immediate-field.ts";
 
@@ -31,50 +32,40 @@
 	}: Props = $props();
 	// Focus/blur delimit Undo gestures; valid text is already applied as it changes.
 	const editing = createImmediateFieldController(() => field);
-	const describedBy = $derived(
-		[
-			ariaDescribedBy,
-			editing.error || description || field.reason
-				? `${id}-feedback`
-				: undefined,
-		]
-			.filter(Boolean)
-			.join(" ") || undefined,
-	);
 </script>
 
 <div class="editor-field">
-	<label for={id}>{field.label}</label>
-
-	<input
-		{...nativeProps}
+	<FieldFeedback
 		{id}
-		type="text"
-		required={required || field.constraints?.required}
-		disabled={disabled || !field.available}
-		data-sentry-mask={sensitive ? "" : nativeProps["data-sentry-mask"]}
-		aria-invalid={editing.error ? "true" : ariaInvalid}
-		aria-describedby={describedBy}
-		bind:value={() => editing.value ?? "", (value) => editing.input(value)}
-		onfocus={(event) => {
-			editing.focus();
-			onfocus?.(event);
-		}}
-		onblur={(event) => {
-			editing.blur();
-			onblur?.(event);
-		}}
-	/>
+		error={editing.error}
+		reason={field.reason}
+		{description}
+		describedBy={ariaDescribedBy}
+	>
+		{#snippet children(describedBy)}
+			<label for={id}>{field.label}</label>
 
-	{#if editing.error || description || field.reason}
-		<p
-			id={`${id}-feedback`}
-			class:error={!!editing.error}
-			role={editing.error ? "status" : undefined}
-		>
-			{editing.error || field.reason || description}
-		</p>
-	{/if}
+			<input
+				{...nativeProps}
+				{id}
+				type="text"
+				required={required || field.constraints?.required}
+				disabled={disabled || !field.available}
+				data-sentry-mask={sensitive ? "" : nativeProps["data-sentry-mask"]}
+				aria-invalid={editing.error ? "true" : ariaInvalid}
+				aria-describedby={describedBy}
+				bind:value={() => editing.value ?? "", (value) => editing.input(value)}
+				onfocus={(event) => {
+					editing.focus();
+					onfocus?.(event);
+				}}
+				onblur={(event) => {
+					editing.blur();
+					onblur?.(event);
+				}}
+			/>
+		{/snippet}
+	</FieldFeedback>
 </div>
 
 <style>

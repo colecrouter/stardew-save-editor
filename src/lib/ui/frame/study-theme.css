@@ -130,15 +130,11 @@
 	cursor: pointer;
 }
 @media (max-width: 900px) {
-	.study-theme {
-		font-size: 21px;
-	}
 	.study-theme h1 {
 		font-size: 30px;
 	}
 	.study-theme .ui-control {
 		min-height: 44px;
-		font-size: 21px;
 	}
 }
 

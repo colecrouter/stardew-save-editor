@@ -376,4 +376,18 @@
 			font-size: 16px;
 		}
 	}
+	@media (max-width: 380px) {
+		/* Share the row beneath the portrait and name when the middle column
+           alone would stack every statistic. Keep the action rail full height. */
+		.farmer-preview {
+			grid-row: 1;
+		}
+		header {
+			padding-bottom: 8px;
+		}
+		dl {
+			grid-column: 1 / 3;
+			padding: 0 0 8px 8px;
+		}
+	}
 </style>

@@ -999,19 +999,41 @@
 			display: grid;
 		}
 	}
-	@media (max-width: 380px) {
-		/* Wrap whole tabs on narrow phones so their names and touch targets
-		   remain intact when the three labels outgrow one row. */
+	@media (max-width: 600px) {
+		/* Keep all four destinations visible in reading order. The longer
+           shipping label can wrap without squeezing its neighbour. */
 		.progress-tabs :global(.study-tabs-list) {
-			flex-wrap: wrap;
-			gap: 2px;
-			padding-inline: 0;
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			border: 0;
+			padding: 4px;
 		}
 		.progress-tabs :global(.study-tab) {
-			flex: 1 1 auto;
 			min-width: 0;
-			padding-inline: 4px;
-			font-size: 20px;
+			padding: 4px;
+			border-bottom: 2px solid var(--study-rule);
+			font-size: 17px;
+		}
+		.progress-tabs :global(.study-tab[data-state="active"]) {
+			border-color: var(--study-wood);
+		}
+		/* Recover the space around the spoiler toggle for the second tab row. */
+		.heading {
+			margin-bottom: 8px;
+		}
+		.progress-tabs :global(.study-tab-panel) {
+			padding-top: 4px;
+		}
+		.perfection-toolbar {
+			margin-top: 0;
+		}
+		.score {
+			margin-block: 8px 16px;
+			padding: 12px;
+		}
+		.score-heading {
+			gap: 6px;
+			margin-bottom: 10px;
 		}
 	}
 </style>

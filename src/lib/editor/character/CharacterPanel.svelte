@@ -76,7 +76,7 @@
 		align-items: end;
 		gap: 16px;
 		flex-wrap: wrap;
-		margin-bottom: 20px;
+		margin-bottom: 12px;
 	}
 	h1 {
 		margin: 0;

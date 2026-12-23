@@ -208,11 +208,32 @@
 		.appearance-layout {
 			grid-template-columns: minmax(0, 1fr);
 		}
+		/* Let the first editable fields follow the mirror closely on phones. */
+		.appearance-layout,
+		.dresser,
+		.field-grid {
+			gap: 12px;
+		}
 		aside {
+			padding: 12px;
 			position: static;
 		}
+		/* Only the dresser uses the larger phone sprite. The roster shares
+           the portrait component and sets its own scale for its narrow column. */
+		aside :global(.preview) {
+			--appearance-scale: 4;
+			min-height: 168px;
+			padding: 10px;
+		}
+		aside h2,
+		section h2 {
+			margin-bottom: 8px;
+		}
+		.preview-note {
+			margin-top: 8px;
+		}
 		section {
-			padding: 16px;
+			padding: 12px;
 		}
 	}
 	@media (max-width: 380px) {

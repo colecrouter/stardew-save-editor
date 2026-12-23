@@ -746,7 +746,8 @@
 	}
 
 	.editor {
-		width: min(1440px, 100%);
+		/* Bound long rows while leaving the inventory inspector beside the grid. */
+		width: min(1280px, 100%);
 		margin: auto;
 		/* The app has already reserved outer spacing and credits. Fill only its remainder. */
 		--study-frame-height: 100%;
@@ -832,12 +833,32 @@
 		padding-inline: 8px;
 		font-size: 20px;
 	}
+
+	/* Keep the save context alongside the brand when there is room. A long
+	   farm name can wrap without pushing Export underneath the heading. */
+	@media (width > 900px) {
+		.save-heading {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			column-gap: 24px;
+			align-content: center;
+		}
+		.app-identity {
+			grid-row: 1 / 3;
+		}
+		.save-identity {
+			align-self: end;
+		}
+		.source-file {
+			grid-column: 2;
+		}
+	}
 	@media (width > 900px) and (pointer: fine) {
 		:global(:root:has(.editor.study-theme)) {
 			/* Set the scale while the editor is open so dialogs and tooltips
 			   mounted in the document body inherit it alongside the workspace. */
-			--editor-text-size: 17px;
-			--editor-small-text-size: 15px;
+			--editor-text-size: 18px;
+			--editor-small-text-size: 16px;
 			--editor-kit-heading-size: 20px;
 		}
 
@@ -845,15 +866,15 @@
 		   metadata and the reserved space beside the exit button. */
 		.toolbar {
 			gap: 8px 18px;
-			min-height: 78px;
+			min-height: 68px;
 			padding-block: 6px;
 		}
 		.toolbar strong {
 			font-size: 20px;
 		}
 		.save-identity {
-			margin-top: 4px;
-			font-size: 15px;
+			margin-top: 0;
+			font-size: 17px;
 		}
 		.history {
 			padding-block: 6px;
@@ -885,21 +906,91 @@
 		}
 	}
 	@media (max-width: 900px) {
+		/* Make kit controls and portaled dialogs match the surrounding phone text.
+		   Keep the kit's full touch targets even where desktop uses shorter rows. */
+		:global(:root:has(.editor.study-theme)) {
+			--editor-text-size: 18px;
+			--editor-small-text-size: 17px;
+			--editor-kit-heading-size: 21px;
+		}
 		.editor {
 			--study-frame-height: auto;
 		}
+		.editor :global(h1) {
+			font-size: 26px;
+		}
+		.editor :global(h2) {
+			font-size: 21px;
+		}
+		.editor :global(.study-panel:not(.study-panel--plain)) {
+			padding: 12px;
+		}
+		/* Reserve the top corner for Exit and share the remaining rows between
+		   save metadata and Export. The filename may truncate independently. */
+		.toolbar {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 2px 8px;
+			padding: 8px 12px;
+			min-height: 0;
+		}
+		.save-heading {
+			display: contents;
+		}
+		.app-identity {
+			grid-column: 1 / -1;
+			padding-right: 34px;
+			gap: 8px;
+			min-height: 36px;
+		}
+		.app-identity :global(.app-mark) {
+			width: 32px;
+			height: 32px;
+		}
+		.toolbar strong {
+			font-size: 19px;
+		}
+		.save-identity {
+			margin: 0;
+			gap: 0 10px;
+			font-size: 16px;
+			line-height: 1.15;
+		}
+		.source-file {
+			grid-column: 1;
+			margin: 0;
+			font-size: 15px;
+		}
+		.toolbar :global(.export) {
+			grid-column: 2;
+			grid-row: 2 / 4;
+			min-height: 44px;
+			padding-inline: 8px;
+		}
+
+		/* Keep history beside the closed menu. Give the expanded list and the
+		   standalone select their own full-width row for longer section names. */
 		.navigation-content {
 			height: auto;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+		}
+		.section-menu[open],
+		.section-picker {
+			grid-column: 1 / -1;
 		}
 		.section-links {
-			/* Fifteen wrapping tabs displaced the actual editor on phones. The
-			   native picker keeps every full section name in one keyboard/touch control. */
+			/* Only expose the mobile navigation while the sidebar is collapsed. */
 			display: none;
 		}
 		.section-menu {
 			display: block;
 			color: #ffedc9;
-			padding: 6px 12px;
+			padding: 6px 0 6px 10px;
+		}
+		.section-menu[open] {
+			padding-right: 10px;
 		}
 		.section-menu summary {
 			cursor: pointer;
@@ -940,18 +1031,17 @@
 			font-size: 18px;
 		}
 		.history {
-			display: flex;
-			align-items: center;
-			gap: 12px;
-			padding: 8px 12px;
-			margin-top: 0;
+			padding: 6px 10px;
+			margin: 0;
+			border: 0;
+			justify-self: end;
 		}
 		.history-label {
-			margin: 0 auto 0 0;
+			display: none;
 		}
 		.history-buttons button {
-			min-width: 84px;
-			font-size: 18px;
+			min-height: 44px;
+			font-size: var(--editor-text-size);
 		}
 		.section-picker select {
 			width: 100%;
@@ -959,24 +1049,20 @@
 		}
 	}
 	@media (max-width: 600px) {
-		/* Compact phone typography leaves room for the section picker and editor. */
-		.editor {
-			font-size: 18px;
-			line-height: 1.3;
+		/* The page heading identifies the section below the menu. Keep its
+		   name available to screen readers and show it again when expanded. */
+		.section-menu:not([open]) .section-menu-current {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
 		}
-		.toolbar {
-			min-height: 0;
-			padding: 12px 40px 12px 12px;
-			gap: 8px;
+		.history-buttons {
+			gap: 6px;
 		}
-		.toolbar strong {
-			font-size: 20px;
-			line-height: 1.15;
-		}
-		.toolbar :global(.export) {
-			min-height: 44px;
-			font-size: 18px;
-			min-width: 0;
+		.history-buttons button {
+			padding-inline: 6px;
 		}
 		.editor :global(.content) {
 			/* Retain the pane's safe top inset: its decorative rim overlays the
@@ -984,14 +1070,24 @@
 			padding: 30px 20px 20px;
 		}
 		.editor :global(h1) {
-			font-size: 27px;
-			margin: 0 0 12px;
+			font-size: 24px;
 		}
 		.editor :global(h2) {
-			font-size: 22px;
+			font-size: 20px;
 		}
 		.editor :global(h3) {
-			font-size: 20px;
+			font-size: 18px;
+		}
+	}
+	@media (max-width: 369px) {
+		/* Give the title and action labels priority over decorative icons
+           when the full brand would push the title onto a second line. */
+		.app-identity :global(.app-mark),
+		.history-buttons :global(svg) {
+			display: none;
+		}
+		.toolbar strong {
+			font-size: 17px;
 		}
 	}
 </style>

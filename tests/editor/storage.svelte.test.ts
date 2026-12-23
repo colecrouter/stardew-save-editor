@@ -1,4 +1,5 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
+import { Atom } from "effect/reactivity";
 import { expect, it } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
@@ -215,6 +216,39 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			page.getByRole("button", { name: /Slot [12]: Wood/ }),
 		);
 		expect(page.getByText("1 selected")).toBeTruthy();
+
+		// A save edit can rename the location without changing the chest or item
+		// identity. Drop the old filter while keeping the selected batch visible.
+		const location = page.getByRole<HTMLSelectElement>("combobox", {
+			name: "Location",
+		});
+		await fireEvent.change(location, { target: { value: "Farm" } });
+		expect(location.value).toBe("Farm");
+		// Drive the published view directly so this component test can model a
+		// building rename without bypassing the save's inventory write authority.
+		const bindings = opened.model.atomBindings;
+		const originalView = registry.get(bindings.view);
+		if (!originalView) throw new Error("Missing fixture editor view");
+		const publishedView = Atom.make(originalView);
+		await page.rerender({
+			model: {
+				...opened.model,
+				atomBindings: { ...bindings, view: publishedView },
+			},
+		});
+		registry.set(publishedView, {
+			...originalView,
+			chests: originalView.chests.map((owner) => ({
+				...owner,
+				location: "Renamed Farm",
+			})),
+		});
+		await page.findByRole("option", { name: "Renamed Farm" });
+		expect(location.value).toBe("");
+		expect(page.getByText("1 selected")).toBeTruthy();
+		registry.set(publishedView, originalView);
+		await page.findByRole("option", { name: "Farm" });
+		expect(location.value).toBe("");
 	} finally {
 		page.unmount();
 		await opened.close();

@@ -414,20 +414,26 @@
 
 	.entry {
 		max-width: 1100px;
-		margin: 36px auto 24px;
+		margin: 20px auto 24px;
 	}
 	.brand {
 		display: flex;
-		flex-direction: column;
+		/* Share a line on laptops so the file picker stays above the fold. */
+		justify-content: center;
+		gap: 16px;
 		align-items: center;
 		text-align: center;
-		margin: 0 24px 24px;
+		margin: 0 24px 16px;
 		color: #fff1d0;
 		text-shadow: 2px 3px #362811;
 	}
+	.brand :global(.app-mark) {
+		width: 96px;
+		height: 96px;
+	}
 	.brand h1 {
-		margin: 8px 0 0;
-		font-size: clamp(32px, 5vw, 48px);
+		margin: 0;
+		font-size: clamp(26px, 5vw, 42px);
 	}
 	.welcome {
 		display: grid;
@@ -442,9 +448,8 @@
 		margin: 0;
 	}
 	.intro {
-		max-width: 34ch;
-		font-size: 24px;
-		margin-bottom: 24px;
+		font-size: 21px;
+		margin-bottom: 16px;
 	}
 	.file-picker {
 		background: #fff1cf;
@@ -554,7 +559,15 @@
 	}
 	@media (max-width: 750px) {
 		.entry {
-			margin-top: 24px;
+			margin-top: 12px;
+		}
+		.brand {
+			flex-direction: column;
+			gap: 6px;
+		}
+		.brand :global(.app-mark) {
+			width: 64px;
+			height: 64px;
 		}
 		.welcome {
 			grid-template-columns: minmax(0, 1fr);
@@ -573,7 +586,7 @@
 			margin: 6px 0 0 20px;
 		}
 		.intro {
-			font-size: 22px;
+			font-size: 19px;
 		}
 	}
 </style>

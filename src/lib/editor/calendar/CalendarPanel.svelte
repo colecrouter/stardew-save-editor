@@ -283,8 +283,8 @@
 <style>
 	header {
 		border-bottom: 2px solid #ba8c52;
-		margin-bottom: 16px;
-		padding-bottom: 10px;
+		/* The date already supplies a bottom margin before the rule. */
+		margin-bottom: 12px;
 	}
 	h1,
 	h2,

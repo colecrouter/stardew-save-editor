@@ -544,6 +544,13 @@
 		}
 	}
 	@media (max-width: 1150px) {
+		/* Let the inspector shortcut share the title row whenever it fits. */
+		.inventory-heading > div:first-child {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 4px 12px;
+		}
 		/* Narrow layouts retain the grids in place; reveal details deliberately
 		   rather than moving keyboard focus to an offscreen search field. */
 		.detail-link {
@@ -559,7 +566,7 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.inventory-heading {
-			margin-bottom: 16px;
+			margin-bottom: 8px;
 			align-items: center;
 		}
 		h1 {

@@ -340,7 +340,7 @@
 		align-items: end;
 		gap: 16px;
 		flex-wrap: wrap;
-		margin-bottom: 24px;
+		margin-bottom: 14px;
 	}
 	h1 {
 		font-size: 32px;
@@ -354,10 +354,10 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: end;
-		gap: 20px;
+		gap: 8px 20px;
 		flex-wrap: wrap;
 		border-bottom: 2px solid #b98b52;
-		padding-bottom: 18px;
+		padding-bottom: 10px;
 	}
 	.toolbar p {
 		margin: 0;
@@ -370,12 +370,12 @@
 	.hint {
 		color: #694621;
 		font-size: 17px;
-		margin: 16px 0;
+		margin: 10px 0;
 	}
 	.relationships {
 		display: grid;
 		gap: 12px;
-		margin: 20px 0;
+		margin: 12px 0;
 	}
 	section {
 		display: grid;
@@ -383,7 +383,9 @@
 		column-gap: 20px;
 		row-gap: 8px;
 		align-items: start;
-		padding: 18px;
+		/* Card padding repeats for every villager. Keep more space between
+           columns than around the edges of each record. */
+		padding: 12px;
 		border: 2px solid #b98b52;
 		background: #fff1d2;
 		min-width: 0;
@@ -470,16 +472,26 @@
 			grid-column: 1 / -1;
 		}
 	}
+	@media (max-width: 380px) {
+		/* Leave both destinations visible, including the child count. */
+		.heading + :global(.study-kit .study-tab) {
+			flex: 1 1 0;
+			min-width: 0;
+			padding-inline: 2px;
+			font-size: 16px;
+		}
+	}
 	@media (max-width: 480px) {
 		h1 {
 			font-size: 28px;
 		}
 		section {
-			padding: 14px;
-			gap: 14px;
+			padding: 10px;
+			gap: 8px;
 		}
 		.fields {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 8px;
 		}
 		.fields > :global(:last-child) {
 			grid-column: 1 / -1;

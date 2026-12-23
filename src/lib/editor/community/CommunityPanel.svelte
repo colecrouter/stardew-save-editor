@@ -555,6 +555,23 @@
 		h1 {
 			font-size: 27px;
 		}
+		/* Show two complete room choices per phone width. Snap at room
+           boundaries so a swipe also ends with readable names and statuses. */
+		.rooms {
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: 3px;
+		}
+		.room-choice {
+			flex-basis: calc((100% - 6px) / 2);
+			min-width: 0;
+			padding: 6px;
+			gap: 3px;
+			scroll-snap-align: start;
+			overflow-wrap: anywhere;
+		}
+		.room-name {
+			font-size: 18px;
+		}
 		.room-layout {
 			gap: 16px;
 		}

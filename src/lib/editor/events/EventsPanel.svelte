@@ -538,6 +538,11 @@
 			align-items: stretch;
 		}
 		h2 {
+			/* A long villager name can leave too little space for the count.
+               Move the count to its own line before it spills over the rim. */
+			flex-wrap: wrap;
+			row-gap: 4px;
+			overflow-wrap: anywhere;
 			font-size: 22px;
 		}
 	}

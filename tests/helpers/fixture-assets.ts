@@ -99,7 +99,11 @@ function writeFixtureAssets(root: string) {
 	}
 	for (const gender of ["male", "female"]) {
 		for (const layer of ["", "_arms", "_boots", "_other"]) {
-			png(`img/${gender}_farmer${layer}.png`, layer === "_boots" ? 64 : 48, 32);
+			png(
+				`assets/${gender}_farmer${layer}.png`,
+				layer === "_boots" ? 64 : layer === "_other" ? 32 : 48,
+				32,
+			);
 		}
 	}
 	for (const name of characters) {
@@ -118,7 +122,6 @@ function writeFixtureAssets(root: string) {
 		png(`assets/${name}.png`, 64, 192);
 	}
 	png("assets/Billboard.png", 338, 512);
-	png("assets/Cursors_1_6.png", 512, 512);
 
 	for (const [name, width, height] of [
 		["Flooring", 256, 256],

@@ -1,5 +1,4 @@
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { sentrySvelteKit } from "@sentry/sveltekit/vite";
 import adapter from "@sveltejs/adapter-static";
@@ -29,23 +28,6 @@ const editorConfig = (
 		cacheDir: runningTests
 			? join(testWorkspace(), "cache")
 			: "node_modules/.vite",
-		// Forecast icons are bundled imports, so they need a stand-in at import
-		// time. The fixture public tree handles the images served by URL.
-		...(useFixtures
-			? {
-					resolve: {
-						alias: [
-							{
-								find: /^\.\/weather\/[^/]+\.png$/,
-								replacement: fileURLToPath(
-									new URL("../tests/fixtures/weather.png", import.meta.url),
-								),
-							},
-						],
-					},
-				}
-			: {}),
-
 		plugins: [
 			{
 				name: "release-staged-dev-assets",

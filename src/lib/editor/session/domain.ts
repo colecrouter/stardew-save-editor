@@ -55,7 +55,7 @@ import {
 } from "../locations/removal.ts";
 import { applyFarmSoilEdit, type EditFarmSoil } from "../locations/soil.ts";
 import { MutationError } from "./mutation-error.ts";
-import { record, samePlainData } from "./plain-data.ts";
+import { record, samePlainData, savedScalarId } from "./plain-data.ts";
 
 export { MutationError } from "./mutation-error.ts";
 
@@ -257,13 +257,8 @@ export function applyResult(
 	}
 	// Owner identity is checked without coercing opaque imported identifiers.
 	const matches = farmers(document).filter((farmer) => {
-		const id = farmer.UniqueMultiplayerID;
-		return (
-			(typeof id === "string" ||
-				typeof id === "bigint" ||
-				(typeof id === "number" && Number.isFinite(id))) &&
-			String(id) === mutation.farmerId
-		);
+		const id = savedScalarId(farmer.UniqueMultiplayerID);
+		return id !== undefined && id === mutation.farmerId;
 	});
 	const farmer = matches[0];
 	if (!farmer || matches.length !== 1)

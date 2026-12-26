@@ -11,6 +11,7 @@ import {
 	type Location,
 	type SaveDocument,
 } from "../session/domain.ts";
+import { isAbsentSavedValue } from "../session/plain-data.ts";
 import { isKnownLocation, type KnownLocation } from "../session/saved-types.ts";
 
 /** Saved eligibility facts, adapted from PR #241's baby-question presentation.
@@ -258,7 +259,7 @@ export function inspectPregnancy(document: SaveDocument, farmerId: string) {
 		(typeof partner?.name === "string" ? partner.name : "Other farmer");
 	const targetKey = JSON.stringify([kind, npc?.name ?? pair?.partner]);
 	const rawDate = saved.NextBirthingDate;
-	const absent = rawDate === undefined || rawDate === null;
+	const absent = isAbsentSavedValue(rawDate);
 	// A null date means no pregnancy; a present date must have usable coordinates.
 	const due = !absent
 		? pregnancyDate(rawDate.Year, rawDate.Season, rawDate.DayOfMonth)

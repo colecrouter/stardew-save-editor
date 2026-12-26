@@ -26,7 +26,7 @@ import { readQuestJournals } from "../quests/quest-operations.ts";
 import { readRelationships } from "../relationships/relationship-operations.ts";
 import { farmers, type SaveDocument } from "../session/domain.ts";
 import type { HistoryState } from "../session/history.ts";
-import { nonemptyText, record } from "../session/plain-data.ts";
+import { nonemptyText, record, savedScalarId } from "../session/plain-data.ts";
 import { savedTypeId } from "../session/saved-types.ts";
 import {
 	type ReviewChange,
@@ -80,15 +80,10 @@ const scalar = (value: unknown): value is ReviewValue =>
 	typeof value === "boolean" ||
 	(typeof value === "number" && Number.isFinite(value));
 
-// Imported identifiers may be opaque objects, including objects with a
-// non-callable toString. Only established scalar identities may be compared.
+// Review can inspect opaque records, so check the owner shape before reading its ID.
 function ownerIdentity(owner: unknown): string | undefined {
-	if (!record(owner)) return;
-	const id = owner["UniqueMultiplayerID"];
-	return typeof id === "string" ||
-		typeof id === "bigint" ||
-		(typeof id === "number" && Number.isFinite(id))
-		? String(id)
+	return record(owner)
+		? savedScalarId(owner["UniqueMultiplayerID"])
 		: undefined;
 }
 

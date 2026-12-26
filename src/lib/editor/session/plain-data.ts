@@ -10,6 +10,21 @@ export const nonemptyText = (
 ): string | undefined =>
 	value === null || value === undefined || value === "" ? undefined : value;
 
+/** Match saved identifiers by scalar spelling without coercing opaque values.
+ * Callers still decide whether an ID must be unique, nonempty, or a specific type. */
+export function savedScalarId(value: unknown): string | undefined {
+	return typeof value === "string" ||
+		typeof value === "bigint" ||
+		(typeof value === "number" && Number.isFinite(value))
+		? String(value)
+		: undefined;
+}
+
+/** The codec decodes XML nil as null. Optional fields can also be missing.
+ * Use this only where both forms have the same meaning to the caller. */
+export const isAbsentSavedValue = (value: unknown): value is null | undefined =>
+	value === null || value === undefined;
+
 // Parsed XML consists of plain records, arrays, and primitive values. This
 // comparator intentionally does not support class instances, cycles, Maps or Sets.
 export function samePlainData(left: unknown, right: unknown): boolean {

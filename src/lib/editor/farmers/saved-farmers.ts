@@ -7,4 +7,4 @@ export const farmers = (document: SaveDocument) =>
 		(farmer): farmer is Farmer => farmer !== null,
 	);
 
-export const emptySlot = (item: unknown) => item === null || item === undefined;
+export { isAbsentSavedValue as emptySlot } from "../session/plain-data.ts";

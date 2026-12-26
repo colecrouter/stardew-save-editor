@@ -2,11 +2,12 @@
 	import type { Snippet } from "svelte";
 
 	interface Props {
-		id: string;
+		// Both values come from native attributes, which allow null.
+		id: string | null;
 		error?: string | undefined;
 		reason?: string | undefined;
 		description?: string | undefined;
-		describedBy?: string | undefined;
+		describedBy?: string | null | undefined;
 		children: Snippet<[string | undefined]>;
 	}
 

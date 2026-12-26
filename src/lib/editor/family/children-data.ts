@@ -2,8 +2,8 @@ import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
 	readItemPresentation,
-	resolveItemMetadata,
 } from "../inventory/item-presentation.ts";
+import { resolveItemMetadata } from "../inventory/resolve-item-metadata.ts";
 import {
 	farmers,
 	type Location,

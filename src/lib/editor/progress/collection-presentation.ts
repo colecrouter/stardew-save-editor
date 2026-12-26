@@ -1,8 +1,6 @@
 import type { ItemMetadata } from "../inventory/item-metadata.ts";
-import {
-	readItemVisual,
-	resolveItemMetadata,
-} from "../inventory/item-presentation.ts";
+import { readItemVisual } from "../inventory/item-presentation.ts";
+import { resolveItemMetadata } from "../inventory/resolve-item-metadata.ts";
 
 /** Collection keys identify objects, not arbitrary inventory variants. Resolve
  * display hints without creating items or interpreting imported extension data. */

@@ -59,7 +59,7 @@ internal static class EntryPoint
             Directory.SetCurrentDirectory(workspace.WorkingDirectory);
             try
             {
-                var appearance = Run(gamePath, workspace.OutputDirectory);
+                var appearance = Run(gamePath, workspace.OutputDirectory, workspace.AssetsDirectory);
                 if (appearance == null)
                     return 1;
                 // Transform the fresh unpack before replacing any maintained output.
@@ -93,11 +93,11 @@ internal static class EntryPoint
 
     // Keep JIT resolution of XnbHack/game types behind the resolver registration.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static JObject? Run(string gamePath, string outputPath)
+    private static JObject? Run(string gamePath, string outputPath, string assetsPath)
     {
         // XnbHack reports failures through its logger instead of its return value.
         // Treat unsupported shader files as expected, but reject broken exports.
-        var logger = new ExportLogger(outputPath);
+        var logger = new ExportLogger(outputPath, assetsPath);
         StardewXnbHack.Program.Run([], gamePath: gamePath,
             getLogger: (context, _) =>
             {
@@ -108,7 +108,7 @@ internal static class EntryPoint
         return logger.Completed && !logger.Failed ? logger.Appearance : null;
     }
 
-    private sealed class ExportLogger(string outputPath) : IProgressLogger
+    private sealed class ExportLogger(string outputPath, string assetsPath) : IProgressLogger
     {
         public UnpackContext Context { private get; set; }
         public bool Failed { get; private set; }
@@ -124,7 +124,10 @@ internal static class EntryPoint
                 Context.ExportPath = outputPath;
             // UnpackingFiles fires after game initialization and before disposal.
             if (step == ProgressStep.UnpackingFiles)
+            {
                 Appearance = FarmerAppearanceProbe.Read();
+                FarmerAppearanceProbe.ExportStandingSprites(assetsPath);
+            }
             if (step == ProgressStep.Done)
                 Completed = true;
             Console.WriteLine(message);

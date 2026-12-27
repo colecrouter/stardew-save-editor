@@ -29,10 +29,10 @@ import type { ItemMetadata } from "./item-metadata.ts";
 import {
 	type ItemPresentation,
 	readItemPresentation,
-	resolveItemMetadata,
 } from "./item-presentation.ts";
 import { readItemPropertyContext } from "./item-properties.ts";
 import { CategoriesWithQuality } from "./item-quality.ts";
+import { resolveItemMetadata } from "./resolve-item-metadata.ts";
 import type { TrinketRollContext } from "./TrinketStats.ts";
 
 // Keep presentation/catalog imports out of the mutation/history runtime graph.

@@ -49,7 +49,6 @@ import {
 	type KnownItem,
 } from "./inventory-values.ts";
 import { itemConstructionResource } from "./item-construction.svelte.ts";
-import { resolveCatalogItem } from "./item-identity.ts";
 import { itemMetadataResource } from "./item-metadata.ts";
 import {
 	decodeItemPropertyChange,
@@ -61,6 +60,7 @@ import {
 	readItemPropertyContext,
 } from "./item-properties.ts";
 import { CategoriesWithQuality } from "./item-quality.ts";
+import { resolveItemMetadata } from "./resolve-item-metadata.ts";
 import {
 	prepareTrinketPropertyChange,
 	TrinketPropertyChangeSchema,
@@ -673,7 +673,7 @@ export function makeInventoryEdits(
 	const metadataFor = Effect.fn("Inventory.metadata")(function* (
 		item: KnownItem,
 	) {
-		return resolveCatalogItem(item, yield* loadMetadata);
+		return resolveItemMetadata(item, yield* loadMetadata);
 	});
 
 	const reviewFor = (
@@ -963,7 +963,7 @@ export function makeInventoryEdits(
 					});
 				const category = item.category,
 					savedQuality = item.quality;
-				const info = resolveCatalogItem(item, catalog);
+				const info = resolveItemMetadata(item, catalog);
 				if (
 					!getInventoryItemCapabilities(
 						item,

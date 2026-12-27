@@ -6,13 +6,10 @@ import type { ImmutableView } from "../session/immutable-view.ts";
 import { canEquipItem, equipmentSlots } from "./equipment.ts";
 import { type InventoryValue, isSavedItem } from "./inventory-values.ts";
 import { itemDescriptionKey } from "./item-description-key.ts";
-import {
-	ItemNameHelper,
-	readCatalogItem,
-	resolveCatalogItem,
-} from "./item-identity.ts";
+import { ItemNameHelper, readCatalogItem } from "./item-identity.ts";
 import type { ItemMetadata } from "./item-metadata.ts";
 import { getItemPropertyFields } from "./item-properties.ts";
+import { resolveItemMetadata } from "./resolve-item-metadata.ts";
 import type { TrinketRollContext } from "./TrinketStats.ts";
 
 /** Plain drawing instructions: renderers need no saved record, catalog or Sprite instance. */
@@ -30,21 +27,6 @@ export interface ItemVisual {
 		readonly tint?: readonly number[] | undefined;
 	}[];
 	readonly quality?: number | undefined;
-}
-
-/** Catalog matches are display hints, including for opaque mod subclasses.
- * An omitted catalog leaves the match unresolved. Editing and equipment policy
- * still check the saved class independently.
- */
-export function resolveItemMetadata(
-	raw: InventoryValue,
-	catalog?: ItemMetadata,
-): ItemInformation | undefined {
-	if (!isSavedItem(raw)) return undefined;
-	const identity = raw.$type === "$unknown" ? readCatalogItem(raw) : raw;
-	return identity && catalog
-		? resolveCatalogItem(identity, catalog)
-		: undefined;
 }
 
 /** Resolve sprite layers for a saved item. Callers can supply an existing

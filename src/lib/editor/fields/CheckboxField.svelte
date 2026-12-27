@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from "svelte/elements";
 
+	import FieldFeedback from "./FieldFeedback.svelte";
 	import { createImmediateFieldController } from "./immediate-field.svelte.ts";
 	import type { ImmediateField } from "./immediate-field.ts";
 
@@ -28,44 +29,34 @@
 	const editing = createImmediateFieldController(() => field, {
 		discrete: true,
 	});
-	const describedBy = $derived(
-		[
-			ariaDescribedBy,
-			editing.error || description || field.reason
-				? `${id}-feedback`
-				: undefined,
-		]
-			.filter(Boolean)
-			.join(" ") || undefined,
-	);
 </script>
 
 <div class="checkbox-field">
-	<label>
-		<input
-			{...nativeProps}
-			{id}
-			type="checkbox"
-			disabled={disabled || !field.available}
-			aria-invalid={editing.error ? "true" : ariaInvalid}
-			aria-describedby={describedBy}
-			bind:checked={
-				() => editing.value === true, (value) => editing.input(value)
-			}
-		/>
+	<FieldFeedback
+		{id}
+		error={editing.error}
+		reason={field.reason}
+		{description}
+		describedBy={ariaDescribedBy}
+	>
+		{#snippet children(describedBy)}
+			<label>
+				<input
+					{...nativeProps}
+					{id}
+					type="checkbox"
+					disabled={disabled || !field.available}
+					aria-invalid={editing.error ? "true" : ariaInvalid}
+					aria-describedby={describedBy}
+					bind:checked={
+						() => editing.value === true, (value) => editing.input(value)
+					}
+				/>
 
-		<span>{field.label}</span>
-	</label>
-
-	{#if editing.error || description || field.reason}
-		<p
-			id={`${id}-feedback`}
-			class:error={!!editing.error}
-			role={editing.error ? "status" : undefined}
-		>
-			{editing.error || field.reason || description}
-		</p>
-	{/if}
+				<span>{field.label}</span>
+			</label>
+		{/snippet}
+	</FieldFeedback>
 </div>
 
 <style>
@@ -97,13 +88,13 @@
 		color: var(--checkbox-muted, #694621);
 		cursor: default;
 	}
-	p {
+	.checkbox-field :global(.field-feedback) {
 		font-size: 17px;
 		line-height: 1.25;
 		color: var(--checkbox-muted, #694621);
 		margin: 0 0 4px 28px;
 	}
-	p.error {
+	.checkbox-field :global(.field-feedback.error) {
 		color: #8a1c19;
 	}
 </style>

@@ -371,7 +371,7 @@ it("keeps complete feet for omitted and nil boots on both body types", () => {
 			expect(
 				layers.every(
 					(layer) =>
-						layer.sheet === `/img/${gender.toLowerCase()}_farmer_boots.png`,
+						layer.sheet === `/assets/${gender.toLowerCase()}_farmer_boots.png`,
 				),
 			).toBe(true);
 			expect(layers.map((layer) => layer.tint)).toEqual(

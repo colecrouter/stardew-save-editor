@@ -186,6 +186,10 @@ Editor tests exercise construction and presentation with synthetic catalog rows.
 ## Pet appearance assets
 
 The normal dump reads `Data/Pets` and emits `generated/pets.json`, while
+The forecast uses crops from the exported cursor atlases. The standing farmer
+preview uses body, arms, shoes, and eye layers split from the game's male and
+female textures while the unpacker has access to its graphics device.
+
 `WorldCatalog` copies `Cursors.png` and `Cursors_1_6.png`. The catalog includes
 all cat, dog and turtle breeds independently of starter/adoption eligibility.
 Breed IDs remain opaque strings. The exporter checks every icon rectangle

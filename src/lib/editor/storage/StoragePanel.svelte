@@ -42,7 +42,7 @@
 	);
 	let search = $state("");
 	let location = $state("");
-	let picked = $state<string[]>([]);
+	let pickedIds = $state<string[]>([]);
 	let selectMany = $state(false);
 	let busy = $state(false);
 	let error = $state("");
@@ -54,13 +54,19 @@
 	const containersId = `${token}-containers`;
 	const matches = $derived(searchStorage(owners, search));
 	const matchIds = $derived(new Set(matches.map((row) => row.item.entityId)));
+	// Use the same display value for options and matching, including unnamed owners.
+	const unknownLocation = "Unknown location";
 	const locations = $derived([
-		...new Set(owners.map((owner) => owner.location ?? "Unknown location")),
+		...new Set(owners.map((owner) => owner.location ?? unknownLocation)),
 	]);
+	// A save update can remove the selected location name. Show all locations
+	// immediately and clear the obsolete choice so Undo cannot reapply it.
+	const activeLocation = $derived(locations.includes(location) ? location : "");
 	const shown = $derived(
 		owners.filter((owner) =>
 			!search.trim()
-				? !location || owner.location === location
+				? !activeLocation ||
+					(owner.location ?? unknownLocation) === activeLocation
 				: matches.some((row) => row.owner.ownerId === owner.ownerId),
 		),
 	);
@@ -75,7 +81,7 @@
 		),
 	);
 	const pickedItems = $derived(
-		visibleItems.filter((row) => picked.includes(row.item.entityId)),
+		visibleItems.filter((row) => pickedIds.includes(row.item.entityId)),
 	);
 	const qualityItems = $derived(
 		(pickedItems.length ? pickedItems : visibleItems).filter(
@@ -83,7 +89,8 @@
 		),
 	);
 	// Storage starts with no inspected item. Search and batch selection stay
-	// local, while the shared selection tracks single-slot replacements and Undo.
+	// local. The shared selection tracks the focused slot across replacements and
+	// Undo. The picked IDs independently define membership in a batch.
 	const selection = createInventorySelection({
 		owners: () => owners,
 		root: () => root,
@@ -95,27 +102,27 @@
 			drag.clearHighlight();
 		},
 	});
-	const selected = $derived(selection.selected);
+	const focused = $derived(selection.selected);
 	// Search can hide a container after its last matching item is removed.
 	// Keep the instance selected internally so Undo can reveal it again.
-	const visibleSelection = $derived(
-		selected &&
+	const visibleFocus = $derived(
+		focused &&
 			shown.some((owner) => owner.ownerId === selection.selectedOwner?.ownerId)
-			? selected
+			? focused
 			: undefined,
 	);
 	// Batch mode owns the inspector space. Send add failures to the picker
 	// while it is visible and to the panel if the user has switched modes.
 	const inspected = $derived(
-		!selectMany && pickedItems.length === 0 ? visibleSelection : undefined,
+		!selectMany && pickedItems.length === 0 ? visibleFocus : undefined,
 	);
 	// The item that can seed a new batch remains highlighted when batch mode
 	// hides its inspector. Only items matching the filter can join a batch.
 	const batchSeed = $derived(
-		visibleSelection &&
-			!visibleSelection.empty &&
-			(!search.trim() || matchIds.has(visibleSelection.entityId))
-			? visibleSelection.entityId
+		visibleFocus &&
+			!visibleFocus.empty &&
+			(!search.trim() || matchIds.has(visibleFocus.entityId))
+			? visibleFocus.entityId
 			: undefined,
 	);
 	const actions = createInventorySlotActions(
@@ -132,8 +139,8 @@
 	const controlsBusy = $derived(busy || actions.moving);
 	function choose(entityId: string) {
 		selection.choose(entityId);
-		// Dragging a picked instance retains the batch. Other slots start fresh.
-		if (!picked.includes(entityId)) picked = [];
+		// Dragging a picked item retains the batch. Other slots start fresh.
+		if (!pickedIds.includes(entityId)) pickedIds = [];
 	}
 	const drag = createInventoryDrag({
 		token,
@@ -150,30 +157,33 @@
 	let previousSearch = "";
 	let previousLocation = "";
 	$effect(() => {
+		// A location removed by a save update is different from a user narrowing
+		// the filter. Preserve focus in that case, as with other save changes.
 		const filterChanged =
-			search !== previousSearch || location !== previousLocation;
+			search !== previousSearch ||
+			(location === activeLocation && activeLocation !== previousLocation);
 		previousSearch = search;
-		previousLocation = location;
+		previousLocation = activeLocation;
+		if (location !== activeLocation) location = activeLocation;
 
 		const eligible = new Set(visibleItems.map((row) => row.item.entityId));
 		// Undo can remove the selected record entirely before the batch is pruned.
-		const current = selected?.entityId ?? selection.entityId;
-		const remaining = picked.filter((id) => eligible.has(id));
-		if (remaining.length !== picked.length) {
+		const current = focused?.entityId ?? selection.entityId;
+		const remaining = pickedIds.filter((id) => eligible.has(id));
+		if (remaining.length !== pickedIds.length) {
 			// A discarded batch member must never seed a later batch.
 			if (
 				current !== undefined &&
-				picked.includes(current) &&
+				pickedIds.includes(current) &&
 				!eligible.has(current)
 			)
 				selection.choose(remaining.at(-1));
-			picked = remaining;
+			pickedIds = remaining;
 		}
 		if (
 			filterChanged &&
-			selected &&
-			(!visibleSelection ||
-				(!selected.empty && !eligible.has(selected.entityId)))
+			focused &&
+			(!visibleFocus || (!focused.empty && !eligible.has(focused.entityId)))
 		) {
 			// Explicit filtering clears an excluded selection. A save change can
 			// hide the same slot temporarily, so preserve its identity for Undo.
@@ -185,12 +195,19 @@
 		success?: string,
 	) {
 		if (controlsBusy) return;
+		// Inline failures belong to the focus and batch that launched the
+		// command. A later selection can take ownership while it is queued.
+		const version = selection.version;
+		const batch = pickedIds;
 		busy = true;
 		error = "";
 		addError = "";
 		try {
 			const result = await action();
-			if (result && Result.isFailure(result)) error = result.failure.message;
+			if (result && Result.isFailure(result)) {
+				if (selection.isCurrent(version) && pickedIds === batch)
+					error = result.failure.message;
+			}
 			// Organize can leave already sorted slots looking the same. Confirm
 			// completion while other storage actions keep their existing feedback.
 			else if (result && success) model.showNotice(success, "success");
@@ -200,7 +217,7 @@
 		}
 	}
 	function select(event: MouseEvent, item: InventorySlot) {
-		const previous = picked;
+		const previous = pickedIds;
 		const previousSelected = batchSeed;
 		const selectable = item.empty
 			? !selectMany
@@ -213,7 +230,7 @@
 			!item.empty &&
 			(selectMany || event.ctrlKey || event.metaKey)
 		) {
-			picked = previous.includes(item.entityId)
+			pickedIds = previous.includes(item.entityId)
 				? previous.filter((id) => id !== item.entityId)
 				: [
 						...new Set([
@@ -225,9 +242,9 @@
 						]),
 					];
 			// The last toggled-off item no longer owns single-item feedback. Keep
-			// the surviving picked handle as the eventual inspector target.
-			selection.choose(picked.at(-1));
-		} else picked = [];
+			// the surviving picked item as the eventual inspector target.
+			selection.choose(pickedIds.at(-1));
+		} else pickedIds = [];
 	}
 
 	async function move(item: InventorySlot, source: InventoryDragSource) {
@@ -264,7 +281,7 @@
 	// layout, labels and drop targets for every numbered slot.
 	const activeId = $derived(
 		inspected?.entityId ??
-			(selectMany && !picked.length ? batchSeed : undefined),
+			(selectMany && !pickedIds.length ? batchSeed : undefined),
 	);
 	function isDimmed(item: InventorySlotView) {
 		return (
@@ -375,10 +392,10 @@
 						: `${visibleItems.length} visible items`}
 				</span>
 				<StudyButton
-					disabled={!picked.length}
+					disabled={!pickedIds.length}
 					type="button"
 					onclick={() => {
-						picked = [];
+						pickedIds = [];
 						// In batch mode this clears the selection completely. Outside
 						// it, keep the last item open for individual edits.
 						if (selectMany) selection.choose(undefined);
@@ -525,7 +542,7 @@
 						<InventoryGrid
 							slots={owner.slots}
 							{activeId}
-							pickedIds={picked}
+							{pickedIds}
 							{isDimmed}
 							disabled={controlsBusy}
 							{drag}

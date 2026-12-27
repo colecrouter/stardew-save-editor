@@ -32,9 +32,10 @@ Both commands use `.cache/xnbhack/resources` by default. Set
 `STARDEW_RESOURCE_PATH` for both commands to use a different directory,
 including one outside the checkout. On PowerShell, set
 `$env:STARDEW_RESOURCE_PATH`. Use a new directory when exporting another version,
-then restart the dev server with that path. Dev uses checkout copies of
-separately maintained artwork such as farmer layers and weather sprites.
-Achievement icons load from Steam.
+then restart the dev server with that path.
+
+The dev server combines checkout artwork with the selected game export. The export
+also supplies the standing farmer layers. Achievement icons load from Steam.
 
 Use `vp dev --mode fixtures` to run with synthetic resources from a clean checkout.
 
@@ -44,12 +45,11 @@ Use the [change-based validation policy](AGENTS.md#test-validation) to choose
 local checks. `vpr check` and `vp test` use the checked-in save codec and test
 fixtures. The Vite resource aliases select synthetic catalogs in Vitest and
 when building with `vp build --mode fixtures`. CI builds the fixture application
-and runs native worker tests in Vitest Browser Mode. Checks and fixture builds use a separate asset tree with
-synthetic PNGs and JPEGs at the paths the editor expects. The bundled forecast
-icons also use a stand-in in fixture mode. Keep new asset fixtures
-small and match the dimensions when tests exercise sprite crops. The standard
-app build uses real artwork, and the dump checks the UI atlas sizes against the
-editor's crop geometry.
+and runs native worker tests in Vitest Browser Mode. Checks and fixture builds
+use a separate asset tree with synthetic PNGs and JPEGs at the paths the editor
+expects. Keep new asset fixtures small and match the dimensions when tests
+exercise sprite crops. The standard app build uses real artwork, and the dump
+checks the UI atlas sizes against the editor's crop geometry.
 
 ### Updating Game Assets
 

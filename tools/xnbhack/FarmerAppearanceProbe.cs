@@ -96,6 +96,62 @@ internal static class FarmerAppearanceProbe
             ("skinColors", Palette("skinColors", 3)), ("shoeColors", Palette("shoeColors", 4)));
     }
 
+    internal static void ExportStandingSprites(string assets)
+    {
+        Directory.CreateDirectory(assets);
+        Export("farmer_base", "male");
+        Export("farmer_girl_base", "female");
+
+        void Export(string textureName, string gender)
+        {
+            // FarmerRenderer uses frame zero for the front-facing body and arm
+            // offset six for the resting arms. Read colors from its swatch row
+            // so the renderer and export agree on which pixels receive a tint.
+            const int width = 16, height = 32, armX = 6 * width;
+            var texture = Game1.content.Load<Texture2D>($"Characters/Farmer/{textureName}");
+            if (texture.Width < 278 || texture.Height < height)
+                throw new InvalidDataException($"Unexpected standing sprite layout for {textureName}.");
+            var source = new Color[texture.Width * texture.Height];
+            texture.GetData(source);
+
+            // The CSS layers use light-to-dark frames for skin and footwear.
+            // Keep sleeves in the same tint frames as the standing preview.
+            Write("", 3, (pixel, frame) => pixel == source[262 - frame]);
+            Write("_arms", 3, (pixel, frame) =>
+                pixel == source[262 - frame] ||
+                (frame == 2 && pixel == source[256]) ||
+                (frame == 1 && (pixel == source[257] || pixel == source[258])), armX);
+            Write("_boots", 4, (pixel, frame) => pixel == source[271 - frame]);
+            // Keep the iris separate from the whites and outlines so the saved
+            // eye color can tint only the iris. Skin and shoes have their own layers.
+            Write("_other", 2, (pixel, frame) => frame == 1
+                ? pixel == source[276] || pixel == source[277]
+                : !source.AsSpan(260, 3).Contains(pixel)
+                    && !source.AsSpan(268, 4).Contains(pixel)
+                    && pixel != source[276] && pixel != source[277]);
+
+            void Write(string suffix, int frames, Func<Color, int, bool> includes, int sourceX = 0)
+            {
+                var pixels = new Color[width * frames * height];
+                for (int y = 0; y < height; y++)
+                    for (int x = 0; x < width; x++)
+                    {
+                        var pixel = source[y * texture.Width + sourceX + x];
+                        if (pixel.A == 0) continue;
+                        for (int frame = 0; frame < frames; frame++)
+                            if (includes(pixel, frame))
+                                pixels[y * width * frames + frame * width + x] = pixel;
+                    }
+
+                // The game owns the graphics device until the unpack hook returns.
+                using var sheet = new Texture2D(texture.GraphicsDevice, width * frames, height);
+                sheet.SetData(pixels);
+                using var output = File.Create(Path.Combine(assets, $"{gender}_farmer{suffix}.png"));
+                sheet.SaveAsPng(output, sheet.Width, sheet.Height);
+            }
+        }
+    }
+
     private static JArray Palette(string name, int columns)
     {
         // Read the same texture as FarmerRenderer. Store RGBA in the texture's

@@ -182,7 +182,7 @@ export function appearanceLayers(
 			add(part, sheet, index * 16, 0, { tint: color });
 		}
 	};
-	skinLayer("base", `/img/${gender}_farmer.png`);
+	skinLayer("base", `/assets/${gender}_farmer.png`);
 
 	const boots =
 		farmer.boots == null
@@ -227,7 +227,7 @@ export function appearanceLayers(
 			? Math.min(bootRow, farmerAppearance.shoeColors.length - 1)
 			: 12;
 	for (const [column, x] of [48, 32, 16, 0].entries()) {
-		add("boots", `/img/${gender}_farmer_boots.png`, x, 0, {
+		add("boots", `/assets/${gender}_farmer_boots.png`, x, 0, {
 			tint: farmerAppearance.shoeColors[fallbackRow]?.[column],
 			paletteColumn: column,
 		});
@@ -290,8 +290,8 @@ export function appearanceLayers(
 		Math.floor(pantsIndex / 10) * 688,
 		{ tint: pantsTint, multiply: true },
 	);
-	add("eyes", `/img/${gender}_farmer_other.png`, 0, 0);
-	add("iris", `/img/${gender}_farmer_other.png`, 16, 0, {
+	add("eyes", `/assets/${gender}_farmer_other.png`, 0, 0);
+	add("iris", `/assets/${gender}_farmer_other.png`, 16, 0, {
 		tint: readRgba(farmer.newEyeColor),
 	});
 
@@ -380,7 +380,7 @@ export function appearanceLayers(
 			{ width: 20, height: 20, left: -2, top: (female ? -1 : -2) + offset },
 		);
 	}
-	skinLayer("arms", `/img/${gender}_farmer_arms.png`);
+	skinLayer("arms", `/assets/${gender}_farmer_arms.png`);
 	return {
 		layers,
 		gender,

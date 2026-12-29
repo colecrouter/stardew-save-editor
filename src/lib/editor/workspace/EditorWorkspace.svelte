@@ -16,6 +16,7 @@
 	} from "../calendar/i18n/calendar.svelte.ts";
 	import { diagnosticMessage } from "../files/i18n/diagnostics.svelte.ts";
 	import { inventoryTitle } from "../inventory/i18n/index.ts";
+	import { itemNames } from "../inventory/item-names.ts";
 	// Native action controls need their base styles even when no legacy UI
 	// component has been loaded in this session. Theme rules refine these tokens.
 	import "../../ui/controls/controls.css";
@@ -43,6 +44,7 @@
 	import QiOrdersPanel from "../quests/QiOrdersPanel.svelte";
 	import QuestJournalPanel from "../quests/QuestJournalPanel.svelte";
 	import RelationshipPanel from "../relationships/RelationshipPanel.svelte";
+	import { historyLabel } from "../review/history-label.ts";
 	import ReconstructionPanel from "../review/ReconstructionPanel.svelte";
 	import ReviewPanel from "../review/ReviewPanel.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -268,8 +270,8 @@
 		else if (result.success)
 			model.showNotice(
 				action === "undo"
-					? `Undid: ${result.success}`
-					: `Redid: ${result.success}`,
+					? `Undid: ${historyLabel(result.success, $itemNames)}`
+					: `Redid: ${historyLabel(result.success, $itemNames)}`,
 				"info",
 			);
 	}

@@ -18,6 +18,7 @@ export default defineConfig({
 				"src/lib/ui/kit/StudyDialog.svelte",
 				"src/routes/editor/+layout.svelte",
 				"src/lib/editor/calendar/*.svelte",
+				"src/lib/editor/review/ReviewPanel.svelte",
 				"src/lib/editor/inventory/!(BackpackItemVisual).svelte",
 				"src/lib/editor/*/i18n/*.svelte.ts",
 			],

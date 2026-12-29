@@ -1,0 +1,39 @@
+import { calendarHistory } from "../calendar/i18n/history.svelte.ts";
+import {
+	inventoryHistory,
+	type Names,
+} from "../inventory/i18n/history.svelte.ts";
+import { nonemptyText } from "../session/plain-data.ts";
+import {
+	headingOperations,
+	type ReviewMetadata,
+} from "../session/transaction-annotations.ts";
+
+// Preserve feature-owned labels until those operations supply display facts.
+export function operationLabel(operation: ReviewMetadata, names: Names) {
+	const detail = operation.description;
+	if (!detail) return operation.label;
+	return detail.kind === "calendar-date" || detail.kind === "calendar-weather"
+		? calendarHistory(detail)
+		: inventoryHistory(detail, names);
+}
+
+// Annotated transactions and slot receipts share a heading. Other actions
+// keep their original labels. Keep mixed operations in commit order.
+export function historyLabel(
+	entry: {
+		label: string;
+		annotations: readonly ReviewMetadata[];
+	},
+	names: Names,
+) {
+	const operations = headingOperations(entry.annotations);
+	if (!operations.some((operation) => operation.description))
+		return entry.label;
+	return operations
+		.map(
+			(operation) =>
+				nonemptyText(operationLabel(operation, names)) ?? "Unlabelled changes",
+		)
+		.join("; ");
+}

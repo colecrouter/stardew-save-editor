@@ -1,5 +1,6 @@
 import type { JsonPatch } from "effect";
 
+import type { GameDate } from "../calendar/calendar.ts";
 import type { InventoryReviewChange } from "./review-inventory.ts";
 
 /** A feature registry is closed on purpose: a new section needs a projector and label. */
@@ -25,7 +26,13 @@ interface QiOrderReviewLabel {
 	readonly key: string;
 	readonly field?: string;
 }
+// Keep the actual comparison values independent of any retained edit.
+// Undo history can be evicted while these differences still exist.
+export type CalendarComparison =
+	| { field: "date"; before: GameDate; after: GameDate }
+	| { field: "today" | "tomorrow"; before: string; after: string };
 export interface FieldReviewChange {
+	readonly calendar?: CalendarComparison;
 	readonly _tag: "FieldChanged";
 	readonly subject: string;
 	readonly label: string;

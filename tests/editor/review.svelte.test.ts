@@ -1,7 +1,10 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
+import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations.ts";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
+import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
@@ -122,6 +125,62 @@ it("ignores a late comparison after a newer committed revision is displayed", as
 		release?.();
 		page.unmount();
 		read.mockRestore();
+		await opened.close();
+	}
+});
+
+it("translates Inventory history after the edited item moves and leaves its slot", async () => {
+	const opened = await openTestEditor(backpackFixture());
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		const initial = await opened.model.snapshot();
+		const entityId = initial.identities["1"]?.[4];
+		if (entityId === undefined) throw new Error("Missing parsnip handle");
+		await opened.model.commands.transact(
+			setInventoryItem({ ownerId: "1", entityId, property: "stack", value: 7 }),
+		);
+		await opened.model.commands.execute([
+			{ type: "item-move", ownerId: "1", slot: 4, toOwnerId: "1", toSlot: 2 },
+		]);
+		await fireEvent.click(page.getByRole("link", { name: "Review changes" }));
+		await fireEvent.click(
+			await page.findByText("Edit history", { selector: "summary" }),
+		);
+		const first = await page.findByText(/Host.*Parsnip.*Quantity.*7/, {
+			selector: "strong",
+		});
+		activeLanguage.set("fr");
+		await waitFor(() =>
+			expect(first.textContent).toMatch(/Host.*Panais.*Quantité.*7/i),
+		);
+		const inventory = within(
+			await page.findByRole("region", { name: "Inventaire" }),
+		);
+		await inventory.findByText(/Panais · Quantité/i);
+		expect(inventory.getByText(/Sac à dos · Emplacement 5/)).toBeTruthy();
+		// The original edit must not depend on looking up a now-removed entity.
+		await opened.model.commands.execute([
+			{ type: "item-remove", ownerId: "1", slot: 2 },
+		]);
+		await page.findByText(/Retrait d’un objet.*Emplacement 3/, {
+			selector: "strong",
+		});
+		await fireEvent.click(page.getByRole("button", { name: "Annuler" }));
+		await page.findByText(
+			/Modification annulée.*Retrait d’un objet.*Emplacement 3/,
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Rétablir" }));
+		await page.findByText(
+			/Modification rétablie.*Retrait d’un objet.*Emplacement 3/,
+		);
+		expect(first.textContent).toMatch(/Panais.*Quantité.*7/i);
+		activeLanguage.set("en");
+		await waitFor(() =>
+			expect(first.textContent).toMatch(/Parsnip.*Quantity.*7/),
+		);
+	} finally {
+		page.unmount();
+		activeLanguage.set("en");
 		await opened.close();
 	}
 });

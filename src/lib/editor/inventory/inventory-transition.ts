@@ -31,6 +31,7 @@ import {
 	InventoryMutationError,
 	type InventoryProblem,
 } from "./inventory-problem.ts";
+import type { InventoryReview } from "./inventory-review.ts";
 import {
 	type InventorySlot,
 	type InventoryValue,
@@ -38,6 +39,7 @@ import {
 	isKnownItem,
 	isSavedItem,
 } from "./inventory-values.ts";
+import { itemDescriptionKey } from "./item-description-key.ts";
 
 /** Session-only item lifetimes travel with records; this state is never exported to XML. */
 export interface InventoryIdentityState {
@@ -86,6 +88,7 @@ const invalid = (message: string, problem?: InventoryProblem) =>
 	);
 /** Metadata and paired handles staged on the caller's detached draft; publication is still pending. */
 type PreparedInventoryTransition = {
+	description?: InventoryReview;
 	label: string;
 	review: OperationChange["review"];
 	inventory?: InventoryIdentityState | undefined;
@@ -192,6 +195,7 @@ export function applyInventoryMutation(
 	const finish = (
 		label: string,
 		review: OperationChange["review"],
+		description: InventoryReview,
 	): Result.Result<PreparedInventoryTransition, MutationError> => {
 		// Resolve every numbered destination before writing either endpoint. Typed
 		// equipment bundles cannot be serialized as Item slots or silently dropped.
@@ -267,6 +271,7 @@ export function applyInventoryMutation(
 		return Result.succeed({
 			label,
 			review,
+			description,
 			...(working ? { inventory: working } : {}),
 		});
 	};
@@ -311,7 +316,10 @@ export function applyInventoryMutation(
 			owner,
 			pairs: [...tools, ...rest, ...pairs.filter((pair) => empty(pair.value))],
 		});
-		return finish(`Organize ${owner.name}`, "standalone");
+		return finish(`Organize ${owner.name}`, "standalone", {
+			kind: action.type,
+			owner: owner.name,
+		});
 	}
 	if (action.type === "inventory-transfer") {
 		if (
@@ -372,6 +380,7 @@ export function applyInventoryMutation(
 		return finish(
 			`Transfer ${moving.length} items to ${owner.name}`,
 			"standalone",
+			{ kind: action.type, owner: owner.name, count: moving.length },
 		);
 	}
 	if (action.type === "chest-type") {
@@ -427,7 +436,15 @@ export function applyInventoryMutation(
 			currentLidFrame: target.spriteIndex + 1,
 		});
 		opened.set(owner.id, { owner, pairs: arranged });
-		return finish(`Change container to ${target.name}`, "standalone");
+		return finish(`Change container to ${target.name}`, "standalone", {
+			kind: action.type,
+			name: target.name,
+			descriptionKey: itemDescriptionKey({
+				_type: "BigCraftable",
+				_key: target.itemId,
+				name: target.name,
+			}),
+		});
 	}
 
 	if (action.type === "reorder") {
@@ -448,7 +465,10 @@ export function applyInventoryMutation(
 			owner,
 			pairs: action.order.map((index) => pairs[index] ?? { value: undefined }),
 		});
-		return finish(`Reorder ${owner.name}'s backpack`, "compact");
+		return finish(`Reorder ${owner.name}'s backpack`, "compact", {
+			kind: action.type,
+			owner: owner.name,
+		});
 	}
 	if (!validLocation(owner, action.slot))
 		return invalid("Slot is outside the inventory");
@@ -478,6 +498,7 @@ export function applyInventoryMutation(
 		return finish(
 			`Set ${owner.name}'s slot ${action.slot + 1} stack`,
 			"standalone",
+			{ kind: action.type, position: { owner: owner.name, slot: action.slot } },
 		);
 	}
 	if (action.type === "item-place") {
@@ -491,6 +512,7 @@ export function applyInventoryMutation(
 		return finish(
 			`Add item to ${owner.name} (slot ${action.slot + 1})`,
 			"standalone",
+			{ kind: action.type, position: { owner: owner.name, slot: action.slot } },
 		);
 	}
 	if (empty(source.value)) return invalid("Source slot is empty");
@@ -499,6 +521,7 @@ export function applyInventoryMutation(
 		return finish(
 			`Remove item from ${owner.name} (slot ${action.slot + 1})`,
 			"standalone",
+			{ kind: action.type, position: { owner: owner.name, slot: action.slot } },
 		);
 	}
 	const destinationOwner =
@@ -555,6 +578,11 @@ export function applyInventoryMutation(
 		owner.id === destinationOwner.id && action.type !== "equipment-swap"
 			? "compact"
 			: "standalone",
+		{
+			kind: empty(destination.value) ? "move" : "swap",
+			from: { owner: owner.name, slot: action.slot },
+			to: { owner: destinationOwner.name, slot: action.toSlot },
+		},
 	);
 }
 

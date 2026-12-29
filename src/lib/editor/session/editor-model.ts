@@ -855,7 +855,9 @@ export const makeEditorModel = (
 								.get(noticeAtom)
 								.filter((notice) => notice.historyId !== entry.id),
 						);
-					return entry?.label;
+					// Return the exact queued edit so the UI can format its historical
+					// values even if a subsequent command has moved the cursor.
+					return entry;
 				});
 			});
 		const commands = {

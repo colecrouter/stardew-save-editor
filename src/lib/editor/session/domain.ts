@@ -9,6 +9,7 @@ import { farmers } from "../farmers/saved-farmers.ts";
 import type { InventoryLocation } from "../inventory/equipment.ts";
 import type { InventorySlotRequest } from "../inventory/inventory-lifecycle.ts";
 import type { InventoryMoveRequest } from "../inventory/inventory-movement.ts";
+import type { InventoryReview } from "../inventory/inventory-review.ts";
 import {
 	applyInventoryMutation,
 	type InventoryIdentityState,
@@ -173,6 +174,7 @@ export interface Change {
 /** Staged operation metadata. Preparation creates it; publication may still fail or be cancelled. */
 export interface OperationChange {
 	intent: ResolvedMutation;
+	description?: InventoryReview;
 	label: string;
 	review: "standalone" | "compact";
 	changes: Change[];
@@ -210,6 +212,7 @@ export function applyResult(
 	{
 		label: string;
 		review: OperationChange["review"];
+		description?: InventoryReview;
 		inventory?: InventoryIdentityState | undefined;
 	},
 	MutationError

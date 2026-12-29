@@ -1,5 +1,8 @@
 import { readAppearances } from "../appearance/appearance-operations.ts";
-import { readCalendarView } from "../calendar/calendar-document.ts";
+import {
+	type CalendarViewState,
+	readCalendarView,
+} from "../calendar/calendar-document.ts";
 import { formatDate, weatherLabel } from "../calendar/calendar.ts";
 import { professionDefinitions } from "../character/character-data.ts";
 import { readCharacters } from "../character/character-operations.ts";
@@ -46,6 +49,7 @@ interface ReviewRecord {
 	readonly fields: Readonly<Record<string, ReviewValue | undefined>>;
 	/** Saved identity lets the Qi section resolve its own catalog label. */
 	readonly qiOrderKey?: string;
+	readonly calendar?: Pick<CalendarViewState, "date" | "today" | "tomorrow">;
 	/** Only explicit serialized leaves are claimed; derived and opaque side effects remain visible. */
 	readonly paths?:
 		| Readonly<Record<string, readonly string[] | undefined>>
@@ -163,6 +167,7 @@ const definitions = {
 			return [
 				{
 					key: "calendar",
+					calendar: view,
 					subject: "Farm",
 					label: "Date and weather",
 					fields: {
@@ -611,6 +616,27 @@ function rawAt(document: SaveDocument, path: string): unknown {
 	}
 	return value;
 }
+// Calendar uses fixed field keys. Carry the same pair of snapshots used for
+// the comparison instead of parsing a formatted English date or weather name.
+function calendarPair(a: ReviewRecord, b: ReviewRecord, key: string) {
+	if (!a.calendar || !b.calendar) return {};
+	if (key === "Date")
+		return {
+			calendar: {
+				field: "date",
+				before: a.calendar.date,
+				after: b.calendar.date,
+			},
+		} as const;
+	if (key === "Today" || key === "Tomorrow") {
+		const field = key === "Today" ? "today" : "tomorrow";
+		return {
+			calendar: { field, before: a.calendar[field], after: b.calendar[field] },
+		} as const;
+	}
+	return {};
+}
+
 /** Only changed domain fields claim their explicit scalar leaves. No opaque child is inferred away. */
 function compareRecords(
 	before: readonly ReviewRecord[],
@@ -657,6 +683,7 @@ function compareRecords(
 			if (previous === current) continue;
 			changes.push({
 				_tag: "FieldChanged",
+				...calendarPair(a, b, label),
 				subject: b.subject,
 				label:
 					b.label === "Farm settings" ||

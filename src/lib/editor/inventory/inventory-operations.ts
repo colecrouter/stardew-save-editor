@@ -42,6 +42,7 @@ import {
 	BackpackItemInvalid,
 	type InventoryProblem,
 } from "./inventory-problem.ts";
+import type { InventoryReview } from "./inventory-review.ts";
 import {
 	type InventoryIdentityState,
 	replaceInventorySlot,
@@ -53,6 +54,7 @@ import {
 	type KnownItem,
 } from "./inventory-values.ts";
 import { itemConstructionResource } from "./item-construction.svelte.ts";
+import { itemDescriptionKey } from "./item-description-key.ts";
 import { itemMetadataResource } from "./item-metadata.ts";
 import {
 	decodeItemPropertyChange,
@@ -309,13 +311,23 @@ export class InventoryEdits extends Context.Service<
 		set: (
 			change: InventoryItemChange,
 		) => Effect.Effect<
-			{ changed: boolean; label: string; tags: readonly string[] },
+			{
+				changed: boolean;
+				description: InventoryReview;
+				label: string;
+				tags: readonly string[];
+			},
 			BackpackItemInvalid | MutationError
 		>;
 		setProperty: (
 			change: ItemPropertyChange,
 		) => Effect.Effect<
-			{ changed: boolean; label: string; tags: readonly string[] },
+			{
+				changed: boolean;
+				description: InventoryReview;
+				label: string;
+				tags: readonly string[];
+			},
 			ItemPropertyInvalid | MutationError
 		>;
 	}
@@ -333,6 +345,7 @@ export const setInventoryItem = Effect.fn("Backpack.setItem")(function* (
 		yield* recordAnnotatedOperation(Effect.void).pipe(
 			withReviewMetadata({
 				label: result.label,
+				description: result.description,
 				emphasis: "standalone",
 				tags: result.tags,
 			}),
@@ -348,6 +361,7 @@ export const setInventoryItemProperty = Effect.fn("Inventory.setProperty")(
 			yield* recordAnnotatedOperation(Effect.void).pipe(
 				withReviewMetadata({
 					label: result.label,
+					description: result.description,
 					emphasis: "standalone",
 					tags: result.tags,
 				}),
@@ -707,12 +721,23 @@ export function makeInventoryEdits(
 		ownerName: string | undefined,
 		item: KnownItem,
 		label: string,
-		property: string,
+		change: InventoryItemChange | ItemPropertyChange,
+		info: ReturnType<typeof resolveItemMetadata>,
 	) => ({
+		// Use the original catalog match, including flavored variants, when the
+		// same entity is renamed, moved or removed later in the session.
+		description: {
+			kind: "inventory-field",
+			owner: ownerName !== undefined && ownerName !== "" ? ownerName : ownerId,
+			name: item.name ?? "",
+			property: change.property,
+			value: change.value,
+			...(info ? { descriptionKey: itemDescriptionKey(info) } : {}),
+		} satisfies InventoryReview,
 		label: `${typeof ownerName === "string" && ownerName !== "" ? ownerName : ownerId}: ${typeof item.name === "string" && item.name !== "" ? item.name : "Item"} ${label}`,
 		tags: [
 			"inventory",
-			`inventory:${property}`,
+			`inventory:${change.property}`,
 			// Preserve the existing review tag vocabulary, including for chest owners.
 			`farmer:${ownerId}`,
 			`entity:${entityId}`,
@@ -1083,7 +1108,8 @@ export function makeInventoryEdits(
 				ownerName,
 				item,
 				change.property === "stack" ? "quantity" : "quality",
-				change.property,
+				change,
+				info,
 			);
 			return {
 				changed: yield* apply(resolved, change.ownerId, {
@@ -1177,7 +1203,8 @@ export function makeInventoryEdits(
 				ownerName,
 				item,
 				field.label.toLowerCase(),
-				change.property,
+				change,
+				info,
 			);
 			return {
 				changed: yield* apply(resolved, change.ownerId, patch),

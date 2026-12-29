@@ -307,7 +307,9 @@ msgid "Slot"
 msgstr "Slot"
 
 #. 0: selectedOwner.name; 1: selected.slot + 1
+#. 0: owner; 1: slot + 1
 #: src/lib/editor/inventory/InventorySlotDetails.svelte
+#: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "{0} · Slot {1}"
 msgstr "{0} · Slot {1}"
 
@@ -835,10 +837,12 @@ msgid "Weather"
 msgstr "Weather"
 
 #: src/lib/editor/calendar/CalendarPanel.svelte
+#: src/lib/editor/calendar/i18n/history.svelte.ts
 msgid "Today"
 msgstr "Today"
 
 #: src/lib/editor/calendar/CalendarPanel.svelte
+#: src/lib/editor/calendar/i18n/history.svelte.ts
 msgid "Tomorrow"
 msgstr "Tomorrow"
 
@@ -1475,6 +1479,7 @@ msgstr "Rebuild lost progress"
 msgid "Locations"
 msgstr "Locations"
 
+#: src/lib/editor/review/ReviewPanel.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Review changes"
 msgstr "Review changes"
@@ -1584,6 +1589,7 @@ msgstr "Sections"
 msgid "<0/> Section"
 msgstr "<0/> Section"
 
+#: src/lib/editor/review/ReviewPanel.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Edit history"
 msgstr "Edit history"
@@ -1676,12 +1682,12 @@ msgstr "Exit"
 msgid "Close dialog"
 msgstr "Close dialog"
 
-#. 0: result.success
+#. 0: historyLabel(result.success, $itemNames)
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Undid: {0}"
 msgstr "Undid: {0}"
 
-#. 0: result.success
+#. 0: historyLabel(result.success, $itemNames)
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Redid: {0}"
 msgstr "Redid: {0}"
@@ -1854,3 +1860,254 @@ msgstr "1 item has an unusual quality (not normal, silver, gold or iridium)"
 #: src/lib/editor/files/i18n/diagnostics.svelte.ts
 msgid "1 item has a stack of less than 1"
 msgstr "1 item has a stack of less than 1"
+
+#. 0: formatDate(description.date)
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Set date to {0}"
+msgstr "Set date to {0}"
+
+#. 0: weather
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Set today's weather to {0}"
+msgstr "Set today's weather to {0}"
+
+#. 0: weather
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Set tomorrow's weather to {0}"
+msgstr "Set tomorrow's weather to {0}"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Reversed backpack order."
+msgstr "Reversed backpack order."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Compared with the imported save"
+msgstr "Compared with the imported save"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Comparison unavailable"
+msgstr "Comparison unavailable"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "The comparison could not be completed. Your edits are kept."
+msgstr "The comparison could not be completed. Your edits are kept."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Retry comparison"
+msgstr "Retry comparison"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Updating comparison…"
+msgstr "Updating comparison…"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "No changes to export"
+msgstr "No changes to export"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "No exported changes from the imported save."
+msgstr "No exported changes from the imported save."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Other save changes"
+msgstr "Other save changes"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Some changes are listed as save fields"
+msgstr "Some changes are listed as save fields"
+
+#. 0: comparison.otherChanges.length
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "{0} save-field changes have no complete domain summary. Inspect them below."
+msgstr "{0} save-field changes have no complete domain summary. Inspect them below."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Changes in this export"
+msgstr "Changes in this export"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Older Undo entries"
+msgstr "Older Undo entries"
+
+#. 0: view.current.dropped
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "{0} older Undo entries are no longer retained. The export comparison still includes their changes."
+msgstr "{0} older Undo entries are no longer retained. The export comparison still includes their changes."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Undone"
+msgstr "Undone"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Unlabelled change"
+msgstr "Unlabelled change"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Operations in this edit"
+msgstr "Operations in this edit"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "No edits in the retained history."
+msgstr "No edits in the retained history."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Actions you took, including edits later changed or undone. Export changes above show the final result."
+msgstr "Actions you took, including edits later changed or undone. Export changes above show the final result."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Reverse backpack"
+msgstr "Reverse backpack"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Complete save-field differences, including changes already summarised above."
+msgstr "Complete save-field differences, including changes already summarised above."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Technical details"
+msgstr "Technical details"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Operation unavailable"
+msgstr "Operation unavailable"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Change"
+msgstr "Change"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Before"
+msgstr "Before"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "After"
+msgstr "After"
+
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Date"
+msgstr "Date"
+
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Farm"
+msgstr "Farm"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Not present"
+msgstr "Not present"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Unknown item"
+msgstr "Unknown item"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Location"
+msgstr "Location"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Yes"
+msgstr "Yes"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "No"
+msgstr "No"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Quantity unavailable"
+msgstr "Quantity unavailable"
+
+#. 0: owner; 1: equipmentLabel(slot)
+#. 0: label; 1: caption(change.field)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "{0} · {1}"
+msgstr "{0} · {1}"
+
+#. 0: owner; 1: slot + 1
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "{0} · Backpack · Slot {1}"
+msgstr "{0} · Backpack · Slot {1}"
+
+#. 0: value
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Custom quality {0}"
+msgstr "Custom quality {0}"
+
+#. 0: edit.owner; 1: item; 2: caption(field); 3: valueLabel(field, edit.value)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "{0}: {1} · {2}: {3}"
+msgstr "{0}: {1} · {2}: {3}"
+
+#. 0: position(edit.position)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Add item to {0}"
+msgstr "Add item to {0}"
+
+#. 0: position(edit.position)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Remove item from {0}"
+msgstr "Remove item from {0}"
+
+#. 0: position(edit.position)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Set stack size in {0}"
+msgstr "Set stack size in {0}"
+
+#. 0: position(edit.from); 1: position(edit.to)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Move item from {0} to {1}"
+msgstr "Move item from {0} to {1}"
+
+#. 0: position(edit.from); 1: position(edit.to)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Swap items between {0} and {1}"
+msgstr "Swap items between {0} and {1}"
+
+#. 0: edit.owner
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Organize {0}"
+msgstr "Organize {0}"
+
+#. 0: edit.owner
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Reorder {0}'s backpack"
+msgstr "Reorder {0}'s backpack"
+
+#. 0: edit.owner
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Transfer one item to {0}"
+msgstr "Transfer one item to {0}"
+
+#. 0: edit.count; 1: edit.owner
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Transfer {0} items to {1}"
+msgstr "Transfer {0} items to {1}"
+
+#. 0: displayItemName(edit, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Change container to {0}"
+msgstr "Change container to {0}"
+
+#. 0: quality
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Set quality of one stored item to {0}"
+msgstr "Set quality of one stored item to {0}"
+
+#. 0: edit.count; 1: quality
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Set quality of {0} stored items to {1}"
+msgstr "Set quality of {0} stored items to {1}"
+
+#. 0: count; 1: valueLabel("quality", quality)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "{0} · {1} quality"
+msgstr "{0} · {1} quality"
+
+#. 0: location
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Added · {0}"
+msgstr "Added · {0}"
+
+#. 0: location
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Removed · {0}"
+msgstr "Removed · {0}"

@@ -6,6 +6,11 @@
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
+	import { calendarTitle } from "../calendar/i18n/calendar.svelte.ts";
+	import { calendarRow } from "../calendar/i18n/history.svelte.ts";
+	import { inventoryRow } from "../inventory/i18n/history.svelte.ts";
+	import { inventoryTitle } from "../inventory/i18n/index.ts";
+	import { itemNames } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import {
 		type QiOrderTemplates,
@@ -13,6 +18,7 @@
 	} from "../quests/qi-order-templates.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
+	import { historyLabel, operationLabel } from "./history-label.ts";
 	import type {
 		ReviewChange,
 		ReviewFeature,
@@ -138,16 +144,22 @@
 			</StudyAlert>
 		{:else if comparison}
 			{#each comparison.groups as group (group.feature)}
+				{@const title =
+					group.feature === "calendar"
+						? calendarTitle()
+						: group.feature === "inventory"
+							? inventoryTitle()
+							: group.label}
 				<section
 					class="review-group"
-					aria-label={group.label}
+					aria-label={title}
 				>
 					<h3>
 						<StudyIcon
 							name={icons[group.feature]}
 							size={26}
 						/>
-						{group.label}
+						{title}
 					</h3>
 
 					{#if group.feature === "qi"}
@@ -219,7 +231,7 @@
 			<ol>
 				{#each view.current.entries as entry (entry.id)}
 					<li class:undone={!entry.applied}>
-						<strong>{entry.label}</strong>
+						<strong>{historyLabel(entry, $itemNames)}</strong>
 						{#if !entry.applied}
 							<span class="history-state">Undone</span>
 						{/if}
@@ -232,7 +244,8 @@
 									<!-- Completed edit annotations are immutable occurrences; repeated commands may share their descriptor. -->
 									{#each entry.annotations as annotation, index (index)}
 										<li>
-											{annotation.label || "Unlabelled change"}
+											{operationLabel(annotation, $itemNames) ||
+												"Unlabelled change"}
 										</li>
 									{/each}
 								</ul>
@@ -299,7 +312,12 @@
 
 		<tbody>
 			{#each changes as change, index (index)}
-				{@const row = presentReviewChange(change, templates)}
+				{@const row =
+					"item" in change
+						? inventoryRow(change, $itemNames)
+						: change._tag === /* @wc-ignore */ "FieldChanged" && change.calendar
+							? calendarRow(change.calendar)
+							: presentReviewChange(change, templates)}
 				<tr>
 					<th scope="row">
 						{row.label}

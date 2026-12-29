@@ -24,6 +24,11 @@ export const setStorageQuality = Effect.fn("Storage.setQuality")(function* (
 	if (result.changed > 0)
 		yield* recordAnnotatedOperation(Effect.void).pipe(
 			withReviewMetadata({
+				description: {
+					kind: "storage-quality",
+					count: result.changed,
+					quality,
+				},
 				label: `Set quality on ${result.changed} stored items`,
 				tags: ["storage", "inventory:quality"],
 			}),

@@ -17,7 +17,8 @@ import {
 	initializeCalendarDocument,
 	prepareCalendarDocument,
 } from "./calendar-document.ts";
-import { formatDate, SEASONS, weatherLabel } from "./calendar.ts";
+import { calendarDateSchema, type CalendarReview } from "./calendar-review.ts";
+import { formatDate, weatherLabel } from "./calendar.ts";
 import { CalendarDocumentError } from "./calendarErrors.ts";
 
 // Domain failures remain distinguishable through the generic history runner.
@@ -34,11 +35,7 @@ export class CalendarRuleViolation extends Data.TaggedError(
 
 const stateSchema = Schema.Struct({
 	version: Schema.Literal(1),
-	date: Schema.Struct({
-		year: Schema.Finite,
-		season: Schema.Literals(SEASONS),
-		day: Schema.Finite,
-	}),
+	date: calendarDateSchema,
 	daysPlayed: Schema.Finite,
 	today: Schema.String,
 	tomorrow: Schema.String,
@@ -81,7 +78,7 @@ const stateSchema = Schema.Struct({
 // Preparation knows both the preservation document and its serializable calendar
 // provenance. The named Effect reports validation failures while the pure
 // planner handles calendar arithmetic independently of the runtime.
-export const prepareCalendarState = Effect.fn("Calendar.prepare")(function* (
+const prepareEdit = Effect.fn("Calendar.prepare")(function* (
 	state: SessionState,
 	action: CalendarEdit,
 ) {
@@ -129,32 +126,47 @@ export const prepareCalendarState = Effect.fn("Calendar.prepare")(function* (
 		changes.length === 0 &&
 		JSON.stringify(prepared.state) === JSON.stringify(current)
 	)
-		return state;
+		return { state, description: undefined };
 	const metadata: unknown = prepared.state;
 	if (!Schema.is(Schema.Json)(metadata))
 		return yield* new CalendarStateInvalid({
 			message: "Calendar state requires plain JSON data",
 		});
+	// A receipt preserves the original command for technical consumers.
+	// The journal needs the full resolved date rather than a partial change.
+	const description: CalendarReview =
+		action.type === "calendar-date"
+			? { kind: action.type, date: { ...prepared.state.date } }
+			: { kind: action.type, day: action.day, value: action.value };
 	const label =
 		action.type === "calendar-date"
 			? `Set date to ${formatDate(prepared.state.date)}`
 			: `Set ${action.day}'s weather to ${weatherLabel(action.value)}`;
 	return {
-		...state,
-		document,
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Schema.Json was checked above; this owned state has the same plain scalar/container representation.
-		domainState: { ...state.domainState, calendar: metadata as DomainValue },
-		history: [
-			...state.history,
-			{
-				intent: structuredClone(action),
-				label,
-				review: "standalone" as const,
-				changes,
-			},
-		],
+		description,
+		state: {
+			...state,
+			document,
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Schema.Json was checked above; this owned state has the same plain scalar/container representation.
+			domainState: { ...state.domainState, calendar: metadata as DomainValue },
+			history: [
+				...state.history,
+				{
+					intent: structuredClone(action),
+					label,
+					review: "standalone" as const,
+					changes,
+				},
+			],
+		},
 	};
 });
+
+// Compatibility callers only consume the prepared state.
+export const prepareCalendarState = (
+	state: SessionState,
+	action: CalendarEdit,
+) => Effect.map(prepareEdit(state, action), (result) => result.state);
 
 // Adapt typed calendar failures to MutationError for compatibility callers.
 // The UI below uses typed failures directly, bypassing this lossy conversion
@@ -172,15 +184,19 @@ const runCalendarEdit = Effect.fn("Calendar.stageEdit")(function* (
 ) {
 	const transaction = yield* TransactionDraft;
 	const snapshot = yield* transaction.read;
-	const prepared = yield* prepareCalendarState(snapshot.state, action);
+	const { state: prepared, description } = yield* prepareEdit(
+		snapshot.state,
+		action,
+	);
 	// A no-op child must not add a misleading review label to a different edit
 	// in the same compound transaction. Domain-only provenance changes still count.
-	if (prepared === snapshot.state) return;
+	if (!description) return;
 	const receipt = prepared.history.at(-1);
 	yield* recordAnnotatedOperation(
 		transaction.replace({ ...snapshot, state: prepared }),
 	).pipe(
 		withReviewMetadata({
+			description,
 			label: receipt?.label ?? "Edit calendar",
 			emphasis: "standalone",
 			tags: ["calendar", action.type],

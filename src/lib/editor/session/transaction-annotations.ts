@@ -1,11 +1,31 @@
 import { Context, Data, Effect, Schema } from "effect";
 
+import {
+	type CalendarReview,
+	calendarReviewSchema,
+} from "../calendar/calendar-review.ts";
+import {
+	type InventoryReview,
+	inventoryReviewSchema,
+} from "../inventory/inventory-review.ts";
+
 // Review information describes how to present a transaction, not every possible
 // domain command. Features can add namespaced tags without extending an action union.
 export interface ReviewMetadata {
 	readonly label?: string;
+	// Optional display facts supplement the stable technical label.
+	readonly description?: CalendarReview | InventoryReview;
 	readonly emphasis?: "standalone" | "compact";
 	readonly tags?: readonly string[];
+}
+
+// Both the technical heading and its localized presentation must select
+// the same operations, including groups made entirely of compact edits.
+export function headingOperations(annotations: readonly ReviewMetadata[]) {
+	const emphasized = annotations.filter(
+		(value) => value.emphasis !== "compact",
+	);
+	return emphasized.length > 0 ? emphasized : annotations;
 }
 
 // Invalid annotations must reject a commit, not disappear through JSON encoding.
@@ -17,6 +37,9 @@ export class ReviewMetadataError extends Data.TaggedError(
 }> {}
 const metadataSchema = Schema.Struct({
 	label: Schema.optionalKey(Schema.String),
+	description: Schema.optionalKey(
+		Schema.Union([calendarReviewSchema, inventoryReviewSchema]),
+	),
 	emphasis: Schema.optionalKey(Schema.Literals(["standalone", "compact"])),
 	tags: Schema.optionalKey(Schema.Array(Schema.String)),
 });

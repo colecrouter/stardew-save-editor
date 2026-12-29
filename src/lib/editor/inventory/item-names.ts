@@ -11,8 +11,8 @@ const french = new ResourceRequest<Names>(() =>
 	import("$resources/item-names-fr").then((module) => module.default),
 );
 
-// Only mounted inventory views request names. Drop late publications when the
-// user changes language or leaves Inventory while the import is in flight.
+// Inventory, Review and undo notices share this lookup. Drop late results when the
+// language changes or the last subscriber leaves during an import.
 export const itemNames = derived<typeof activeLanguage, Names>(
 	activeLanguage,
 	(language, publish) => {

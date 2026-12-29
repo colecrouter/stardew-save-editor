@@ -22,7 +22,7 @@ export function startEditorExport(
 	mode: ExportMode,
 	signal: AbortSignal,
 	exportSave: ExportCommand,
-	onProgress: (status: string) => void,
+	onProgress: (status: "preparing" | "writing") => void,
 ) {
 	const started = performance.now();
 	const selection = chooseSaveDestinationEffect(filename, signal, mode);
@@ -54,7 +54,7 @@ export function startEditorExport(
 		}
 
 		// The model queues export behind pending edits and validates the bytes.
-		onProgress("Preparing save…");
+		onProgress("preparing");
 		const result = yield* Effect.tryPromise({
 			try: () => exportSave(),
 			catch: (cause) => ({ stage: "export" as const, cause }),
@@ -73,7 +73,7 @@ export function startEditorExport(
 
 		// Acquire the writable only once we have validated bytes. A standard
 		// download confirms browser handoff, while a closed stream confirms a write.
-		onProgress("Writing save…");
+		onProgress("writing");
 		// Blob allocation can fail synchronously on large exports. Report it as
 		// preparation failure so the same recovery path handles it.
 		const blob = yield* Effect.try({

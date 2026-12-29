@@ -15,6 +15,7 @@ import {
 } from "../../src/lib/editor/files/save-service.ts";
 import { editorResources } from "../../src/lib/editor/session/editor-model.ts";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { exportDocument } from "../integration/helpers/codec.ts";
@@ -161,7 +162,23 @@ it("clears busy feedback and releases the worker after a typed import failure", 
 		).toBe("false");
 		expect(released).toHaveBeenCalledOnce();
 		expect(page.queryByText("Opening save…")).toBeNull();
+		// Changing languages should translate the rejection without reopening the file.
+		activeLanguage.set("fr");
+		await page.findByText(/Impossible de lire ce fichier/);
+		expect(page.getByLabelText("Fichier de sauvegarde")).toBe(input);
+		expect(released).toHaveBeenCalledOnce();
+
+		// The browser always supplies the Files token, even in a French UI.
+		const dataTransfer = new DataTransfer();
+		dataTransfer.items.add(new File(["broken"], "Farm_456"));
+		await fireEvent(
+			requireInstance(input.closest(".file-picker"), HTMLElement),
+			new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }),
+		);
+		await waitFor(() => expect(released).toHaveBeenCalledTimes(2));
+		await page.findByText(/Impossible de lire ce fichier/);
 	} finally {
+		activeLanguage.set("en");
 		page.unmount();
 	}
 });

@@ -24,6 +24,8 @@ export interface OriginalBackup {
 	readonly lastModified?: number | undefined;
 	readonly size?: number | undefined;
 	readonly file?: File | undefined;
+	// The UI translates the issue while diagnostics retain the original reason.
+	readonly issue?: "metadata" | "bytes" | "key" | undefined;
 	readonly reason?: string | undefined;
 }
 const unavailable = (message: string) => new BackupUnavailable({ message });
@@ -90,6 +92,7 @@ export const readOriginalBackups = Effect.fn("Backups.readOriginals")(
 					rowId:
 						key === undefined ? `unsupported-backup:${index}` : `backup:${key}`,
 					name: "Unreadable backup",
+					issue: "metadata",
 					reason:
 						"This stored entry has unsupported metadata. Its original data has been retained.",
 				});
@@ -114,6 +117,11 @@ export const readOriginalBackups = Effect.fn("Backups.readOriginals")(
 					? restored.success.size
 					: decoded.success.size,
 				file: Result.isSuccess(restored) ? restored.success : undefined,
+				issue: Result.isFailure(restored)
+					? "bytes"
+					: key === undefined
+						? "key"
+						: undefined,
 				reason: Result.isFailure(restored)
 					? restored.failure.message
 					: key === undefined

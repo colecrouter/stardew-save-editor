@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
 import { editorResources } from "../../src/lib/editor/session/editor-model";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
@@ -201,4 +202,43 @@ describe("application file workflow", () => {
 			);
 		}
 	});
+});
+
+it("opens a French session, navigates and downloads under the original filename", async () => {
+	// Exercise the real codec while intercepting the browser handoff.
+	const download = vi
+		.spyOn(HTMLAnchorElement.prototype, "click")
+		.mockImplementation(function (this: HTMLAnchorElement) {
+			expect(this.download).toBe("Spring_123");
+		});
+	activeLanguage.set("fr");
+	const page = render(EditorApp, { processingLayer: SaveProcessingSync });
+	try {
+		const file = new File(
+			[exportDocument(calendarFarmFixture())],
+			"Spring_123",
+		);
+		await fireEvent.change(page.getByLabelText("Fichier de sauvegarde"), {
+			target: { files: [file] },
+		});
+		await fireEvent.click(
+			await page.findByRole("link", { name: "Personnage" }),
+		);
+		expect(page.getByLabelText("Section")).toHaveProperty("value", "character");
+		await fireEvent.click(
+			page.getByRole("button", { name: "Exporter la sauvegarde" }),
+		);
+		await fireEvent.click(
+			await page.findByRole("button", { name: "Télécharger une copie" }),
+		);
+		await page.findByText("Téléchargement lancé");
+		expect(download).toHaveBeenCalledOnce();
+		await fireEvent.click(page.getByRole("button", { name: "Terminé" }));
+		await fireEvent.click(page.getByRole("button", { name: "Quitter" }));
+		await page.findByLabelText("Fichier de sauvegarde");
+	} finally {
+		page.unmount();
+		activeLanguage.set("en");
+		download.mockRestore();
+	}
 });

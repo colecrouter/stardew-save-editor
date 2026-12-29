@@ -88,8 +88,8 @@
 		const initial = view.current;
 		if (!initial) return undefined;
 		return {
-			farm: initial.farm.name || "Unnamed",
-			farmer: initial.farmerChoices[0]?.name || "Unnamed farmer",
+			farm: initial.farm.name,
+			farmer: initial.farmerChoices[0]?.name,
 			// Format on display so a language change preserves the imported date.
 			date: { ...initial.calendar.date },
 		};
@@ -102,6 +102,27 @@
 	const tab = $derived(
 		routed ? (page.route.id?.slice("/editor/".length) ?? "") : localSection,
 	);
+	// Route IDs remain stable across language changes. The sidebar, mobile
+	// menu and standalone picker all name the same sections.
+	const sections = $derived({
+		pets: "Pets",
+		buildings: "Buildings & animals",
+		community: "Community Center & Joja",
+		farmers: "Farmhands",
+		storage: "Storage",
+		character: "Character",
+		relationships: "Relationships",
+		quests: "Quest journal",
+		qi: "Qi orders",
+		events: "Events",
+		recipes: "Recipes",
+		progress: "Progress",
+		farm: "Farm settings",
+		reconstruct: "Rebuild lost progress",
+		locations: "Locations",
+		review: "Review changes",
+		bundles: "Bundles",
+	});
 	const sectionPickerId = $props.id();
 	const dateDraft = routed ? undefined : createRuneDraft(() => model.dateField);
 	const exportBlocked = $derived(
@@ -233,7 +254,9 @@
 			model.showNotice(result.failure.message, "error");
 		else if (result.success)
 			model.showNotice(
-				`${action === "undo" ? "Undid" : "Redid"}: ${result.success}`,
+				action === "undo"
+					? `Undid: ${result.success}`
+					: `Redid: ${result.success}`,
 				"info",
 			);
 	}
@@ -242,9 +265,13 @@
 	onMount(() => {
 		appleShortcuts = usesAppleShortcuts(navigator.platform);
 	});
-	const undoKeys = $derived(appleShortcuts ? "Meta+Z" : "Control+Z");
+	const undoKeys = $derived(
+		appleShortcuts ? /* @wc-ignore */ "Meta+Z" : /* @wc-ignore */ "Control+Z",
+	);
 	const redoKeys = $derived(
-		appleShortcuts ? "Meta+Shift+Z" : "Control+Y Control+Shift+Z",
+		appleShortcuts
+			? /* @wc-ignore */ "Meta+Shift+Z"
+			: /* @wc-ignore */ "Control+Y Control+Shift+Z",
 	);
 	function onHistoryKey(event: KeyboardEvent) {
 		const action = historyShortcut(event, appleShortcuts, document);
@@ -263,7 +290,7 @@
 <svelte:window
 	onkeydown={(event) => {
 		if (
-			event.key === "Escape" &&
+			event.key === /* @wc-ignore */ "Escape" &&
 			sectionsOpen &&
 			sectionsMenu?.contains(document.activeElement)
 		) {
@@ -309,25 +336,29 @@
 		{/snippet}
 
 		{@render sectionLink("inventory", inventoryTitle(), "inventory")}
-		{@render sectionLink("pets", "Pets", "pets")}
-		{@render sectionLink("buildings", "Buildings & animals", "buildings")}
-		{@render sectionLink("community", "Community Center & Joja", "community")}
-		{@render sectionLink("farmers", "Farmhands", "farmhands")}
-		{@render sectionLink("storage", "Storage", "chests")}
-		{@render sectionLink("character", "Character", "character")}
-		{@render sectionLink("relationships", "Relationships", "relationships")}
-		{@render sectionLink("quests", "Quest journal", "quests")}
-		{@render sectionLink("qi", "Qi orders", "qi")}
-		{@render sectionLink("events", "Events", "events")}
-		{@render sectionLink("recipes", "Recipes", "cooking")}
-		{@render sectionLink("progress", "Progress", "progress")}
-		{@render sectionLink("farm", "Farm settings", "farm")}
+		{@render sectionLink("pets", sections.pets, "pets")}
+		{@render sectionLink("buildings", sections.buildings, "buildings")}
+		{@render sectionLink("community", sections.community, "community")}
+		{@render sectionLink("farmers", sections.farmers, "farmhands")}
+		{@render sectionLink("storage", sections.storage, "chests")}
+		{@render sectionLink("character", sections.character, "character")}
+		{@render sectionLink(
+			"relationships",
+			sections.relationships,
+			"relationships",
+		)}
+		{@render sectionLink("quests", sections.quests, "quests")}
+		{@render sectionLink("qi", sections.qi, "qi")}
+		{@render sectionLink("events", sections.events, "events")}
+		{@render sectionLink("recipes", sections.recipes, "cooking")}
+		{@render sectionLink("progress", sections.progress, "progress")}
+		{@render sectionLink("farm", sections.farm, "farm")}
 		{@render sectionLink("calendar", calendarTitle(), "calendar")}
-		{@render sectionLink("reconstruct", "Rebuild lost progress", "rebuild")}
-		{@render sectionLink("locations", "Locations", "locations")}
-		{@render sectionLink("review", "Review changes", "review")}
+		{@render sectionLink("reconstruct", sections.reconstruct, "rebuild")}
+		{@render sectionLink("locations", sections.locations, "locations")}
+		{@render sectionLink("review", sections.review, "review")}
 		{#if includeProofs && !routed}
-			{@render sectionLink("bundles", "Bundles", "community")}
+			{@render sectionLink("bundles", sections.bundles, "community")}
 		{/if}
 	{/snippet}
 	<EditorShell onclose={requestClose}>
@@ -349,11 +380,15 @@
 							aria-label="Imported save"
 						>
 							<span>
-								<span data-sentry-mask="">{importedIdentity.farm}</span>
+								<span data-sentry-mask="">
+									{importedIdentity.farm || "Unnamed"}
+								</span>
 								Farm
 							</span>
 
-							<span data-sentry-mask="">{importedIdentity.farmer}</span>
+							<span data-sentry-mask="">
+								{importedIdentity.farmer || "Unnamed farmer"}
+							</span>
 
 							<span>{formatDate(importedIdentity.date)}</span>
 						</div>
@@ -494,25 +529,25 @@
 							onchange={(event) => chooseSection(event.currentTarget.value)}
 						>
 							<option value="inventory">{inventoryTitle()}</option>
-							<option value="pets">Pets</option>
-							<option value="buildings">Buildings &amp; animals</option>
-							<option value="community">Community Center &amp; Joja</option>
-							<option value="farmers">Farmhands</option>
-							<option value="storage">Storage</option>
-							<option value="character">Character</option>
-							<option value="relationships">Relationships</option>
-							<option value="quests">Quest journal</option>
-							<option value="qi">Qi orders</option>
-							<option value="events">Events</option>
-							<option value="recipes">Recipes</option>
-							<option value="progress">Progress</option>
-							<option value="farm">Farm settings</option>
+							<option value="pets">{sections.pets}</option>
+							<option value="buildings">{sections.buildings}</option>
+							<option value="community">{sections.community}</option>
+							<option value="farmers">{sections.farmers}</option>
+							<option value="storage">{sections.storage}</option>
+							<option value="character">{sections.character}</option>
+							<option value="relationships">{sections.relationships}</option>
+							<option value="quests">{sections.quests}</option>
+							<option value="qi">{sections.qi}</option>
+							<option value="events">{sections.events}</option>
+							<option value="recipes">{sections.recipes}</option>
+							<option value="progress">{sections.progress}</option>
+							<option value="farm">{sections.farm}</option>
 							<option value="calendar">{calendarTitle()}</option>
-							<option value="reconstruct">Rebuild lost progress</option>
-							<option value="locations">Locations</option>
-							<option value="review">Review changes</option>
+							<option value="reconstruct">{sections.reconstruct}</option>
+							<option value="locations">{sections.locations}</option>
+							<option value="review">{sections.review}</option>
 							{#if includeProofs}
-								<option value="bundles">Bundles</option>
+								<option value="bundles">{sections.bundles}</option>
 							{/if}
 						</select>
 					</div>

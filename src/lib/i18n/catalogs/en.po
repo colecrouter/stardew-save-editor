@@ -1088,3 +1088,600 @@ msgstr "??? — Desert access unavailable"
 #: src/lib/editor/calendar/i18n/calendar.svelte.ts
 msgid "??? — Desert access required"
 msgstr "??? — Desert access required"
+
+#: src/lib/editor/files/BackupPanel.svelte
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The backup action could not be completed. Please try again."
+msgstr "The backup action could not be completed. Please try again."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Backups could not be read. Browser storage may be unavailable."
+msgstr "Backups could not be read. Browser storage may be unavailable."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "The original backup could not be downloaded. Please try again."
+msgstr "The original backup could not be downloaded. Please try again."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This backup could not be deleted. Please try again."
+msgstr "This backup could not be deleted. Please try again."
+
+#: src/lib/editor/files/BackupPanel.svelte
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Original save backups"
+msgstr "Original save backups"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "The five latest distinct originals, kept in this browser. Originals contain the file as it was opened, before any edits."
+msgstr "The five latest distinct originals, kept in this browser. Originals contain the file as it was opened, before any edits."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Refresh backups"
+msgstr "Refresh backups"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Backups unavailable"
+msgstr "Backups unavailable"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Loading backups…"
+msgstr "Loading backups…"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Your originals will appear here"
+msgstr "Your originals will appear here"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "No original backups are stored in this browser."
+msgstr "No original backups are stored in this browser."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Open a save file to keep its original here. Keep a separate copy for safekeeping."
+msgstr "Open a save file to keep its original here. Keep a separate copy for safekeeping."
+
+#. 0: name
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "{0} backup"
+msgstr "{0} backup"
+
+#. 0: new Date(backup.lastModified).toLocaleString( $activeLanguage, )
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "File modified {0}"
+msgstr "File modified {0}"
+
+#. 0: (backup.size / 1024 / 1024).toLocaleString($activeLanguage, { minimumFractionDigits\\: 2, maximumFractionDigits\\: 2, })
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "{0} MB"
+msgstr "{0} MB"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Open original"
+msgstr "Open original"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Download original"
+msgstr "Download original"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Delete this original backup?"
+msgstr "Delete this original backup?"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This removes only the selected browser backup. Download a copy first if you need to keep it. This deletion cannot be undone."
+msgstr "This removes only the selected browser backup. Download a copy first if you need to keep it. This deletion cannot be undone."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Delete backup"
+msgstr "Delete backup"
+
+#: src/lib/editor/files/UploadPanel.svelte
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Opening save…"
+msgstr "Opening save…"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "The path could not be copied. Please try again."
+msgstr "The path could not be copied. Please try again."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "The path could not be copied. Select it and copy it manually."
+msgstr "The path could not be copied. Select it and copy it manually."
+
+#. 0: os
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Copied {0} save location."
+msgstr "Copied {0} save location."
+
+#: src/lib/editor/files/UploadPanel.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+#: src/routes/editor/+layout.svelte
+msgid "Stardew Save Editor"
+msgstr "Stardew Save Editor"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Save file"
+msgstr "Save file"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Drag your save file here, or choose it below."
+msgstr "Drag your save file here, or choose it below."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Choose the main save from your farm’s folder, usually named like <0/> (not <1/> or a ZIP). Supports Stardew Valley 1.6.x saves; older versions cannot be opened."
+msgstr "Choose the main save from your farm’s folder, usually named like <0/> (not <1/> or a ZIP). Supports Stardew Valley 1.6.x saves; older versions cannot be opened."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Cancel import"
+msgstr "Cancel import"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Could not open this save"
+msgstr "Could not open this save"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Lost your save?"
+msgstr "Lost your save?"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Check Original save backups below for a copy of your old farm. If you can’t find one, start a new farm in Stardew Valley and save your game. Open that save here, then choose <0>Rebuild lost progress</0> in the editor menu."
+msgstr "Check Original save backups below for a copy of your old farm. If you can’t find one, start a new farm in Stardew Valley and save your game. Open that save here, then choose <0>Rebuild lost progress</0> in the editor menu."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Open your farm"
+msgstr "Open your farm"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Make yourself at home. Edit your farmer, tend to your inventory, or give the farm a new beginning."
+msgstr "Make yourself at home. Edit your farmer, tend to your inventory, or give the farm a new beginning."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Keep your original."
+msgstr "Keep your original."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Up to five distinct originals are backed up in this browser. Keep a separate copy too."
+msgstr "Up to five distinct originals are backed up in this browser. Keep a separate copy too."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Make it yours."
+msgstr "Make it yours."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Review your changes and use Undo as you edit."
+msgstr "Review your changes and use Undo as you edit."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Take it back to the farm."
+msgstr "Take it back to the farm."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Export, close the game, then replace the main save. Check the filename for a duplicate suffix."
+msgstr "Export, close the game, then replace the main save. Check the filename for a duplicate suffix."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Before you begin"
+msgstr "Before you begin"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Save locations & replacement guide ↗"
+msgstr "Save locations & replacement guide ↗"
+
+#. 0: location.os
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Copy {0} save location"
+msgstr "Copy {0} save location"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Copy path"
+msgstr "Copy path"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "iOS / iPadOS"
+msgstr "iOS / iPadOS"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Files → On My iPhone/iPad → Stardew Valley"
+msgstr "Files → On My iPhone/iPad → Stardew Valley"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Default save locations"
+msgstr "Default save locations"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Copy a path, then use the Save file picker above. Platform access restrictions can vary; see the guide for details."
+msgstr "Copy a path, then use the Save file picker above. Platform access restrictions can vary; see the guide for details."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Original save backups <0>Reopen or download an imported original</0>"
+msgstr "Original save backups <0>Reopen or download an imported original</0>"
+
+#: src/lib/editor/workspace/ConfirmAction.svelte
+msgid "Applying..."
+msgstr "Applying..."
+
+#: src/lib/editor/workspace/ConfirmAction.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Reading save…"
+msgstr "Reading save…"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Backing up original save…"
+msgstr "Backing up original save…"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The original file could not be backed up. Keep a separate copy before exporting."
+msgstr "The original file could not be backed up. Keep a separate copy before exporting."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The save could not be opened. Please try again."
+msgstr "The save could not be opened. Please try again."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Writing save…"
+msgstr "Writing save…"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Preparing save…"
+msgstr "Preparing save…"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The save picker couldn't open."
+msgstr "The save picker couldn't open."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The edited save couldn't be prepared."
+msgstr "The edited save couldn't be prepared."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The browser couldn't start the download."
+msgstr "The browser couldn't start the download."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The edited save couldn't be written to the selected file."
+msgstr "The edited save couldn't be written to the selected file."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Imported save has existing problems"
+msgstr "Imported save has existing problems"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Viewing does not change these fields. Export is blocked if definite errors remain."
+msgstr "Viewing does not change these fields. Export is blocked if definite errors remain."
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "The save could not be processed. Please try opening it again."
+msgstr "The save could not be processed. Please try opening it again."
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "This editor supports Stardew Valley 1.6 saves."
+msgstr "This editor supports Stardew Valley 1.6 saves."
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "Choose the main farm save file, not SaveGameInfo. This file is missing required save data."
+msgstr "Choose the main farm save file, not SaveGameInfo. This file is missing required save data."
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "This file could not be read as a Stardew Valley save. Choose another file."
+msgstr "This file could not be read as a Stardew Valley save. Choose another file."
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "This file is incomplete or could not be decompressed. Choose another copy of your save."
+msgstr "This file is incomplete or could not be decompressed. Choose another copy of your save."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Unreadable backup"
+msgstr "Unreadable backup"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This stored entry has unsupported metadata. Its original data has been retained."
+msgstr "This stored entry has unsupported metadata. Its original data has been retained."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This backup's stored bytes could not be restored."
+msgstr "This backup's stored bytes could not be restored."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This stored entry has an unsupported archive key."
+msgstr "This stored entry has an unsupported archive key."
+
+#: src/routes/editor/+layout.svelte
+msgid "Leave this panel and discard its unapplied changes?"
+msgstr "Leave this panel and discard its unapplied changes?"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The save export worker is unavailable. Please try again or reopen the save."
+msgstr "The save export worker is unavailable. Please try again or reopen the save."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The exported save could not be read back. No file was written."
+msgstr "The exported save could not be read back. No file was written."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The save could not be prepared for download. Please try again."
+msgstr "The save could not be prepared for download. Please try again."
+
+#. 0: first; 1: rest.length
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Save file not downloaded: {0} (and {1} more)"
+msgstr "Save file not downloaded: {0} (and {1} more)"
+
+#. 0: first
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Save file not downloaded: {0}"
+msgstr "Save file not downloaded: {0}"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Pets"
+msgstr "Pets"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Buildings & animals"
+msgstr "Buildings & animals"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Community Center & Joja"
+msgstr "Community Center & Joja"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Farmhands"
+msgstr "Farmhands"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Storage"
+msgstr "Storage"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Character"
+msgstr "Character"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Relationships"
+msgstr "Relationships"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Quest journal"
+msgstr "Quest journal"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Qi orders"
+msgstr "Qi orders"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Events"
+msgstr "Events"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Recipes"
+msgstr "Recipes"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Progress"
+msgstr "Progress"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Farm settings"
+msgstr "Farm settings"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Rebuild lost progress"
+msgstr "Rebuild lost progress"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Locations"
+msgstr "Locations"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Review changes"
+msgstr "Review changes"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Bundles"
+msgstr "Bundles"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Close the save and discard its unapplied changes?"
+msgstr "Close the save and discard its unapplied changes?"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Choose where to save…"
+msgstr "Choose where to save…"
+
+#. 0: feedback.message
+#. 0: exportFeedback.message
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "{0} Your edits are still open."
+msgstr "{0} Your edits are still open."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Save exported."
+msgstr "Save exported."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Download started."
+msgstr "Download started."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Imported save"
+msgstr "Imported save"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Unnamed"
+msgstr "Unnamed"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Unnamed farmer"
+msgstr "Unnamed farmer"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "<0/> Farm"
+msgstr "<0/> Farm"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Export save"
+msgstr "Export save"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Save your edited game to a file. Your edits stay open in the editor."
+msgstr "Save your edited game to a file. Your edits stay open in the editor."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Export could not finish"
+msgstr "Export could not finish"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Save exported"
+msgstr "Save exported"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The edited save was written to the file you selected."
+msgstr "The edited save was written to the file you selected."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Download started"
+msgstr "Download started"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Find the edited save in your browser’s downloads."
+msgstr "Find the edited save in your browser’s downloads."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Close"
+msgstr "Close"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Done"
+msgstr "Done"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Try exporting again"
+msgstr "Try exporting again"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Choose save location"
+msgstr "Choose save location"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Download a copy"
+msgstr "Download a copy"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Editor sections"
+msgstr "Editor sections"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Sections"
+msgstr "Sections"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "<0/> Section"
+msgstr "<0/> Section"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Edit history"
+msgstr "Edit history"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Undo (⌘Z)"
+msgstr "Undo (⌘Z)"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Undo (Ctrl+Z)"
+msgstr "Undo (Ctrl+Z)"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Redo (⇧⌘Z)"
+msgstr "Redo (⇧⌘Z)"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Redo (Ctrl+Y or Ctrl+Shift+Z)"
+msgstr "Redo (Ctrl+Y or Ctrl+Shift+Z)"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "<0/> Undo"
+msgstr "<0/> Undo"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "<0/> Redo"
+msgstr "<0/> Redo"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "History"
+msgstr "History"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Loading inventory…"
+msgstr "Loading inventory…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The inventory view could not be loaded. Reopen the editor to try again."
+msgstr "The inventory view could not be loaded. Reopen the editor to try again."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Loading buildings…"
+msgstr "Loading buildings…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The buildings view could not be loaded. Reopen the editor to try again."
+msgstr "The buildings view could not be loaded. Reopen the editor to try again."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Loading Community Center…"
+msgstr "Loading Community Center…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The Community Center view could not be loaded. Reopen the editor to try again."
+msgstr "The Community Center view could not be loaded. Reopen the editor to try again."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Loading storage…"
+msgstr "Loading storage…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The storage view could not be loaded. Reopen the editor to try again."
+msgstr "The storage view could not be loaded. Reopen the editor to try again."
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "success"
+msgstr "success"
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "info"
+msgstr "info"
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "warning"
+msgstr "warning"
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "error"
+msgstr "error"
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "Dismiss notification"
+msgstr "Dismiss notification"
+
+#: src/lib/ui/frame/EditorShell.svelte
+msgid "Exit"
+msgstr "Exit"
+
+#: src/lib/ui/kit/StudyDialog.svelte
+msgid "Close dialog"
+msgstr "Close dialog"
+
+#. 0: result.success
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Undid: {0}"
+msgstr "Undid: {0}"
+
+#. 0: result.success
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Redid: {0}"
+msgstr "Redid: {0}"

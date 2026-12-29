@@ -13,8 +13,13 @@
 		type ExportMode,
 		startEditorExport,
 	} from "../files/export-workflow.ts";
-	import type { SaveProcessor } from "../files/save-processing.ts";
-	import { describeImportError, SaveReadError } from "../files/save-service.ts";
+	import { describeImportError } from "../files/i18n/import.svelte.ts";
+	import {
+		SaveExportFailed,
+		SaveExportRejected,
+		type SaveProcessor,
+	} from "../files/save-processing.ts";
+	import { SaveReadError } from "../files/save-service.ts";
 	import UploadPanel from "../files/UploadPanel.svelte";
 	import { openEditorBlob } from "../session/editor-model.ts";
 	import EditorWorkspace from "./EditorWorkspace.svelte";
@@ -43,8 +48,18 @@
 	let active = $state.raw<Awaited<ReturnType<typeof openEditorBlob>>>();
 	let filename = $state("");
 	let opening = $state(false);
-	let openingStatus = $state("Opening save…");
+	// Keep the phase independent of the language while an import is in flight.
+	let phase = $state<"reading" | "opening" | "backup">("opening");
+	const openingStatus = $derived(
+		phase === "reading"
+			? "Reading save…"
+			: phase === "backup"
+				? "Backing up original save…"
+				: "Opening save…",
+	);
 	let importController: AbortController | undefined;
+	// Retain the typed failure so changing languages can redraw recovery advice.
+	let readError = $state<SaveReadError>();
 	let error = $state("");
 	let downloading = false;
 	// File reads cannot be canceled reliably. A generation token prevents an older
@@ -72,6 +87,7 @@
 	async function close() {
 		generation++;
 		opening = false;
+		readError = undefined;
 		error = "";
 		await detach();
 	}
@@ -80,7 +96,8 @@
 	async function load(file: File, saveBackup = true) {
 		const token = ++generation;
 		opening = true;
-		openingStatus = "Reading save…";
+		phase = "reading";
+		readError = undefined;
 		error = "";
 		await detach();
 		if (token !== generation) return;
@@ -89,7 +106,7 @@
 		try {
 			// Send the original file to the processing worker; it opens a byte stream.
 			if (token !== generation) return;
-			openingStatus = "Opening save…";
+			phase = "opening";
 			const opened = await openEditorBlob(
 				processingLayer,
 				file,
@@ -105,21 +122,24 @@
 			// Back up only a successfully decoded import. Failure must not block
 			// editing; retain the original selected file and surface the warning.
 			if (saveBackup && backupOriginal) {
-				openingStatus = "Backing up original save…";
+				phase = "backup";
 				const result = await runBackupCommand(
 					writeOriginalBackup(file, backupOriginal),
-					(message) => {
-						if (token === generation) error = message;
+					() => {
+						if (token === generation)
+							error =
+								"The backup action could not be completed. Please try again.";
 					},
 				);
 				if (token === generation && result && Result.isFailure(result))
-					error = result.failure.message;
+					error =
+						"The original file could not be backed up. Keep a separate copy before exporting.";
 			}
 		} catch (cause) {
 			if (token === generation) {
-				if (cause instanceof SaveReadError) error = describeImportError(cause);
+				if (cause instanceof SaveReadError) readError = cause;
 				else {
-					console.error("Save import failed", cause);
+					console.error(/* @wc-ignore */ "Save import failed", cause);
 					error = "The save could not be opened. Please try again.";
 				}
 			}
@@ -145,16 +165,41 @@
 					downloadController.signal,
 					current.model.commands.export,
 					(status) => {
-						if (active === current) onProgress(status);
+						if (active === current)
+							onProgress(
+								status === "writing" ? "Writing save…" : "Preparing save…",
+							);
 					},
 				),
 			);
 			if (active !== current) return { outcome: "abandoned" };
-			if (result.outcome === "export_rejected")
+			if (result.outcome === "export_rejected") {
+				// Translate known worker failures while keeping the original diagnostic
+				// for unrelated failures and individual validation rules.
+				const failure = result.result.failure;
+				if (failure instanceof SaveExportFailed) {
+					const message =
+						failure.stage === "worker"
+							? "The save export worker is unavailable. Please try again or reopen the save."
+							: failure.stage === "readback"
+								? "The exported save could not be read back. No file was written."
+								: "The save could not be prepared for download. Please try again.";
+					return { outcome: "failed", message };
+				}
+				if (failure instanceof SaveExportRejected) {
+					const [first = "", ...rest] = failure.validation.errors;
+					return {
+						outcome: "failed",
+						message: rest.length
+							? `Save file not downloaded: ${first} (and ${rest.length} more)`
+							: `Save file not downloaded: ${first}`,
+					};
+				}
 				return {
 					outcome: "failed",
-					message: result.result.failure.message,
+					message: failure.message,
 				};
+			}
 			if (result.outcome !== "failed") return { outcome: result.outcome };
 
 			const message =
@@ -240,7 +285,7 @@
 			{languagePicker}
 			{opening}
 			status={openingStatus}
-			{error}
+			error={readError ? describeImportError(readError) : error}
 			{showBackups}
 			onfile={(file) => load(file)}
 			onoriginal={(file) => load(file, false)}

@@ -12,6 +12,11 @@ export default defineConfig({
 		main: adapter({
 			files: [
 				"src/lib/i18n/LanguagePicker.svelte",
+				"src/lib/editor/files/*.svelte",
+				"src/lib/editor/workspace/*.svelte",
+				"src/lib/ui/frame/EditorShell.svelte",
+				"src/lib/ui/kit/StudyDialog.svelte",
+				"src/routes/editor/+layout.svelte",
 				"src/lib/editor/calendar/*.svelte",
 				"src/lib/editor/inventory/!(BackpackItemVisual).svelte",
 				"src/lib/editor/*/i18n/*.svelte.ts",

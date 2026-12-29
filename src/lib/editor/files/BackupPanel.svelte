@@ -2,6 +2,7 @@
 	import { Effect, Result } from "effect";
 	import { onDestroy, onMount } from "svelte";
 
+	import { activeLanguage } from "../../i18n/active-language.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
@@ -24,8 +25,9 @@
 	let error = $state("");
 	let mounted = true;
 	const downloads = new AbortController();
-	const report = (message: string) => {
-		if (mounted) error = message;
+	const report = () => {
+		if (mounted)
+			error = "The backup action could not be completed. Please try again.";
 	};
 	async function refresh() {
 		if (mounted) {
@@ -35,7 +37,8 @@
 		const result = await runBackupCommand(readOriginalBackups(), report);
 		if (!mounted) return;
 		if (result && Result.isSuccess(result)) rows = result.success;
-		if (result && Result.isFailure(result)) error = result.failure.message;
+		if (result && Result.isFailure(result))
+			error = "Backups could not be read. Browser storage may be unavailable.";
 		loading = false;
 	}
 	async function download(file: File) {
@@ -46,7 +49,8 @@
 			report,
 		);
 		if (!mounted) return;
-		if (result && Result.isFailure(result)) error = result.failure.message;
+		if (result && Result.isFailure(result))
+			error = "The original backup could not be downloaded. Please try again.";
 		busy = false;
 	}
 	async function open(file: File) {
@@ -65,6 +69,11 @@
 		error = "";
 		const result = await runBackupCommand(deleteOriginalBackup(key), report);
 		if (mounted) busy = false;
+		// The confirmation dialog displays the failure in place for a retry.
+		if (result && Result.isFailure(result))
+			return Result.fail({
+				message: "This backup could not be deleted. Please try again.",
+			});
 		return result;
 	}
 	onMount(() => {
@@ -126,21 +135,31 @@
 	{:else}
 		<div class="backups">
 			{#each rows as backup (backup.rowId)}
-				<article aria-label={`${backup.name} backup`}>
+				<!-- Only malformed metadata needs a synthetic name. Preserve real filenames. -->
+				{@const name =
+					backup.issue === "metadata" ? "Unreadable backup" : backup.name}
+				<article aria-label={`${name} backup`}>
 					<div class="file-details">
-						<h3 data-sentry-mask="">{backup.name}</h3>
+						<h3 data-sentry-mask="">{name}</h3>
 
 						<!-- This timestamp belongs to the selected file, not the import
 						     or an in-game save date. Do not imply archive metadata we lack. -->
 						<div class="metadata">
 							{#if backup.lastModified !== undefined}
 								<span>
-									File modified {new Date(backup.lastModified).toLocaleString()}
+									File modified {new Date(backup.lastModified).toLocaleString(
+										$activeLanguage,
+									)}
 								</span>
 							{/if}
 
 							{#if backup.size !== undefined}
-								<span>{(backup.size / 1024 / 1024).toFixed(2)} MB</span>
+								<span>
+									{(backup.size / 1024 / 1024).toLocaleString($activeLanguage, {
+										minimumFractionDigits: 2,
+										maximumFractionDigits: 2,
+									})} MB
+								</span>
 							{/if}
 						</div>
 
@@ -149,7 +168,14 @@
 								class="unavailable"
 								role="status"
 							>
-								{backup.reason}
+								{#if backup.issue === "metadata"}
+									This stored entry has unsupported metadata. Its original data
+									has been retained.
+								{:else if backup.issue === "bytes"}
+									This backup's stored bytes could not be restored.
+								{:else}
+									This stored entry has an unsupported archive key.
+								{/if}
 							</p>
 						{/if}
 					</div>

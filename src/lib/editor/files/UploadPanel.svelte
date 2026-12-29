@@ -50,7 +50,9 @@
 	let dragging = $state(false);
 	// Only react to drags that carry files (not dragged text or links).
 	function hasFiles(event: DragEvent): boolean {
-		return event.dataTransfer?.types.includes("Files") ?? false;
+		return (
+			event.dataTransfer?.types.includes(/* @wc-ignore */ "Files") ?? false
+		);
 	}
 	function handleDragOver(event: DragEvent) {
 		// Other drags (text, links) keep their default behavior.
@@ -93,7 +95,7 @@
 	let copyFeedback = $state("");
 	let copyFailed = $state(false);
 	let mounted = true;
-	const locations = [
+	const locations = /* @wc-ignore */ [
 		{ os: "Windows", path: String.raw`%appdata%\StardewValley\Saves` },
 		{ os: "macOS", path: "~/Library/Application Support/StardewValley/Saves" },
 		{ os: "Linux", path: "~/.config/StardewValley/Saves" },
@@ -124,7 +126,8 @@
 		// install feedback into a later screen or acquire another browser action.
 		if (!mounted) return;
 		if (result && Result.isFailure(result)) {
-			copyFeedback = result.failure.message;
+			copyFeedback =
+				"The path could not be copied. Select it and copy it manually.";
 			copyFailed = true;
 		} else if (result) copyFeedback = `Copied ${os} save location.`;
 		copying = false;

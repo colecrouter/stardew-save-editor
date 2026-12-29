@@ -10,6 +10,10 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
+	import {
+		calendarTitle,
+		formatDate,
+	} from "../calendar/i18n/calendar.svelte.ts";
 	import { inventoryTitle } from "../inventory/i18n/index.ts";
 	// Native action controls need their base styles even when no legacy UI
 	// component has been loaded in this session. Theme rules refine these tokens.
@@ -23,7 +27,6 @@
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import EditorShell from "../../ui/frame/EditorShell.svelte";
 	import SectionLink from "../../ui/frame/SectionLink.svelte";
-	import { formatDate } from "../calendar/calendar.ts";
 	import CalendarPanel from "../calendar/CalendarPanel.svelte";
 	import CharacterPanel from "../character/CharacterPanel.svelte";
 	import BundlePanel from "../community/BundlePanel.svelte";
@@ -76,8 +79,8 @@
 	// Hooks subscribe through the nearest file provider. Keep the accessor object:
 	// destructuring .current would capture a stale non-reactive value.
 	const view = useAtomValue(() => model.atomBindings.view);
-	// This keyed workspace mounts once per imported file. Capture only display
-	// strings from its initial domain view so edits and farmer selection cannot
+	// This keyed workspace mounts once per imported file. Capture the original
+	// values from its initial domain view so edits and farmer selection cannot
 	// rewrite the identity used to recognize the original save.
 	const importedIdentity = untrack(() => {
 		const initial = view.current;
@@ -85,7 +88,8 @@
 		return {
 			farm: initial.farm.name || "Unnamed",
 			farmer: initial.farmerChoices[0]?.name || "Unnamed farmer",
-			date: formatDate(initial.calendar.date),
+			// Format on display so a language change preserves the imported date.
+			date: { ...initial.calendar.date },
 		};
 	});
 	// Routed panels follow Kit's active route. Standalone callers keep their
@@ -316,7 +320,7 @@
 		{@render sectionLink("recipes", "Recipes", "cooking")}
 		{@render sectionLink("progress", "Progress", "progress")}
 		{@render sectionLink("farm", "Farm settings", "farm")}
-		{@render sectionLink("calendar", "Date and weather", "calendar")}
+		{@render sectionLink("calendar", calendarTitle(), "calendar")}
 		{@render sectionLink("reconstruct", "Rebuild lost progress", "rebuild")}
 		{@render sectionLink("locations", "Locations", "locations")}
 		{@render sectionLink("review", "Review changes", "review")}
@@ -349,7 +353,7 @@
 
 							<span data-sentry-mask="">{importedIdentity.farmer}</span>
 
-							<span>{importedIdentity.date}</span>
+							<span>{formatDate(importedIdentity.date)}</span>
 						</div>
 					{/if}
 
@@ -497,7 +501,7 @@
 							<option value="recipes">Recipes</option>
 							<option value="progress">Progress</option>
 							<option value="farm">Farm settings</option>
-							<option value="calendar">Date and weather</option>
+							<option value="calendar">{calendarTitle()}</option>
 							<option value="reconstruct">Rebuild lost progress</option>
 							<option value="locations">Locations</option>
 							<option value="review">Review changes</option>

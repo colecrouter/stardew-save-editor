@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 
 import { calendarEventsForMonth } from "../../src/lib/editor/calendar/calendar-events";
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -146,3 +147,38 @@ it.each(["failure", "noncompletion"] as const)(
 		}
 	},
 );
+
+it("keeps the staged day while translating events, weather and the committed date", async () => {
+	const opened = await openTestEditor(calendarFarmFixture());
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		await fireEvent.click(page.getByRole("link", { name: "Date and weather" }));
+		const egg = await page.findByRole("button", { name: /^13:.*Egg Festival/ });
+		await fireEvent.click(egg);
+		activeLanguage.set("fr");
+		expect(
+			await page.findByRole("button", { name: /^13:.*Fête des œufs/ }),
+		).toBe(egg);
+		expect(egg.getAttribute("aria-pressed")).toBe("true");
+		expect(page.getByRole("combobox", { name: "Saison" })).toHaveProperty(
+			"value",
+			"spring",
+		);
+		expect(page.getByRole("combobox", { name: "Aujourd’hui" })).toHaveProperty(
+			"value",
+			"Sun",
+		);
+		// The editor can still be finishing its initial metadata request.
+		const apply = page.getByRole("button", { name: "Appliquer la date" });
+		await waitFor(() => expect(apply.hasAttribute("disabled")).toBe(false));
+		await fireEvent.click(apply);
+		await page.findByText(/^Date de la ferme mise à jour.*Samedi 13 Printemps/);
+		expect((await opened.model.snapshot()).document.SaveGame.dayOfMonth).toBe(
+			13,
+		);
+	} finally {
+		activeLanguage.set("en");
+		page.unmount();
+		await opened.close();
+	}
+});

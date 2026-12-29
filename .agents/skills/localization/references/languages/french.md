@@ -19,3 +19,7 @@ from items occupying them. For example, a pan can be a tool or a hat.
 Agreement depends on the noun behind a short label. Use _Normale_ for
 _qualité_ and _Normal_ for a _carquois_. Keep a distinct Wuchale context for
 the quiver even when the English text is identical.
+
+Calendar dates use the game’s Monday-first weeks and four 28-day seasons.
+Put the day before the season in French. Keep game season and weather IDs
+unchanged, including unknown imported values.

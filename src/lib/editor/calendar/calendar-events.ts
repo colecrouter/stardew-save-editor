@@ -12,11 +12,19 @@ import {
 export interface CalendarEvent {
 	readonly day: number;
 	readonly label: string;
+	// A birthday can be shown even when no portrait asset exists.
+	readonly resident?: string;
 	readonly kind: "birthday" | "festival" | "bookseller" | "derby";
 	/** Only names with bundled vanilla portraits cross the presentation boundary. */
 	readonly portrait?: string | undefined;
 	readonly locked?: boolean | undefined;
 }
+export type CalendarNote =
+	| "seed"
+	| "mail"
+	| "none"
+	| "scope"
+	| { resident: string };
 export interface CalendarEventContext {
 	readonly random?:
 		| {
@@ -31,7 +39,7 @@ export interface CalendarEventContext {
 		readonly portrait?: string | undefined;
 	}[];
 	readonly desertAccessible: boolean | undefined;
-	readonly notes: readonly string[];
+	readonly notes: readonly CalendarNote[];
 }
 // Data/Characters Calendar policies (vanilla 1.6); all other social villagers in
 // NPCs.ts are AlwaysShown. Dates themselves come from the imported resident, so
@@ -53,22 +61,16 @@ export function readCalendarEventContext(
 ): CalendarEventContext {
 	const game = document.SaveGame;
 	const host = game.player;
-	const notes: string[] = [];
+	const notes: CalendarNote[] = [];
 	const seed = safeInteger(game.uniqueIDForThisGame);
 	const random =
 		seed !== undefined && game.useLegacyRandom !== undefined
 			? { seed, legacy: game.useLegacyRandom }
 			: undefined;
-	if (!random)
-		notes.push(
-			"Bookseller dates are unavailable because the saved random seed or randomization mode is unsupported.",
-		);
+	if (!random) notes.push("seed");
 	const mail = host.mailReceived ?? [];
 	const mailSupported = mail.every((entry) => entry !== null);
-	if (!mailSupported)
-		notes.push(
-			"Desert Festival availability is unknown because saved mail is unsupported.",
-		);
+	if (!mailSupported) notes.push("mail");
 	const met = new Set((host.friendshipData ?? []).map((row) => row.key));
 	// Only generated residents carry trusted birthday fields. Opaque location
 	// payloads cannot establish vanilla NPC semantics from similarly named keys.
@@ -109,20 +111,15 @@ export function readCalendarEventContext(
 				(date) => date.day !== first.day || date.season !== first.season,
 			)
 		) {
-			notes.push(
-				`${name}'s birthday is unavailable because saved resident records disagree.`,
-			);
+			notes.push({ resident: name });
 			continue;
 		}
 		birthdays.push({ name, ...first, portrait: name });
 	}
-	if (!(birthdays.length > 0))
-		notes.push("No supported saved resident birthdays are available.");
+	if (!(birthdays.length > 0)) notes.push("none");
 	// The calendar is based on saved resident records, not a full simulation of
 	// future NPC arrivals or mod-defined calendar queries absent from the save.
-	notes.push(
-		"Birthdays follow the saved residents. Future arrivals, custom villagers and weddings are not predicted.",
-	);
+	notes.push("scope");
 	return {
 		random,
 		birthdays,
@@ -177,6 +174,7 @@ export function calendarEventsForMonth(
 				day: birthday.day,
 				label: `${birthday.name}'s birthday`,
 				kind: "birthday",
+				resident: birthday.name,
 				portrait: birthday.portrait,
 			});
 	if (context.random) {

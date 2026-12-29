@@ -88,6 +88,8 @@ export function createRuneDraft<T>(getField: () => Field<T>) {
 				state = { ...state, pending: false, error: result.error };
 				return;
 			}
+			// Only a committed draft should announce success.
+			return true;
 		},
 	};
 }

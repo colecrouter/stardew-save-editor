@@ -11,14 +11,16 @@
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { calendarEventsForMonth } from "./calendar-events.ts";
 	import { setCalendarWeather } from "./calendar-operations.ts";
-	import {
-		formatDate,
-		type GameDate,
-		nextDay,
-		seasonName,
-		SEASONS,
-	} from "./calendar.ts";
+	import { type GameDate, nextDay, SEASONS } from "./calendar.ts";
 	import CalendarMonth from "./CalendarMonth.svelte";
+	import {
+		calendarNote,
+		eventLabel,
+		formatDate,
+		seasonName,
+		weatherName,
+		weatherReason,
+	} from "./i18n/calendar.svelte.ts";
 
 	interface Props {
 		model: EditorModel;
@@ -61,9 +63,18 @@
 			month.year >= 1 &&
 			month.year <= 9999,
 	);
+	// Keep the domain event order and localize both grid and detail labels together.
 	const occasions = $derived(
 		view.current && readableMonth
-			? calendarEventsForMonth(month, view.current.calendarEventContext)
+			? calendarEventsForMonth(month, view.current.calendarEventContext).map(
+					(event) => ({
+						...event,
+						label: eventLabel(
+							event,
+							view.current?.calendarEventContext.desertAccessible,
+						),
+					}),
+				)
 			: [],
 	);
 
@@ -105,12 +116,21 @@
 			<form
 				onsubmit={(event) => {
 					event.preventDefault();
-					void draft.submit();
+					// Capture the staged date before the draft resets. Only announce
+					// a successful Apply, in the language active when it completes.
+					const date = month;
+					void draft.submit().then((committed) => {
+						if (committed === true)
+							model.showNotice(
+								`Farm date set to ${formatDate(date)}.`,
+								"success",
+							);
+					});
 				}}
 			>
 				<div class="date-fields">
 					<label>
-						Year
+						<span>Year</span>
 						<input
 							type="number"
 							min="1"
@@ -127,7 +147,7 @@
 						/>
 					</label>
 					<label>
-						Season
+						<span>Season</span>
 						<select
 							bind:value={() => parts.season, (value) => edit("season", value)}
 							disabled={pending.current > 0}
@@ -161,7 +181,7 @@
 				{/if}
 
 				{#each view.current.calendarEventContext.notes as note (note)}
-					<p class="event-note">{note}</p>
+					<p class="event-note">{calendarNote(note)}</p>
 				{/each}
 
 				<div class="actions">
@@ -189,7 +209,9 @@
 					role="status"
 				>
 					{#if draft.current.error}
-						{draft.current.error}
+						{readableMonth
+							? draft.current.error
+							: "Choose Year 1–9999, a season, and Day 1–28."}
 					{:else if draft.current.conflict}
 						The save changed. Your date draft is kept; reload the current date
 						before applying.{:else if draft.current.pending}
@@ -240,13 +262,20 @@
 								value={option.id}
 								disabled={!option.allowed}
 							>
-								{option.label}
+								{weatherName(option.id)}
 							</option>
 						{/each}
 					</select>
 				</label>
 				{#if reason}
-					<small>{reason}</small>
+					<small>
+						{weatherReason(
+							reason,
+							day === "today"
+								? view.current.calendar.date
+								: nextDay(view.current.calendar.date),
+						)}
+					</small>
 				{/if}
 			{/each}
 		</section>

@@ -29,13 +29,13 @@ import {
 import { setCalendarDate } from "../calendar/calendar-operations.ts";
 import {
 	forcedWeather,
-	formatDate,
 	type GameDate,
 	greenRainDay,
 	MAX_YEAR,
 	nextDay,
 	SEASONS,
 	seasonWeathers,
+	type WeatherId,
 	weatherLabel,
 } from "../calendar/calendar.ts";
 import {
@@ -164,8 +164,8 @@ interface EditorViewData {
 	readonly greenRain: number;
 	readonly todayOptions: WeatherChoice[];
 	readonly tomorrowOptions: WeatherChoice[];
-	readonly todayReason?: string | undefined;
-	readonly tomorrowReason?: string | undefined;
+	readonly todayReason?: WeatherId | undefined;
+	readonly tomorrowReason?: WeatherId | undefined;
 	readonly canUndo: boolean;
 	readonly canRedo: boolean;
 	readonly retainedBytes: number;
@@ -225,7 +225,7 @@ function project(
 			...(fixed ? [fixed.weather] : []),
 		]);
 		return {
-			reason: fixed?.reason,
+			reason: fixed?.weather,
 			values: [...ids].map((id) => ({
 				id,
 				label: weatherLabel(id),
@@ -1045,9 +1045,6 @@ export const makeEditorModel = (
 						setCalendarDate(value),
 						state?.revision,
 					);
-					// The calendar stages input separately. Announce only the committed Apply.
-					if (result && Result.isSuccess(result))
-						showNotice(`Farm date set to ${formatDate(value)}.`, "success");
 					return result;
 				},
 			})),

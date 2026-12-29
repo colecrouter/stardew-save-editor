@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { activeLanguage } from "$lib/i18n/active-language.ts";
+
 	import { createImmediateFieldController } from "../fields/immediate-field.svelte.ts";
 	import NumberField from "../fields/NumberField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -8,6 +10,7 @@
 	import { inventoryQualities } from "./inventory-policy.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
 	import { itemDescriptionsResource } from "./item-descriptions.ts";
+	import { displayItemName, itemNames } from "./item-names.ts";
 	import ItemPropertyControls from "./ItemPropertyControls.svelte";
 	import QualityBadge from "./QualityBadge.svelte";
 
@@ -65,7 +68,7 @@
 	<header>
 		<div class="large-icon"><BackpackItemVisual visual={item.visual} /></div>
 		<div>
-			<h2>{item.name}</h2>
+			<h2>{displayItemName(item, $itemNames)}</h2>
 			<!-- Chest location labels can include a name from the save. -->
 			<p
 				class="slot-label"
@@ -79,7 +82,7 @@
 	</header>
 	<!-- Optional text only loads for known items with a description key. -->
 	{#if item.descriptionKey}
-		{#await itemDescriptionsResource.promise then catalog}
+		{#await itemDescriptionsResource.forLanguage($activeLanguage) then catalog}
 			{@const description = catalog.get(item.descriptionKey)}
 
 			{#if description}

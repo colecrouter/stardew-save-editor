@@ -1,10 +1,17 @@
 <script lang="ts">
 	import { untrack } from "svelte";
 
+	import { activeLanguage } from "$lib/i18n/active-language.ts";
+
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import { searchCatalogChoices } from "./catalog-search.ts";
 	import type { CatalogChoice } from "./item-construction.svelte.ts";
 	import { itemDescriptionsResource } from "./item-descriptions.ts";
+	import {
+		displayItemName,
+		englishItemNames,
+		itemNames,
+	} from "./item-names.ts";
 
 	interface Props {
 		disabled?: boolean;
@@ -55,7 +62,16 @@
 	);
 	// Share name/ID matching and ranking with catalog callers, while pagination
 	// keeps every match reachable without rendering the entire catalog at once.
-	const results = $derived(searchCatalogChoices(query, kind, entries));
+	const results = $derived(
+		searchCatalogChoices(
+			query,
+			kind,
+			entries,
+			$itemNames,
+			$activeLanguage,
+			englishItemNames.ready,
+		),
+	);
 	const pages = $derived(Math.max(1, Math.ceil(results.length / pageSize)));
 	const currentPage = $derived(Math.min(page, pages - 1));
 	const start = $derived(currentPage * pageSize);
@@ -188,7 +204,7 @@
 						<button
 							type="button"
 							class="item"
-							aria-label={`Preview ${entry.name} (${entry.qualifiedId})`}
+							aria-label={`Preview ${displayItemName(entry, $itemNames)} (${entry.qualifiedId})`}
 							aria-pressed={selected?.id === entry.id}
 							onclick={() => {
 								selectedId = entry.id;
@@ -198,7 +214,9 @@
 								<BackpackItemVisual visual={entry.visual} />
 							</span>
 							<span class="item-identity">
-								<span class="item-name">{entry.name}</span>
+								<span class="item-name">
+									{displayItemName(entry, $itemNames)}
+								</span>
 								<span class="item-id">{entry.qualifiedId}</span>
 							</span>
 						</button>
@@ -257,7 +275,7 @@
 						</div>
 						<div>
 							<!-- svelte-ignore a11y_no_noninteractive_tabindex (Long catalog names remain keyboard-readable within the reserved header.) -->
-							<h3 tabindex="0">{selected.name}</h3>
+							<h3 tabindex="0">{displayItemName(selected, $itemNames)}</h3>
 							<p class="preview-id">{selected.qualifiedId}</p>
 						</div>
 					</div>
@@ -270,14 +288,14 @@
 						<div
 							class="description"
 							role="region"
-							aria-label={`${selected?.name ?? ""} description`}
+							aria-label={`${selected ? displayItemName(selected, $itemNames) : ""} description`}
 							tabindex={text ? 0 : undefined}
 						>
 							{text ?? ""}
 						</div>
 					{/snippet}
 
-					{#await itemDescriptionsResource.promise}
+					{#await itemDescriptionsResource.forLanguage($activeLanguage)}
 						{@render description(undefined)}
 					{:then catalog}
 						{@render description(

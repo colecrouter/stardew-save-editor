@@ -37,7 +37,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
     private void Write(string name, object value) => File.WriteAllText(Path.Combine(generated, name + ".json"), JsonConvert.SerializeObject(value));
     internal static string? Texture(string? path) => string.IsNullOrEmpty(path) ? null : path.Replace("TileSheets", "").Replace("/", "").Replace("\\", "") + ".png";
 
-    public void Generate(JObject appearance)
+    public void Generate(JObject appearance, Func<string, string> pluralizeEnglish)
     {
         Directory.CreateDirectory(generated);
         Directory.CreateDirectory(assets);
@@ -61,7 +61,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         var itemEntries = items.Select(EditorItemEntry).ToList();
         Write("iteminfo", itemEntries);
         Write("item-construction", EditorItemConstruction(items));
-        Write("item-descriptions", EditorItemDescriptions(items, ResolveDescription));
+        WriteItemText(items, pluralizeEnglish);
         // Gift grouping depends on the completed item catalog, including base IDs.
         var giftTastes = GiftCatalog.Build(Read("Data/NPCGiftTastes"), items, Villagers);
         GiftCatalog.ValidateItemReferences(giftTastes, itemEntries);
@@ -175,9 +175,9 @@ internal sealed partial class CatalogGenerator(string content, string generated,
 
     internal static JArray EditorItemEntry(JObject item)
     {
-        // The English UI uses the stable lookup name, including flavored
-        // variants. Source display-name tokens belong to the extraction input
-        // until a localized UI consumes them.
+        // The editor uses the stable lookup name, including flavored
+        // variants. Separate language catalogs resolve the source tokens
+        // without duplicating metadata.
         var metadata = (JObject)item.DeepClone();
         metadata.Remove("displayName");
         metadata.Remove("description");

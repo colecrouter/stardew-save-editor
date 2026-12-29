@@ -7,6 +7,7 @@ internal static class CatalogTests
 {
     public static void Run()
     {
+        CheckLocalizedItemText();
         // These small input/output cases were captured from the original focused
         // TypeScript tests before removing that implementation. They exercise the
         // C# code directly, without requiring copyrighted game data or a display.
@@ -65,6 +66,30 @@ internal static class CatalogTests
                 throw new Exception($"{test["name"]} ({test["op"]}): expected {test["expected"]}, got {actual}. {failure}");
         }
         Console.WriteLine($"Passed: {cases.Count} catalog regression cases");
+    }
+
+    private static void CheckLocalizedItemText()
+    {
+        // A flavored row contains the ingredient token and the product description.
+        // Give the ingredient its own grammar so a generic or untranslated name fails.
+        var root = Directory.CreateTempSubdirectory("item-text-");
+        try
+        {
+            var strings = root.CreateSubdirectory("Strings");
+            File.WriteAllText(Path.Combine(strings.FullName, "Objects.json"),
+                """{"Fruit":"Apple","Wine_Flavored_Name":"{0} wine","Drink":"Made with {1}."}""");
+            File.WriteAllText(Path.Combine(strings.FullName, "Objects.fr-FR.json"),
+                """{"Fruit":"Abricot","Wine_Flavored_Name":"Vin de {1}","Wine_Flavored_(O)8_Name":"Vin d’{1}","Drink":"Avec {1}."}""");
+            var wine = Object(("_type", "Object"), ("_key", "348"), ("name", "Example wine"),
+                ("unpreservedItemId", "8"), ("displayName", @"[LocalizedText Strings\Objects:Fruit]"),
+                ("description", @"[LocalizedText Strings\Objects:Drink]"));
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteItemText([wine], word => word);
+            string Lookup(string file) => Text(JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, file + ".json")))["Object\t348\tExample wine"]);
+            if (Lookup("item-names-en") != "Apple wine" || Lookup("item-names-fr") != "Vin d’abricot"
+                || Lookup("item-descriptions-fr") != "Avec abricot." || Lookup("item-descriptions") != "Made with apple.")
+                throw new Exception("Localized artisan text must retain the same lookup identity in each language.");
+        }
+        finally { root.Delete(true); }
     }
 
     private static bool ValidateItemCatalog(JArray args)

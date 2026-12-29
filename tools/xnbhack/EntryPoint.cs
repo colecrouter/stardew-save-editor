@@ -65,7 +65,7 @@ internal static class EntryPoint
                 // Transform the fresh unpack before replacing any maintained output.
                 Console.WriteLine("Generating editor catalogs and assets...");
                 workspace.PrepareGeneratedOutput();
-                new CatalogGenerator(workspace.OutputDirectory, workspace.GeneratedDirectory, workspace.AssetsDirectory).Generate(appearance);
+                new CatalogGenerator(workspace.OutputDirectory, workspace.GeneratedDirectory, workspace.AssetsDirectory).Generate(appearance, word => StardewValley.BellsAndWhistles.Lexicon.makePlural(word));
                 if (age is null || recipient is null)
                 {
                     workspace.Publish();

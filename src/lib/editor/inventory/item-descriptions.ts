@@ -8,7 +8,7 @@ class ItemDescriptionsLoadError extends Data.TaggedError(
 	cause: unknown;
 }> {}
 
-/** Own the optional English descriptions for every editor view that needs them. */
+/** Own the optional localized descriptions for every editor view that needs them. */
 class ItemDescriptions {
 	// Demand starts when a description region first awaits the text. Every
 	// consumer shares the same import and decoded lookup for this build.
@@ -18,6 +18,21 @@ class ItemDescriptions {
 			({ default: descriptions }) => new Map(Object.entries(descriptions)),
 		),
 	);
+
+	// Merge per key so incomplete French catalogs retain English coverage.
+	#french = new ResourceRequest<ReadonlyMap<string, string>>(async () => {
+		const [english, translated] = await Promise.all([
+			this.#request.promise,
+			import("$resources/item-descriptions-fr"),
+		]);
+		return new Map([...english, ...Object.entries(translated.default)]);
+	});
+
+	forLanguage(language: string) {
+		return language === "fr"
+			? this.#french.promise.catch(() => this.promise)
+			: this.promise;
+	}
 
 	get promise() {
 		return this.#request.promise;

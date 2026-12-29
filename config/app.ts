@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { sentrySvelteKit } from "@sentry/sveltekit/vite";
@@ -39,7 +40,9 @@ const editorConfig = (
 					releaseStagedAssets(stagedAssets);
 				},
 			},
-			mode === "production" || mode === "fixtures" || mode === "game-release"
+			mode === "production" ||
+			(mode === "fixtures" && process.env["NODE_ENV"] === "production") ||
+			mode === "game-release"
 				? sentrySvelteKit({
 						// The fixture build still needs the plugin's Kit 3 client
 						// transform. A build without credentials still needs that transform.
@@ -84,7 +87,10 @@ const editorConfig = (
 							`$resources/${name}`,
 							useFixtures
 								? `./tests/fixtures/${input.fixture === true ? `${name}.json` : input.fixture}`
-								: join(resources.generated, `${name}.json`),
+								: input.optional === true &&
+									  !existsSync(join(resources.generated, `${name}.json`))
+									? "./config/empty-item-text.json"
+									: join(resources.generated, `${name}.json`),
 						]),
 					),
 				},
@@ -150,6 +156,8 @@ const editorConfig = (
 			// to avoid eagerly optimizing its entire export surface.
 			include: [
 				"idb",
+				// Wuchale injects this import after the initial dependency scan.
+				"wuchale/runtime",
 				"@sentry/sveltekit",
 				"@effect/platform-browser/BrowserWorker",
 				"@effect/platform-browser/BrowserWorkerRunner",

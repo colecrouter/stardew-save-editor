@@ -2,6 +2,8 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { activeLanguage } from "$lib/i18n/active-language.ts";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
@@ -175,7 +177,7 @@
 							{@render summary(presentation.sprite)}
 
 							{#if presentation.descriptionKey}
-								{#await itemDescriptionsResource.promise}
+								{#await itemDescriptionsResource.forLanguage($activeLanguage)}
 									{@render description("Loading description…")}
 								{:then catalog}
 									{@const text = catalog.get(presentation.descriptionKey)}

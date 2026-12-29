@@ -2,6 +2,7 @@
 	import type { createInventoryDrag } from "./inventory-drag.svelte.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
+	import { displayItemName, itemNames } from "./item-names.ts";
 
 	interface Props {
 		/** Numbered slots in display order, including empty slots that can receive a drop. */
@@ -44,7 +45,7 @@
 	{#each slots as item (item.entityId)}
 		<InventorySlotButton
 			{item}
-			label={`${slotPrefix} ${item.slot + 1}: ${item.empty ? "Empty" : item.name}`}
+			label={`${slotPrefix} ${item.slot + 1}: ${item.empty ? "Empty" : displayItemName(item, $itemNames)}`}
 			active={activeId === item.entityId}
 			picked={pickedIds.includes(item.entityId)}
 			dimmed={isDimmed(item)}

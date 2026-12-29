@@ -160,17 +160,20 @@ production code using language-neutral regression fixtures and filesystem
 publication scenarios without a game installation.
 
 The item export keeps identity, sprite geometry and editing metadata in
-`generated/iteminfo.json`. Resolved English descriptions are emitted separately
-in `generated/item-descriptions.json`. This lets the editor show existing items
-and edit controls before loading optional text. Description keys join the game
-type and ID with the stable lookup name so shared names and flavored variants
-retain the right text.
+`generated/iteminfo.json`. English uses the unsuffixed game tables. The extractor
+discovers localized variants from the installed `Strings/Objects.*.json` tables
+and writes `item-names-<language>.json` and `item-descriptions-<language>.json`.
+The English description file retains its original `item-descriptions.json` name.
+Both lookups join game type, ID and stable lookup name so duplicate names and
+flavored variants keep the correct text.
 
-The item-description resource class imports `$resources/item-descriptions`. Vite
-resolves that name to the extracted JSON for the app and to synthetic text in
-Vitest. Callers use `itemDescriptionsResource`, which owns the shared lazy
-promise. The resource lint rule checks both static and literal dynamic imports
-for attempts to bypass the class or import a backing file directly.
+The editor loads English and French names on demand in Inventory. Description
+regions request their own text separately. Missing translations fall back to
+English. Older bundles without the optional catalogs retain internal names and
+English descriptions. Run a fresh export to enable French item text locally.
+The language menu follows the Wuchale language list, independently of how many
+game languages were discovered. The resource owners in `item-names.ts` and
+`item-descriptions.ts` share requests and use synthetic catalogs in tests.
 
 The extractor also writes new-item defaults, including prices, to
 `generated/item-construction.json`. The reactive construction class owns the

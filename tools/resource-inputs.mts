@@ -3,10 +3,40 @@
 // JSON filename or specify a fixture module when layouts share sample data.
 type ResourceInput = readonly [
 	string,
-	{ readonly owner: string; readonly fixture: true | string },
+	{
+		readonly owner: string;
+		readonly fixture: true | string;
+		readonly optional?: boolean;
+	},
 ];
 
 const inputs: ResourceInput[] = [
+	// Older pinned bundles predate localized item text. Allow the UI to
+	// fall back to the lookup name and the original English descriptions.
+	[
+		"item-names-en",
+		{
+			owner: "src/lib/editor/inventory/item-names.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
+	[
+		"item-names-fr",
+		{
+			owner: "src/lib/editor/inventory/item-names.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
+	[
+		"item-descriptions-fr",
+		{
+			owner: "src/lib/editor/inventory/item-descriptions.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
 	[
 		"buildings",
 		{ owner: "src/lib/editor/farm/animalBuildingData.ts", fixture: true },

@@ -19,7 +19,8 @@ export function loadLocalGameAssets(path: string | undefined) {
 			`Missing exported texture directory: ${textures}. Run vpr dump or set STARDEW_RESOURCE_PATH to an existing export. To use synthetic resources, run vp dev --mode fixtures.`,
 		);
 	}
-	for (const name of resourceInputs.keys()) {
+	for (const [name, input] of resourceInputs) {
+		if (input.optional === true) continue;
 		const catalog = join(generated, `${name}.json`);
 		if (statSync(catalog, { throwIfNoEntry: false })?.isFile() !== true) {
 			throw new Error(`Missing exported catalog: ${catalog}`);

@@ -15,6 +15,7 @@
 	import InventoryGrid from "./InventoryGrid.svelte";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
 	import InventorySlotDetails from "./InventorySlotDetails.svelte";
+	import { displayItemName, itemNames } from "./item-names.ts";
 	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
 
 	let { model }: { model: EditorModel } = $props();
@@ -174,7 +175,7 @@
 									<span class="equipment-label">{item.label}</span>
 									<InventorySlotButton
 										{item}
-										label={`${item.label}: ${item.empty ? "Empty" : item.name}`}
+										label={`${item.label}: ${item.empty ? "Empty" : displayItemName(item, $itemNames)}`}
 										active={selected?.entityId === item.entityId}
 										disabled={organizing || moving}
 										{drag}

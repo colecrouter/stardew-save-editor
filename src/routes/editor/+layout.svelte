@@ -11,6 +11,7 @@
 	} from "$lib/editor/session/panel-context.ts";
 	import EditorApp from "$lib/editor/workspace/EditorApp.svelte";
 	import EditorWorkspace from "$lib/editor/workspace/EditorWorkspace.svelte";
+	import LanguagePicker from "$lib/i18n/LanguagePicker.svelte";
 
 	let { children: panel } = $props();
 
@@ -40,6 +41,11 @@
 	processingLayer={SaveProcessingBrowser}
 	includeProofs={dev}
 >
+	<!-- Keep URL navigation in the route while each screen places the control. -->
+	{#snippet languagePicker()}
+		<LanguagePicker />
+	{/snippet}
+
 	{#snippet children(workspace)}
 		<EditorWorkspace {...workspace}>
 			{@render panel()}

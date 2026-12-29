@@ -57,6 +57,7 @@
 	import CommandToasts from "./CommandToasts.svelte";
 
 	interface Props {
+		languagePicker?: Snippet | undefined;
 		includeProofs?: boolean;
 		children?: Snippet;
 		model: EditorModel;
@@ -68,6 +69,7 @@
 		) => Promise<ExportFeedback>;
 	}
 	let {
+		languagePicker,
 		model,
 		filename,
 		onclose,
@@ -365,6 +367,10 @@
 						{filename}
 					</div>
 				</div>
+				{#if languagePicker}
+					<div class="language">{@render languagePicker()}</div>
+				{/if}
+
 				<StudyDialog
 					trigger="Export save"
 					triggerClass="study-button--constructive study-button--filled export"
@@ -953,6 +959,18 @@
 			padding-right: 34px;
 			gap: 8px;
 			min-height: 36px;
+		}
+		/* Keep the language control beside the title and clear of Exit. */
+
+		.toolbar:has(.language) .app-identity {
+			grid-column: 1;
+			padding-right: 0;
+		}
+		.language {
+			grid-column: 2;
+			grid-row: 1;
+			justify-self: end;
+			margin-right: 34px;
 		}
 		.app-identity :global(.app-mark) {
 			width: 32px;

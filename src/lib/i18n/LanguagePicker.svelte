@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { asset } from "$app/paths";
 	import { page } from "$app/state";
 
 	import { languages } from "./languages.ts";
@@ -39,11 +40,19 @@
 	}
 </script>
 
-<div class="language-picker">
+<div class="language-picker study-kit">
 	<label>
-		<span>Language</span>
+		<span class="sr-only">Language</span>
 
-		<select value={active} disabled={busy} onchange={choose}>
+		<!-- Keep the sprite at native size. The label names the control. -->
+		<img src={asset("img/ui/brand/globe.png")} alt="" width="32" height="32" />
+
+		<select
+			class="study-input"
+			value={active}
+			disabled={busy}
+			onchange={choose}
+		>
 			{#each options as option (option.code)}
 				<option value={option.code} lang={option.code}>{option.label}</option>
 			{/each}
@@ -57,18 +66,55 @@
 
 <style>
 	.language-picker {
-		flex: none;
-		align-self: flex-end;
-		margin-inline-end: 1rem;
-		padding: 0.25rem;
+		position: relative;
 	}
-	select {
-		font: inherit;
+	label {
+		display: flex;
+		align-items: center;
+	}
+	img {
+		position: absolute;
+		left: 6px;
+		image-rendering: pixelated;
+		pointer-events: none;
+	}
+	/* Reserve the leading edge for the globe in both header layouts. */
+	select.study-input {
+		width: auto;
+		height: 44px;
+		padding-left: 44px;
 		text-transform: capitalize;
-		padding: 0.25rem 0.5rem;
-		border: 1px solid #835028;
-		border-radius: 4px;
+	}
+	select:enabled {
+		cursor: pointer;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	p {
+		position: absolute;
+		z-index: 5;
+		right: 0;
+		top: 100%;
 		background: #fff0ce;
-		color: #422914;
+		width: min(252px, 70vw);
+		padding: 8px;
+	}
+	@media (max-width: 900px) {
+		/* Hide only the closed caption and arrow. The native menu still
+		   presents the language names and retains the shared focus ring. */
+		select.study-input {
+			appearance: none;
+			width: 44px;
+			padding-inline: 0;
+			text-indent: 100%;
+		}
+		option {
+			text-indent: 0;
+		}
 	}
 </style>

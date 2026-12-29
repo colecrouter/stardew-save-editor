@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Result } from "effect";
-	import { onDestroy } from "svelte";
+	import { onDestroy, type Snippet } from "svelte";
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
 	import ParchmentPane from "../../ui/frame/ParchmentPane.svelte";
@@ -15,6 +15,7 @@
 	import BackupPanel from "./BackupPanel.svelte";
 
 	interface Props {
+		languagePicker?: Snippet | undefined;
 		opening: boolean;
 		status?: string;
 		error: string;
@@ -24,6 +25,7 @@
 		oncancel: () => void;
 	}
 	let {
+		languagePicker,
 		opening,
 		status = "Opening save…",
 		error,
@@ -139,6 +141,10 @@
 		<AppMark size={144} />
 
 		<h1>Stardew Save Editor</h1>
+
+		{#if languagePicker}
+			<div class="language">{@render languagePicker()}</div>
+		{/if}
 	</header>
 
 	<StudyFrame>
@@ -431,6 +437,37 @@
 		width: 96px;
 		height: 96px;
 	}
+	/* Balance the picker with space on the left so the brand stays centered. */
+	.brand:has(.language) {
+		position: relative;
+		padding-inline: 140px;
+	}
+	.language {
+		position: absolute;
+		right: 0;
+		text-shadow: none;
+	}
+	/* Over the sky, echo the title's cream lettering and let the scenery
+	   show through. Keep the open native menu on opaque parchment. */
+	.language :global(select.study-input) {
+		background: rgb(14 40 62 / 72%);
+		border-color: rgb(255 241 208 / 45%);
+		color: #fff1d0;
+	}
+	.language :global(select.study-input:is(:hover, :focus-visible)) {
+		background: rgb(14 40 62 / 90%);
+		border-color: #fff1d0;
+		outline-color: #fff1d0;
+	}
+	.language :global(option) {
+		background: var(--study-paper-light);
+		color: var(--study-ink);
+	}
+	@media (max-width: 900px) {
+		.brand:has(.language) {
+			padding-inline: 52px;
+		}
+	}
 	.brand h1 {
 		margin: 0;
 		font-size: clamp(26px, 5vw, 42px);
@@ -564,6 +601,13 @@
 		.brand {
 			flex-direction: column;
 			gap: 6px;
+		}
+		/* Align with the mark above the full-width title on phones. */
+		.brand:has(.language) {
+			padding-inline: 0;
+		}
+		.language {
+			top: 10px;
 		}
 		.brand :global(.app-mark) {
 			width: 64px;

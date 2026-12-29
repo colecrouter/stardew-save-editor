@@ -5,7 +5,6 @@
 	import { asset, resolve } from "$app/paths";
 	import { page, updated } from "$app/state";
 	import { activeLanguage } from "$lib/i18n/active-language.ts";
-	import LanguagePicker from "$lib/i18n/LanguagePicker.svelte";
 	import { editorLocale } from "$lib/i18n/locale.ts";
 
 	let { children } = $props();
@@ -56,10 +55,6 @@
 >
 	<img src={asset("img/github.svg")} alt="GitHub Logo" />
 </a>
-
-{#if inWorkspace}
-	<LanguagePicker />
-{/if}
 
 <main class:calendar-workspace={inWorkspace}>
 	{@render children?.()}

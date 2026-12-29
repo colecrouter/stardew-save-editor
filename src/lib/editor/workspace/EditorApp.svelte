@@ -23,6 +23,7 @@
 	import "../../ui/frame/study-theme.css";
 
 	interface Props {
+		languagePicker?: Snippet | undefined;
 		includeProofs?: boolean;
 		children?: Snippet<
 			[Omit<ComponentProps<typeof EditorWorkspace>, "children">]
@@ -32,6 +33,7 @@
 		processingLayer: Layer.Layer<SaveProcessor>;
 	}
 	let {
+		languagePicker,
 		includeProofs = false,
 		showBackups = false,
 		backupOriginal,
@@ -217,6 +219,7 @@
 		{#each [active] as session (session)}
 			<RegistryProvider registry={session.model.atomBindings.registry}>
 				{@const workspace = {
+					languagePicker,
 					model: session.model,
 					includeProofs,
 					filename,
@@ -234,6 +237,7 @@
 		{/each}
 	{:else}
 		<UploadPanel
+			{languagePicker}
 			{opening}
 			status={openingStatus}
 			{error}

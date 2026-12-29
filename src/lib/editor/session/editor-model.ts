@@ -61,8 +61,9 @@ import {
 import { readFarmerChoices } from "../farmers/farmer-selection.ts";
 import type { EditGesture } from "../fields/edit-gesture.ts";
 import { type Field, FieldValidationError } from "../fields/field.ts";
+import type { SaveReport } from "../files/save-diagnostics.ts";
 import { SaveProcessor } from "../files/save-processing.ts";
-import { type SaveValidation, validateSave } from "../files/save-validation.ts";
+import { inspectSave } from "../files/save-validation.ts";
 import type { InventorySlotRequest } from "../inventory/inventory-lifecycle.ts";
 import type { InventoryMoveRequest } from "../inventory/inventory-movement.ts";
 import type { InventoryEdits } from "../inventory/inventory-operations.ts";
@@ -363,7 +364,7 @@ export const makeEditorModel = (
 		initialItemMetadata?: ItemMetadata;
 		validateExport?: boolean | undefined;
 	} = {},
-	importValidation?: SaveValidation,
+	importValidation?: SaveReport,
 ) =>
 	Effect.gen(function* () {
 		// The first publication can use saved fields alone. Metadata arrives
@@ -614,7 +615,7 @@ export const makeEditorModel = (
 		// Browser imports already checked the original in the worker. Direct model
 		// fixtures retain the same check without requiring a processing transport.
 		const loadValidation =
-			importValidation ?? validateSave((yield* session.snapshot).document);
+			importValidation ?? inspectSave((yield* session.snapshot).document);
 		// Seed cache keys from owned committed branches, rather than from a
 		// detached import/validation document with unrelated object identities.
 		publish(yield* session.forProjection(projectPublication).snapshot);

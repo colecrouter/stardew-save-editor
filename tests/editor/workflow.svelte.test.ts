@@ -242,3 +242,50 @@ it("opens a French session, navigates and downloads under the original filename"
 		download.mockRestore();
 	}
 });
+
+it("reformats the original validation report without reopening the save", async () => {
+	const farm = calendarFarmFixture();
+	// Pair a warning with an export-blocking error. Neither saved string
+	// should be mistaken for a translatable season or location caption.
+	farm.SaveGame.locations = (farm.SaveGame.locations ?? []).filter(
+		(location) => location?.name !== "Farm",
+	);
+	farm.SaveGame.player.money = -12;
+	farm.SaveGame.player.name = "Spring";
+	const backupOriginal = vi.fn<() => Promise<void>>(() => Promise.resolve());
+	const page = render(EditorApp, {
+		processingLayer: SaveProcessingSync,
+		backupOriginal,
+	});
+	try {
+		await fireEvent.change(page.getByLabelText("Save file"), {
+			target: { files: [new File([exportDocument(farm)], "Farm_123")] },
+		});
+		const summary = await page.findByText(
+			"Imported save has existing problems",
+		);
+		await fireEvent.click(summary);
+		await page.findByText("Spring's money (-12) is negative");
+		activeLanguage.set("fr");
+		await page.findByText(/Spring.*la somme d’argent \(-12\) est négative/);
+		expect(summary.closest("details")?.open).toBe(true);
+		expect(backupOriginal).toHaveBeenCalledOnce();
+		await fireEvent.click(
+			page.getByRole("button", { name: "Exporter la sauvegarde" }),
+		);
+		await fireEvent.click(
+			await page.findByRole("button", { name: "Télécharger une copie" }),
+		);
+		await page.findByText(
+			/Sauvegarde non téléchargée.*Le lieu « Farm » est absent/,
+		);
+		// Retained dialog feedback should follow the locale without retrying export.
+		activeLanguage.set("en");
+		await page.findByText(
+			/Save file not downloaded: Missing the Farm location/,
+		);
+	} finally {
+		page.unmount();
+		activeLanguage.set("en");
+	}
+});

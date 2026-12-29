@@ -13,6 +13,7 @@
 		type ExportMode,
 		startEditorExport,
 	} from "../files/export-workflow.ts";
+	import { diagnosticMessage } from "../files/i18n/diagnostics.svelte.ts";
 	import { describeImportError } from "../files/i18n/import.svelte.ts";
 	import {
 		SaveExportFailed,
@@ -187,12 +188,11 @@
 					return { outcome: "failed", message };
 				}
 				if (failure instanceof SaveExportRejected) {
-					const [first = "", ...rest] = failure.validation.errors;
+					// Keep the report available to the dialog if the locale changes.
 					return {
 						outcome: "failed",
-						message: rest.length
-							? `Save file not downloaded: ${first} (and ${rest.length} more)`
-							: `Save file not downloaded: ${first}`,
+						message: failure.message,
+						issues: failure.validation.errors,
 					};
 				}
 				return {
@@ -249,7 +249,7 @@
 					<!-- Diagnostic positions preserve repeated messages within this immutable load report. -->
 					{#each [...active.model.loadValidation.errors, ...active.model.loadValidation.warnings] as problem, index (index)}
 						<li>
-							{problem}
+							{diagnosticMessage(problem)}
 						</li>
 					{/each}
 				</ul>

@@ -7,11 +7,12 @@ import {
 	chooseSaveDestinationEffect,
 	type SaveDownloadStage,
 } from "./downloadSave.ts";
+import type { SaveDiagnostic } from "./save-diagnostics.ts";
 
 export type ExportMode = "picker" | "download";
 export type ExportFeedback =
 	| { outcome: "written" | "download_started" | "cancelled" | "abandoned" }
-	| { outcome: "failed"; message: string };
+	| { outcome: "failed"; message: string; issues?: readonly SaveDiagnostic[] };
 type ExportStage = SaveDownloadStage | "export";
 type ExportCommand = EditorModel["commands"]["export"];
 

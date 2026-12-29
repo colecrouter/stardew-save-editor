@@ -4,6 +4,8 @@ import {
 	isBlueprint,
 	parseReward,
 } from "../community/bundle-reward.ts";
+import { describeDiagnostic } from "./diagnostic-report.ts";
+import type { SaveDiagnostic, SaveReport } from "./save-diagnostics.ts";
 
 /**
  * Checks a decoded save document for
@@ -30,7 +32,7 @@ const INT32_MAX = 2_147_483_647;
 // Stats are `uint`s (Stats.Values)
 const UINT32_MAX = 4_294_967_295;
 // The game's Season enum, in order
-const SEASONS = ["spring", "summer", "fall", "winter"];
+const SEASONS = ["spring", "summer", "fall", "winter"] as const;
 const DAYS_PER_SEASON = 28;
 // Normal, silver, gold and iridium (there is no quality 3). The game still
 // loads other values, it just shows them oddly
@@ -121,9 +123,6 @@ const toSeason = (value: unknown) => {
 		: SEASONS[index];
 };
 
-const itemsHave = (count: number) =>
-	`${count} item${count === 1 ? " has" : "s have"}`;
-
 // Walk every object in the save, calling `visit` on each one that looks like an item
 const forEachItem = (node: unknown, visit: (item: Json) => void) => {
 	const stack: unknown[] = [node];
@@ -139,65 +138,77 @@ const forEachItem = (node: unknown, visit: (item: Json) => void) => {
 	}
 };
 
+// Preserve the string-based API for technical consumers. The editor and
+// worker use the structured version below, without running these checks twice.
 export const validateSave = (parsed: unknown): SaveValidation => {
-	const errors: string[] = [];
-	const warnings: string[] = [];
+	const report = inspectSave(parsed);
+	return {
+		valid: report.valid,
+		errors: report.errors.map(describeDiagnostic),
+		warnings: report.warnings.map(describeDiagnostic),
+	};
+};
+
+export const inspectSave = (parsed: unknown): SaveReport => {
+	const errors: SaveDiagnostic[] = [];
+	const warnings: SaveDiagnostic[] = [];
 	const result = () => ({ valid: errors.length === 0, errors, warnings });
 
 	const game = isObject(parsed) ? parsed["SaveGame"] : undefined;
 	if (!isObject(game)) {
-		errors.push("Not a Stardew Valley save (no <SaveGame> data)");
+		errors.push({ code: "missing-save" });
 		return result();
 	}
 
 	const version = scalarText(game["gameVersion"]) ?? "";
 	if (!SUPPORTED_VERSIONS.some((v) => version.startsWith(v)))
-		errors.push(
-			`Unsupported game version "${version.length > 0 ? version : "missing"}"`,
-		);
+		errors.push({ code: "unsupported-version", version });
 
 	// Check the decoded UInt64 as bigint so validation never loses precision.
 	const rawId = game["uniqueIDForThisGame"];
 	const id = typeof rawId === "bigint" ? rawId : toInteger(rawId);
-	if (id === undefined || id < 0)
-		errors.push("Missing or invalid unique ID (uniqueIDForThisGame)");
+	if (id === undefined || id < 0) errors.push({ code: "invalid-id" });
 
 	// Date. The game can't load a season it can't read, or a day or year that
 	// isn't an int. Other days and years, and snow outside winter, load, but
 	// the game never makes them itself
 	const season = toSeason(game["currentSeason"]);
 	if (season === undefined)
-		errors.push(
-			`The season (${describeValidationValue(game["currentSeason"] ?? "missing")}) isn't spring, summer, fall or winter`,
-		);
+		errors.push({
+			code: "invalid-season",
+			value:
+				game["currentSeason"] == null
+					? null
+					: describeValidationValue(game["currentSeason"]),
+		});
 	// A missing day or year loads as 0
 	const day = toInt32(game["dayOfMonth"] ?? 0);
 	if (day === undefined)
-		errors.push(
-			`The day of the month (${describeValidationValue(game["dayOfMonth"])}) isn't a number the game can read`,
-		);
+		errors.push({
+			code: "invalid-day",
+			value: describeValidationValue(game["dayOfMonth"]),
+		});
 	else if (day < 1 || day > DAYS_PER_SEASON)
-		warnings.push(
-			`The day of the month (${day}) isn't 1 to ${DAYS_PER_SEASON}`,
-		);
+		warnings.push({ code: "day-range", day, max: DAYS_PER_SEASON });
 	const year = toInt32(game["year"] ?? 0);
 	if (year === undefined)
-		errors.push(
-			`The year (${describeValidationValue(game["year"])}) isn't a number the game can read`,
-		);
-	else if (year < 1) warnings.push(`The year (${year}) is less than 1`);
+		errors.push({
+			code: "invalid-year",
+			value: describeValidationValue(game["year"]),
+		});
+	else if (year < 1) warnings.push({ code: "year-range", year });
 	if (isTrue(game["isSnowing"]) && season !== undefined && season !== "winter")
-		warnings.push(`It's snowing in ${season}, and only snows in winter`);
+		warnings.push({ code: "unexpected-snow", season });
 
 	// Players
 	const player = game["player"];
 	if (!isObject(player)) {
-		errors.push("Missing the main player");
+		errors.push({ code: "missing-player" });
 	} else {
 		if (!((scalarText(player["name"]) ?? "").trim() !== ""))
-			warnings.push("The main player has no name");
+			warnings.push({ code: "unnamed-player" });
 		if (!((scalarText(player["farmName"]) ?? "").trim() !== ""))
-			warnings.push("The farm has no name");
+			warnings.push({ code: "unnamed-farm" });
 
 		// Legacy wedding migration indexes the host's friendship dictionary only
 		// when both the countdown and spouse are set. Modern marriages skip it.
@@ -212,32 +223,29 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 				(entry) => isObject(entry) && entry["key"] === spouse,
 			)
 		)
-			errors.push(
-				"The wedding countdown points to a missing spouse friendship",
-			);
+			errors.push({ code: "missing-spouse" });
 
 		// SaveGame reads every farmhand's ID. An unnamed cabin occupant is a
 		// real farmer, but a nil entry has no ID to read.
 		const roster = savedList(game["farmhands"]);
-		if (roster.includes(null))
-			errors.push("The farmhand list contains a nil farmer");
+		if (roster.includes(null)) errors.push({ code: "nil-farmer" });
 		const farmhands = roster.filter(isObject);
 		for (const [i, farmer] of [player, ...farmhands].entries()) {
 			const savedName = (scalarText(farmer["name"]) ?? "").trim();
-			const label =
-				savedName.length > 0
-					? savedName
-					: i === 0
-						? "The main player"
-						: `Farmhand ${i}`;
 			if ("money" in farmer) {
 				const money = toInt32(farmer["money"]);
 				if (money === undefined)
-					errors.push(
-						`${label}'s money (${describeValidationValue(farmer["money"])}) is out of range`,
-					);
+					errors.push({
+						code: "money-range",
+						farmer: { name: savedName, index: i },
+						value: describeValidationValue(farmer["money"]),
+					});
 				else if (money < 0)
-					warnings.push(`${label}'s money (${money}) is negative`);
+					warnings.push({
+						code: "negative-money",
+						farmer: { name: savedName, index: i },
+						amount: money,
+					});
 			}
 
 			// A stat that doesn't fit in a `uint` can't be read back
@@ -250,24 +258,27 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 				const name = stat["key"];
 				const number = toInteger(value);
 				if (number === undefined || number < 0 || number > UINT32_MAX)
-					errors.push(
-						`${label}'s ${describeValidationValue(name ?? "unnamed")} stat (${describeValidationValue(value)}) is out of range`,
-					);
+					errors.push({
+						code: "stat-range",
+						farmer: { name: savedName, index: i },
+						stat: name == null ? null : describeValidationValue(name),
+						value: describeValidationValue(value),
+					});
 			}
 		}
 	}
 
 	// The loader reads every location's name, even after it finds the farm.
 	const savedLocations = savedList(game["locations"]);
-	if (savedLocations.includes(null))
-		errors.push("The location list contains a nil location");
+	if (savedLocations.includes(null)) errors.push({ code: "nil-location" });
 	const locations = savedLocations.filter(isObject);
 	if (locations.length === 0) {
-		errors.push("The save has no locations");
+		errors.push({ code: "no-locations" });
 	} else {
 		const names = new Set(locations.map((l) => l["name"]));
 		for (const required of ["Farm", "FarmHouse"])
-			if (!names.has(required)) errors.push(`Missing the ${required} location`);
+			if (!names.has(required))
+				errors.push({ code: "missing-location", location: required });
 	}
 
 	// SetBundleData reads the numeric suffix and third value field before
@@ -294,18 +305,15 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 			typeof value !== "string" ||
 			value.split("/").length < 3
 		)
-			errors.push(`The game cannot read bundle definition "${key}"`);
+			errors.push({ code: "invalid-bundle", key });
 		else if (bundleIds.has(bundleId))
-			errors.push(`Multiple bundle definitions use ID ${bundleId}`);
+			errors.push({ code: "duplicate-bundle", id: bundleId });
 		else {
 			bundleIds.add(bundleId);
 			if (!pendingRewards.has(bundleId)) continue;
 			const text = value.split("/")[1];
 			const reward = parseReward(text);
-			if (isBlueprint(reward))
-				warnings.push(
-					`Bundle "${key}" has a pending recipe reward that can crash the game if already learned. Mark it collected in the Community Center.`,
-				);
+			if (isBlueprint(reward)) warnings.push({ code: "pending-recipe", key });
 			// The vanilla Missing Bundle has no item. Its pending flag is safe
 			// until the seventh area makes the missed-rewards chest read it.
 			else if (
@@ -314,13 +322,8 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 				text === ""
 			) {
 				if (isTrue(areas[ABANDONED_JOJA_MART_AREA]))
-					errors.push(
-						"The Community Center's missed-rewards chest tries to claim an empty Missing Bundle reward",
-					);
-			} else if (!reward)
-				warnings.push(
-					`Bundle "${key}" has an unreadable pending reward that may crash the game.`,
-				);
+					errors.push({ code: "empty-reward" });
+			} else if (!reward) warnings.push({ code: "invalid-reward", key });
 		}
 	}
 
@@ -328,9 +331,7 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 	if (cc) {
 		// The game normally saves six rooms. Also accept saves with a seventh entry.
 		if (areas.length !== 6 && areas.length !== 7)
-			errors.push(
-				`The Community Center has ${areas.length} rooms recorded; the game expects 6 or 7`,
-			);
+			errors.push({ code: "room-count", count: areas.length });
 
 		// The chest indexes even collected rewards. Saved definitions merge
 		// with game defaults, so missing matches are only potential crashes.
@@ -338,9 +339,7 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 			for (const reward of rewards) {
 				const idValue = toInt32(reward["key"]);
 				if (idValue !== undefined && !bundleIds.has(idValue))
-					warnings.push(
-						`Reward ${idValue} has no saved bundle definition and may crash the game if missing from game defaults.`,
-					);
+					warnings.push({ code: "missing-bundle", id: idValue });
 			}
 		}
 	}
@@ -361,15 +360,10 @@ export const validateSave = (parsed: unknown): SaveValidation => {
 		if ((toInteger(item["stack"]) ?? 0) < 1) badStack++;
 	});
 	if (unreadableQuality > 0)
-		errors.push(
-			`${itemsHave(unreadableQuality)} a quality the game can't read`,
-		);
+		errors.push({ code: "invalid-quality", count: unreadableQuality });
 	if (unusualQuality > 0)
-		warnings.push(
-			`${itemsHave(unusualQuality)} an unusual quality (not normal, silver, gold or iridium)`,
-		);
-	if (badStack > 0)
-		warnings.push(`${itemsHave(badStack)} a stack of less than 1`);
+		warnings.push({ code: "unusual-quality", count: unusualQuality });
+	if (badStack > 0) warnings.push({ code: "empty-stack", count: badStack });
 
 	return result();
 };

@@ -14,6 +14,7 @@
 		calendarTitle,
 		formatDate,
 	} from "../calendar/i18n/calendar.svelte.ts";
+	import { diagnosticMessage } from "../files/i18n/diagnostics.svelte.ts";
 	import { inventoryTitle } from "../inventory/i18n/index.ts";
 	// Native action controls need their base styles even when no legacy UI
 	// component has been loaded in this session. Theme rules refine these tokens.
@@ -184,6 +185,18 @@
 		localSection = section;
 	}
 
+	// The dialog can reformat a retained rejection. A toast takes a snapshot
+	// in the language active when the export finishes.
+	function exportFailure(
+		feedback: Extract<ExportFeedback, { outcome: "failed" }>,
+	) {
+		const [first, ...rest] = feedback.issues ?? [];
+		if (!first) return feedback.message;
+		const problem = diagnosticMessage(first);
+		return rest.length
+			? `Save file not downloaded: ${problem} (and ${rest.length} more)`
+			: `Save file not downloaded: ${problem}`;
+	}
 	let exportOpen = $state(false);
 	let exporting = $state(false);
 	let exportStatus = $state("");
@@ -229,7 +242,7 @@
 			if (!exportOpen) {
 				if (feedback.outcome === "failed")
 					exportNoticeId = model.showNotice(
-						`${feedback.message} Your edits are still open.`,
+						`${exportFailure(feedback)} Your edits are still open.`,
 						"error",
 					);
 				else
@@ -424,7 +437,7 @@
 							tone="danger"
 							live="assertive"
 						>
-							<p>{exportFeedback.message} Your edits are still open.</p>
+							<p>{exportFailure(exportFeedback)} Your edits are still open.</p>
 						</StudyAlert>
 					{:else if exportFeedback?.outcome === "written"}
 						<StudyAlert

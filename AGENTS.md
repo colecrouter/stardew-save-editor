@@ -67,3 +67,11 @@ validation does not require writing an integration test for every feature.
 Use a pull request for changes to `main` and wait for required checks and review
 before merging. Follow CI after pushing a fix, resolve failures in scope, and
 report outstanding checks or blockers before handoff.
+
+# Internationalization
+
+Use the repository localization skill when adding, translating, or reviewing
+user-facing messages. Write complete messages and preserve translator comments.
+Give identical source text distinct contexts when its meaning or grammatical
+role changes. Keep translated presentation separate from game identifiers,
+save values, and player-provided text.

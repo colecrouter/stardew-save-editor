@@ -10,6 +10,7 @@
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
+	import { restrictionLabel } from "../inventory/i18n/index.ts";
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -2107,7 +2108,7 @@
 										Open container
 									</button>
 								{:else if chest?.reason}
-									<span>{chest.reason}</span>
+									<span>{chest.reason && restrictionLabel(chest.reason)}</span>
 								{/if}
 							{:else if selectedBuilding}
 								<strong id={tileDetailsId}>{selectedBuilding.name}</strong>

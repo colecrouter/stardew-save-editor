@@ -28,6 +28,10 @@ import {
 } from "./inventory-containers.ts";
 import { compareInventoryItems, isInventoryTool } from "./inventory-order.ts";
 import {
+	InventoryMutationError,
+	type InventoryProblem,
+} from "./inventory-problem.ts";
+import {
 	type InventorySlot,
 	type InventoryValue,
 	isInventorySlot,
@@ -74,7 +78,12 @@ export function isInventoryMutation(
 	].includes(action.type);
 }
 const empty = (value: InventoryValue) => value == null;
-const invalid = (message: string) => Result.fail(new MutationError(message));
+const invalid = (message: string, problem?: InventoryProblem) =>
+	Result.fail(
+		problem
+			? new InventoryMutationError(message, problem)
+			: new MutationError(message),
+	);
 /** Metadata and paired handles staged on the caller's detached draft; publication is still pending. */
 type PreparedInventoryTransition = {
 	label: string;
@@ -270,7 +279,9 @@ export function applyInventoryMutation(
 					(!empty(pair.value) && !isSavedItem(pair.value)),
 			)
 		)
-			return invalid("This inventory cannot be organized safely");
+			return invalid("This inventory cannot be organized safely", {
+				kind: "organize",
+			});
 		// Organizing an empty owner changes no order. Do not serialize its virtual
 		// display slots: that would normalize imported empties and discard Redo.
 		if (pairs.every((pair) => empty(pair.value)))
@@ -519,13 +530,16 @@ export function applyInventoryMutation(
 			if (!canEquipItem(pair.value, key))
 				return invalid(
 					`This item cannot go in the ${equipmentLabels[key].toLowerCase()} slot.`,
+					{ kind: "incompatible", slot: key },
 				);
 			if (
 				key === "trinketItem" &&
 				!empty(pair.value) &&
 				!trinketAvailable(container.farmer)
 			)
-				return invalid("The trinket slot is locked for this farmer.");
+				return invalid("The trinket slot is locked for this farmer.", {
+					kind: "locked",
+				});
 		}
 	}
 	put(owner, action.slot, destination);

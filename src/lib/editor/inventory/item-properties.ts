@@ -1,10 +1,11 @@
-import { Data, Result, Schema, SchemaIssue } from "effect";
+import { Result, Schema, SchemaIssue } from "effect";
 
 import type { ItemInformation } from "$types/items";
 
 import type { T_Microsoft_Xna_Framework_Color } from "../../../../generated/save-format/save.ts";
 import { colorHex } from "../../shared/color.ts";
 import type { Farmer, SaveDocument } from "../session/domain.ts";
+import { ItemPropertyInvalid } from "./inventory-problem.ts";
 import { type InventoryValue, isKnownItem } from "./inventory-values.ts";
 import {
 	readTrinketProperties,
@@ -16,11 +17,7 @@ import type { TrinketRollContext } from "./TrinketStats.ts";
 export { colorHex, itemColorPatch } from "../../shared/color.ts";
 
 /** Expected invalid input, unsupported saved property, or stale item ownership. */
-export class ItemPropertyInvalid extends Data.TaggedError(
-	"ItemPropertyInvalid",
-)<{
-	readonly message: string;
-}> {}
+export { ItemPropertyInvalid };
 const handles = { ownerId: Schema.String, entityId: Schema.String };
 const integer = (min: number, max: number) =>
 	Schema.Number.check(
@@ -122,6 +119,8 @@ export function decodeItemPropertyChange(
 	return Result.isFailure(result)
 		? Result.fail(
 				new ItemPropertyInvalid({
+					problem: { kind: "property" },
+					cause: result.failure,
 					message:
 						formatter(result.failure.issue).issues[0]?.message ??
 						"Enter a valid item property.",
@@ -139,12 +138,9 @@ export interface ItemPropertyField {
 	readonly min?: number;
 	readonly max?: number;
 	readonly step?: number;
-	readonly hint?: string;
-	readonly title?: string;
-	readonly options?: readonly {
-		readonly value: string | number;
-		readonly label: string;
-	}[];
+	// Game-derived context for the level and damage hints, independent of locale.
+	readonly earningsLimited?: boolean;
+	readonly damageCeiling?: number;
 }
 const finite = (value: number | undefined): value is number =>
 	value !== undefined && Number.isFinite(value);

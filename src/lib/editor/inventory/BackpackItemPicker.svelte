@@ -144,7 +144,7 @@
 
 	<div class="filters">
 		<label class="search">
-			Search items
+			<span>Search items</span>
 			<input
 				bind:this={searchInput}
 				type="search"
@@ -160,7 +160,7 @@
 		</label>
 
 		<label>
-			Item type
+			<span>Item type</span>
 			<select
 				bind:value={
 					() => kind,
@@ -187,8 +187,13 @@
 				aria-live="polite"
 			>
 				{#if results.length}
-					{start + 1}–{start + visible.length} of {results.length.toLocaleString()}
-					{results.length === 1 ? "item" : "items"}
+					{#if results.length === 1}
+						1–1 of 1 item
+					{:else}
+						{start + 1}–{start + visible.length} of {results.length.toLocaleString(
+							$activeLanguage,
+						)} items
+					{/if}
 				{:else}
 					No items found
 				{/if}

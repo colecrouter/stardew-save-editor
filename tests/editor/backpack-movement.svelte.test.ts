@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -183,6 +184,15 @@ describe("inventory drag and equipment controls", () => {
 			expect((await opened.model.snapshot()).document).toEqual(
 				equipped.document,
 			);
+			// The rejection retains the equipment key. Both the sentence and the
+			// slot caption should follow a locale change without repeating the move.
+			try {
+				activeLanguage.set("fr");
+				await page.findByText(/ne peut pas être placé.*chapeau/);
+			} finally {
+				activeLanguage.set("en");
+			}
+			await page.findByRole("button", { name: "Hat: Empty" });
 			await drag(
 				page.getByRole("button", { name: "Shirt: Shirt" }),
 				page.getByRole("button", { name: "Pants: Farmer Pants" }),

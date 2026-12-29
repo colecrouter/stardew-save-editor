@@ -12,6 +12,10 @@ import {
 	readEquipmentSlot,
 } from "./equipment.ts";
 import { resolveInventoryContainer } from "./inventory-containers.ts";
+import {
+	InventoryMutationError,
+	type InventoryProblem,
+} from "./inventory-problem.ts";
 
 /** Both ends name session instances, including virtual chest empties.
  * ownerId/toOwnerId are opaque inventory owner keys for farmers or placed chests.
@@ -34,7 +38,12 @@ const decode = Schema.decodeUnknownResult(InventoryMoveRequestSchema, {
 	onExcessProperty: "error",
 });
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1();
-const invalid = (message: string) => Effect.fail(new MutationError(message));
+const invalid = (message: string, problem?: InventoryProblem) =>
+	Effect.fail(
+		problem
+			? new InventoryMutationError(message, problem)
+			: new MutationError(message),
+	);
 
 /** Resolve both current owners under history's lock; no view slot index is trusted. */
 export const resolveInventoryMove = Effect.fn("Backpack.resolveMove")(
@@ -90,6 +99,7 @@ export const resolveInventoryMove = Effect.fn("Backpack.resolveMove")(
 		if (!source || !destination)
 			return yield* invalid(
 				"A selected slot is no longer available in its backpack. Choose the destination again.",
+				{ kind: "missingSlot" },
 			);
 		// UI drops capture the role of each endpoint as well as the moving identity.
 		// A handle moved out of a hat slot must not silently retarget that drop into
@@ -104,10 +114,12 @@ export const resolveInventoryMove = Effect.fn("Backpack.resolveMove")(
 		)
 			return yield* invalid(
 				"A selected equipment location changed. Choose the destination again.",
+				{ kind: "changedSlot" },
 			);
 		if (emptySlot(source.item))
 			return yield* invalid(
 				"Choose an item to move; the source slot is empty.",
+				{ kind: "emptySource" },
 			);
 		// A swap also handles empty destinations: their null value moves
 		// back to the source. Opaque item records need no metadata or normalization.

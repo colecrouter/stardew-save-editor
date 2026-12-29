@@ -12,7 +12,8 @@ export default defineConfig({
 		main: adapter({
 			files: [
 				"src/lib/i18n/LanguagePicker.svelte",
-				"src/lib/editor/inventory/ItemMetadataStatus.svelte",
+				"src/lib/editor/inventory/!(BackpackItemVisual).svelte",
+				"src/lib/editor/*/i18n/*.svelte.ts",
 			],
 			// The pilot catalogs are small. Bundle them so English exists before
 			// the picker mounts and switching has no download to race.

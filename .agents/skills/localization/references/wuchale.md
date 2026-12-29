@@ -24,10 +24,20 @@ Keep generated modules out of Git.
 
 ## Lessons from Inventory
 
-- Verify both sides of a lookup. Wuchale can extract a quoted object key or
-  switch case along with the displayed value. For plain domain errors, leave
-  the case literal in English with `case /* @wc-ignore */ "…":` and translate
-  the return value. Test the original input in the target language.
+- Use typed identifiers for editor choices. Keep translated captions in a
+  reactive map checked with `satisfies Record<Choice, string>`. Use the
+  original values for commands, including numeric IDs from native selects.
+  Keep English history and diagnostic labels stable while those consumers
+  remain untranslated. Check the source literals against their existing
+  types where possible.
+- Preserve the Effect failure through command wrappers and controllers.
+  Identify a rejection by a discriminant and typed parameters. Keep
+  `message` for diagnostics and unknown failures. Never dispatch on English
+  wording. Format feedback when displayed with the field's `formatError`
+  callback. A notification that only accepts text needs formatting when sent.
+- Test a language change with a rejection visible. Check that the message
+  changes, the same field remains invalid, and correction clears feedback.
+  Confirm that unrelated failures with identical wording pass through.
 - Check the active page after changing the extraction scope. A secondary
   process can validate a PO file while a dev server still serves an older
   compiled catalog. Verify a fresh build when the two disagree.

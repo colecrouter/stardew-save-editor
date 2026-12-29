@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { createInventoryDrag } from "./inventory-drag.svelte.ts";
+	import { emptySlotLabel } from "./i18n/index.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
 	import { displayItemName, itemNames } from "./item-names.ts";
@@ -25,7 +26,7 @@
 	let {
 		slots,
 		label,
-		slotPrefix = "Slot",
+		slotPrefix,
 		activeId,
 		pickedIds = [],
 		isDimmed = () => false,
@@ -45,7 +46,7 @@
 	{#each slots as item (item.entityId)}
 		<InventorySlotButton
 			{item}
-			label={`${slotPrefix} ${item.slot + 1}: ${item.empty ? "Empty" : displayItemName(item, $itemNames)}`}
+			label={`${slotPrefix ?? "Slot"} ${item.slot + 1}: ${item.empty ? emptySlotLabel() : displayItemName(item, $itemNames)}`}
 			active={activeId === item.entityId}
 			picked={pickedIds.includes(item.entityId)}
 			dimmed={isDimmed(item)}

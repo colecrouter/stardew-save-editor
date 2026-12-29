@@ -5,6 +5,7 @@
 	import type { EditorModel } from "../session/editor-model.ts";
 	import BackpackItemEditor from "./BackpackItemEditor.svelte";
 	import BackpackItemPicker from "./BackpackItemPicker.svelte";
+	import { equipmentLabel } from "./i18n/index.ts";
 	import type { createInventorySlotActions } from "./inventory-slot-actions.svelte.ts";
 	import {
 		type InventorySlot,
@@ -12,6 +13,7 @@
 	} from "./inventory-slot.ts";
 	import type { InventoryView } from "./inventory-views.ts";
 	import { itemConstructionResource } from "./item-construction.svelte.ts";
+	import { displayItemName, itemNames } from "./item-names.ts";
 
 	interface Props {
 		model: EditorModel;
@@ -49,7 +51,7 @@
 			inventoryKind={selectedOwner.kind === "chest" ? "chest" : "backpack"}
 			item={selected}
 			locationLabel={isEquipment(selected)
-				? selected.label
+				? equipmentLabel(selected.key)
 				: selectedOwner.kind === "chest"
 					? `${selectedOwner.name} · Slot ${selected.slot + 1}`
 					: undefined}
@@ -63,7 +65,7 @@
 		class="empty-detail"
 		aria-label="Empty equipment slot"
 	>
-		<h2>{selected.label}</h2>
+		<h2>{equipmentLabel(selected.key)}</h2>
 		<p>
 			{selected.locked
 				? "This slot is locked in this save."
@@ -82,11 +84,10 @@
 			inventoryKind={selectedOwner?.kind === "chest" ? "chest" : "backpack"}
 			{error}
 			canFocusSearch={canFocusPicker}
-			onadd={(id) =>
-				actions.add(
-					id,
-					catalog.catalogChoices.find((item) => item.id === id)?.name,
-				)}
+			onadd={(id) => {
+				const entry = catalog.catalogChoices.find((item) => item.id === id);
+				return actions.add(id, entry && displayItemName(entry, $itemNames));
+			}}
 			disabled={actions.blocked}
 		/>
 	{:catch}

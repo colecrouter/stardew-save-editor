@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views.ts";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
@@ -423,3 +424,31 @@ describe("placed chest inventory controls", () => {
 });
 
 installSyntheticPointerCapture();
+
+it("finds a built-in fridge by its translated name and retains the saved location", async () => {
+	const document = backpackFixture();
+	const game = requireRecord(document.SaveGame);
+	game["locations"] = [
+		{
+			$type: "StardewValley.Locations.FarmHouse",
+			name: "FarmHouse",
+			fridge: { $type: "StardewValley.Objects.Chest", items: [] },
+		},
+	];
+	const opened = await openTestEditor(document);
+	const page = render(BackpackHarness, { model: opened.model });
+	try {
+		activeLanguage.set("fr");
+		await fireEvent.input(
+			await page.findByRole("searchbox", { name: "Rechercher un coffre" }),
+			{ target: { value: "réfrigérateur" } },
+		);
+		expect(
+			page.getByRole("option", { name: "FarmHouse - Réfrigérateur" }),
+		).toBeTruthy();
+	} finally {
+		activeLanguage.set("en");
+		page.unmount();
+		await opened.close();
+	}
+});

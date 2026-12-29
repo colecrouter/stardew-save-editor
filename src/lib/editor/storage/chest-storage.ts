@@ -1,4 +1,5 @@
 import type { T_StardewValley_Objects_Chest as Chest } from "../../../../generated/save-format/save.ts";
+import type { ChestRestriction } from "../inventory/inventory-problem.ts";
 import type { InventorySlot } from "../inventory/inventory-values.ts";
 import type { SavedObject } from "../locations/placement.ts";
 import type { Location, SaveDocument } from "../session/domain.ts";
@@ -12,11 +13,14 @@ export interface PlacedChest {
 	source: "chest" | "fridge" | "machine" | "building";
 	name: string;
 	label: string;
+	// Preserve the coordinate suffix separately so a translated name never
+	// requires parsing a player-provided label.
+	tile: string;
 	location: string;
 	capacity: number;
 	container: Chest;
 	supported: boolean;
-	reason?: string;
+	reason?: ChestRestriction;
 	slots: InventorySlot[];
 	serializedLength: number;
 }
@@ -107,12 +111,10 @@ function describe(
 				: special === "Enricher"
 					? 1
 					: 36;
-	let reason: string | undefined;
+	let reason: ChestRestriction | undefined;
 	// Shared inventories are stored elsewhere in the save; their local item list
 	// is not a valid transfer target. Unknown special modes are equally conservative.
-	if (special === "JunimoChest")
-		reason =
-			"Junimo Chests use a shared inventory, which is not supported yet.";
+	if (special === "JunimoChest") reason = "junimo";
 	else if (
 		special !== undefined &&
 		special !== "" &&
@@ -125,10 +127,10 @@ function describe(
 			labelName === "Enricher"
 		)
 	)
-		reason = "This special chest inventory is not supported.";
+		reason = "specialChest";
 	// A nonempty ID addresses shared storage rather than this local inventory.
 	if (container.globalInventoryId != null && container.globalInventoryId !== "")
-		reason = "This chest uses a shared or unsupported global inventory.";
+		reason = "globalChest";
 
 	// The codec already supplies nullable Item slots at every cardinality.
 	const entries = container.items ?? [];
@@ -136,7 +138,7 @@ function describe(
 		special === "Enricher" &&
 		entries.filter((item) => item != null).length > 1
 	)
-		reason = "This Enricher contains more than one fertilizer stack.";
+		reason = "enricher";
 	const supported = reason === undefined;
 	const slotCount =
 		special === "Enricher" ? capacity : Math.max(capacity, entries.length);
@@ -144,12 +146,13 @@ function describe(
 		id,
 		name,
 		label: `${location} - ${labelName ?? name}${tile}`,
+		tile,
 		source,
 		location,
 		capacity: slotCount,
 		container,
 		supported,
-		...(reason != null && reason !== "" ? { reason } : {}),
+		...(reason !== undefined ? { reason } : {}),
 		serializedLength: entries.length,
 		// Virtual nils give every empty display target an identity without writing
 		// capacity-sized arrays into a chest just because it was inspected.

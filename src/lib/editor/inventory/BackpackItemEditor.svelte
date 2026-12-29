@@ -7,6 +7,7 @@
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import type { EquipmentSlotView } from "./equipment.ts";
 	import { createInventoryQuantityFields } from "./inventory-domain.ts";
+	import { qualityLabel } from "./i18n/index.ts";
 	import { inventoryQualities } from "./inventory-policy.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
 	import { itemDescriptionsResource } from "./item-descriptions.ts";
@@ -146,7 +147,7 @@
 									{/if}
 								</span>
 
-								<span>{quality.label}</span>
+								<span>{qualityLabel(quality.value)}</span>
 							</label>
 						{/each}
 					</div>

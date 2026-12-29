@@ -11,7 +11,9 @@ export function createImmediateFieldController<
 	getField: () => ImmediateField<T>,
 	options: { readonly discrete?: boolean } = {},
 ) {
-	let error = $state("");
+	// Preserve tagged failures without proxying Error instances. Existing fields
+	// can continue to display the original diagnostic.
+	let failure = $state.raw<{ readonly message: string }>();
 	let pending = $state<{ value: T; request: number }>();
 	let blank = $state<{ committed: T | undefined }>();
 	let request = 0;
@@ -50,11 +52,11 @@ export function createImmediateFieldController<
 			request++;
 			pending = undefined;
 			blank = undefined;
-			error = "";
+			failure = undefined;
 		}
 		// Feedback describes the value at rejection. Undo or a later authoritative
 		// value makes that feedback obsolete, while unrelated revisions leave it.
-		if (field.value !== committed) error = "";
+		if (field.value !== committed) failure = undefined;
 		committed = field.value;
 		// Undo or an external change replaces incomplete text only when this value
 		// actually changes; unrelated save revisions must not steal replacement input.
@@ -64,7 +66,7 @@ export function createImmediateFieldController<
 
 	async function input(next: T | null | undefined) {
 		const field = getField();
-		error = "";
+		failure = undefined;
 		if (!field.available) return;
 		if (next == null || (next === "" && field.constraints?.required === true)) {
 			blank = { committed: value };
@@ -86,7 +88,7 @@ export function createImmediateFieldController<
 			if (options.discrete === true) end();
 			const result = await completion;
 			if (result && Result.isFailure(result) && pending?.request === current)
-				error = result.failure.message;
+				failure = result.failure;
 			// Defects and cancellation stay with the file's command boundary; null
 			// never becomes a second field-level error or a successful saved edit.
 		} finally {
@@ -100,7 +102,9 @@ export function createImmediateFieldController<
 			return blank ? undefined : value;
 		},
 		get error() {
-			return error;
+			return failure
+				? (getField().formatError?.(failure) ?? failure.message)
+				: "";
 		},
 		get pending() {
 			return pending !== undefined;

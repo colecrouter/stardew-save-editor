@@ -44,7 +44,9 @@
 	aria-pressed={active || picked}
 	aria-label={label}
 	data-inventory-entity={item.entityId}
-	title={isEquipment(item) && item.locked ? `${label} (locked)` : label}
+	title={isEquipment(item) && item.locked
+		? /* @wc-include */ `${label} (locked)`
+		: label}
 	{disabled}
 	draggable={!item.empty && !disabled && !dimmed}
 	onclick={(event) => {

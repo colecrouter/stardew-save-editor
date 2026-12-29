@@ -12,6 +12,11 @@
 		createInventoryDrag,
 		type InventoryDragSource,
 	} from "../inventory/inventory-drag.svelte.ts";
+	import {
+		inventoryFeedback,
+		qualityLabel,
+		restrictionLabel,
+	} from "../inventory/i18n/index.ts";
 	import { inventoryQualities } from "../inventory/inventory-policy.ts";
 	import { createInventorySelection } from "../inventory/inventory-selection.svelte.ts";
 	import { createInventorySlotActions } from "../inventory/inventory-slot-actions.svelte.ts";
@@ -128,7 +133,8 @@
 	const actions = createInventorySlotActions(
 		() => model,
 		selection,
-		(message, action) => {
+		(failure, action) => {
+			const message = inventoryFeedback(failure);
 			const pickerVisible = action === "add" && inspected?.empty === true;
 			error = pickerVisible ? "" : message;
 			addError = pickerVisible ? message : "";
@@ -412,8 +418,8 @@
 					{#each inventoryQualities as quality (quality.value)}
 						<StudyButton
 							type="button"
-							aria-label={quality.label}
-							title={quality.label}
+							aria-label={qualityLabel(quality.value)}
+							title={qualityLabel(quality.value)}
 							disabled={controlsBusy || !qualityItems.length}
 							onclick={() => {
 								const captured = qualityItems.map((row) => ({
@@ -430,7 +436,7 @@
 								<QualityBadge quality={quality.value} />
 								{#if quality.value === 0}—{/if}
 							</span>
-							<span class="quality-name">{quality.label}</span>
+							<span class="quality-name">{qualityLabel(quality.value)}</span>
 						</StudyButton>
 					{/each}
 				</div>
@@ -536,7 +542,7 @@
 							title="Container unavailable"
 							tone="warning"
 						>
-							<p>{owner.reason}</p>
+							<p>{owner.reason && restrictionLabel(owner.reason)}</p>
 						</StudyAlert>
 					{:else}
 						<InventoryGrid

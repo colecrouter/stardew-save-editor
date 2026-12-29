@@ -24,6 +24,7 @@ import {
 	hasBackpackFarmerId,
 	objectMetadataAllowsEdits,
 } from "./inventory-operations.ts";
+import type { InventoryRestriction } from "./inventory-problem.ts";
 import { isSavedItem, type SavedItem } from "./inventory-values.ts";
 import type { ItemMetadata } from "./item-metadata.ts";
 import {
@@ -82,10 +83,11 @@ export interface InventoryView {
 	/** Chest IDs share the request owner namespace; they never denote a farmer. */
 	readonly kind?: "chest" | undefined;
 	readonly location?: string | undefined;
+	readonly tile?: string;
 	readonly capacity?: number | undefined;
 	readonly storage?: StorageCapabilities | undefined;
 	readonly supported: boolean;
-	readonly reason?: string | undefined;
+	readonly reason?: InventoryRestriction | undefined;
 	readonly slots: readonly InventorySlotView[];
 	readonly equipment: readonly EquipmentSlotView[];
 }
@@ -177,9 +179,7 @@ export function readBackpacks(
 			supported,
 			...(!supported
 				? {
-						reason: unique
-							? "This backpack format is not supported."
-							: "Farmer IDs are ambiguous.",
+						reason: unique ? "unsupportedBackpack" : "ambiguousFarmer",
 					}
 				: {}),
 			slots:
@@ -232,7 +232,7 @@ function chestProjectionInputs(
 			supported,
 			reason: supported
 				? undefined
-				: (chest.reason ?? "This chest's inventory identity is ambiguous."),
+				: (chest.reason ?? ("ambiguousChest" as const)),
 		};
 	});
 }
@@ -249,6 +249,7 @@ function projectChestView(
 		name: chest.label,
 		kind: "chest",
 		location: chest.location,
+		tile: chest.tile,
 		capacity: chest.capacity,
 		storage: storageCapabilities(chest.container, chest.source),
 		supported,
@@ -344,6 +345,7 @@ export function projectChests(
 			cached &&
 			cached.name === chest.label &&
 			cached.location === chest.location &&
+			cached.tile === chest.tile &&
 			cached.capacity === chest.capacity &&
 			cached.supported === supported &&
 			cached.reason === reason &&

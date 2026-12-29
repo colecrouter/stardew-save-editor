@@ -3,8 +3,8 @@ name: localization
 description: Translate and review Stardew Save Editor features, resolve ambiguous Wuchale messages, and validate localized interactions.
 ---
 
-Work through one interaction at a time. Read [Wuchale conventions](references/wuchale.md)
-and the guide for the target language, currently [French](references/french.md).
+Work through one interaction at a time. Read [feature organization](references/architecture.md), [Wuchale conventions](references/wuchale.md)
+and the guide for the target language, currently [French](references/languages/french.md).
 
 ## Translate
 
@@ -17,7 +17,9 @@ and the guide for the target language, currently [French](references/french.md).
 3. Check the game's localized resources for established terms. Record recurring
    editorial decisions in the language guide. Keep save IDs, mod values,
    filenames, and player names intact.
-4. Translate complete messages. Give the translator control of order, number,
+4. Keep dynamic labels and failures structured until display. Follow the
+   typed choices and failure handling in the Wuchale guide.
+5. Translate complete messages. Give the translator control of order, number,
    agreement, and punctuation. Fix fragile source fragments before translating.
 
 ## Review

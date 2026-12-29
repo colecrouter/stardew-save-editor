@@ -14,6 +14,8 @@ export interface ImmediateField<T extends string | number | boolean> {
 	readonly scope: symbol;
 	readonly key: string;
 	readonly label: string;
+	// Resolve feedback at render time so changing locale keeps the rejected edit.
+	readonly formatError?: (failure: { readonly message: string }) => string;
 	readonly value: T | undefined;
 	readonly available: boolean;
 	readonly reason?: string | undefined;

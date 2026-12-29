@@ -10,6 +10,7 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
+	import { inventoryTitle } from "../inventory/i18n/index.ts";
 	// Native action controls need their base styles even when no legacy UI
 	// component has been loaded in this session. Theme rules refine these tokens.
 	import "../../ui/controls/controls.css";
@@ -301,7 +302,7 @@
 			{/if}
 		{/snippet}
 
-		{@render sectionLink("inventory", "Inventory", "inventory")}
+		{@render sectionLink("inventory", inventoryTitle(), "inventory")}
 		{@render sectionLink("pets", "Pets", "pets")}
 		{@render sectionLink("buildings", "Buildings & animals", "buildings")}
 		{@render sectionLink("community", "Community Center & Joja", "community")}
@@ -482,7 +483,7 @@
 							value={tab}
 							onchange={(event) => chooseSection(event.currentTarget.value)}
 						>
-							<option value="inventory">Inventory</option>
+							<option value="inventory">{inventoryTitle()}</option>
 							<option value="pets">Pets</option>
 							<option value="buildings">Buildings &amp; animals</option>
 							<option value="community">Community Center &amp; Joja</option>

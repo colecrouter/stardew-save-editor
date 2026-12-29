@@ -4,6 +4,7 @@
 	import { afterNavigate, onNavigate } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
+	import { withEditorLocale } from "$lib/i18n/locale.ts";
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -283,7 +284,12 @@
 				{/if}
 			{:else}
 				<SectionLink
-					href={routed ? resolve(`/editor/${id}` as EditorPanelPath) : `#${id}`}
+					href={routed
+						? withEditorLocale(
+								resolve(`/editor/${id}` as EditorPanelPath),
+								page.shallow?.url ?? page.url,
+							)
+						: `#${id}`}
 					{label}
 					{icon}
 					active={tab === id}

@@ -5,6 +5,7 @@ import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import legacy from "vite-plugin-sveltekit-legacy";
 import type { ConfigEnv, ViteUserConfig } from "vite-plus";
+import { wuchale } from "wuchale/vite";
 
 import { loadLocalGameAssets } from "../tools/local-game-assets.mts";
 import { resourceInputs } from "../tools/resource-inputs.mts";
@@ -60,6 +61,7 @@ const editorConfig = (
 						},
 					})
 				: undefined,
+			wuchale(),
 			sveltekit({
 				// Kit briefly writes an empty asset manifest while resolving config.
 				// Give each test process its own generated modules so concurrent tests,

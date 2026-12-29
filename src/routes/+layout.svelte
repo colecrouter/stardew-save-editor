@@ -4,10 +4,24 @@
 	import { beforeNavigate } from "$app/navigation";
 	import { asset, resolve } from "$app/paths";
 	import { page, updated } from "$app/state";
+	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import LanguagePicker from "$lib/i18n/LanguagePicker.svelte";
+	import { editorLocale } from "$lib/i18n/locale.ts";
 
 	let { children } = $props();
 	// The editor's section routes share the root workspace layout and styling.
 	const inWorkspace = $derived(page.route.id?.startsWith("/editor/") ?? false);
+
+	// Follow explicit links and history, including shallow language changes.
+	// Locale changes update presentation without remounting the open save.
+	$effect(() => {
+		const language = editorLocale(
+			page.shallow?.url ?? page.url,
+			navigator.languages,
+		);
+		activeLanguage.set(language);
+		document.documentElement.lang = language;
+	});
 
 	// Signal that the initial page mounted so the static startup fallback
 	// can stop watching for errors and let the app handle later failures.
@@ -42,6 +56,10 @@
 >
 	<img src={asset("img/github.svg")} alt="GitHub Logo" />
 </a>
+
+{#if inWorkspace}
+	<LanguagePicker />
+{/if}
 
 <main class:calendar-workspace={inWorkspace}>
 	{@render children?.()}

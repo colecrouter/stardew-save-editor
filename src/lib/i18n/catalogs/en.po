@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/lib/i18n/LanguagePicker.svelte
+msgid "Could not load the selected language."
+msgstr "Could not load the selected language."
+
+#: src/lib/i18n/LanguagePicker.svelte
+msgid "Language"
+msgstr "Language"
+
+#: src/lib/editor/inventory/ItemMetadataStatus.svelte
+msgid "Loading game item data…"
+msgstr "Loading game item data…"
+
+#: src/lib/editor/inventory/ItemMetadataStatus.svelte
+msgid "Game item data could not be loaded. Export any edits before reloading the editor."
+msgstr "Game item data could not be loaded. Export any edits before reloading the editor."

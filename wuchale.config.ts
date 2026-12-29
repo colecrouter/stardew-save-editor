@@ -1,0 +1,23 @@
+import { adapter } from "@wuchale/svelte";
+import { defineConfig } from "wuchale";
+
+import { languages } from "./src/lib/i18n/languages.ts";
+
+export default defineConfig({
+	locales: [...languages],
+	localesDir: "./src/lib/i18n/catalogs",
+	adapters: {
+		// Pilot only presentation components. Save values and domain messages
+		// stay outside extraction until their display boundaries are identified.
+		main: adapter({
+			files: [
+				"src/lib/i18n/LanguagePicker.svelte",
+				"src/lib/editor/inventory/ItemMetadataStatus.svelte",
+			],
+			// The pilot catalogs are small. Bundle them so English exists before
+			// the picker mounts and switching has no download to race.
+			loading: { direct: true },
+			loader: "custom",
+		}),
+	},
+});

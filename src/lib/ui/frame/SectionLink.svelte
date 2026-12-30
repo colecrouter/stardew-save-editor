@@ -34,7 +34,9 @@
 		<StudyIcon name={icon} size={32} />
 	</span>
 
-	<span class="label" class:has-short={shortLabel !== undefined}>{label}</span>
+	<span class={["label", { "has-short": shortLabel !== undefined }]}
+		>{label}</span
+	>
 
 	{#if shortLabel}
 		<span class="short-label" aria-hidden="true">{shortLabel}</span>

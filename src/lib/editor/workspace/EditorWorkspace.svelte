@@ -5,6 +5,7 @@
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import { withEditorLocale } from "$lib/i18n/locale.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -616,48 +617,56 @@
 			</div>
 		{/snippet}
 		{#if children}
-			<div class:inventory-section={tab === "inventory"}>
+			<div class={{ "inventory-section": tab === "inventory" }}>
 				{@render children()}
 			</div>
 		{:else}
 			{#if tab === "inventory"}
 				<div class="inventory-section">
-					{#await import("../inventory/BackpackPanel.svelte")}
-						<p role="status">Loading inventory…</p>
-					{:then panel}
-						<panel.default {model} />
-					{:catch}
-						<StudyAlert
-							tone="danger"
-							live="assertive"
-							compact
-						>
-							<p>
-								The inventory view could not be loaded. Reopen the editor to try
-								again.
-							</p>
-						</StudyAlert>
-					{/await}
+					<ResourceView request={import("../inventory/BackpackPanel.svelte")}>
+						{#snippet loading()}
+							<p role="status">Loading inventory…</p>
+						{/snippet}
+						{#snippet ready(panel)}
+							<panel.default {model} />
+						{/snippet}
+						{#snippet rejected()}
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>
+									The inventory view could not be loaded. Reopen the editor to
+									try again.
+								</p>
+							</StudyAlert>
+						{/snippet}
+					</ResourceView>
 				</div>
 			{/if}
 			{#if tab === "buildings"}
 				<div>
-					{#await import("../farm/BuildingsPanel.svelte")}
-						<p role="status">Loading buildings…</p>
-					{:then panel}
-						<panel.default {model} />
-					{:catch}
-						<StudyAlert
-							tone="danger"
-							live="assertive"
-							compact
-						>
-							<p>
-								The buildings view could not be loaded. Reopen the editor to try
-								again.
-							</p>
-						</StudyAlert>
-					{/await}
+					<ResourceView request={import("../farm/BuildingsPanel.svelte")}>
+						{#snippet loading()}
+							<p role="status">Loading buildings…</p>
+						{/snippet}
+						{#snippet ready(panel)}
+							<panel.default {model} />
+						{/snippet}
+						{#snippet rejected()}
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>
+									The buildings view could not be loaded. Reopen the editor to
+									try again.
+								</p>
+							</StudyAlert>
+						{/snippet}
+					</ResourceView>
 				</div>
 			{/if}
 
@@ -672,43 +681,51 @@
 			{/if}
 			{#if tab === "community"}
 				<div>
-					{#await import("../community/CommunityPanel.svelte")}
-						<p role="status">Loading Community Center…</p>
-					{:then panel}
-						<panel.default {model} />
-					{:catch}
-						<StudyAlert
-							tone="danger"
-							live="assertive"
-							compact
-						>
-							<p>
-								The Community Center view could not be loaded. Reopen the editor
-								to try again.
-							</p>
-						</StudyAlert>
-					{/await}
+					<ResourceView request={import("../community/CommunityPanel.svelte")}>
+						{#snippet loading()}
+							<p role="status">Loading Community Center…</p>
+						{/snippet}
+						{#snippet ready(panel)}
+							<panel.default {model} />
+						{/snippet}
+						{#snippet rejected()}
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>
+									The Community Center view could not be loaded. Reopen the
+									editor to try again.
+								</p>
+							</StudyAlert>
+						{/snippet}
+					</ResourceView>
 				</div>
 			{/if}
 
 			{#if tab === "storage"}
 				<div>
-					{#await import("../storage/StoragePanel.svelte")}
-						<p role="status">Loading storage…</p>
-					{:then panel}
-						<panel.default {model} />
-					{:catch}
-						<StudyAlert
-							tone="danger"
-							live="assertive"
-							compact
-						>
-							<p>
-								The storage view could not be loaded. Reopen the editor to try
-								again.
-							</p>
-						</StudyAlert>
-					{/await}
+					<ResourceView request={import("../storage/StoragePanel.svelte")}>
+						{#snippet loading()}
+							<p role="status">Loading storage…</p>
+						{/snippet}
+						{#snippet ready(panel)}
+							<panel.default {model} />
+						{/snippet}
+						{#snippet rejected()}
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>
+									The storage view could not be loaded. Reopen the editor to try
+									again.
+								</p>
+							</StudyAlert>
+						{/snippet}
+					</ResourceView>
 				</div>
 			{/if}
 

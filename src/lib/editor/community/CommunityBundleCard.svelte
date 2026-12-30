@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Result } from "effect";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -70,7 +72,7 @@
 
 <article
 	aria-label={`${bundle.name} bundle`}
-	class:complete={bundle.completed}
+	class={{ complete: bundle.completed }}
 >
 	<header>
 		<div class="bundle-heading">
@@ -107,24 +109,28 @@
 	</header>
 
 	<div class="edit-requirements">
-		{#await itemMetadataResource.promise}
-			<p role="status">Loading bundle items…</p>
-		{:then catalog}
-			<CommunityRequirementsEditor
-				{onnotice}
-				{bundle}
-				{disabled}
-				{catalog}
-			/>
-		{:catch}
-			<StudyAlert
-				tone="warning"
-				live="polite"
-				compact
-			>
-				<p>Bundle items could not be loaded.</p>
-			</StudyAlert>
-		{/await}
+		<ResourceView request={itemMetadataResource.promise}>
+			{#snippet loading()}
+				<p role="status">Loading bundle items…</p>
+			{/snippet}
+			{#snippet ready(catalog)}
+				<CommunityRequirementsEditor
+					{onnotice}
+					{bundle}
+					{disabled}
+					{catalog}
+				/>
+			{/snippet}
+			{#snippet rejected()}
+				<StudyAlert
+					tone="warning"
+					live="polite"
+					compact
+				>
+					<p>Bundle items could not be loaded.</p>
+				</StudyAlert>
+			{/snippet}
+		</ResourceView>
 	</div>
 
 	{#if bundle.reason}
@@ -148,7 +154,7 @@
 
 	<div class="requirements">
 		{#each bundle.requirements as item (item.index)}
-			<label class:donated={item.submitted}>
+			<label class={{ donated: item.submitted }}>
 				{#if !item.currency}
 					<div class="item-visual">
 						<BackpackItemVisual visual={item.visual} />

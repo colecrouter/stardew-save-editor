@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import { createImmediateFieldController } from "../fields/immediate-field.svelte.ts";
 	import NumberField from "../fields/NumberField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import type { EquipmentSlotView } from "./equipment.ts";
-	import { createInventoryQuantityFields } from "./inventory-domain.ts";
 	import { qualityLabel } from "./i18n/index.ts";
+	import { createInventoryQuantityFields } from "./inventory-domain.ts";
 	import { inventoryQualities } from "./inventory-policy.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
 	import { itemDescriptionsResource } from "./item-descriptions.ts";
@@ -82,16 +83,22 @@
 		</div>
 	</header>
 	<!-- Optional text only loads for known items with a description key. -->
-	{#if item.descriptionKey}
-		{#await itemDescriptionsResource.forLanguage($activeLanguage) then catalog}
-			{@const description = catalog.get(item.descriptionKey)}
+	{const descriptionKey = $derived(item.descriptionKey)}
+	{#if descriptionKey}
+		<ResourceView
+			request={itemDescriptionsResource.forLanguage($activeLanguage)}
+		>
+			{#snippet ready(catalog)}
+				{const description = $derived(catalog.get(descriptionKey))}
 
-			{#if description}
-				<p class="description">{description}</p>
-			{/if}
-		{:catch}
-			<!-- Description text is optional. Existing item controls stay available. -->
-		{/await}
+				{#if description}
+					<p class="description">{description}</p>
+				{/if}
+			{/snippet}
+			{#snippet rejected()}
+				<!-- Description text is optional. Existing item controls stay available. -->
+			{/snippet}
+		</ResourceView>
 	{/if}
 	<!-- Equipment is inspected in its named slot. Its saved stack/quality defaults
 	     are not editing controls; quantity and quality belong to supported inventory items. -->

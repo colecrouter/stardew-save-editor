@@ -120,7 +120,7 @@
 
 		<div class="projects-grid">
 			{#each projects as project (project.id)}
-				{@const done = project.restored || project.completed === true}
+				{const done = $derived(project.restored || project.completed === true)}
 				<label
 					class="project-row"
 					title={project.completed === undefined

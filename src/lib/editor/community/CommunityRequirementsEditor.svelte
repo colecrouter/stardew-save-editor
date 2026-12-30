@@ -246,7 +246,7 @@
 		{#if vault}
 			<p>Vault bundles are bought with gold. Only the price can change.</p>
 
-			{@const price = rows.at(-1)}
+			{const price = $derived(rows.at(-1))}
 			{#if price}
 				<label>
 					Price in gold
@@ -275,10 +275,14 @@
 			</p>
 			<div class="rows">
 				{#each rows as row, index (row.id)}
-					{@const object = ingredientObject(row.itemId, catalog.objects)}
+					{const object = $derived(
+						ingredientObject(row.itemId, catalog.objects),
+					)}
 					<div
-						class="ingredient"
-						class:drop-target={dropTarget === row.id && dragging !== row.id}
+						class={[
+							"ingredient",
+							{ "drop-target": dropTarget === row.id && dragging !== row.id },
+						]}
 						role="group"
 						draggable={!busy && !dragBlocked}
 						onpointerdown={prepareDrag}
@@ -391,7 +395,9 @@
 
 					<div class="choices">
 						{#each choices as choice (choice.id)}
-							{@const object = ingredientObject(choice.id, catalog.objects)}
+							{const object = $derived(
+								ingredientObject(choice.id, catalog.objects),
+							)}
 							<button
 								type="button"
 								class="study-button"

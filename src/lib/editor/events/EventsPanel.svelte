@@ -329,16 +329,17 @@
 	{#key domain.farmerId}
 		<div class="event-groups">
 			{#each shown.groups as group (group.name)}
-				{@const title =
+				{const title = $derived(
 					grouping === "location"
 						? eventLocation(group.name, $activeLanguage)
 						: group.name === "other"
 							? captions.other
-							: eventCharacter(group.name, $activeLanguage)}
+							: eventCharacter(group.name, $activeLanguage),
+				)}
 				<section aria-label={`${title} events`}>
 					<h2>
 						{#if grouping === "npc"}
-							{@const portrait = portraits.get(group.name)}
+							{const portrait = $derived(portraits.get(group.name))}
 
 							{#if portrait}
 								<span class="portrait">
@@ -353,8 +354,10 @@
 						<small>{group.seenCount}/{group.total} seen</small>
 					</h2>
 					{#each group.events as event (event.id)}
-						{@const text = eventText(event, $activeLanguage)}
-						{@const venue = eventLocation(event.location, $activeLanguage)}
+						{const text = $derived(eventText(event, $activeLanguage))}
+						{const venue = $derived(
+							eventLocation(event.location, $activeLanguage),
+						)}
 
 						<div class="event">
 							<CheckboxField

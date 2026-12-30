@@ -164,8 +164,7 @@
 					</p>
 
 					<div
-						class="file-picker"
-						class:dragging
+						class={["file-picker", { dragging }]}
 						aria-busy={opening}
 						role="presentation"
 						ondragover={handleDragOver}

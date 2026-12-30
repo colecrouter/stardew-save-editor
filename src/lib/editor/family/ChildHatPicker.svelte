@@ -2,6 +2,7 @@
 	import { Combobox } from "bits-ui";
 
 	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -176,39 +177,46 @@
 							{/if}
 
 							{#if catalogPromise}
-								{#await catalogPromise then catalog}
-									{@const choices = catalog.catalogChoices.filter(
-										(choice) => choice.kind === /* @wc-ignore */ "Hat",
-									)}
-									{@const shown = searchCatalogChoices(
-										query,
-										/* @wc-ignore */ "Hat",
-										choices,
-										$itemNames,
-										$activeLanguage,
-										englishItemNames.ready,
-									)}
-									{#each shown as choice (choice.id)}
-										<Combobox.Item
-											value={`catalog:${choice.id}`}
-											label={displayItemName(choice, $itemNames)}
-											class="hat-option"
-										>
-											<BackpackItemVisual visual={choice.visual} />
+								<ResourceView request={catalogPromise}>
+									{#snippet ready(catalog)}
+										{const choices = $derived(
+											catalog.catalogChoices.filter(
+												(choice) => choice.kind === /* @wc-ignore */ "Hat",
+											),
+										)}
+										{const shown = $derived(
+											searchCatalogChoices(
+												query,
+												/* @wc-ignore */ "Hat",
+												choices,
+												$itemNames,
+												$activeLanguage,
+												englishItemNames.ready,
+											),
+										)}
+										{#each shown as choice (choice.id)}
+											<Combobox.Item
+												value={`catalog:${choice.id}`}
+												label={displayItemName(choice, $itemNames)}
+												class="hat-option"
+											>
+												<BackpackItemVisual visual={choice.visual} />
 
-											<span>
-												{displayItemName(choice, $itemNames)}
-												<small>{choice.qualifiedId}</small>
-											</span>
-										</Combobox.Item>
-									{/each}
+												<span>
+													{displayItemName(choice, $itemNames)}
+													<small>{choice.qualifiedId}</small>
+												</span>
+											</Combobox.Item>
+										{/each}
 
-									{#if shown.length === 0 && !showKeep && !showRemove}
-										<p role="status">No hats found.</p>
-									{/if}
-								{:catch}
-									<!-- The status below the input owns the retry action. -->
-								{/await}
+										{#if shown.length === 0 && !showKeep && !showRemove}
+											<p role="status">No hats found.</p>
+										{/if}
+									{/snippet}
+									{#snippet rejected()}
+										<!-- The status below the input owns the retry action. -->
+									{/snippet}
+								</ResourceView>
 							{/if}
 						</Combobox.Viewport>
 					</Combobox.Content>
@@ -220,21 +228,24 @@
 	<!-- Only the choices await the catalog. Saved-hat actions, focus and
 		search text remain available while it loads or retries. -->
 	{#if catalogPromise}
-		{#await catalogPromise}
-			<p role="status">Loading hats…</p>
-		{:catch}
-			<StudyAlert
-				tone="warning"
-				live="polite"
-				compact
-			>
-				<p>The hat catalog could not be loaded.</p>
-			</StudyAlert>
+		<ResourceView request={catalogPromise}>
+			{#snippet loading()}
+				<p role="status">Loading hats…</p>
+			{/snippet}
+			{#snippet rejected()}
+				<StudyAlert
+					tone="warning"
+					live="polite"
+					compact
+				>
+					<p>The hat catalog could not be loaded.</p>
+				</StudyAlert>
 
-			<p>If retrying fails, export any edits before reloading the editor.</p>
+				<p>If retrying fails, export any edits before reloading the editor.</p>
 
-			<StudyButton onclick={retry}>Try again</StudyButton>
-		{/await}
+				<StudyButton onclick={retry}>Try again</StudyButton>
+			{/snippet}
+		</ResourceView>
 	{/if}
 </div>
 

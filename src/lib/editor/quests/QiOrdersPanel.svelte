@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -62,13 +64,17 @@
 
 	<strong class="offer-count">
 		{#if saved}
-			{#await qiOrderTemplatesResource.promise}
-				{qiOfferCount(saved.board)}/{MAX_QI_OFFERS} board offers
-			{:then definitions}
-				{qiOfferCount(saved.board, definitions)}/{MAX_QI_OFFERS} board offers
-			{:catch}
-				{qiOfferCount(saved.board)}/{MAX_QI_OFFERS} board offers
-			{/await}
+			<ResourceView request={qiOrderTemplatesResource.promise}>
+				{#snippet loading()}
+					{qiOfferCount(saved.board)}/{MAX_QI_OFFERS} board offers
+				{/snippet}
+				{#snippet ready(definitions)}
+					{qiOfferCount(saved.board, definitions)}/{MAX_QI_OFFERS} board offers
+				{/snippet}
+				{#snippet rejected()}
+					{qiOfferCount(saved.board)}/{MAX_QI_OFFERS} board offers
+				{/snippet}
+			</ResourceView>
 		{/if}
 	</strong>
 </div>
@@ -90,59 +96,68 @@
 {#if saved}
 	<!-- The board can render saved offers and active challenges before its
 	     catalog arrives. Only catalog-backed eligibility and notices wait. -->
-	{#await qiOrderTemplatesResource.promise}
-		<p
-			class="catalog-status"
-			role="status"
-		>
-			Loading Qi order templates…
-		</p>
-
-		{@render orderBoard(
-			presentQiOrders(saved),
-			"No saved Qi orders match your search.",
-		)}
-	{:then definitions}
-		{@render orderBoard(
-			presentQiOrders(saved, definitions),
-			"No Qi orders match your search.",
-		)}
-	{:catch}
-		<StudyAlert
-			tone="danger"
-			live="assertive"
-			compact
-		>
-			<p>
-				Qi order templates could not be loaded. Reload the editor to try again.
+	<ResourceView request={qiOrderTemplatesResource.promise}>
+		{#snippet loading()}
+			<p
+				class="catalog-status"
+				role="status"
+			>
+				Loading Qi order templates…
 			</p>
-		</StudyAlert>
 
-		{@render orderBoard(
-			presentQiOrders(saved),
-			"No saved Qi orders match your search.",
-		)}
-	{/await}
+			{@render orderBoard(
+				presentQiOrders(saved),
+				"No saved Qi orders match your search.",
+			)}
+		{/snippet}
+		{#snippet ready(definitions)}
+			{@render orderBoard(
+				presentQiOrders(saved, definitions),
+				"No Qi orders match your search.",
+			)}
+		{/snippet}
+		{#snippet rejected()}
+			<StudyAlert
+				tone="danger"
+				live="assertive"
+				compact
+			>
+				<p>
+					Qi order templates could not be loaded. Reload the editor to try
+					again.
+				</p>
+			</StudyAlert>
+
+			{@render orderBoard(
+				presentQiOrders(saved),
+				"No saved Qi orders match your search.",
+			)}
+		{/snippet}
+	</ResourceView>
 {/if}
 
 {#snippet orderBoard(board: ReturnType<typeof presentQiOrders>, empty: string)}
-	{@const domain = createQiOrderDomain(board, model)}
-	{@const query = search.trim().toLowerCase()}
-	{@const rows = domain.rows.filter((row) => {
-		const alias = row.known ? searchAliases[row.key] : undefined;
-		return [...row.searchTerms, alias?.name, alias?.description].some((value) =>
-			value?.toLowerCase().includes(query),
-		);
-	})}
-	{@const notices = rows.map((row) => ({
-		key: row.key,
-		title: row.name,
-		summary: row.description,
-		meta: row.known
-			? `${row.rewardGems} Qi Gems · ${qiDuration(row.duration)}`
-			: "Saved order",
-		status: status(row.state, row.offered),
-	}))}
+	{const domain = $derived(createQiOrderDomain(board, model))}
+	{const query = $derived(search.trim().toLowerCase())}
+	{const rows = $derived(
+		domain.rows.filter((row) => {
+			const alias = row.known ? searchAliases[row.key] : undefined;
+			return [...row.searchTerms, alias?.name, alias?.description].some(
+				(value) => value?.toLowerCase().includes(query),
+			);
+		}),
+	)}
+	{const notices = $derived(
+		rows.map((row) => ({
+			key: row.key,
+			title: row.name,
+			summary: row.description,
+			meta: row.known
+				? `${row.rewardGems} Qi Gems · ${qiDuration(row.duration)}`
+				: "Saved order",
+			status: status(row.state, row.offered),
+		})),
+	)}
 
 	{#if !domain.supported}
 		<StudyAlert
@@ -162,7 +177,7 @@
 		bind:detailOpen
 	>
 		{#snippet detail(key)}
-			{@const row = rows.find((candidate) => candidate.key === key)}
+			{const row = $derived(rows.find((candidate) => candidate.key === key))}
 			{#if row}
 				<section aria-label={`${row.name} order`}>
 					<header>

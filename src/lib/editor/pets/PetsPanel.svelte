@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyPanel from "../../ui/kit/StudyPanel.svelte";
 	import NumberField from "../fields/NumberField.svelte";
@@ -47,7 +49,7 @@
 {:else}
 	<div class="pets">
 		{#each pets as pet (pet.key)}
-			{@const appearanceValue = pet.appearance.value}
+			{const appearanceValue = $derived(pet.appearance.value)}
 
 			<StudyPanel
 				title={petName(pet)}
@@ -57,18 +59,21 @@
 					<!-- The saved summary remains readable while the optional
 					     icon loads. The picker below owns catalog feedback. -->
 					{#if appearanceValue !== undefined}
-						{#await petAppearanceResource.promise then catalog}
-							{@const appearance = catalog.get(appearanceValue)}
+						<ResourceView request={petAppearanceResource.promise}>
+							{#snippet ready(catalog)}
+								{const appearance = $derived(catalog.get(appearanceValue))}
 
-							{#if appearance}
-								<PetAppearanceIcon
-									icon={appearance.icon}
-									label={appearanceCaption(appearance)}
-								/>
-							{/if}
-						{:catch}
-							<!-- The saved summary stands in for the unavailable icon. -->
-						{/await}
+								{#if appearance}
+									<PetAppearanceIcon
+										icon={appearance.icon}
+										label={appearanceCaption(appearance)}
+									/>
+								{/if}
+							{/snippet}
+							{#snippet rejected()}
+								<!-- The saved summary stands in for the unavailable icon. -->
+							{/snippet}
+						</ResourceView>
 					{/if}
 
 					<p>{petSummary(pet, $locationNames)}</p>
@@ -82,22 +87,26 @@
 
 					<NumberField field={pet.fields.friendship} />
 
-					{#await petAppearanceResource.promise}
-						<p role="status">Loading pet appearances…</p>
-					{:then catalog}
-						<SelectField
-							field={createPetAppearanceField(pet, model, catalog)}
-							description="Choose a type and breed together. Changing type also changes sounds, behavior and possible gifts. The preview shows vanilla game art."
-						/>
-					{:catch}
-						<StudyAlert
-							tone="danger"
-							live="assertive"
-							compact
-						>
-							<p>Pet appearances could not be loaded.</p>
-						</StudyAlert>
-					{/await}
+					<ResourceView request={petAppearanceResource.promise}>
+						{#snippet loading()}
+							<p role="status">Loading pet appearances…</p>
+						{/snippet}
+						{#snippet ready(catalog)}
+							<SelectField
+								field={createPetAppearanceField(pet, model, catalog)}
+								description="Choose a type and breed together. Changing type also changes sounds, behavior and possible gifts. The preview shows vanilla game art."
+							/>
+						{/snippet}
+						{#snippet rejected()}
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>Pet appearances could not be loaded.</p>
+							</StudyAlert>
+						{/snippet}
+					</ResourceView>
 				</div>
 			</StudyPanel>
 		{/each}

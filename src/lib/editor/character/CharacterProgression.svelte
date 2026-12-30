@@ -68,8 +68,9 @@
 						>
 							{#each Array.from({ length: 10 }, (_, index) => index) as index (index)}
 								<span
-									class:filled={skill.level !== undefined &&
-										index < skill.level}
+									class={{
+										filled: skill.level !== undefined && index < skill.level,
+									}}
 								></span>
 							{/each}
 						</div>

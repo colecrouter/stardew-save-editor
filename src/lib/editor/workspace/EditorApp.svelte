@@ -225,10 +225,7 @@
 	});
 </script>
 
-<div
-	class="editor-application"
-	class:has-session={!!active}
->
+<div class={["editor-application", { "has-session": !!active }]}>
 	{#if active}
 		{#if opening}
 			<p role="status">{openingStatus}</p>
@@ -263,14 +260,14 @@
 		     Clearing active must not invalidate the old workspace's props. -->
 		{#each [active] as session (session)}
 			<RegistryProvider registry={session.model.atomBindings.registry}>
-				{@const workspace = {
+				{const workspace = $derived({
 					languagePicker,
 					model: session.model,
 					includeProofs,
 					filename,
 					onclose: () => void close(),
 					ondownload: download,
-				}}
+				})}
 				<!-- The route supplies the shell and outlet inside this save's registry.
 				     Standalone callers use the workspace's local panel controls. -->
 				{#if children}

@@ -136,8 +136,9 @@
 		<div class="backups">
 			{#each rows as backup (backup.rowId)}
 				<!-- Only malformed metadata needs a synthetic name. Preserve real filenames. -->
-				{@const name =
-					backup.issue === "metadata" ? "Unreadable backup" : backup.name}
+				{const name = $derived(
+					backup.issue === "metadata" ? "Unreadable backup" : backup.name,
+				)}
 				<article aria-label={`${name} backup`}>
 					<div class="file-details">
 						<h3 data-sentry-mask="">{name}</h3>

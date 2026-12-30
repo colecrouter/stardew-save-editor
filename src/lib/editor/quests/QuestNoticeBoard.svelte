@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { type Snippet, tick } from "svelte";
+	import { onMount, type Snippet, tick } from "svelte";
 
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 
@@ -32,9 +32,17 @@
 	const current = $derived(
 		items.find((item) => item.key === selected) ?? items[0],
 	);
+	// A boundary can prepare the catalog board while its saved-only fallback
+	// still owns selection. Only synchronize after this board has mounted.
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
+
 	// Search, completion or removal may eliminate the selected notice. Never keep
 	// an editor attached to a stale key; phones return to the remaining list.
 	$effect.pre(() => {
+		if (!mounted) return;
 		if (selected === undefined) {
 			selected = items[0]?.key;
 		} else if (!items.some((item) => item.key === selected)) {
@@ -71,8 +79,7 @@
 </script>
 
 <div
-	class="notice-board"
-	class:qi={tone === "qi"}
+	class={["notice-board", { qi: tone === "qi" }]}
 	data-detail={detailOpen}
 >
 	<nav

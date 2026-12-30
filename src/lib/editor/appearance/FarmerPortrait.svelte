@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import {
@@ -17,16 +19,20 @@
 	]);
 </script>
 
-{#await catalogs}
-	<p role="status">Loading farmer preview…</p>
-{:then [items, appearance]}
-	<AppearancePreview preview={appearanceLayers(farmer, items, appearance)} />
-{:catch}
-	<StudyAlert
-		tone="danger"
-		live="assertive"
-		compact
-	>
-		<p>Farmer preview could not be loaded.</p>
-	</StudyAlert>
-{/await}
+<ResourceView request={catalogs}>
+	{#snippet loading()}
+		<p role="status">Loading farmer preview…</p>
+	{/snippet}
+	{#snippet ready([items, appearance])}
+		<AppearancePreview preview={appearanceLayers(farmer, items, appearance)} />
+	{/snippet}
+	{#snippet rejected()}
+		<StudyAlert
+			tone="danger"
+			live="assertive"
+			compact
+		>
+			<p>Farmer preview could not be loaded.</p>
+		</StudyAlert>
+	{/snippet}
+</ResourceView>

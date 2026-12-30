@@ -38,7 +38,7 @@
 </script>
 
 <section
-	class:missing={!row.recorded}
+	class={{ missing: !row.recorded }}
 	aria-label={kind === "shipping"
 		? `${name} (${row.id}) shipping record`
 		: `${name} (${row.id}) fishing record`}
@@ -49,7 +49,7 @@
 		<div class="identity">
 			<h3>{name}</h3>
 
-			<span class:recorded={row.recorded}>
+			<span class={{ recorded: row.recorded }}>
 				{row.recorded ? "Recorded" : "Not recorded"}
 			</span>
 

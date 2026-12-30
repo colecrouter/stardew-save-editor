@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { asset } from "$app/paths";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import { readBuildingSprite } from "./building-sprite.ts";
 	import { buildingSpritesResource } from "./building-sprites.ts";
@@ -29,33 +30,34 @@
 		style:--scenery={sceneryUrl}
 	>
 		<div class="clip">
-			{#await buildingSpritesResource.promise then catalog}
-				{@const sprite = readBuildingSprite(
-					catalog,
-					building.name,
-					building.repaired,
-				)}
-				{@const scale = sprite
-					? frameSize / Math.max(sprite.width, sprite.height)
-					: 1}
-				{#if sprite}
-					<div
-						class="item"
-						style:width={`${sprite.width}px`}
-						style:height={`${sprite.height}px`}
-						style:left={`${(frameSize - sprite.width * scale) / 2}px`}
-						style:top={`${(frameSize - sprite.height * scale) / 2}px`}
-						style:--scale={scale}
-						style:--x={`${-sprite.x}px`}
-						style:--y={`${-sprite.y}px`}
-						style:--sprite={`url("${sprite.url}")`}
-					></div>
-				{:else}
+			<ResourceView request={buildingSpritesResource.promise}>
+				{#snippet ready(catalog)}
+					{const sprite = $derived(
+						readBuildingSprite(catalog, building.name, building.repaired),
+					)}
+					{const scale = $derived(
+						sprite ? frameSize / Math.max(sprite.width, sprite.height) : 1,
+					)}
+					{#if sprite}
+						<div
+							class="item"
+							style:width={`${sprite.width}px`}
+							style:height={`${sprite.height}px`}
+							style:left={`${(frameSize - sprite.width * scale) / 2}px`}
+							style:top={`${(frameSize - sprite.height * scale) / 2}px`}
+							style:--scale={scale}
+							style:--x={`${-sprite.x}px`}
+							style:--y={`${-sprite.y}px`}
+							style:--sprite={`url("${sprite.url}")`}
+						></div>
+					{:else}
+						<span class="fallback" title="Preview unavailable">?</span>
+					{/if}
+				{/snippet}
+				{#snippet rejected()}
 					<span class="fallback" title="Preview unavailable">?</span>
-				{/if}
-			{:catch}
-				<span class="fallback" title="Preview unavailable">?</span>
-			{/await}
+				{/snippet}
+			</ResourceView>
 		</div>
 	</div>
 {/if}

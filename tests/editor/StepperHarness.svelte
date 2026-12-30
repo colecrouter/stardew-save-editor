@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { untrack } from "svelte";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import { createAppearanceDomain } from "../../src/lib/editor/appearance/appearance-domain.ts";
 	import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.ts";
 	import StepperField from "../../src/lib/editor/fields/StepperField.svelte";
@@ -31,12 +33,14 @@
 	);
 </script>
 
-{#await farmerAppearanceResource.promise then catalog}
-	{@const field = domain
-		?.numbers(catalog)
-		.find((entry) => entry.label === "Skin")}
+<ResourceView request={farmerAppearanceResource.promise}>
+	{#snippet ready(catalog)}
+		{const field = $derived(
+			domain?.numbers(catalog).find((entry) => entry.label === "Skin"),
+		)}
 
-	{#if field}
-		<StepperField {field} />
-	{/if}
-{/await}
+		{#if field}
+			<StepperField {field} />
+		{/if}
+	{/snippet}
+</ResourceView>

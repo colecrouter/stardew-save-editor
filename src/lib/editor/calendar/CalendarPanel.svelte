@@ -227,15 +227,17 @@
 		>
 			<h2>Weather</h2>
 			{#each weatherDays as day (day)}
-				{@const options =
+				{const options = $derived(
 					day === "today"
 						? view.current.todayOptions
-						: view.current.tomorrowOptions}
-				{@const current = view.current.calendar[day]}
-				{@const reason =
+						: view.current.tomorrowOptions,
+				)}
+				{const current = $derived(view.current.calendar[day])}
+				{const reason = $derived(
 					day === "today"
 						? view.current.todayReason
-						: view.current.tomorrowReason}
+						: view.current.tomorrowReason,
+				)}
 				<label>
 					<span class="weather-day">
 						{day === "today" ? "Today" : "Tomorrow"}

@@ -2,6 +2,8 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
@@ -223,7 +225,7 @@
 				: "No quests in the journal."}
 		>
 			{#snippet detail(key)}
-				{@const quest = rows.find((row) => row.renderKey === key)}
+				{const quest = $derived(rows.find((row) => row.renderKey === key))}
 				{#if quest}
 					<section aria-label={`${quest.title} quest`}>
 						<header>
@@ -318,54 +320,70 @@
 								<!-- Only the completion region waits for definitions. Saved
 								     fields and removal keep their own controls throughout. -->
 								{#if quest.followUpIds.length}
-									{#await storyQuestsResource.promise}
-										<p role="status">Loading quest follow-ups…</p>
+									<ResourceView request={storyQuestsResource.promise}>
+										{#snippet loading()}
+											<p role="status">Loading quest follow-ups…</p>
 
-										{@render completionAction(quest, domain.farmerId, "", true)}
-									{:then definitions}
-										{@const preview = previewQuestFollowUps(
-											quest.followUpIds,
-											definitions,
-											domain.host,
-										)}
+											{@render completionAction(
+												quest,
+												domain.farmerId,
+												"",
+												true,
+											)}
+										{/snippet}
+										{#snippet ready(definitions)}
+											{const preview = $derived(
+												previewQuestFollowUps(
+													quest.followUpIds,
+													definitions,
+													domain.host,
+												),
+											)}
 
-										{#if preview.starts.length}
-											<p>Completion starts: {followUps(preview.starts)}.</p>
-										{/if}
+											{#if preview.starts.length}
+												<p>Completion starts: {followUps(preview.starts)}.</p>
+											{/if}
 
-										{#if preview.skipped.length}
+											{#if preview.skipped.length}
+												<StudyAlert
+													tone="warning"
+													compact
+												>
+													<p>
+														Finish this quest in-game to start {followUps(
+															preview.skipped,
+														)}. The editor cannot create those follow-ups.
+													</p>
+												</StudyAlert>
+											{/if}
+
+											{@render completionAction(
+												quest,
+												domain.farmerId,
+												followUps(preview.skipped),
+												false,
+											)}
+										{/snippet}
+										{#snippet rejected()}
 											<StudyAlert
-												tone="warning"
+												tone="danger"
+												live="assertive"
 												compact
 											>
 												<p>
-													Finish this quest in-game to start {followUps(
-														preview.skipped,
-													)}. The editor cannot create those follow-ups.
+													Quest follow-ups could not be loaded. Reload the
+													editor to try again.
 												</p>
 											</StudyAlert>
-										{/if}
 
-										{@render completionAction(
-											quest,
-											domain.farmerId,
-											followUps(preview.skipped),
-											false,
-										)}
-									{:catch}
-										<StudyAlert
-											tone="danger"
-											live="assertive"
-											compact
-										>
-											<p>
-												Quest follow-ups could not be loaded. Reload the editor
-												to try again.
-											</p>
-										</StudyAlert>
-
-										{@render completionAction(quest, domain.farmerId, "", true)}
-									{/await}
+											{@render completionAction(
+												quest,
+												domain.farmerId,
+												"",
+												true,
+											)}
+										{/snippet}
+									</ResourceView>
 								{:else}
 									{@render completionAction(quest, domain.farmerId, "", false)}
 								{/if}

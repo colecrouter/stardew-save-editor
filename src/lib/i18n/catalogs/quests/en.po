@@ -43,8 +43,8 @@ msgstr "Qi's orders"
 msgid "The Walnut Room · Shared by the farm"
 msgstr "The Walnut Room · Shared by the farm"
 
-#. 0: qiOfferCount(saved.board, definitions); 1: MAX_QI_OFFERS
 #. 0: qiOfferCount(saved.board); 1: MAX_QI_OFFERS
+#. 0: qiOfferCount(saved.board, definitions); 1: MAX_QI_OFFERS
 #. 0: qiOfferCount(saved.board); 1: MAX_QI_OFFERS
 #: src/lib/editor/quests/QiOrdersPanel.svelte
 #: src/lib/editor/quests/QiOrdersPanel.svelte

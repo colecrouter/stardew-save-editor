@@ -86,7 +86,7 @@
 
 			<ul>
 				{#each pregnancy.requirements as requirement (requirement.id)}
-					{@const text = requirementText(requirement, pregnancy)}
+					{const text = $derived(requirementText(requirement, pregnancy))}
 
 					<li>
 						<strong>{requirementStatus(requirement.met, text.label)}</strong>

@@ -2,6 +2,8 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -142,7 +144,7 @@
 			</StudyAlert>
 		{:else if comparison}
 			{#each comparison.groups as group (group.feature)}
-				{@const title = comparisonTitle(group.feature, group.label)}
+				{const title = $derived(comparisonTitle(group.feature, group.label))}
 				<section
 					class="review-group"
 					aria-label={title}
@@ -158,13 +160,17 @@
 					{#if group.feature === "qi"}
 						<!-- Keep the comparison available while this section resolves
 						     known challenge names. Imported names remain the fallback. -->
-						{#await qiOrderTemplatesResource.promise}
-							{@render reviewTable(group.changes, undefined)}
-						{:then templates}
-							{@render reviewTable(group.changes, templates)}
-						{:catch}
-							{@render reviewTable(group.changes, undefined)}
-						{/await}
+						<ResourceView request={qiOrderTemplatesResource.promise}>
+							{#snippet loading()}
+								{@render reviewTable(group.changes, undefined)}
+							{/snippet}
+							{#snippet ready(templates)}
+								{@render reviewTable(group.changes, templates)}
+							{/snippet}
+							{#snippet rejected()}
+								{@render reviewTable(group.changes, undefined)}
+							{/snippet}
+						</ResourceView>
 					{:else}
 						{@render reviewTable(group.changes, undefined)}
 					{/if}
@@ -223,7 +229,7 @@
 
 			<ol>
 				{#each view.current.entries as entry (entry.id)}
-					<li class:undone={!entry.applied}>
+					<li class={{ undone: !entry.applied }}>
 						<strong>{historyLabel(entry, $itemNames)}</strong>
 						{#if !entry.applied}
 							<span class="history-state">Undone</span>
@@ -305,7 +311,7 @@
 
 		<tbody>
 			{#each changes as change, index (index)}
-				{@const row = comparisonRow(change, $itemNames, templates)}
+				{const row = $derived(comparisonRow(change, $itemNames, templates))}
 				<tr>
 					<th scope="row">
 						{row.label}

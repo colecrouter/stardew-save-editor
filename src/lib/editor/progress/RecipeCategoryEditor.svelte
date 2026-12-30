@@ -3,6 +3,7 @@
 	import { useAtomValue } from "effect-atom-svelte";
 
 	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -157,7 +158,7 @@
 		<div class="recipes">
 			{#each shown as row (row.name)}
 				<section
-					class:unlearned={!row.known}
+					class={{ unlearned: !row.known }}
 					aria-label={`${row.displayName} recipe`}
 				>
 					{#snippet summary(sprite: RecipePresentation["sprite"])}
@@ -190,35 +191,47 @@
 					{/snippet}
 
 					{#if row.qualifiedOutputId}
-						{#await itemMetadataResource.promise}
-							{@render summary(undefined)}
-							{@render description("Loading description…")}
-						{:then metadata}
-							{@const presentation = recipePresentation(
-								row.qualifiedOutputId,
-								metadata,
-							)}
-							{@render summary(presentation.sprite)}
+						<ResourceView request={itemMetadataResource.promise}>
+							{#snippet loading()}
+								{@render summary(undefined)}
+								{@render description("Loading description…")}
+							{/snippet}
+							{#snippet ready(metadata)}
+								{const presentation = $derived(
+									recipePresentation(row.qualifiedOutputId, metadata),
+								)}
+								{@render summary(presentation.sprite)}
 
-							{#if presentation.descriptionKey}
-								{#await itemDescriptionsResource.forLanguage($activeLanguage)}
-									{@render description("Loading description…")}
-								{:then catalog}
-									{@const text = catalog.get(presentation.descriptionKey)}
-									{@render description(
-										text ?? "No description available.",
-										!!text,
-									)}
-								{:catch}
+								{const descriptionKey = $derived(presentation.descriptionKey)}
+								{#if descriptionKey}
+									<ResourceView
+										request={itemDescriptionsResource.forLanguage(
+											$activeLanguage,
+										)}
+									>
+										{#snippet loading()}
+											{@render description("Loading description…")}
+										{/snippet}
+										{#snippet ready(catalog)}
+											{const text = $derived(catalog.get(descriptionKey))}
+											{@render description(
+												text ?? "No description available.",
+												!!text,
+											)}
+										{/snippet}
+										{#snippet rejected()}
+											{@render description("No description available.")}
+										{/snippet}
+									</ResourceView>
+								{:else}
 									{@render description("No description available.")}
-								{/await}
-							{:else}
+								{/if}
+							{/snippet}
+							{#snippet rejected()}
+								{@render summary(undefined)}
 								{@render description("No description available.")}
-							{/if}
-						{:catch}
-							{@render summary(undefined)}
-							{@render description("No description available.")}
-						{/await}
+							{/snippet}
+						</ResourceView>
 					{:else}
 						{@render summary(undefined)}
 						{@render description("No description available.")}

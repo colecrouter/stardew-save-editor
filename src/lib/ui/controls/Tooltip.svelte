@@ -14,7 +14,7 @@
 {#if disabled || !text.trim()}
 	{@render children()}
 {:else}
-	<div class="tooltip-wrapper" class:flash>
+	<div class={["tooltip-wrapper", { flash }]}>
 		{@render children()}
 		<div class="tooltip">
 			<div class="tooltip-content" role="tooltip" {id}>

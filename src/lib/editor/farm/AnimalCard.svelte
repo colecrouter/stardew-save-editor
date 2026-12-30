@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
@@ -98,21 +100,24 @@
 	</div>
 	<!-- Capabilities can appear quietly beside the save-backed fields. Adoption
 	     has its own feedback because it cannot proceed without this catalog. -->
-	{#await farmAnimalsResource.promise then catalog}
-		{@const data = catalog.get(animal.type)}
+	<ResourceView request={farmAnimalsResource.promise}>
+		{#snippet ready(catalog)}
+			{const data = $derived(catalog.get(animal.type))}
 
-		<div class="toggles">
-			{#if data?.canReproduce}
-				<CheckboxField field={animal.fields.reproduction} />
-			{/if}
+			<div class="toggles">
+				{#if data?.canReproduce}
+					<CheckboxField field={animal.fields.reproduction} />
+				{/if}
 
-			{#if data?.canEatGoldenCrackers}
-				<CheckboxField field={animal.fields.cracker} />
-			{/if}
-		</div>
-	{:catch}
-		<!-- Optional controls stay hidden when their capabilities are unknown. -->
-	{/await}
+				{#if data?.canEatGoldenCrackers}
+					<CheckboxField field={animal.fields.cracker} />
+				{/if}
+			</div>
+		{/snippet}
+		{#snippet rejected()}
+			<!-- Optional controls stay hidden when their capabilities are unknown. -->
+		{/snippet}
+	</ResourceView>
 </article>
 
 <style>

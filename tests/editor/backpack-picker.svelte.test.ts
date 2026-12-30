@@ -27,7 +27,7 @@ const entries = [
 
 it("searches name and both ID forms, previews without adding, and explicitly adds the catalog identity", async () => {
 	const onadd = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
-	const page = render(BackpackItemPicker, { slot: 3, entries, onadd });
+	const page = render(BackpackItemPicker, { slotIndex: 3, entries, onadd });
 	try {
 		const search = page.getByRole("searchbox", { name: "Search items" });
 		await fireEvent.input(search, { target: { value: "wood" } });
@@ -78,7 +78,7 @@ it("keeps later results reachable with pagination and resets the page when filte
 		),
 	);
 	const page = render(BackpackItemPicker, {
-		slot: 0,
+		slotIndex: 0,
 		entries: candidateEntries,
 		onadd: () => Promise.resolve(true),
 	});
@@ -114,7 +114,7 @@ it("keeps later results reachable with pagination and resets the page when filte
 it("filters by real item type, explains empty results, and preserves the preview after a rejected add", async () => {
 	const onadd = vi.fn<() => Promise<boolean>>(() => Promise.resolve(false));
 	const page = render(BackpackItemPicker, {
-		slot: 0,
+		slotIndex: 0,
 		entries,
 		onadd,
 		error: "This slot is no longer empty.",
@@ -150,7 +150,7 @@ it("filters by real item type, explains empty results, and preserves the preview
 
 it("starts a new preview's reading areas at the top while retaining the result list position", async () => {
 	const page = render(BackpackItemPicker, {
-		slot: 3,
+		slotIndex: 3,
 		entries,
 		onadd: () => Promise.resolve(true),
 	});

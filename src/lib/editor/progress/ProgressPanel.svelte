@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import { activeLanguage } from "../../i18n/active-language.ts";
 	import { hasOwnKey } from "../../shared/unknown.ts";
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
@@ -214,27 +216,34 @@
 	</div>
 
 	{#if diagnostics}
-		{#await diagnostics}
-			<p role="status">Loading Perfection requirements…</p>
-		{:then progress}
-			{@render perfectionDetails(progress)}
-		{:catch}
-			<StudyAlert
-				tone="danger"
-				live="assertive"
-				compact
-			>
-				<p>Perfection requirements could not be loaded.</p>
-			</StudyAlert>
-		{/await}
+		<ResourceView request={diagnostics}>
+			{#snippet loading()}
+				<p role="status">Loading Perfection requirements…</p>
+			{/snippet}
+			{#snippet ready(progress)}
+				{@render perfectionDetails(progress)}
+			{/snippet}
+			{#snippet rejected()}
+				<StudyAlert
+					tone="danger"
+					live="assertive"
+					compact
+				>
+					<p>Perfection requirements could not be loaded.</p>
+				</StudyAlert>
+			{/snippet}
+		</ResourceView>
 	{/if}
 {/snippet}
 
 {#snippet perfectionDetails(progress: ImmutableView<ProgressView>)}
-	{@const farmer = progress.farmers.find(
-		(row) => row.farmerId === selection.current,
+	{const farmer = $derived(
+		progress.farmers.find((row) => row.farmerId === selection.current),
 	)}
-	{@const categories = [...(farmer?.categories ?? []), ...progress.shared]}
+	{const categories = $derived([
+		...(farmer?.categories ?? []),
+		...progress.shared,
+	])}
 
 	<section
 		aria-label="Farm Perfection score"
@@ -318,27 +327,27 @@
 	<div class="categories">
 		<ItemMetadataStatus {model} />
 		{#each categories as originalCategory (originalCategory.id)}
-			{@const category = presentProgressCategory(
-				originalCategory,
-				hideSpoilers,
+			{const category = $derived(
+				presentProgressCategory(originalCategory, hideSpoilers),
 			)}
-			{@const measure = categoryMeasure(category)}
-			{@const complete = category.lower === 1 && category.upper === 1}
-			{@const concealed = category.concealed}
+			{const measure = $derived(categoryMeasure(category))}
+			{const complete = $derived(category.lower === 1 && category.upper === 1)}
+			{const concealed = $derived(category.concealed)}
 			<!-- These maps intentionally cover different subsets of category IDs.
 			     Guard each lookup so unknown IDs and concealed milestones use fallbacks. -->
-			{@const visual =
+			{const visual = $derived(
 				!concealed && hasOwnKey(categoryVisuals, category.id)
 					? categoryVisuals[category.id]
-					: undefined}
-			{@const icon =
+					: undefined,
+			)}
+			{const icon = $derived(
 				!concealed && hasOwnKey(categoryIcons, category.id)
 					? categoryIcons[category.id]
-					: "review"}
+					: "review",
+			)}
 			<section
 				aria-label={`${categoryLabel(category)} requirements`}
-				class="category"
-				class:complete
+				class={["category", { complete }]}
 			>
 				<details>
 					<summary class="category-summary">
@@ -475,22 +484,26 @@
 
 {#snippet achievements()}
 	{#if diagnostics}
-		{#await diagnostics}
-			<p role="status">Loading achievement requirements…</p>
-		{:then progress}
-			{@const farmer = progress.farmers.find(
-				(row) => row.farmerId === selection.current,
-			)}
-			{@render achievementDetails(farmer?.achievements ?? [])}
-		{:catch}
-			<StudyAlert
-				tone="danger"
-				live="assertive"
-				compact
-			>
-				<p>Achievement requirements could not be loaded.</p>
-			</StudyAlert>
-		{/await}
+		<ResourceView request={diagnostics}>
+			{#snippet loading()}
+				<p role="status">Loading achievement requirements…</p>
+			{/snippet}
+			{#snippet ready(progress)}
+				{const farmer = $derived(
+					progress.farmers.find((row) => row.farmerId === selection.current),
+				)}
+				{@render achievementDetails(farmer?.achievements ?? [])}
+			{/snippet}
+			{#snippet rejected()}
+				<StudyAlert
+					tone="danger"
+					live="assertive"
+					compact
+				>
+					<p>Achievement requirements could not be loaded.</p>
+				</StudyAlert>
+			{/snippet}
+		</ResourceView>
 	{/if}
 {/snippet}
 
@@ -498,24 +511,26 @@
 	achievements: ImmutableView<ProgressView["farmers"][number]["achievements"]>,
 )}
 	<!-- Conceal identities and requirements while preserving totals and searches. -->
-	{@const awards = achievements.filter(
-		(award) =>
-			(concealedAchievement(award, hideSpoilers)
-				? "Hidden achievement"
-				: `${award.name} ${award.description} ${$achievementText[award.id]?.name ?? ""} ${$achievementText[award.id]?.description ?? ""} ${searchText[award.id]?.name ?? ""} ${searchText[award.id]?.description ?? ""}`
-			)
-				.toLowerCase()
-				.includes(search.trim().toLowerCase()) &&
-			(filter === "all" ||
-				(filter === "recorded"
-					? award.recorded === true
-					: award.recorded !== true)),
+	{const awards = $derived(
+		achievements.filter(
+			(award) =>
+				(concealedAchievement(award, hideSpoilers)
+					? "Hidden achievement"
+					: `${award.name} ${award.description} ${$achievementText[award.id]?.name ?? ""} ${$achievementText[award.id]?.description ?? ""} ${searchText[award.id]?.name ?? ""} ${searchText[award.id]?.description ?? ""}`
+				)
+					.toLowerCase()
+					.includes(search.trim().toLowerCase()) &&
+				(filter === "all" ||
+					(filter === "recorded"
+						? award.recorded === true
+						: award.recorded !== true)),
+		),
 	)}
-	{@const recordedCount = achievements.every(
-		(award) => award.recorded !== undefined,
-	)
-		? achievements.filter((award) => award.recorded).length
-		: undefined}
+	{const recordedCount = $derived(
+		achievements.every((award) => award.recorded !== undefined)
+			? achievements.filter((award) => award.recorded).length
+			: undefined,
+	)}
 
 	<div class="achievement-overview">
 		{#if recordedCount !== undefined}
@@ -597,12 +612,13 @@
 
 	<ul class="awards">
 		{#each awards as award (award.id)}
-			{@const concealed = concealedAchievement(award, hideSpoilers)}
-			{@const text = concealed ? award : ($achievementText[award.id] ?? award)}
-			<li class:earned={award.recorded === true}>
+			{const concealed = $derived(concealedAchievement(award, hideSpoilers))}
+			{const text = $derived(
+				concealed ? award : ($achievementText[award.id] ?? award),
+			)}
+			<li class={{ earned: award.recorded === true }}>
 				<span
-					class="award-mark"
-					class:marked={award.recorded === true}
+					class={["award-mark", { marked: award.recorded === true }]}
 					aria-hidden="true"
 				>
 					<AchievementIcon
@@ -646,9 +662,13 @@
 						{/if}
 
 						<p
-							class="award-progress"
-							class:uncertain={award.status ===
-								/* @wc-ignore */ "Unable to determine"}
+							class={[
+								"award-progress",
+								{
+									uncertain:
+										award.status === /* @wc-ignore */ "Unable to determine",
+								},
+							]}
 						>
 							{award.value !== undefined && award.target !== undefined
 								? `${Math.min(award.value, award.target).toLocaleString($activeLanguage)} / ${award.target.toLocaleString($activeLanguage)} — `

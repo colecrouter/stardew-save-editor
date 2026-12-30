@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import BackpackItemEditor from "./BackpackItemEditor.svelte";
@@ -73,44 +75,48 @@
 		</p>
 	</section>
 {:else if selected?.empty}
-	{#await itemConstructionResource.catalogPromise}
-		<div class="empty-detail">
-			<p role="status">Loading items…</p>
-		</div>
-	{:then catalog}
-		<BackpackItemPicker
-			entries={catalog.catalogChoices}
-			slot={selected.slot}
-			inventoryKind={selectedOwner?.kind === "chest" ? "chest" : "backpack"}
-			{error}
-			canFocusSearch={canFocusPicker}
-			onadd={(id) => {
-				const entry = catalog.catalogChoices.find((item) => item.id === id);
-				return actions.add(id, entry && displayItemName(entry, $itemNames));
-			}}
-			disabled={actions.blocked}
-		/>
-	{:catch}
-		<div class="empty-detail">
-			<StudyAlert
-				tone="warning"
-				live="polite"
-				compact
-			>
-				<p>Could not load the item picker.</p>
-			</StudyAlert>
+	<ResourceView request={itemConstructionResource.catalogPromise}>
+		{#snippet loading()}
+			<div class="empty-detail">
+				<p role="status">Loading items…</p>
+			</div>
+		{/snippet}
+		{#snippet ready(catalog)}
+			<BackpackItemPicker
+				entries={catalog.catalogChoices}
+				slotIndex={selected.slot}
+				inventoryKind={selectedOwner?.kind === "chest" ? "chest" : "backpack"}
+				{error}
+				canFocusSearch={canFocusPicker}
+				onadd={(id) => {
+					const entry = catalog.catalogChoices.find((item) => item.id === id);
+					return actions.add(id, entry && displayItemName(entry, $itemNames));
+				}}
+				disabled={actions.blocked}
+			/>
+		{/snippet}
+		{#snippet rejected()}
+			<div class="empty-detail">
+				<StudyAlert
+					tone="warning"
+					live="polite"
+					compact
+				>
+					<p>Could not load the item picker.</p>
+				</StudyAlert>
 
-			<p>If retrying fails, export any edits before reloading the editor.</p>
+				<p>If retrying fails, export any edits before reloading the editor.</p>
 
-			<button
-				type="button"
-				class="study-button"
-				onclick={() => itemConstructionResource.retryCatalog()}
-			>
-				Try again
-			</button>
-		</div>
-	{/await}
+				<button
+					type="button"
+					class="study-button"
+					onclick={() => itemConstructionResource.retryCatalog()}
+				>
+					Try again
+				</button>
+			</div>
+		{/snippet}
+	</ResourceView>
 {:else}
 	{@render fallback()}
 {/if}

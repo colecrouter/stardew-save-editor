@@ -4,6 +4,7 @@
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -232,18 +233,22 @@
 			<GiftRecommendationRows>
 				{#snippet children(guidance)}
 					{#if giftSearchRequest}
-						{#await giftSearchRequest}
-							{@render villagerRows(matchingRows(), guidance, false)}
-						{:then tastes}
-							{@render villagerRows(matchingRows(tastes), guidance)}
-						{:catch}
-							<p role="status">
-								Gift search is unavailable. You can still search by villager
-								name.
-							</p>
+						<ResourceView request={giftSearchRequest}>
+							{#snippet loading()}
+								{@render villagerRows(matchingRows(), guidance, false)}
+							{/snippet}
+							{#snippet ready(tastes)}
+								{@render villagerRows(matchingRows(tastes), guidance)}
+							{/snippet}
+							{#snippet rejected()}
+								<p role="status">
+									Gift search is unavailable. You can still search by villager
+									name.
+								</p>
 
-							{@render villagerRows(matchingRows(), guidance)}
-						{/await}
+								{@render villagerRows(matchingRows(), guidance)}
+							{/snippet}
+						</ResourceView>
 					{:else}
 						{@render villagerRows(rows, guidance)}
 					{/if}
@@ -286,10 +291,10 @@
 )}
 	<div class="relationships">
 		{#each shown as row (row.name)}
-			{@const name = villagerName(row.name)}
+			{const name = $derived(villagerName(row.name))}
 
 			<section
-				class:missing={!row.present}
+				class={{ missing: !row.present }}
 				aria-label={`${name} relationship`}
 			>
 				<VillagerPortrait name={row.name} />

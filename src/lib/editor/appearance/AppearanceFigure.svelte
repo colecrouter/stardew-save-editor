@@ -56,16 +56,16 @@
 <div class="stage">
 	<div class="figure">
 		{#each preview.layers as layer, index (index)}
-			{@const sheet = resolveShippedAsset(layer.sheet)}
-			{@const tint =
+			{const sheet = $derived(resolveShippedAsset(layer.sheet))}
+			{const tint = $derived(
 				(layer.paletteColumn === undefined
 					? undefined
-					: palette[layer.paletteColumn]) ?? layer.tint}
+					: palette[layer.paletteColumn]) ?? layer.tint,
+			)}
 
 			{#if sheet}
 				<div
-					class={layer.part}
-					class:multiply={layer.multiply === true}
+					class={[layer.part, { multiply: layer.multiply === true }]}
 					style:--sheet={`url("${sheet}")`}
 					style:--position={`${-layer.x}px ${-layer.y}px`}
 					style:width={`${layer.width}px`}

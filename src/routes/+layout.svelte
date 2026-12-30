@@ -47,7 +47,7 @@
 
 <!-- GITHUB LOGO -->
 <a
-	class:v2-repository={inWorkspace}
+	class={{ "v2-repository": inWorkspace }}
 	href="https://github.com/colecrouter/stardew-save-editor"
 	aria-label="GitHub repository link"
 	target="_blank"
@@ -56,12 +56,12 @@
 	<img src={asset("img/github.svg")} alt="GitHub Logo" />
 </a>
 
-<main class:calendar-workspace={inWorkspace}>
+<main class={{ "calendar-workspace": inWorkspace }}>
 	{@render children?.()}
 </main>
 
 <!-- FOOTER -->
-<small class:v2-credits={inWorkspace}>
+<small class={{ "v2-credits": inWorkspace }}>
 	Some assets utilized belong to ConcernedApe. Used under Fair Use and not
 	affiliated with ConcernedApe or Stardew Valley
 </small>

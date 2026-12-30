@@ -9,6 +9,7 @@
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
 	import { buildingSpritesResource } from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { buildingLabel } from "../farm/i18n/building-labels.svelte.ts";
@@ -1697,7 +1698,7 @@
 	choose: () => void,
 	count?: number,
 )}
-	{@const swatch = floorSwatches.get(material.id)}
+	{const swatch = $derived(floorSwatches.get(material.id))}
 	<LocationSpriteButton
 		name={count === undefined
 			? floorLabel(material.id, material.name)
@@ -1722,7 +1723,7 @@
 )}
 	<div class="sprite-palette">
 		{#each choices as material (material.id)}
-			{@const pressed = selectedMaterials.includes(material.id)}
+			{const pressed = $derived(selectedMaterials.includes(material.id))}
 			{@render materialButton(
 				material,
 				pressed,
@@ -1774,34 +1775,42 @@
 	includeAllPlacements = false,
 	allowedIds?: readonly string[],
 )}
-	{@const searchTerm = query.trim().toLowerCase()}
-	{@const matches = (name: string, id: string) =>
-		materialName(name).toLowerCase().includes(searchTerm) ||
-		name.toLowerCase().includes(searchTerm) ||
-		id.toLowerCase().includes(searchTerm)}
-	{@const fences = fenceChoices.filter(
-		({ name, id }) =>
-			(allowedIds === undefined || allowedIds.includes(id)) &&
-			matches(name, id),
+	{const searchTerm = $derived(query.trim().toLowerCase())}
+	{const matches = $derived(
+		(name: string, id: string) =>
+			materialName(name).toLowerCase().includes(searchTerm) ||
+			name.toLowerCase().includes(searchTerm) ||
+			id.toLowerCase().includes(searchTerm),
 	)}
-	{@const craftables = farmObjectChoices.filter(
-		({ name, id }) =>
-			(allowedIds === undefined || allowedIds.includes(id)) &&
-			matches(name, id),
+	{const fences = $derived(
+		fenceChoices.filter(
+			({ name, id }) =>
+				(allowedIds === undefined || allowedIds.includes(id)) &&
+				matches(name, id),
+		),
 	)}
-	{@const matchesPlacement = (entry: PlacementEntry) =>
+	{const craftables = $derived(
+		farmObjectChoices.filter(
+			({ name, id }) =>
+				(allowedIds === undefined || allowedIds.includes(id)) &&
+				matches(name, id),
+		),
+	)}
+	{const matchesPlacement = $derived((entry: PlacementEntry) =>
 		searchTerm
 			.split(/\s+/)
 			.every((term) =>
 				`${placementLabel(entry)} ${entry.name} ${entry.kind === "ground" ? entry.label : ""} ${entry.id}`
 					.toLowerCase()
 					.includes(term),
-			)}
-	{@const otherPlacements = includeAllPlacements
-		? placementCatalog.filter(matchesPlacement)
-		: []}
-	{@const hasOtherMatches =
-		fences.length + craftables.length + otherPlacements.length > 0}
+			),
+	)}
+	{const otherPlacements = $derived(
+		includeAllPlacements ? placementCatalog.filter(matchesPlacement) : [],
+	)}
+	{const hasOtherMatches = $derived(
+		fences.length + craftables.length + otherPlacements.length > 0,
+	)}
 
 	{#if search}
 		<label>
@@ -1821,11 +1830,12 @@
 	{/if}
 
 	<div
-		class="sprite-palette"
-		class:placement-matches={includeAllPlacements}
+		class={["sprite-palette", { "placement-matches": includeAllPlacements }]}
 	>
 		{#each fences as fence (fence.id)}
-			{@const frame = fenceFrame(fence.id, undefined, fence.id === "325")}
+			{const frame = $derived(
+				fenceFrame(fence.id, undefined, fence.id === "325"),
+			)}
 			<LocationSpriteButton
 				name={materialName(fence.name)}
 				pressed={fence.id === value}
@@ -1841,7 +1851,7 @@
 			/>
 		{/each}
 		{#each craftables as craftable (craftable.id)}
-			{@const frame = farmObjectFrame(craftable)}
+			{const frame = $derived(farmObjectFrame(craftable))}
 			<LocationSpriteButton
 				name={materialName(craftable.name)}
 				pressed={craftable.id === value}
@@ -1871,47 +1881,54 @@
 		{#if includeAllPlacements}
 			<!-- Keep non-seed choices and search usable while seed results join
 			     the palette. The Ground picker awaits the same request. -->
-			{#await farmSeedsResource.promise}
-				<p role="status">Loading seeds…</p>
-			{:then catalog}
-				{@const seeds = catalog.choices
-					.map(
-						(seed) =>
-							({
-								kind: "ground",
-								action: "plant",
-								label: /* @wc-ignore */ "Plant",
-								id: seed.id,
-								name: seed.name,
-								seed,
-							}) as const,
-					)
-					.filter(matchesPlacement)}
+			<ResourceView request={farmSeedsResource.promise}>
+				{#snippet loading()}
+					<p role="status">Loading seeds…</p>
+				{/snippet}
+				{#snippet ready(catalog)}
+					{const seeds = $derived(
+						catalog.choices
+							.map(
+								(seed) =>
+									({
+										kind: "ground",
+										action: "plant",
+										label: /* @wc-ignore */ "Plant",
+										id: seed.id,
+										name: seed.name,
+										seed,
+									}) as const,
+							)
+							.filter(matchesPlacement),
+					)}
 
-				{#each seeds as entry (entry.id)}
-					<LocationSpriteButton
-						name={placementLabel(entry)}
-						pressed={placementEntrySelected(entry)}
-						sprite={seedSprite(entry.seed)}
-						fallback={placementLabel(entry)}
-						choose={() => choosePlacement(entry)}
-					/>
-				{/each}
+					{#each seeds as entry (entry.id)}
+						<LocationSpriteButton
+							name={placementLabel(entry)}
+							pressed={placementEntrySelected(entry)}
+							sprite={seedSprite(entry.seed)}
+							fallback={placementLabel(entry)}
+							choose={() => choosePlacement(entry)}
+						/>
+					{/each}
 
-				{#if !hasOtherMatches && seeds.length === 0}
-					<p>No matching objects.</p>
-				{/if}
-			{:catch}
-				<StudyAlert
-					tone="danger"
-					live="assertive"
-					compact
-				>
-					<p>
-						Seeds could not be loaded. Other placement choices remain available.
-					</p>
-				</StudyAlert>
-			{/await}
+					{#if !hasOtherMatches && seeds.length === 0}
+						<p>No matching objects.</p>
+					{/if}
+				{/snippet}
+				{#snippet rejected()}
+					<StudyAlert
+						tone="danger"
+						live="assertive"
+						compact
+					>
+						<p>
+							Seeds could not be loaded. Other placement choices remain
+							available.
+						</p>
+					</StudyAlert>
+				{/snippet}
+			</ResourceView>
 		{/if}
 	</div>
 {/snippet}
@@ -2116,10 +2133,7 @@
 			</select>
 		</label>
 
-		<div
-			class="map-workspace"
-			class:has-map={farmMap !== undefined}
-		>
+		<div class={["map-workspace", { "has-map": farmMap !== undefined }]}>
 			<div class="map-pane">
 				{#if farmMap !== undefined}
 					<!-- Reserve the viewport and shortcut row as soon as the farm has a map.
@@ -2602,32 +2616,36 @@
 												: ""}
 										</legend>
 
-										{#await farmSeedsResource.promise}
-											<p role="status">Loading seeds…</p>
-										{:then catalog}
-											<div class="sprite-palette">
-												{#each farmSeedsForSeason(catalog.choices, location.farmSeason) as seed (seed.id)}
-													<LocationSpriteButton
-														name={`${materialName(seed.name)} (${seed.seasons.map(seedSeason).join("/")})`}
-														pressed={seed.id === seedId}
-														sprite={seedSprite(seed)}
-														fallback={materialName(seed.name)}
-														choose={() => (groundSeed = seed)}
-													/>
-												{/each}
-											</div>
-										{:catch}
-											<StudyAlert
-												tone="danger"
-												live="assertive"
-												compact
-											>
-												<p>
-													Seeds could not be loaded. Other Ground tools remain
-													available.
-												</p>
-											</StudyAlert>
-										{/await}
+										<ResourceView request={farmSeedsResource.promise}>
+											{#snippet loading()}
+												<p role="status">Loading seeds…</p>
+											{/snippet}
+											{#snippet ready(catalog)}
+												<div class="sprite-palette">
+													{#each farmSeedsForSeason(catalog.choices, location.farmSeason) as seed (seed.id)}
+														<LocationSpriteButton
+															name={`${materialName(seed.name)} (${seed.seasons.map(seedSeason).join("/")})`}
+															pressed={seed.id === seedId}
+															sprite={seedSprite(seed)}
+															fallback={materialName(seed.name)}
+															choose={() => (groundSeed = seed)}
+														/>
+													{/each}
+												</div>
+											{/snippet}
+											{#snippet rejected()}
+												<StudyAlert
+													tone="danger"
+													live="assertive"
+													compact
+												>
+													<p>
+														Seeds could not be loaded. Other Ground tools remain
+														available.
+													</p>
+												</StudyAlert>
+											{/snippet}
+										</ResourceView>
 
 										{#if selectedSeed}
 											<p class="palette-summary">
@@ -2710,10 +2728,13 @@
 												location.farmSeason,
 											)}.
 										{:else if soilPreview}
-											{@const eligible = soilPreview.tiles.length}
-											{@const skipped = Array.from(
-												soilPreview.skipped.values(),
-											).reduce((sum, count) => sum + count, 0)}
+											{const eligible = $derived(soilPreview.tiles.length)}
+											{const skipped = $derived(
+												Array.from(soilPreview.skipped.values()).reduce(
+													(sum, count) => sum + count,
+													0,
+												),
+											)}
 											{soilTool.id === "remove-crops"
 												? eligible === 1
 													? `${eligible} crop to remove, ${skipped} skipped.`
@@ -2974,15 +2995,23 @@
 								<!-- Keep the map and placement choices interactive while the
 									Apply footer waits for a building's interior item defaults. -->
 								{#if needsPlacementDefaults}
-									{#await itemConstructionResource.indoorItemsPromise}
-										{@render placementFooter("Loading building item defaults…")}
-									{:then}
-										{@render placementFooter(undefined)}
-									{:catch}
-										{@render placementFooter(
-											"Could not load building item defaults.",
-										)}
-									{/await}
+									<ResourceView
+										request={itemConstructionResource.indoorItemsPromise}
+									>
+										{#snippet loading()}
+											{@render placementFooter(
+												"Loading building item defaults…",
+											)}
+										{/snippet}
+										{#snippet ready()}
+											{@render placementFooter(undefined)}
+										{/snippet}
+										{#snippet rejected()}
+											{@render placementFooter(
+												"Could not load building item defaults.",
+											)}
+										{/snippet}
+									</ResourceView>
 								{:else}
 									{@render placementFooter(undefined)}
 								{/if}

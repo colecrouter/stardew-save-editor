@@ -2,6 +2,7 @@
 	import { untrack } from "svelte";
 
 	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import { searchCatalogChoices } from "./catalog-search.ts";
@@ -15,7 +16,7 @@
 
 	interface Props {
 		disabled?: boolean;
-		slot: number;
+		slotIndex: number;
 		inventoryKind?: "backpack" | "chest";
 		entries: readonly CatalogChoice[];
 		canFocusSearch?: () => boolean;
@@ -25,7 +26,7 @@
 	}
 	let {
 		disabled = false,
-		slot,
+		slotIndex: slot,
 		entries,
 		canFocusSearch,
 		onadd,
@@ -300,15 +301,21 @@
 						</div>
 					{/snippet}
 
-					{#await itemDescriptionsResource.forLanguage($activeLanguage)}
-						{@render description(undefined)}
-					{:then catalog}
-						{@render description(
-							selected && catalog.get(selected.descriptionKey),
-						)}
-					{:catch}
-						{@render description(undefined)}
-					{/await}
+					<ResourceView
+						request={itemDescriptionsResource.forLanguage($activeLanguage)}
+					>
+						{#snippet loading()}
+							{@render description(undefined)}
+						{/snippet}
+						{#snippet ready(catalog)}
+							{@render description(
+								selected && catalog.get(selected.descriptionKey),
+							)}
+						{/snippet}
+						{#snippet rejected()}
+							{@render description(undefined)}
+						{/snippet}
+					</ResourceView>
 
 					<p class="addition-note">New items start with quantity 1.</p>
 

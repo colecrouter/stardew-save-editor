@@ -35,12 +35,16 @@
 
 <button
 	type="button"
-	class="slot"
-	class:equipment-slot={isEquipment(item)}
-	class:active
-	class:picked
-	class:dimmed
-	class:drop-target={drag.targetId === item.entityId}
+	class={[
+		"slot",
+		{
+			"equipment-slot": isEquipment(item),
+			active,
+			picked,
+			dimmed,
+			"drop-target": drag.targetId === item.entityId,
+		},
+	]}
 	aria-pressed={active || picked}
 	aria-label={label}
 	data-inventory-entity={item.entityId}

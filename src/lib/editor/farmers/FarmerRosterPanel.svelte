@@ -80,11 +80,10 @@
 	aria-busy={pending}
 >
 	{#each domain.players as farmer, index (farmer.position)}
-		{@const preview = previewFor(farmer.farmerId)}
+		{const preview = $derived(previewFor(farmer.farmerId))}
 		<article
 			aria-label={`${farmer.name} slot`}
-			class:dragging={dragging === farmer.farmerId}
-			class:host={farmer.host}
+			class={{ dragging: dragging === farmer.farmerId, host: farmer.host }}
 		>
 			<div
 				class="drop-target"

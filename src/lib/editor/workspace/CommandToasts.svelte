@@ -66,16 +66,20 @@
 	aria-live="polite"
 >
 	{#each paused ? [] : notices.current.slice(-3) as notice, index (notice.id)}
-		{@const depth = Math.min(3, notices.current.length) - index - 1}
+		{const depth = $derived(Math.min(3, notices.current.length) - index - 1)}
 
 		<!-- Existing cards move between slots via FLIP. New cards have no
 		     previous position, so they fade in. Mount readable content and
 		     its timer only while the card is at the front. -->
 		<div
-			class="stack-card"
-			class:front-card={depth === 0}
-			class:back-card={depth > 0}
-			class:deeper-card={depth === 2}
+			class={[
+				"stack-card",
+				{
+					"front-card": depth === 0,
+					"back-card": depth > 0,
+					"deeper-card": depth === 2,
+				},
+			]}
 			aria-hidden={depth > 0}
 			animate:flip={{
 				duration: reducedMotion.current ? 0 : 160,

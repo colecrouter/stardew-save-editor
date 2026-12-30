@@ -9,6 +9,7 @@
 		buildingSpritesResource,
 	} from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 	import TileViewport from "$lib/ui/viewport/TileViewport.svelte";
 
 	import { buildingLabel } from "../farm/i18n/building-labels.svelte.ts";
@@ -451,8 +452,7 @@
 	name: string,
 )}
 	<div
-		class="world-art"
-		class:flipped={frame.flipped === true}
+		class={["world-art", { flipped: frame.flipped === true }]}
 		data-world-art={kind}
 		data-world-name={name}
 		style:left={`${(x + frame.offsetX) * map.tileSize}px`}
@@ -471,21 +471,24 @@
 	dy: number,
 	kind: "building" | "preview",
 )}
-	{#await buildingSpritesResource.promise then catalog}
-		{@const frame = buildingFrame(catalog, building)}
+	<ResourceView request={buildingSpritesResource.promise}>
+		{#snippet ready(catalog)}
+			{const frame = $derived(buildingFrame(catalog, building))}
 
-		{#if frame}
-			{@render worldArt(
-				building.x + dx,
-				building.y + dy,
-				frame,
-				kind,
-				building.name,
-			)}
-		{/if}
-	{:catch}
-		<!-- The saved footprint or placement outline still represents the building. -->
-	{/await}
+			{#if frame}
+				{@render worldArt(
+					building.x + dx,
+					building.y + dy,
+					frame,
+					kind,
+					building.name,
+				)}
+			{/if}
+		{/snippet}
+		{#snippet rejected()}
+			<!-- The saved footprint or placement outline still represents the building. -->
+		{/snippet}
+	</ResourceView>
 {/snippet}
 
 {#snippet scene()}
@@ -501,17 +504,22 @@
 		></canvas>
 
 		{#each terrainMarkers.filter(({ id }) => !terrainArtIds.has(id)) as marker (marker.id)}
-			{@const swatch =
+			{const swatch = $derived(
 				marker.material === undefined
 					? undefined
-					: floorSwatches?.get(marker.material)}
+					: floorSwatches?.get(marker.material),
+			)}
 			<div
-				class="terrain-marker"
+				class={[
+					"terrain-marker",
+					{
+						planted: marker.planted === true,
+						"hidden-soil": marker.hiddenSoil === true,
+						"watered-soil": marker.soil?.moisture === 1,
+						swatch: swatch !== undefined,
+					},
+				]}
 				data-terrain={marker.kind}
-				class:planted={marker.planted === true}
-				class:hidden-soil={marker.hiddenSoil === true}
-				class:watered-soil={marker.soil?.moisture === 1}
-				class:swatch={swatch !== undefined}
 				style:--floor-position={swatch
 					? `${-swatch.x}px ${-swatch.y}px`
 					: undefined}
@@ -560,7 +568,7 @@
 
 		{#each foreground as entry (entry.key)}
 			{#if entry.kind === "building"}
-				{@const { building } = entry}
+				{const { building } = $derived(entry)}
 				<div
 					class="building-footprint"
 					style:left={`${building.x * map.tileSize}px`}
@@ -573,9 +581,9 @@
 
 				{@render buildingArt(building, 0, 0, "building")}
 			{:else if entry.kind === "furniture"}
-				{@const { item } = entry}
+				{const { item } = $derived(entry)}
 				{#if item.sprite}
-					{@const sprite = item.sprite}
+					{const sprite = $derived(item.sprite)}
 					{@render worldArt(
 						item.x,
 						item.y,
@@ -611,7 +619,7 @@
 					entry.marker.label,
 				)}
 			{:else}
-				{@const { object, x, y, frame } = entry}
+				{const { object, x, y, frame } = $derived(entry)}
 				{#if frame && (!object.worldFrame || loadedWorldSheets.get(frame.url))}
 					{@render worldArt(x, y, frame, "object", object.name)}
 				{:else}
@@ -656,9 +664,13 @@
 		     wherever a placed object or canopy overlaps a path. -->
 		{#each placementTargets as tile (`${tile.x},${tile.y}`)}
 			<div
-				class="flooring-target"
-				class:replace={tile.previous !== undefined}
-				class:blocked={tile.blocked === true}
+				class={[
+					"flooring-target",
+					{
+						replace: tile.previous !== undefined,
+						blocked: tile.blocked === true,
+					},
+				]}
 				style:left={`${tile.x * map.tileSize}px`}
 				style:top={`${tile.y * map.tileSize}px`}
 			></div>
@@ -671,13 +683,13 @@
 			aria-hidden="true"
 		>
 			{#if placement?.candidate}
-				{@const dx = placement.candidate.x - placement.anchor.x}
-				{@const dy = placement.candidate.y - placement.anchor.y}
+				{const dx = $derived(placement.candidate.x - placement.anchor.x)}
+				{const dy = $derived(placement.candidate.y - placement.anchor.y)}
 				{#each placement.members as member (`${member.kind}:${member.index}`)}
 					{#if member.kind === "furniture"}
-						{@const item = ghostSources.furniture.get(member.index)}
+						{const item = $derived(ghostSources.furniture.get(member.index))}
 						{#if item?.sprite}
-							{@const sprite = item.sprite}
+							{const sprite = $derived(item.sprite)}
 							{@render worldArt(
 								item.x + dx,
 								item.y + dy,
@@ -692,15 +704,15 @@
 							)}
 						{/if}
 					{:else if member.kind === "building"}
-						{@const item = ghostSources.buildings.get(member.index)}
+						{const item = $derived(ghostSources.buildings.get(member.index))}
 
 						{#if item}
 							{@render buildingArt(item, dx, dy, "preview")}
 						{/if}
 					{:else if member.kind === "object"}
-						{@const item = ghostSources.objects.get(member.index)}
+						{const item = $derived(ghostSources.objects.get(member.index))}
 						{#if item}
-							{@const frame = objectFrame(item)}
+							{const frame = $derived(objectFrame(item))}
 							{#if frame && (!item.worldFrame || loadedWorldSheets.get(frame.url))}
 								{@render worldArt(
 									member.x + dx,
@@ -723,14 +735,15 @@
 							{/if}
 						{/if}
 					{:else}
-						{@const prefix =
+						{const prefix = $derived(
 							member.kind === "clump"
 								? "clump"
 								: member.kind === "large-terrain"
 									? "bush"
-									: "terrain"}
-						{@const marker = ghostSources.terrain.get(
-							`${prefix}:${member.index}`,
+									: "terrain",
+						)}
+						{const marker = $derived(
+							ghostSources.terrain.get(`${prefix}:${member.index}`),
 						)}
 						{#if marker}
 							{#each marker.frames ?? [] as frame, index (index)}
@@ -742,10 +755,11 @@
 									marker.label,
 								)}
 							{/each}
-							{@const swatch =
+							{const swatch = $derived(
 								marker.material === undefined
 									? undefined
-									: floorSwatches?.get(marker.material)}
+									: floorSwatches?.get(marker.material),
+							)}
 							{#if swatch}
 								{@render worldArt(
 									marker.x + dx,
@@ -794,10 +808,14 @@
 			{#if placement.candidate}
 				{#each farmMoveCells(placement.members, placement.anchor, placement.candidate, map) as cell (`${cell.member.kind}:${cell.member.index}:${cell.x},${cell.y}`)}
 					<div
-						class="candidate"
-						class:door-approach={cell.door}
-						class:blocked={blockedPlacementTiles?.has(`${cell.x},${cell.y}`) ===
-							true}
+						class={[
+							"candidate",
+							{
+								"door-approach": cell.door,
+								blocked:
+									blockedPlacementTiles?.has(`${cell.x},${cell.y}`) === true,
+							},
+						]}
 						style:left={`${cell.x * map.tileSize}px`}
 						style:top={`${cell.y * map.tileSize}px`}
 					></div>
@@ -866,10 +884,8 @@
 		>
 			<strong>
 				{#if placement.members.length === 1 && placement.members[0]}
-					{@const name = memberLabel(
-						placement.members[0],
-						location,
-						$itemNames,
+					{const name = $derived(
+						memberLabel(placement.members[0], location, $itemNames),
 					)}
 					{placement.operation === "move" ? `Move ${name}` : `Copy ${name}`}
 				{:else}

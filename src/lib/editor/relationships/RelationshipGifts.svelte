@@ -34,7 +34,7 @@
 
 					<div class="icons">
 						{#each group.items as gift (gift.name)}
-							{@const tooltip = giftTooltip(gift, $giftNames)}
+							{const tooltip = $derived(giftTooltip(gift, $giftNames))}
 
 							<StudyTooltip
 								informative

@@ -57,8 +57,10 @@
 		aria-label="Day of month"
 	>
 		{#each Array.from({ length: 28 }, (_, index) => index + 1) as day (day)}
-			{@const occasions = events.filter((event) => event.day === day)}
-			{@const summary = occasions.map((event) => event.label).join(", ")}
+			{const occasions = $derived(events.filter((event) => event.day === day))}
+			{const summary = $derived(
+				occasions.map((event) => event.label).join(", "),
+			)}
 			<button
 				type="button"
 				aria-label={`${day}${summary ? `: ${summary}` : ""}`}
@@ -75,9 +77,13 @@
 					aria-hidden="true"
 				>
 					{#each occasions as occasion (occasion)}
-						{@const portrait = occasion.portrait
-							? resolveShippedAsset(`assets/portraits/${occasion.portrait}.png`)
-							: undefined}
+						{const portrait = $derived(
+							occasion.portrait
+								? resolveShippedAsset(
+										`assets/portraits/${occasion.portrait}.png`,
+									)
+								: undefined,
+						)}
 
 						{#if portrait}
 							<span
@@ -85,10 +91,7 @@
 								style:background-image={`url('${portrait}')`}
 							></span>
 						{:else}
-							<span
-								class="event-marker"
-								class:locked={occasion.locked}
-							>
+							<span class={["event-marker", { locked: occasion.locked }]}>
 								{#if occasion.kind === "bookseller"}
 									<!-- Stardew Valley Almanac: Objects_2 index 90, eight 16px columns. -->
 									<AtlasRegion

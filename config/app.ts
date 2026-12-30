@@ -8,6 +8,7 @@ import legacy from "vite-plugin-sveltekit-legacy";
 import type { ConfigEnv, ViteUserConfig } from "vite-plus";
 import { wuchale } from "wuchale/vite";
 
+import svelteConfig from "../svelte.config.mjs";
 import { loadLocalGameAssets } from "../tools/local-game-assets.mts";
 import { resourceInputs } from "../tools/resource-inputs.mts";
 import { releaseStagedAssets } from "../tools/staged-assets.mts";
@@ -66,6 +67,9 @@ const editorConfig = (
 				: undefined,
 			wuchale(),
 			sveltekit({
+				// Streamed resources use native await expressions. Keep async effect
+				// timing consistent across development, production and browser tests.
+				compilerOptions: svelteConfig.compilerOptions,
 				// Kit briefly writes an empty asset manifest while resolving config.
 				// Give each test process its own generated modules so concurrent tests,
 				// checks or dev servers cannot make a browser cache that empty manifest.

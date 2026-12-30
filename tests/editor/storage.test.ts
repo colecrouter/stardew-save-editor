@@ -169,15 +169,15 @@ describe("storage command boundary", () => {
 					ownerId: from.id,
 					entityId: handle(before, from.id, index),
 				}));
-				expect(
-					Result.isFailure(
-						yield* Effect.result(
-							session.execute([
-								{ type: "inventory-transfer", ownerId: to.id, sources },
-							]),
-						),
-					),
-				).toBe(true);
+				// Retain the counts for display without parsing a diagnostic string.
+				const rejection = yield* Effect.flip(
+					session.execute([
+						{ type: "inventory-transfer", ownerId: to.id, sources },
+					]),
+				);
+				expect(rejection).toMatchObject({
+					problem: { kind: "transferSpace", needed: 2, free: 1 },
+				});
 				expect(
 					Result.isFailure(
 						yield* Effect.result(
@@ -467,15 +467,15 @@ describe("storage command boundary", () => {
 				const session = yield* makeHistorySession(document),
 					before = yield* session.snapshot,
 					chest = required(discoverPlacedChests(before.document)[0]);
-				expect(
-					Result.isFailure(
-						yield* Effect.result(
-							session.execute([
-								{ type: "chest-type", ownerId: chest.id, itemId: "130" },
-							]),
-						),
-					),
-				).toBe(true);
+				// Retain the counts for display without parsing a diagnostic string.
+				const rejection = yield* Effect.flip(
+					session.execute([
+						{ type: "chest-type", ownerId: chest.id, itemId: "130" },
+					]),
+				);
+				expect(rejection).toMatchObject({
+					problem: { kind: "containerSpace", occupied: 37, capacity: 36 },
+				});
 				expect(yield* session.snapshot).toEqual(before);
 				Object.assign(required(chests[0]), {
 					itemId: { toString: "not callable" },

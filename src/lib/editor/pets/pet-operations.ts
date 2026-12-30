@@ -9,6 +9,16 @@ import { petAppearanceKey, petAppearanceResource } from "./pet-appearance.ts";
 import { inspectPets, supportsPetRecord } from "./pet-data.ts";
 
 export class PetInvalid extends Data.TaggedError("PetInvalid")<{
+	// Keep a typed reason for the UI alongside the technical message.
+	readonly problem:
+		| "invalid"
+		| "emptyName"
+		| "identity"
+		| "load"
+		| "unsupported"
+		| "appearance"
+		| "missingName"
+		| "friendship";
 	readonly message: string;
 	readonly cause?: unknown;
 }> {}
@@ -50,11 +60,15 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 	const decoded = decode(input);
 	if (Result.isFailure(decoded))
 		return yield* new PetInvalid({
+			problem: "invalid",
 			message: "Choose a valid pet field value.",
 		});
 	const change = decoded.success;
 	if (change.kind === "name" && !(change.value.trim() !== ""))
-		return yield* new PetInvalid({ message: "The pet needs a name." });
+		return yield* new PetInvalid({
+			problem: "emptyName",
+			message: "The pet needs a name.",
+		});
 	const draft = yield* TransactionDraft;
 	const snapshot = yield* draft.read;
 	const graph = inspectPets(snapshot.state.document);
@@ -67,8 +81,13 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 		!supportsPetRecord(pet.raw)
 	)
 		return yield* new PetInvalid({
+			problem: "identity",
 			message: "This pet no longer has an unambiguous supported saved record.",
 		});
+	// Keep the saved identity in the transaction tag only. Presentation needs
+	// the original name and the validated edit, independent of the live pet.
+	const name = pet.raw.name ?? null;
+	const { petId: _id, ...edit } = change;
 	if (change.kind === "appearance") {
 		// Validate the pair against extracted Data/Pets, never a numeric range or
 		// the game's missing-breed fallback. A typo must not silently select breed 0.
@@ -76,6 +95,7 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 			Effect.mapError(
 				(cause) =>
 					new PetInvalid({
+						problem: "load",
 						message: "Pet appearance data could not be loaded.",
 						cause,
 					}),
@@ -86,6 +106,7 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 		);
 		if (!appearance)
 			return yield* new PetInvalid({
+				problem: "unsupported",
 				message: "Choose a supported pet appearance.",
 			});
 		const breed = pet.raw.whichBreed;
@@ -94,6 +115,7 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 			!(breed != null && breed !== "")
 		)
 			return yield* new PetInvalid({
+				problem: "appearance",
 				message: "This saved pet appearance is unreadable.",
 			});
 		// Reselecting the current pair must not create an Undo entry. The codec
@@ -107,6 +129,7 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 		// never invent friendship, and editing friendship must not invent a name.
 		if (pet.raw.name === undefined)
 			return yield* new PetInvalid({
+				problem: "missingName",
 				message: "This saved pet name is missing.",
 			});
 		pet.raw.name = change.value;
@@ -116,6 +139,7 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 			!Number.isSafeInteger(pet.raw.friendshipTowardFarmer)
 		)
 			return yield* new PetInvalid({
+				problem: "friendship",
 				message: "This saved pet friendship is unsupported.",
 			});
 		pet.raw.friendshipTowardFarmer = change.value;
@@ -123,6 +147,7 @@ export const setPet = Effect.fn("Pets.setPet")(function* (input: PetChange) {
 
 	yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: { kind: "pet-edit", name, edit },
 			label: `Update ${pet.raw.name ?? "pet"} ${change.kind}`,
 			tags: ["pets", `pet:${id}`],
 		}),

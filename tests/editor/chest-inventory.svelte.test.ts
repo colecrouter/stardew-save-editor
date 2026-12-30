@@ -444,7 +444,7 @@ it("finds a built-in fridge by its translated name and retains the saved locatio
 			{ target: { value: "réfrigérateur" } },
 		);
 		expect(
-			page.getByRole("option", { name: "FarmHouse - Réfrigérateur" }),
+			page.getByRole("option", { name: "Maison de ferme - Réfrigérateur" }),
 		).toBeTruthy();
 	} finally {
 		activeLanguage.set("en");

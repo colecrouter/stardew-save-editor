@@ -43,6 +43,10 @@ import { projectInventoryReview } from "./review-inventory.ts";
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
 interface ReviewRecord {
+	// Source identities and raw roles keep comparisons independent of locale.
+	readonly eventId?: string;
+	readonly farmerHost?: boolean;
+	readonly pet?: { readonly name: string | undefined };
 	readonly key: string;
 	readonly subject: string;
 	readonly label: string;
@@ -432,6 +436,7 @@ const definitions = {
 					return {
 						key: pet.key,
 						subject: "Pet",
+						pet: { name: pet.nameEditable ? pet.name : undefined },
 						label: pet.name,
 						fields: {
 							Name: pet.nameEditable ? pet.name : undefined,
@@ -502,6 +507,7 @@ const definitions = {
 				key: player.farmerId,
 				subject: player.name,
 				label: "Farm role",
+				farmerHost: player.host,
 				fields: { Role: player.host ? "Host" : "Farmhand", Home: player.home },
 			})),
 	},
@@ -537,6 +543,7 @@ const definitions = {
 					owner.seen.map((event) => ({
 						key: JSON.stringify([owner.farmerId, event.id]),
 						subject: owner.name,
+						eventId: event.id,
 						label: VanillaEventsById.get(event.id)?.name ?? `Event ${event.id}`,
 						fields: { Status: "Seen" },
 					})),
@@ -666,6 +673,12 @@ function compareRecords(
 			changes.push({
 				_tag: b ? "EntityAdded" : "EntityRemoved",
 				subject: target.subject,
+				// A removed record supplies its own identity even after its slot is gone.
+				...(target.pet && { pet: target.pet }),
+				...(target.eventId !== undefined && { eventId: target.eventId }),
+				...(target.farmerHost !== undefined && {
+					farmerHost: target.farmerHost,
+				}),
 				label: target.label,
 				...(target.qiOrderKey === undefined
 					? {}
@@ -684,6 +697,21 @@ function compareRecords(
 			changes.push({
 				_tag: "FieldChanged",
 				...calendarPair(a, b, label),
+				// Pair on the stable record key. Only the field being compared
+				// determines how to display its original and current values.
+				...(b.pet &&
+					(label === "Name" ||
+						label === "Friendship" ||
+						label === "Type" ||
+						label === "Breed") && { pet: { ...b.pet, field: label } }),
+				...(b.farmerHost !== undefined &&
+					a.farmerHost !== undefined &&
+					(label === "Role" || label === "Home") && {
+						farmerField: label,
+						...(label === "Role" && {
+							farmerRole: { before: a.farmerHost, after: b.farmerHost },
+						}),
+					}),
 				subject: b.subject,
 				label:
 					b.label === "Farm settings" ||

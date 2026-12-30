@@ -75,6 +75,26 @@ export function inventoryFeedback(
 			return "A selected slot is no longer available in its backpack. Choose the destination again.";
 		case "changedSlot":
 			return "A selected equipment location changed. Choose the destination again.";
+		case "transferSelection":
+			return "Choose the items to transfer";
+		case "transferDuplicate":
+			return "Selected item handles must be unique";
+		case "transferOwner":
+			return "A selected item no longer belongs to its inventory";
+		case "transferMissing":
+			return "A selected item is no longer available";
+		case "containerType":
+			return "This container's type cannot be changed";
+		case "binType":
+			return "Mini-Shipping Bins can only expand to a Chest";
+		case "binWallet":
+			return "This bin holds separate-wallet items that a Chest would not show.";
+		// Use labeled counts so a single free slot and an empty chest both
+		// read naturally, without inflecting two independent quantities.
+		case "transferSpace":
+			return `Not enough space in ${problem.owner}. Slots needed: ${problem.needed}. Free slots: ${problem.free}.`;
+		case "containerSpace":
+			return `The new container is too small. Occupied slots: ${problem.occupied}. Capacity: ${problem.capacity}.`;
 		case "organize":
 			return "This inventory cannot be organized safely";
 		case "slotUnavailable":

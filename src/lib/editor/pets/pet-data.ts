@@ -32,28 +32,28 @@ export const supportsPetRecord = (raw: KnownPet): raw is SavedPet =>
 
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
+export type PetRestriction = "unreadable" | "identity" | "unsupported";
 export interface PetView {
 	readonly key: string;
 	readonly id?: string | undefined;
 	readonly name: string;
 	readonly nameEditable: boolean;
-	readonly type: string;
-	readonly breed: string;
-	readonly location: string;
+	readonly type: string | undefined;
+	readonly breed: string | undefined;
+	readonly location: string | undefined;
 	readonly friendship?: number | undefined;
 	readonly appearance: {
 		readonly value?: string | undefined;
 		readonly available: boolean;
-		readonly reason?: string | undefined;
 	};
 	readonly supported: boolean;
-	readonly reason?: string | undefined;
+	readonly reason?: PetRestriction | undefined;
 }
 
 interface LocatedPet {
 	raw: KnownPet;
 	path: string;
-	location: string;
+	location: string | undefined;
 	id?: string | undefined;
 }
 
@@ -71,7 +71,7 @@ export function inspectPets(document: SaveDocument) {
 			return;
 		}
 		seen.add(value);
-		const location = value.name ?? "Unknown location";
+		const location = value.name;
 		// The codec has already validated list shapes and scalar types. Null
 		// slots represent saved nil entries and do not contribute an identity.
 		for (const [index, raw] of (value.characters ?? []).entries()) {
@@ -119,18 +119,18 @@ export function inspectPets(document: SaveDocument) {
 	return { pets, supported, counts };
 }
 
-/** Missing optional fields receive display-only defaults. Projection never
+/** Leave absent appearance and location values for the UI to describe. Projection never
  * fills them in, and independent fields keep their own editing availability. The saved pair
  * is enough for Review and can later be matched to the appearance catalog. */
 export function readPets(document: SaveDocument): PetView[] {
 	const graph = inspectPets(document);
 	return graph.pets.map(({ raw, id, path, location }) => {
 		const reason = !graph.supported
-			? "A saved location or character collection is unreadable."
+			? "unreadable"
 			: !(id != null && id !== "") || graph.counts.get(id) !== 1
-				? "This pet has a missing or duplicated saved identity."
+				? "identity"
 				: !supportsPetRecord(raw)
-					? "This pet class is read-only."
+					? "unsupported"
 					: undefined;
 		// A readable custom pair stays selected until the user deliberately
 		// replaces it. Missing components cannot be filled in implicitly.
@@ -145,8 +145,8 @@ export function readPets(document: SaveDocument): PetView[] {
 			id,
 			name: raw.name ?? "Unnamed pet",
 			nameEditable: raw.name !== undefined,
-			type: raw.petType ?? "Unknown pet type",
-			breed: breed ?? "Unknown",
+			type: raw.petType,
+			breed,
 			location,
 			friendship:
 				raw.friendshipTowardFarmer !== undefined &&
@@ -156,11 +156,6 @@ export function readPets(document: SaveDocument): PetView[] {
 			appearance: {
 				value: appearanceValue,
 				available: reason === undefined && appearanceValue !== undefined,
-				reason:
-					reason ??
-					(appearanceValue === undefined
-						? "The saved appearance is unreadable."
-						: undefined),
 			},
 			supported: reason === undefined,
 			reason,

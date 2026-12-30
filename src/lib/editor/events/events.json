@@ -721,11 +721,11 @@
 		"npcs": ["Pam"]
 	},
 	{
-		"id": "36",
-		"name": "Penny's 6 heart event / Completion of Pam's potato juice quest",
-		"description": "She tries cooking for the farmer.",
+		"id": "963313",
+		"name": "Completion of Pam's potato juice quest",
+		"description": "",
 		"location": "Pam & Penny's Trailer",
-		"npcs": ["Pam", "Penny"]
+		"npcs": ["Pam"]
 	},
 	{
 		"id": "611173",
@@ -745,6 +745,13 @@
 		"id": "35",
 		"name": "Penny's 4 heart event",
 		"description": "She and the farmer clean the trailer and Pam argues with her about it.",
+		"location": "Pam & Penny's Trailer",
+		"npcs": ["Penny"]
+	},
+	{
+		"id": "36",
+		"name": "Penny's 6 heart event",
+		"description": "She tries cooking for the farmer.",
 		"location": "Pam & Penny's Trailer",
 		"npcs": ["Penny"]
 	},

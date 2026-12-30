@@ -9,14 +9,14 @@
 	import StudyCheckbox from "../../ui/kit/StudyCheckbox.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import {
-		createInventoryDrag,
-		type InventoryDragSource,
-	} from "../inventory/inventory-drag.svelte.ts";
-	import {
 		inventoryFeedback,
 		qualityLabel,
 		restrictionLabel,
 	} from "../inventory/i18n/index.ts";
+	import {
+		createInventoryDrag,
+		type InventoryDragSource,
+	} from "../inventory/inventory-drag.svelte.ts";
 	import { inventoryQualities } from "../inventory/inventory-policy.ts";
 	import { createInventorySelection } from "../inventory/inventory-selection.svelte.ts";
 	import { createInventorySlotActions } from "../inventory/inventory-slot-actions.svelte.ts";
@@ -24,10 +24,18 @@
 	import type { InventorySlotView } from "../inventory/inventory-views.ts";
 	import InventoryGrid from "../inventory/InventoryGrid.svelte";
 	import InventorySlotDetails from "../inventory/InventorySlotDetails.svelte";
+	import { displayItemName, itemNames } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import QualityBadge from "../inventory/QualityBadge.svelte";
+	import { locationNames } from "../locations/location-names.ts";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
+	import {
+		locationCaption,
+		locationName,
+		storageOwner,
+		storageTypeName,
+	} from "./i18n/labels.svelte.ts";
 	import { createStorageDomain, searchStorage } from "./storage-domain.ts";
 	import { storageTypes } from "./storage-policy.ts";
 
@@ -41,26 +49,37 @@
 	// Scope both the controls and drag targets to the same owner when opened
 	// from the map. Writes still use Storage's normal commands and history.
 	const owners = $derived(
-		(view.current?.chests ?? []).filter(
-			(owner) => onlyOwnerId === undefined || owner.ownerId === onlyOwnerId,
-		),
+		(view.current?.chests ?? [])
+			.filter(
+				(owner) => onlyOwnerId === undefined || owner.ownerId === onlyOwnerId,
+			)
+			.map((owner) => storageOwner(owner, $itemNames, $locationNames)),
 	);
 	let search = $state("");
 	let location = $state("");
 	let pickedIds = $state<string[]>([]);
 	let selectMany = $state(false);
 	let busy = $state(false);
-	let error = $state("");
-	let addError = $state("");
+	// Preserve typed rejections so a locale switch updates visible feedback.
+	let error = $state.raw<{ readonly message: string }>();
+	let addError = $state.raw<{ readonly message: string }>();
 	let root = $state<HTMLDivElement>();
 	let inspector = $state<HTMLElement>();
 	const token = $props.id();
 	const inspectorId = `${token}-details`;
 	const containersId = `${token}-containers`;
-	const matches = $derived(searchStorage(owners, search));
+	// Keep the names available when the query was typed as aliases. Otherwise
+	// switching away from French could silently discard the current batch.
+	let searchNames = $state.raw<typeof $itemNames>({});
+	const matches = $derived(
+		searchStorage(owners, search, (item) => [
+			displayItemName(item, $itemNames),
+			displayItemName(item, searchNames),
+		]),
+	);
 	const matchIds = $derived(new Set(matches.map((row) => row.item.entityId)));
-	// Use the same display value for options and matching, including unnamed owners.
-	const unknownLocation = "Unknown location";
+	// Filter on stable saved keys. Translate the fallback only in the option text.
+	const unknownLocation = /* @wc-ignore */ "Unknown location";
 	const locations = $derived([
 		...new Set(owners.map((owner) => owner.location ?? unknownLocation)),
 	]);
@@ -102,8 +121,8 @@
 		onChoose: () => {
 			// Start newly selected details at the top of their own scroll pane.
 			if (inspector) inspector.scrollTop = 0;
-			error = "";
-			addError = "";
+			error = undefined;
+			addError = undefined;
 			drag.clearHighlight();
 		},
 	});
@@ -134,10 +153,9 @@
 		() => model,
 		selection,
 		(failure, action) => {
-			const message = inventoryFeedback(failure);
 			const pickerVisible = action === "add" && inspected?.empty === true;
-			error = pickerVisible ? "" : message;
-			addError = pickerVisible ? message : "";
+			error = pickerVisible ? undefined : failure;
+			addError = pickerVisible ? failure : undefined;
 		},
 		() => busy,
 		() => drag.clearHighlight(),
@@ -206,13 +224,13 @@
 		const version = selection.version;
 		const batch = pickedIds;
 		busy = true;
-		error = "";
-		addError = "";
+		error = undefined;
+		addError = undefined;
 		try {
 			const result = await action();
 			if (result && Result.isFailure(result)) {
 				if (selection.isCurrent(version) && pickedIds === batch)
-					error = result.failure.message;
+					error = result.failure;
 			}
 			// Organize can leave already sorted slots looking the same. Confirm
 			// completion while other storage actions keep their existing feedback.
@@ -346,16 +364,19 @@
 					class="study-input"
 					type="search"
 					bind:value={search}
+					oninput={() => {
+						searchNames = $itemNames;
+					}}
 					placeholder="Item name or ID"
 					onkeydown={(event) => {
-						if (event.key === "Escape") search = "";
+						if (event.key === /* @wc-ignore */ "Escape") search = "";
 					}}
 				/>
 			{/snippet}
 		</StudyField>
 		{#if onlyOwnerId === undefined}
 			<StudyField
-				label="Location"
+				label={locationCaption()}
 				description="Item search covers all locations."
 			>
 				{#snippet children(attributes)}
@@ -367,7 +388,7 @@
 					>
 						<option value="">All locations</option>
 						{#each locations as name (name)}
-							<option value={name}>{name}</option>
+							<option value={name}>{locationName(name, $locationNames)}</option>
 						{/each}
 					</select>
 				{/snippet}
@@ -394,8 +415,12 @@
 			<div class="selection-summary">
 				<span>
 					{pickedItems.length
-						? `${pickedItems.length} selected`
-						: `${visibleItems.length} visible items`}
+						? pickedItems.length === 1
+							? /* @wc-include */ "1 selected"
+							: `${pickedItems.length} selected`
+						: visibleItems.length === 1
+							? /* @wc-include */ "1 visible item"
+							: `${visibleItems.length} visible items`}
 				</span>
 				<StudyButton
 					disabled={!pickedIds.length}
@@ -412,7 +437,9 @@
 			</div>
 			<fieldset class="quality-actions">
 				<legend>
-					Quality of {pickedItems.length ? "selected" : "visible"} eligible items
+					{pickedItems.length
+						? "Quality of selected eligible items"
+						: "Quality of visible eligible items"}
 				</legend>
 				<div class="quality-buttons">
 					{#each inventoryQualities as quality (quality.value)}
@@ -449,7 +476,7 @@
 			tone="danger"
 			live="assertive"
 		>
-			<p>{error}</p>
+			<p>{inventoryFeedback(error)}</p>
 		</StudyAlert>
 	{/if}
 	<!-- Stable guidance keeps the chest grids in place as selection grows. -->
@@ -483,8 +510,9 @@
 							<div>
 								<h2 data-sentry-mask="">{owner.name}</h2>
 								<small>
-									{owner.location} · {owner.slots.filter((item) => !item.empty)
-										.length}/{owner.capacity ?? owner.slots.length} occupied
+									{locationName(owner.location, $locationNames)} · {owner.slots.filter(
+										(item) => !item.empty,
+									).length}/{owner.capacity ?? owner.slots.length} occupied
 								</small>
 							</div>
 						</div>
@@ -515,7 +543,7 @@
 										disabled={owner.slots.filter((item) => !item.empty).length >
 											type.capacity}
 									>
-										{type.name} · {type.capacity} slots
+										{storageTypeName(type, $itemNames)} · {type.capacity} slots
 									</option>
 								{/each}
 							</select>
@@ -527,7 +555,9 @@
 							disabled={controlsBusy ||
 								!owner.supported ||
 								!!owner.storage.expansionReason}
-							title={owner.storage.expansionReason}
+							title={owner.storage.expansionReason
+								? "This bin holds separate-wallet items that a Chest would not show."
+								: undefined}
 							onclick={() =>
 								void perform(() => domain.changeType(owner.ownerId, "130"))}
 						>
@@ -587,7 +617,7 @@
 				selected={inspected}
 				selectedOwner={selection.selectedOwner}
 				{actions}
-				error={addError}
+				error={inventoryFeedback(addError)}
 			>
 				{#snippet fallback()}
 					<p class="inspector-hint">

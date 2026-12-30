@@ -6,10 +6,6 @@
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
-	import { calendarTitle } from "../calendar/i18n/calendar.svelte.ts";
-	import { calendarRow } from "../calendar/i18n/history.svelte.ts";
-	import { inventoryRow } from "../inventory/i18n/history.svelte.ts";
-	import { inventoryTitle } from "../inventory/i18n/index.ts";
 	import { itemNames } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import {
@@ -18,13 +14,13 @@
 	} from "../quests/qi-order-templates.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
+	import { comparisonRow, comparisonTitle } from "./comparison-label.ts";
 	import { historyLabel, operationLabel } from "./history-label.ts";
 	import type {
 		ReviewChange,
 		ReviewFeature,
 		ReviewView,
 	} from "./review-contract.ts";
-	import { presentReviewChange } from "./review-presentation.ts";
 	import ReviewRawChange from "./ReviewRawChange.svelte";
 
 	let {
@@ -144,12 +140,7 @@
 			</StudyAlert>
 		{:else if comparison}
 			{#each comparison.groups as group (group.feature)}
-				{@const title =
-					group.feature === "calendar"
-						? calendarTitle()
-						: group.feature === "inventory"
-							? inventoryTitle()
-							: group.label}
+				{@const title = comparisonTitle(group.feature, group.label)}
 				<section
 					class="review-group"
 					aria-label={title}
@@ -312,12 +303,7 @@
 
 		<tbody>
 			{#each changes as change, index (index)}
-				{@const row =
-					"item" in change
-						? inventoryRow(change, $itemNames)
-						: change._tag === /* @wc-ignore */ "FieldChanged" && change.calendar
-							? calendarRow(change.calendar)
-							: presentReviewChange(change, templates)}
+				{@const row = comparisonRow(change, $itemNames, templates)}
 				<tr>
 					<th scope="row">
 						{row.label}

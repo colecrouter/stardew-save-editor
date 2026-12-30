@@ -6,23 +6,23 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
+	import { locationNames } from "../locations/location-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
+	import { storageOwner } from "../storage/i18n/labels.svelte.ts";
 	import { createStorageDomain } from "../storage/storage-domain.ts";
-	import { storageTypes } from "../storage/storageTypes.ts";
-	import { createInventoryDrag } from "./inventory-drag.svelte.ts";
 	import {
 		emptySlotLabel,
 		equipmentLabel,
 		inventoryFeedback,
 		restrictionLabel,
 	} from "./i18n/index.ts";
+	import { createInventoryDrag } from "./inventory-drag.svelte.ts";
 	import { createBackpackSelection } from "./inventory-selection.svelte.ts";
 	import { createInventorySlotActions } from "./inventory-slot-actions.svelte.ts";
 	import { isEquipmentSlot as isEquipment } from "./inventory-slot.ts";
 	import InventoryGrid from "./InventoryGrid.svelte";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
 	import InventorySlotDetails from "./InventorySlotDetails.svelte";
-	import { itemDescriptionKey } from "./item-description-key.ts";
 	import { displayItemName, itemNames } from "./item-names.ts";
 	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
 
@@ -45,32 +45,9 @@
 	// Localize only built-in containers. Preserve saved location identifiers,
 	// custom chest names and coordinates. Search and selection use this same view.
 	const chests = $derived(
-		(view.current?.chests ?? []).map((owner) => {
-			if (owner.location === undefined || owner.tile === undefined)
-				return owner;
-			if (owner.storage?.source === "fridge")
-				return { ...owner, name: `${owner.location} - Fridge` };
-			const type = storageTypes.find(
-				(entry) => entry.itemId === owner.storage?.typeId,
-			);
-			if (
-				!type ||
-				owner.name !== `${owner.location} - ${type.name}${owner.tile}`
-			)
-				return owner;
-			const name = displayItemName(
-				{
-					name: type.name,
-					descriptionKey: itemDescriptionKey({
-						_type: /* @wc-ignore */ "BigCraftable",
-						_key: type.itemId,
-						name: type.name,
-					}),
-				},
-				$itemNames,
-			);
-			return { ...owner, name: `${owner.location} - ${name}${owner.tile}` };
-		}),
+		(view.current?.chests ?? []).map((owner) =>
+			storageOwner(owner, $itemNames, $locationNames),
+		),
 	);
 	const owners = $derived([...backpacks, ...chests]);
 	let operationError = $state.raw<{ readonly message: string }>();
@@ -180,18 +157,7 @@
 				Selected item
 			</a>
 		</div>
-		<FarmerSelector
-			field={{
-				...farmerField,
-				label: "Farmer",
-				...(farmerField.reason
-					? {
-							reason:
-								"Farmers with missing or ambiguous identities cannot be selected.",
-						}
-					: {}),
-			}}
-		/>
+		<FarmerSelector field={farmerField} />
 	</div>
 	{#if (!backpack || !backpack.supported) && chests.length === 0}
 		<p role="status">

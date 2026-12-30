@@ -1,8 +1,11 @@
 import { calendarHistory } from "../calendar/i18n/history.svelte.ts";
+import { eventHistory } from "../events/i18n/history.svelte.ts";
+import { farmerHistory } from "../farmers/i18n/history.svelte.ts";
 import {
 	inventoryHistory,
 	type Names,
 } from "../inventory/i18n/history.svelte.ts";
+import { petHistory } from "../pets/i18n/history.svelte.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import {
 	headingOperations,
@@ -13,6 +16,9 @@ import {
 export function operationLabel(operation: ReviewMetadata, names: Names) {
 	const detail = operation.description;
 	if (!detail) return operation.label;
+	if (detail.kind === "event-edit") return eventHistory(detail);
+	if (detail.kind === "farmer-edit") return farmerHistory(detail);
+	if (detail.kind === "pet-edit") return petHistory(detail);
 	return detail.kind === "calendar-date" || detail.kind === "calendar-weather"
 		? calendarHistory(detail)
 		: inventoryHistory(detail, names);

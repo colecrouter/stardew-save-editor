@@ -7,31 +7,11 @@ internal sealed partial class CatalogGenerator
 {
     internal void WriteItemText(List<JObject> items, Func<string, string> pluralizeEnglish)
     {
-        // English is the unsuffixed game asset. Discover regional suffixes from
-        // the installed tables so the browser never needs game-specific tags.
-        WriteLanguage("", "en");
-        foreach (var path in Directory.EnumerateFiles(Path.Combine(content, "Strings"), "Objects.*.json"))
-        {
-            var tag = Path.GetFileNameWithoutExtension(path)["Objects.".Length..];
-            var language = tag.Split('-')[0];
-            if (!Regex.IsMatch(tag, "^[a-z]{2}-[A-Z]{2}$")) continue;
-            WriteLanguage("." + tag, language);
-        }
+        foreach (var (language, table) in LanguageTables("Objects"))
+            WriteLanguage(language, table);
 
-        void WriteLanguage(string suffix, string language)
+        void WriteLanguage(string language, Func<string, JObject?> Table)
         {
-            // Cache each table only for this language. Missing entries stay
-            // absent so the editor can fall back to English per field.
-            var tables = new Dictionary<string, JObject?>();
-            JObject? Table(string asset)
-            {
-                if (!tables.TryGetValue(asset, out var table))
-                {
-                    var file = Path.Combine(content, asset.Replace('\\', '/') + suffix + ".json");
-                    tables[asset] = table = File.Exists(file) ? JObject.Parse(File.ReadAllText(file)) : null;
-                }
-                return table;
-            }
             string Resolve(JToken? value) => Text(value).StartsWith("[LocalizedText ", StringComparison.Ordinal)
                 ? Text(LocalizedText(Text(value), Table)) : Text(value);
 

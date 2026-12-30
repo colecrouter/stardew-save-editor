@@ -7,13 +7,22 @@ import {
 	recordAnnotatedOperation,
 	withReviewMetadata,
 } from "../session/transaction-annotations.ts";
-import { inspectFarmerRoster } from "./farmer-roster-data.ts";
+import { inspectFarmerRoster, rosterReasons } from "./farmer-roster-data.ts";
 
+// Keep existing diagnostic messages for callers outside the localized roster.
+export const swapReasons = {
+	...rosterReasons,
+	selection: "Choose two current farmers.",
+	missing: "A selected farmer is no longer available.",
+	host: "The roster needs a host.",
+	assignment: "A saved home assignment is unavailable.",
+	invalidHost: "The selected farmer cannot become the host.",
+} as const;
 export class FarmerRosterInvalid extends Data.TaggedError(
 	"FarmerRosterInvalid",
-)<{ readonly message: string }> {}
-const invalid = (message: string) =>
-	Result.fail(new FarmerRosterInvalid({ message }));
+)<{ readonly message: string; readonly issue?: keyof typeof swapReasons }> {}
+const invalid = (issue: keyof typeof swapReasons) =>
+	Result.fail(new FarmerRosterInvalid({ issue, message: swapReasons[issue] }));
 
 /** Swap named farmer records while homes, cabins and cellars remain assigned to slots.
  * Callers supply a private draft; a later rejection must discard the whole snapshot. */
@@ -23,23 +32,21 @@ export function applyFarmerSwap(
 	targetId: string,
 ): Result.Result<void, FarmerRosterInvalid> {
 	const roster = inspectFarmerRoster(document);
-	if (!roster.supported)
-		return invalid(roster.reason ?? "The farmer roster is unsupported.");
+	if (roster.issue !== undefined) return invalid(roster.issue);
 	if (typeof sourceId !== "string" || typeof targetId !== "string")
-		return invalid("Choose two current farmers.");
+		return invalid("selection");
 	const source = roster.active.findIndex(
 			(farmer) => roster.idOf(farmer) === sourceId,
 		),
 		target = roster.active.findIndex(
 			(farmer) => roster.idOf(farmer) === targetId,
 		);
-	if (source < 0 || target < 0)
-		return invalid("A selected farmer is no longer available.");
+	if (source < 0 || target < 0) return invalid("missing");
 	if (source === target) return Result.succeed(undefined);
 	const ordered = [...roster.active],
 		a = ordered[source],
 		b = ordered[target];
-	if (!a || !b) return invalid("A selected farmer is no longer available.");
+	if (!a || !b) return invalid("missing");
 	ordered[source] = b;
 	ordered[target] = a;
 	// Preserve unnamed cabin placeholders at their original serialized indices.
@@ -49,11 +56,10 @@ export function applyFarmerSwap(
 		(farmer?.name?.trim() ?? "") !== "" ? (ordered[next++] ?? farmer) : farmer,
 	);
 	const host = ordered[0];
-	if (!host) return invalid("The roster needs a host.");
+	if (!host) return invalid("host");
 	for (const [index, farmer] of ordered.entries()) {
 		const home = roster.homeBySlot[index];
-		if (!(home != null && home !== ""))
-			return invalid("A saved home assignment is unavailable.");
+		if (!(home != null && home !== "")) return invalid("assignment");
 		Object.assign(farmer, { homeLocation: home });
 		if (index === 0) continue;
 		const cabin = roster.cabins.find(
@@ -70,8 +76,7 @@ export function applyFarmerSwap(
 	}
 	// Promotion must retain the same playable host envelope enforced on import.
 	// Named cabin records may still lack money or inventory data.
-	if (!isHostFarmer(host))
-		return invalid("The selected farmer cannot become the host.");
+	if (!isHostFarmer(host)) return invalid("invalidHost");
 	document.SaveGame.player = host;
 	document.SaveGame.farmhands = hands;
 	// Transfer existing cellar/home pairs with the physical slots. Sparse cellar
@@ -117,6 +122,7 @@ export const swapFarmers = Effect.fn("Farmers.swap")(function* (
 		inventory.swapFarmers(sourceId, targetId),
 	).pipe(
 		withReviewMetadata({
+			description: { kind: "farmer-edit" },
 			label: "Reassign farmer slots",
 			tags: [
 				"farmers",

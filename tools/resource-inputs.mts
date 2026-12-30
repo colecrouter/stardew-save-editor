@@ -53,6 +53,23 @@ const inputs: ResourceInput[] = [
 		"floor-swatches",
 		{ owner: "src/lib/editor/locations/flooring.ts", fixture: true },
 	],
+	// Older exports omit these labels. Unknown locations keep their saved IDs.
+	[
+		"location-names-en",
+		{
+			owner: "src/lib/editor/locations/location-names.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
+	[
+		"location-names-fr",
+		{
+			owner: "src/lib/editor/locations/location-names.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
 	[
 		"location-weather",
 		{ owner: "src/lib/editor/calendar/locationWeather.ts", fixture: true },

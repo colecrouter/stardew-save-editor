@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 
 import { readEvents } from "../../src/lib/editor/events/event-operations.ts";
 import { VanillaEvents } from "../../src/lib/editor/events/Events.ts";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -233,5 +234,92 @@ it("bounds mounted controls while search and grouping cover shared events across
 		expect(page.queryByRole("checkbox", { name: event.name })).toBeNull();
 	} finally {
 		await opened.dispose();
+	}
+});
+
+// The editable ID and the filter are independent drafts. Translating the form
+// must preserve both, including the exact spelling of mod-provided IDs.
+it("keeps Events search and ID drafts while switching to French", async () => {
+	const opened = await openEvents();
+	const { page, model } = opened;
+	try {
+		const search = requireInstance(
+			page.getByRole("searchbox", { name: "Search events" }),
+			HTMLInputElement,
+		);
+		const id = requireInstance(
+			page.getByRole("textbox", { name: "Event ID to mark as seen" }),
+			HTMLInputElement,
+		);
+		await fireEvent.input(search, { target: { value: "Mod.Host_Event" } });
+		await fireEvent.input(id, { target: { value: "Mod.New_Event" } });
+		activeLanguage.set("fr");
+		expect(
+			await page.findByRole("searchbox", { name: "Rechercher des événements" }),
+		).toBe(search);
+		expect(
+			page.getByRole("textbox", {
+				name: "Identifiant de l’événement à marquer comme vu",
+			}),
+		).toBe(id);
+		expect(id.value).toBe("Mod.New_Event");
+		expect(search.value).toBe("Mod.Host_Event");
+		expect(
+			page.getByRole("button", { name: "Retirer Mod.Host_Event" }),
+		).toBeTruthy();
+		await fireEvent.click(
+			page.getByRole("button", { name: "Marquer comme vu" }),
+		);
+		await waitFor(() => expect(id.value).toBe(""));
+		expect(
+			(await model.snapshot()).document.SaveGame.player.eventsSeen,
+		).toContain("Mod.New_Event");
+	} finally {
+		await opened.dispose();
+		activeLanguage.set("en");
+	}
+});
+
+it("keeps a bilingual search and the same event checkbox across venue translations", async () => {
+	const opened = await openEvents();
+	const { page, model } = opened;
+	try {
+		const search = page.getByRole("searchbox", { name: "Search events" });
+		await fireEvent.change(page.getByRole("combobox", { name: "Group by" }), {
+			target: { value: "location" },
+		});
+		// Search French prose while the editor still displays English. The
+		// description singles out one event at Pierre's shop.
+		await fireEvent.input(search, {
+			target: { value: "aventures du roi de la prairie" },
+		});
+		const box = page.getByRole("checkbox", { name: "Abigail's 2 heart event" });
+		const venue = page.getByRole("region", {
+			name: "Pierre's General Store events",
+		});
+		activeLanguage.set("fr");
+		const frenchName = "Événement à 2 cœurs d’Abigail";
+		expect(await page.findByRole("checkbox", { name: frenchName })).toBe(box);
+		expect(
+			page.getByRole("region", { name: /Magasin général de Pierre/ }),
+		).toBe(venue);
+		expect(page.getByText(/Aventures du roi de la prairie/i)).toBeTruthy();
+
+		// Both venue spellings and the English source remain searchable.
+		for (const value of [
+			"Magasin general de Pierre",
+			"Pierre's General Store",
+			"Journey of the Prairie King",
+		]) {
+			await fireEvent.input(search, { target: { value } });
+			expect(page.getByRole("checkbox", { name: frenchName })).toBe(box);
+		}
+		await fireEvent.click(box);
+		expect(
+			(await model.snapshot()).document.SaveGame.player.eventsSeen,
+		).toEqual(["Mod.Host_Event"]);
+	} finally {
+		await opened.dispose();
+		activeLanguage.set("en");
 	}
 });

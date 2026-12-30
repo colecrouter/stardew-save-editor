@@ -1,0 +1,59 @@
+import { fromStore } from "svelte/store";
+
+import { activeLanguage } from "../../../i18n/active-language.ts";
+import type {
+	EntityReviewChange,
+	FieldReviewChange,
+} from "../../review/review-contract.ts";
+import {
+	presentReviewChange,
+	type ReviewRow,
+} from "../../review/review-presentation.ts";
+import type { EventReview } from "../event-review.ts";
+import { eventText } from "../event-text.ts";
+import { VanillaEventsById } from "../Events.ts";
+
+const language = fromStore(activeLanguage);
+const labels = $derived({
+	title: "Events",
+	// Each side describes one event. The Events filter describes several.
+	seen: /* @wc-context: Status of one event */ "Seen",
+	unseen: /* @wc-context: Status of one event */ "Not seen",
+});
+
+export function eventTitle() {
+	return labels.title;
+}
+
+// Use the same catalog as the editor, retaining the ID to distinguish
+// similarly named scenes and to identify events missing from the wiki.
+function eventLabel(id: string) {
+	const event = VanillaEventsById.get(id);
+	return event
+		? /* @wc-include */ `${eventText(event, language.current).name} (#${id})`
+		: `Event ${id}`;
+}
+
+export function eventHistory(detail: EventReview) {
+	const title = eventLabel(detail.id);
+	return detail.seen ? `Mark ${title} as seen` : `Mark ${title} as not seen`;
+}
+
+export function eventRow(
+	change: EntityReviewChange | FieldReviewChange,
+): ReviewRow {
+	// The seen list models membership, not whether a cutscene was played.
+	// Leave any unrelated field changes to the generic renderer.
+	if (
+		change._tag === /* @wc-ignore */ "FieldChanged" ||
+		change.eventId === undefined
+	)
+		return presentReviewChange(change);
+	const added = change._tag === /* @wc-ignore */ "EntityAdded";
+	return {
+		label: eventLabel(change.eventId),
+		context: change.subject,
+		before: added ? labels.unseen : labels.seen,
+		after: added ? labels.seen : labels.unseen,
+	};
+}

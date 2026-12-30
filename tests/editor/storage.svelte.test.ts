@@ -3,14 +3,16 @@ import { Atom } from "effect/reactivity";
 import { expect, it } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import StorageHarness from "./StorageHarness.svelte";
+import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
-it("searches across chests, picks eligible items and changes quality with one Undo", async () => {
+function storageFixture() {
 	const document = editorFixture();
 	const item = (name: string) => {
 		const value = createCatalogItem(name);
@@ -47,6 +49,49 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			value: raw,
 		})),
 	});
+	return document;
+}
+
+it("keeps a French item search and the selected batch when switching to English", async () => {
+	const opened = await openTestEditor(storageFixture());
+	const page = render(StorageHarness, { model: opened.model });
+	try {
+		activeLanguage.set("fr");
+		const search = await page.findByRole("searchbox", {
+			name: "Rechercher un objet stocké",
+		});
+		// Wait for the game's names before typing. Only the generated location
+		// prefix changes. The saved chest name remains intact.
+		const wood = await page.findByRole("button", {
+			name: /Emplacement 2.*Bois/,
+		});
+		await fireEvent.input(search, { target: { value: "Bois" } });
+		await page.findByText("1 objet visible");
+		expect(
+			await page.findByRole("heading", { name: /Ferme - Apple Storage/ }),
+		).toBeTruthy();
+		await fireEvent.click(
+			page.getByRole("checkbox", { name: "Sélectionner plusieurs objets" }),
+		);
+		await fireEvent.click(wood);
+		await page.findByText("1 objet sélectionné");
+		activeLanguage.set("en");
+		await page.findByText("1 selected");
+		expect(page.getByRole("searchbox", { name: "Search stored items" })).toBe(
+			search,
+		);
+		expect(
+			page.getByRole("button", { name: "Slot 2: Wood", pressed: true }),
+		).toBe(wood);
+	} finally {
+		page.unmount();
+		activeLanguage.set("en");
+		await opened.close();
+	}
+});
+
+it("searches across chests, picks eligible items and changes quality with one Undo", async () => {
+	const document = storageFixture();
 	const opened = await openTestEditor(document),
 		page = render(StorageHarness, { model: opened.model });
 	try {
@@ -255,6 +300,59 @@ it("searches across chests, picks eligible items and changes quality with one Un
 		expect(location.value).toBe("");
 	} finally {
 		page.unmount();
+		await opened.close();
+	}
+});
+
+it("translates both ends of a stored item move without rewriting custom chest names", async () => {
+	const opened = await openTestEditor(storageFixture());
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		const [source, target] = readChests(
+			await opened.model.snapshot(),
+			testItemMetadata,
+		);
+		if (!source || !target) throw new Error("Expected two storage containers");
+		// Move the wood into an empty slot. Both chests remain in the save,
+		// so Review should compare the two positions for this same item.
+		await opened.model.commands.execute([
+			{
+				type: "item-move",
+				ownerId: source.ownerId,
+				slot: 1,
+				toOwnerId: target.ownerId,
+				toSlot: 2,
+			},
+		]);
+		await fireEvent.click(page.getByRole("link", { name: "Review changes" }));
+		await fireEvent.click(
+			await page.findByText("Edit history", { selector: "summary" }),
+		);
+		const heading = await page.findByText(
+			/Move item from Farm - Apple Storage.*Farm - Berry Storage/,
+			{ selector: "strong" },
+		);
+		activeLanguage.set("fr");
+		await waitFor(() =>
+			expect(heading.textContent).toMatch(
+				/Déplacement d’un objet de Ferme - Apple Storage.*Ferme - Berry Storage/,
+			),
+		);
+		await page.findByRole("cell", {
+			name: "Ferme - Apple Storage (0, 0) · Emplacement 2",
+		});
+		await page.findByRole("cell", {
+			name: "Ferme - Berry Storage (1, 0) · Emplacement 3",
+		});
+		// The notice uses the recorded move, even though the item is back
+		// in its original chest by the time the message appears.
+		await fireEvent.click(page.getByRole("button", { name: "Annuler" }));
+		await page.findByText(
+			/Modification annulée.*Ferme - Apple Storage.*Ferme - Berry Storage/,
+		);
+	} finally {
+		page.unmount();
+		activeLanguage.set("en");
 		await opened.close();
 	}
 });

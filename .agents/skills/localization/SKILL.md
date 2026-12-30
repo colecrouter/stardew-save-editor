@@ -22,6 +22,8 @@ and the guide for the target language, currently [French](references/languages/f
 5. Translate complete messages. Give the translator control of order, number,
    agreement, and punctuation. Fix fragile source fragments before translating.
 
+For wiki-derived titles and descriptions, follow the [editorial content guidance](references/architecture.md#editorial-content). Keep each entry brief and recognizable.
+
 ## Review
 
 Reconstruct the intended behavior from the control and its handler before
@@ -34,3 +36,30 @@ AGENTS.md. Exercise switching languages with edits open, narrow and wide
 layouts, keyboard labels, empty results, and representative counts. Report
 what was exercised and unresolved cases. Reserve native-reviewed status for
 wording reviewed by a fluent human.
+
+## Page conversion checklist
+
+Give each agent ownership of an interaction from the page through its saved
+effects. Include these checks in the assignment and report any gaps at handoff.
+
+- Cover navigation, headings, controls, tooltips, keyboard and accessible names,
+  counts, filters, search, loading, empty, disabled and confirmation states.
+- Trace dynamic game names, custom text and missing resources. Keep IDs stable
+  across language changes. Check search and selection with an open draft.
+- Exercise validation, rejected edits, correction, success notices and unrelated
+  failures. Preserve technical diagnostics and localize known causes at display.
+- Follow every write path, including batches and legacy commands. Capture typed
+  display facts at commit time. Check Edit history headings, expanded operations,
+  explicit group labels, Undo and Redo notices in both languages.
+- Check Review separately against the original and final saves. Translate group
+  titles, row captions, context, and before/after values for additions, edits and
+  removals. Verify that later renames, moves or history eviction cannot rewrite
+  earlier entries. Restoring a value clears its net difference but retains history.
+- Add regression tests with a live language switch, preserve undo boundaries and
+  saved values, and report validation and remaining English surfaces. Mark
+  inapplicable items explicitly for read-only pages.
+
+For parallel work, assign one integrator to shared schemas, presentation dispatch,
+catalog extraction, translation conflicts, full validation and the signed commit.
+Each feature owner supplies translations with context, tests and the shared
+integration requirements. Avoid concurrent writes to the shared PO files.

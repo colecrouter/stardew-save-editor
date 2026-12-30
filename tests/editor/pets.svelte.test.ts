@@ -6,6 +6,7 @@ import {
 	petAppearanceResource,
 } from "../../src/lib/editor/pets/pet-appearance.ts";
 import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
@@ -225,5 +226,54 @@ it("keeps saved pet fields available while breed choices and icons load", async 
 	} finally {
 		request.mockRestore();
 		await opened?.dispose();
+	}
+});
+
+it("translates an open pet edit without changing the saved appearance or clearing a rejection", async () => {
+	const document = withPets(editorFixture());
+	// A player can choose a name that also happens to be a game identifier.
+	fixturePet(document).name = "Cat";
+	const opened = await renderTestWorkspace(document, "Pets");
+	const { page, model } = opened;
+	try {
+		const before = await model.snapshot();
+		const dog = within(page.getByRole("region", { name: "Miso" }));
+		const selector = requireInstance(
+			await dog.findByRole("combobox", { name: "Appearance" }),
+			HTMLSelectElement,
+		);
+		const friendship = requireInstance(
+			dog.getByRole("spinbutton", { name: "Friendship" }),
+			HTMLInputElement,
+		);
+		friendship.focus();
+		await fireEvent.input(friendship, { target: { value: "1001" } });
+		await dog.findByText("Choose a valid pet field value.");
+
+		activeLanguage.set("fr");
+		await dog.findByText("Choisissez une valeur valide pour cet animal.");
+		expect(dog.getByRole("spinbutton", { name: "Amitié" })).toBe(friendship);
+		expect(friendship.getAttribute("aria-invalid")).toBe("true");
+		expect(dog.getByRole("combobox", { name: "Apparence" })).toBe(selector);
+		expect(selector.value).toBe(petAppearanceKey("Dog", "custom-breed"));
+		expect(selector.selectedOptions[0]?.textContent).toBe(
+			"Personnalisée (Chien — race custom-breed)",
+		);
+		expect(
+			within(page.getByRole("region", { name: "Cat" })).getByText(
+				"Chat · Race 0 · Ferme",
+			),
+		).toBeTruthy();
+
+		// Correcting to the original points should clear the error without a write.
+		await fireEvent.input(friendship, { target: { value: "400" } });
+		await fireEvent.blur(friendship);
+		await waitFor(() =>
+			expect(friendship.hasAttribute("aria-invalid")).toBe(false),
+		);
+		expect((await model.snapshot()).document).toEqual(before.document);
+	} finally {
+		activeLanguage.set("en");
+		await opened.dispose();
 	}
 });

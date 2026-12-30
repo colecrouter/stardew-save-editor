@@ -8,6 +8,7 @@ internal static class CatalogTests
     public static void Run()
     {
         CheckLocalizedItemText();
+        CheckLocationNames();
         // These small input/output cases were captured from the original focused
         // TypeScript tests before removing that implementation. They exercise the
         // C# code directly, without requiring copyrighted game data or a display.
@@ -88,6 +89,35 @@ internal static class CatalogTests
             if (Lookup("item-names-en") != "Apple wine" || Lookup("item-names-fr") != "Vin d’abricot"
                 || Lookup("item-descriptions-fr") != "Avec abricot." || Lookup("item-descriptions") != "Made with apple.")
                 throw new Exception("Localized artisan text must retain the same lookup identity in each language.");
+        }
+        finally { root.Delete(true); }
+    }
+
+    private static void CheckLocationNames()
+    {
+        // Test language discovery with no item tables. Missing text must stay
+        // absent in French so a caller can choose its own fallback.
+        var root = Directory.CreateTempSubdirectory("location-names-");
+        try
+        {
+            var strings = root.CreateSubdirectory("Strings");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.json"),
+                """{"Town":"Town","Shop":"Shop","Name":"{0} Farm"}""");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.fr-FR.json"),
+                """{"Town":"Ville ","Name":"Ferme {0}"}""");
+            File.WriteAllText(Path.Combine(strings.FullName, "WorldMap.fr-FR.json"),
+                """{"GingerIsland_East_JungleHut":"Hutte"}""");
+            var locations = Object(
+                ("Town", Object(("DisplayName", @"[LocalizedText Strings\StringsFromCSFiles:Town]"))),
+                ("SeedShop", Object(("DisplayName", @"[LocalizedText Strings\StringsFromCSFiles:Shop]"))),
+                ("Farm_Standard", Object(("DisplayName", @"[LocalizedText Strings\StringsFromCSFiles:Name]"))),
+                ("FarmHouse", new JObject()));
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteLocationNames(locations);
+            JObject ReadNames(string language) =>
+                JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, $"location-names-{language}.json")));
+            if (!JToken.DeepEquals(ReadNames("en"), Object(("Town", "Town"), ("SeedShop", "Shop"))) ||
+                !JToken.DeepEquals(ReadNames("fr"), Object(("Town", "Ville"), ("IslandHut", "Hutte"))))
+                throw new Exception("Location labels must keep vanilla IDs and omit unresolved or dynamic text.");
         }
         finally { root.Delete(true); }
     }

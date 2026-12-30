@@ -43,8 +43,10 @@
 		previewFarmGroupMove,
 		summarizeFarmGroupSelection,
 	} from "./group-move.ts";
+	import { locationPathLabel } from "./i18n/labels.svelte.ts";
 	import { furnitureAtTile, objectMapTile } from "./inspection.ts";
 	import type { LocationPanel, MapSelection, MapTile } from "./interaction.ts";
+	import { locationNames } from "./location-names.ts";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
 	import type { LocationMap } from "./map.ts";
@@ -1967,7 +1969,10 @@
 				}}
 			>
 				{#each locations as row (row.id)}
-					<option value={row.id}>{row.name}</option>
+					<!-- Keep the save identity selected as translated names arrive. -->
+					<option value={row.id}>
+						{locationPathLabel(row.name, $locationNames)}
+					</option>
 				{/each}
 			</select>
 		</label>

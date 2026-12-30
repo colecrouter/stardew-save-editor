@@ -1,0 +1,857 @@
+{
+	"1": {
+		"name": "Événement à 2 cœurs d’Abigail",
+		"description": "Elle vous propose de jouer avec elle aux Aventures du roi de la prairie.",
+		"sourceHash": "c3c6e020e81416b60feab8321f3b23b274098e9bab0f8935d338760162ec1376"
+	},
+	"2": {
+		"name": "Événement à 4 cœurs d’Abigail",
+		"description": "Elle joue de la flûte sous la pluie.",
+		"sourceHash": "bdbd8dc2f32a021a573804e1413ec0823b52f8cdb9d15a5c8d61a4abf5256dec"
+	},
+	"4": {
+		"name": "Événement à 6 cœurs d’Abigail",
+		"description": "Elle se dispute avec Pierre à propos de son rêve de devenir aventurière.",
+		"sourceHash": "79aef13874a90bf49be65c4fdc8ba1c6c8f5ad25a4af332a631bf0d87fa239be"
+	},
+	"3": {
+		"name": "Événement à 8 cœurs d’Abigail",
+		"description": "Elle sort une planche de ouija qui commence à épeler un message.",
+		"sourceHash": "dcf7b04b0177abee9bb37410141df4b40750a950d04063078867c54775bd2528"
+	},
+	"5": {
+		"name": "Suite de l’événement à 8 cœurs d’Abigail",
+		"description": "Elle s’excuse pour ce qui s’est passé lors de l’événement à 8 cœurs.",
+		"sourceHash": "bc0082c7ea4d07ac13bf1e012c68a7747605921b4e96d5a80d6b74ee86f1884f"
+	},
+	"901756": {
+		"name": "Événement à 10 cœurs d’Abigail",
+		"description": "Elle tente d’explorer les mines, mais prend peur.",
+		"sourceHash": "6f685ad0614dfc37e649a4d8d3c659d242605c9e74f6f25d8c4db75ab2d3f217"
+	},
+	"6963327": {
+		"name": "Événement à 14 cœurs d’Abigail",
+		"description": "Elle vous sauve d’un golem sauvage.",
+		"sourceHash": "ae3040ef28727c243a8f6f62044d09670fb87c119df55ea9d732af2c80f657d8"
+	},
+	"20": {
+		"name": "Événement à 2 cœurs d’Alex",
+		"description": "Il échange quelques passes de gridball avec vous.",
+		"sourceHash": "689f77607ba396cac6f0f27259c048a3146ba343f6e7709081ff9b6f5b5df844"
+	},
+	"2481135": {
+		"name": "Événement à 4 cœurs d’Alex",
+		"description": "Il vous parle de son père et vous présente son chien Dusty.",
+		"sourceHash": "e8005c10ee4580a710903934713199830c71185f875c234436c93c231dff7c94"
+	},
+	"21": {
+		"name": "Événement à 5 cœurs d’Alex",
+		"description": "Il vous parle de livres et vous confie ses inquiétudes.",
+		"sourceHash": "916dd97bcb949ea891aa4da9f49802a0ac7de7c16671ec079be130da102baad0"
+	},
+	"2119820": {
+		"name": "Événement à 6 cœurs d’Alex",
+		"description": "Il réfléchit à son comportement et vous présente ses excuses.",
+		"sourceHash": "335f8f7e9d113c9d6fde9a0cae383a43297b5024706cf9f3890fd1dcf9109058"
+	},
+	"288847": {
+		"name": "Événement à 8 cœurs d’Alex",
+		"description": "Vous le trouvez avec une boîte à musique et il vous parle de sa mère.",
+		"sourceHash": "6d51f3638bf45f97ef32abdf431665e6f25bc08ac4290cd744aa729383456b8d"
+	},
+	"911526": {
+		"name": "Événement à 10 cœurs d’Alex",
+		"description": "Il vous invite à un dîner en tête à tête.",
+		"sourceHash": "0957e8be63d36b0cf70dc2751c837ca6b13e04f17d5d35a55a6cc61304cc1b49"
+	},
+	"3917587": {
+		"name": "Préparatifs de l’événement à 14 cœurs d’Alex (1/2)",
+		"description": "Il vous demande 5 000 po pour un projet secret.",
+		"sourceHash": "ec992e52c8a587e9aefb205596fff8193a684f2ee64953a11bd5db08df308484"
+	},
+	"3917589": {
+		"name": "Préparatifs de l’événement à 14 cœurs d’Alex (2/2)",
+		"description": "On vous rappelle de passer au saloon.",
+		"sourceHash": "0c61a7bdc2305d6a83b8a2e628439ddd8b50d5f58c1d21e00591a1923149bf76"
+	},
+	"3917590": {
+		"name": "Événement à 14 cœurs d’Alex",
+		"description": "Il aménage l’arrière-salle du saloon pour regarder les matchs de gridball à la télévision.",
+		"sourceHash": "68c137480e3927a1a9e5b86483b9c85fef37d2e762564be1234eb8183b2f1d35"
+	},
+	"719926": {
+		"name": "Événement à 2 cœurs de Caroline",
+		"description": "Elle se détend et vous prépare une tasse de thé.",
+		"sourceHash": "a2a2b034615d419bde22be0f951d31ca9bce5579d37ae6ca1be047196ed7b6cc"
+	},
+	"17": {
+		"name": "Événement à 6 cœurs de Caroline",
+		"description": "Elle se dispute avec Abigail au sujet de ses attentes.",
+		"sourceHash": "9a5be63890f9677be330f1581acbc09fc41a6465178c714aedc42f1ebbb5df0b"
+	},
+	"97": {
+		"name": "Événement à 3 cœurs de Clint",
+		"description": "Il vous demande conseil pour aborder Emily.",
+		"sourceHash": "5df9e66d8e0cb4f255dbe1cbabd8ed7819c4e1254db8bf344eafad3f0d2c185f"
+	},
+	"101": {
+		"name": "Événement à 6 cœurs de Clint",
+		"description": "Il propose à Emily de sortir avec lui.",
+		"sourceHash": "d750d052d880721d789aa1a0416892e4d66061ac425c63a80655a9b0a896218d"
+	},
+	"992553": {
+		"name": "Clint vous donne les plans de la fournaise",
+		"description": "",
+		"sourceHash": "1f175f8bf476d1dd0a413171a5162c7866851891758c0b28fd630c7536309db5"
+	},
+	"25": {
+		"name": "Événement à 6 cœurs de Demetrius",
+		"description": "Chargé d’acheter des fruits, il revient du magasin avec des tomates.",
+		"sourceHash": "ddb4fde8ea6f9fb0423e3801449f5d6c6593528c655870f7292c58fdd31c73e7"
+	},
+	"65": {
+		"name": "Demetrius vous propose de choisir entre des champignons et des chauves-souris frugivores pour la grotte",
+		"description": "",
+		"sourceHash": "1aaede16207476419a4706a1ade76489a3ea71bf3ea5c01f98c3ccbc9d2c5b1a"
+	},
+	"691039": {
+		"name": "Événement à 1 cœur du Nain",
+		"description": "Le Nain et Krobus se disputent au sujet des guerres élémentaires. Le Sorcier intervient.",
+		"sourceHash": "869665c1dde940ec34ad9ddc12e3c95fce08c1fc1e5c3be76e74686e766ecad2"
+	},
+	"39": {
+		"name": "Événement à 2 cœurs d’Elliott",
+		"description": "Il vous confie son rêve de devenir écrivain et vous demande ce que vous aimez lire.",
+		"sourceHash": "ab5f0a52d1cc57412c7b3d4db836df59f433f28cf725a80cce795c9978e9cfa6"
+	},
+	"40": {
+		"name": "Événement à 4 cœurs d’Elliott",
+		"description": "Il vous offre un verre et propose de porter un toast.",
+		"sourceHash": "c2c035f448b9e8a21221eaf815d7ec6f5ccf37a2ce01234a4b7f1b57bb3aefab"
+	},
+	"423502": {
+		"name": "Événement à 6 cœurs d’Elliott",
+		"description": "Il joue du piano pour vous.",
+		"sourceHash": "9d709b6550add707a717378854941bdf1c7d06c7d8a969d209bdb39d57e7c9f2"
+	},
+	"1848481": {
+		"name": "Événement à 8 cœurs d’Elliott",
+		"description": "Il donne une lecture publique de son nouveau roman.",
+		"sourceHash": "864772a950dddf36f557c48f96852f83332a1e66efae71670521b35404965089"
+	},
+	"43": {
+		"name": "Événement à 10 cœurs d’Elliott",
+		"description": "Son livre terminé, il vous invite à faire un tour en barque.",
+		"sourceHash": "50182cf50df4a45021c13d6f6ec16482bec98cba55d3bafd1797559a505e934d"
+	},
+	"3912125": {
+		"name": "Événement à 14 cœurs d’Elliott",
+		"description": "Il vous annonce sa prochaine tournée de promotion.",
+		"sourceHash": "fa3b13cb00f27cc7191c908645ce4ab9eeb328ce94d4c882ee71256b6f94e0cc"
+	},
+	"3912132": {
+		"name": "Suite de l’événement à 14 cœurs d’Elliott",
+		"description": "Il rentre à la maison.",
+		"sourceHash": "8569400b5d8a234ce3f76b1bb948df4352e4104b0a29e848e3a56102e5312ba4"
+	},
+	"471942": {
+		"name": "Événement à 2 cœurs d’Emily",
+		"description": "Vous lui apparaissez en rêve.",
+		"sourceHash": "5184907617026dc926df9c52279d818c8b6d6606e959fc87e015a3c5d12b5895"
+	},
+	"463391": {
+		"name": "Événement à 4 cœurs d’Emily",
+		"description": "Elle trouve un perroquet blessé et décide de le soigner.",
+		"sourceHash": "ac608424211833692ec05009c0cbeada282c93158911470bf963cb9f076ba244"
+	},
+	"917409": {
+		"name": "Événement à 6 cœurs d’Emily",
+		"description": "Elle vous montre ses pas de danse.",
+		"sourceHash": "8d55cd866052e209a450378c73d4553ff5966af99ecc63698d41f0ca16288e73"
+	},
+	"2123243": {
+		"name": "Événement à 8 cœurs d’Emily",
+		"description": "Elle anime une séance de thérapie par les vêtements.",
+		"sourceHash": "20a660cff7ee381089092ed767c9a9f7d542d3744b86a50bc9f47a98957a1e72"
+	},
+	"2123343": {
+		"name": "Événement à 10 cœurs d’Emily",
+		"description": "Vous partez camper avec elle et un ours vous surprend.",
+		"sourceHash": "ec2bdcc56c5e8c67bb7996a5b1efe7a2697b40e1a2c2abd70a56bf53d1d64f92"
+	},
+	"3917600": {
+		"name": "Préparatifs de l’événement à 14 cœurs d’Emily",
+		"description": "Elle vous demande 200 fibres pour un projet secret.",
+		"sourceHash": "814057f283b6f2b84c772fbb83987e12eb5b4d1510cda4023a1bf65e9c75878d"
+	},
+	"3917601": {
+		"name": "Événement à 14 cœurs d’Emily",
+		"description": "Elle vous offre une tenue qu’elle a confectionnée sur mesure.",
+		"sourceHash": "bf32d122b854b8537341f73c088d0b1cc00bc63fc9a79d339b59ff85c7a525ed"
+	},
+	"992559": {
+		"name": "Emily vous donne accès à sa machine à coudre",
+		"description": "Une variante avec le même identifiant se joue si vous avez épousé Emily.",
+		"sourceHash": "60988ad5180da2db4fe2e0e2f46964f1e1f912456bd432ce180509cf37323897"
+	},
+	"150938": {
+		"name": "Fin de la quête des pierres précieuses d’Emily",
+		"description": "",
+		"sourceHash": "a041af1346b216c6a0596a20cfa4242ac9ad0f67f116e1405081385ebd37c3eb"
+	},
+	"19": {
+		"name": "Événement à 4 cœurs d’Evelyn",
+		"description": "Elle prépare des biscuits pour vous.",
+		"sourceHash": "6638bf2f91743569a49cbe75e323156f45d0d189d1870bbdc4311796ef8f26e9"
+	},
+	"5837189": {
+		"name": "Fin de la quête des poireaux d’Evelyn",
+		"description": "",
+		"sourceHash": "75bfcd468b4bd275e8b0634cbed8fd239c2bf2c49d4e3f9a3bfce1c48c3c8f30"
+	},
+	"900553": {
+		"name": "Evelyn vous offre un pot de jardin et vous apprend à le fabriquer",
+		"description": "",
+		"sourceHash": "24a27eeb6d9c3ab3e554efac1be9475a04a06485c0f05c80aa9934cd654358ed"
+	},
+	"18": {
+		"name": "Événement à 6 cœurs de George",
+		"description": "Il vous raconte son accident dans les mines.",
+		"sourceHash": "fa1c5de001b311d022d5e9cc435bf23ef9ba557aaafafcd23b55745a07059bcf"
+	},
+	"0": {
+		"name": "Après un don d’artefact, Gunther vous demande de lui apporter vos autres trouvailles",
+		"description": "",
+		"sourceHash": "3136c48ed14af9d834c578868e16de8d0364840bea59b3230468bdb8204fdfc6"
+	},
+	"96": {
+		"name": "Événement à 4 cœurs de Gus",
+		"description": "Il vous demande de convaincre Pam de régler son ardoise.",
+		"sourceHash": "eee477585c87a7eaeb501836247d2bfbdd44fdc646fd599676c357d8604b6ac5"
+	},
+	"980558": {
+		"name": "Événement à 5 cœurs de Gus",
+		"description": "Il vous offre un mini jukebox et vous apprend à le fabriquer.",
+		"sourceHash": "0295d17d241309adbcc9a275d3e990087aef53253739d369591ade5c3b0bd08e"
+	},
+	"3206194": {
+		"name": "Fin de la quête des œufs de Gus",
+		"description": "",
+		"sourceHash": "516b8ee83e7c043690e7572ebf450d3757695b508b62d69b5dc9efaf9f274c5c"
+	},
+	"11": {
+		"name": "Événement à 2 cœurs de Haley",
+		"description": "Elle se dispute avec Emily pour savoir qui doit nettoyer sous les coussins du canapé.",
+		"sourceHash": "4bb46ec0f813f322aaa07da8958892ce185480fab7d6d958f0544fde8e41a874"
+	},
+	"12": {
+		"name": "Événement à 4 cœurs de Haley",
+		"description": "Elle a du mal à ouvrir un bocal de cornichons.",
+		"sourceHash": "e6192fa9eb8fd63a8659a09821df7af506fc292797a0327bc9797474094ccd9f"
+	},
+	"13": {
+		"name": "Événement à 6 cœurs de Haley",
+		"description": "Vous l’aidez à retrouver un bracelet perdu.",
+		"sourceHash": "ce8ef25100b088399c7d7b6ba70407461614e52d6f9de65c2988e3b7192082ac"
+	},
+	"14": {
+		"name": "Événement à 8 cœurs de Haley",
+		"description": "Elle se rend au ranch de Marnie et photographie les vaches.",
+		"sourceHash": "0df86eac36ca30fe749f17b5adad88ce56ad85280110e6e6927fc53a052c7e14"
+	},
+	"15": {
+		"name": "Événement à 10 cœurs de Haley",
+		"description": "Elle vous invite à découvrir sa chambre noire.",
+		"sourceHash": "ceaa8b699c5b29decbcd21b29b89f9f81ec3fe1eb99645dfb719e84192e25e71"
+	},
+	"6184643": {
+		"name": "Préparatifs de l’événement à 14 cœurs de Haley (1/2)",
+		"description": "Elle entend Jas, Vincent et Penny parler de leurs vieux manuels scolaires qui tombent en morceaux.",
+		"sourceHash": "050d4ca32a4983b10128d5db99724a61f53323c1661589ca353239c486dac44c"
+	},
+	"8675611": {
+		"name": "Préparatifs de l’événement à 14 cœurs de Haley (2/2)",
+		"description": "Elle vous donne rendez-vous pour la loterie aux gâteaux et vous demande d’apporter un gâteau.",
+		"sourceHash": "a1babb17aec5d3360d52157017806d1ac29c302262200436a51665e2b48c3b8a"
+	},
+	"6184644": {
+		"name": "Événement à 14 cœurs de Haley",
+		"description": "Elle organise avec succès une loterie aux gâteaux au profit de Penny et des enfants.",
+		"sourceHash": "b32e16e4df85323eb42e0a759c17c5f5e89d74ce486685eaba3258e6d5af845a"
+	},
+	"56": {
+		"name": "Événement à 2 cœurs de Harvey",
+		"description": "Il donne des conseils de santé à George.",
+		"sourceHash": "0adb601d959b71c0b3e2f7036638444e1a649d15058d975598add3badc0070e5"
+	},
+	"57": {
+		"name": "Événement à 4 cœurs de Harvey",
+		"description": "Il vous examine et prend votre pouls.",
+		"sourceHash": "84a113e6ea2a5495f8c998907e63ee7853ae31b9837052f545411bf81ba62ca1"
+	},
+	"58": {
+		"name": "Événement à 6 cœurs de Harvey",
+		"description": "Il rejoint le club d’aérobic pour faire de l’exercice.",
+		"sourceHash": "a339e4f0ce7c9797ccf0321790656f467f46dbcd18f391bc42eb5d571f19c25b"
+	},
+	"571102": {
+		"name": "Événement à 8 cœurs de Harvey",
+		"description": "Il entre en contact avec un pilote par radio.",
+		"sourceHash": "04896ff6ab194c3608de5dc3c87edb71fcb767edeb8647fcb07c9eb0fc6c995b"
+	},
+	"528052": {
+		"name": "Événement à 10 cœurs de Harvey",
+		"description": "Il surmonte sa peur et vous emmène en montgolfière.",
+		"sourceHash": "5cbedc30d4bb4f5366bdb0d31f971644b63ff00a5ebeb99070da838cc8d6fb3d"
+	},
+	"3917626": {
+		"name": "Événement à 14 cœurs de Harvey",
+		"description": "Il vous prépare un dîner maison.",
+		"sourceHash": "b3919baa2890ecbbb8ac115c95fc5f6a556bd6e8f5be81fe9ec9220e7b5cb255"
+	},
+	"318560": {
+		"name": "Jas et Vincent explorent l’entrée des égouts",
+		"description": "",
+		"sourceHash": "3f6820afe261c5631f6f859298008893eb57dde3cd5165444dca237ea4397ec2"
+	},
+	"3910979": {
+		"name": "Jas et Vincent cueillent des oignons nouveaux",
+		"description": "",
+		"sourceHash": "bdb8959540b9a80733dda25fcb49458e98d723b6b1a63edcb91aa6e869529fde"
+	},
+	"93": {
+		"name": "Jodi vous demande d’apporter un achigan à grande bouche pour le dîner",
+		"description": "",
+		"sourceHash": "806bc3766e29bad48d36e9471c498dc0189186a2d57d074e6a18216a2b80d67a"
+	},
+	"94": {
+		"name": "Fin de la quête de l’achigan à grande bouche de Jodi",
+		"description": "",
+		"sourceHash": "334c09d545166059dfce542ebd183d4bd29819b0053f33271b6dbcb9bd86180c"
+	},
+	"95": {
+		"name": "Fin de la quête de l’achigan à grande bouche de Jodi",
+		"description": "Variante après le retour de Kent.",
+		"sourceHash": "f84fdef2b26d0bd62ed26ce95d33363d959b4197203717dcdc3387b05e68b232"
+	},
+	"63": {
+		"name": "Kent revient dans la vallée et se présente à vous",
+		"description": "",
+		"sourceHash": "3e821ab8b4b2072be499d035dc4e81fcf6738bf50cd79dab7f38753bff5a5ae3"
+	},
+	"100": {
+		"name": "Événement à 3 cœurs de Kent",
+		"description": "Quand Jodi prépare du pop-corn, il revit un épisode de son séjour à Gotoro.",
+		"sourceHash": "53b662532e729bd8576cdf609852dd261acf405a5c5f3329eb3ae94eade5696a"
+	},
+	"7771191": {
+		"name": "Événement à 14 cœurs de Krobus",
+		"description": "Il fait une balade sur le dos d’un monstre marin.",
+		"sourceHash": "6bba7bc8cd38610fa6c20b8d57bdb7bfa104f34e54bdc3d418a46a416588349a"
+	},
+	"50": {
+		"name": "Événement à 2 cœurs de Leah",
+		"description": "Elle vous montre ses sculptures.",
+		"sourceHash": "2155fd921097ea4d7b4cb7c81929016d9eb3be3dffe3fcb79a38e469a19bf890"
+	},
+	"51": {
+		"name": "Événement à 4 cœurs de Leah",
+		"description": "Elle vous parle de Kel et vous demande si elle devrait organiser une exposition ou ouvrir une boutique en ligne.",
+		"sourceHash": "5daf9268334fa9a49309aafcee7dcba10dc11504d02d9d8cc267f547a6a6cf80"
+	},
+	"52": {
+		"name": "Événement à 6 cœurs de Leah",
+		"description": "Vous la rattrapez alors qu’elle tombe d’un arbre.",
+		"sourceHash": "a2ffe5337feb15f30d9c955b2f01640e840e6f3ae8ab59fd65f8f4c2e58e6eb3"
+	},
+	"992253": {
+		"name": "Événement à 6 cœurs de Leah",
+		"description": "Elle vous offre une sculpture qu’elle a réalisée pour vous.",
+		"sourceHash": "01d451434a34d2ea13218749272aab098c13df7d6f7649e1ec171030dc26ed18"
+	},
+	"55": {
+		"name": "Préparatifs de l’événement à 8 cœurs de Leah (exposition)",
+		"description": "Elle vous parle de son exposition et vous précise le lieu et l’heure du rendez-vous.",
+		"sourceHash": "089ce64c39d72909ae48893a6d7553ea1160a0ad8cbea4f41998ed482a8c65ae"
+	},
+	"53": {
+		"name": "Événement à 8 cœurs de Leah (exposition)",
+		"description": "Elle expose ses œuvres sur la place du village.",
+		"sourceHash": "91a1af55cb499fa9c4b6d03ea49cc63a2acccd2c691a8f99e9509ff712c08313"
+	},
+	"584059": {
+		"name": "Événement à 8 cœurs de Leah (boutique en ligne)",
+		"description": "La boutique en ligne connaît un franc succès grâce à « M. K ».",
+		"sourceHash": "dff411d2d04163c9286e69d63a41e25046feebad13714e53ae9e6eb4a5f1fec0"
+	},
+	"54": {
+		"name": "Événement à 10 cœurs de Leah",
+		"description": "Kel interrompt votre pique-nique avec Leah.",
+		"sourceHash": "3de8f68404553adec89f16cf4e8cdcc2c5a7fc356e36e7c327998a65d59f83dd"
+	},
+	"3911124": {
+		"name": "Préparatifs de l’événement à 14 cœurs de Leah",
+		"description": "Elle vous donne rendez-vous pour une séance de peinture.",
+		"sourceHash": "f5c0a5ed35085b7db2c1b46ea0928dbc2ae198992df25b16eb5c00d69fad799f"
+	},
+	"3091462": {
+		"name": "Événement à 14 cœurs de Leah",
+		"description": "Vous peignez ensemble le portrait de Marnie.",
+		"sourceHash": "d1a61c1916a74a7dbc78ea6514733fee0ed8932bd43983aa585b43262ed7a081"
+	},
+	"60367": {
+		"name": "Scène d’introduction",
+		"description": "À votre arrivée à Pélican Ville, Robine et Lewis vous accompagnent jusqu’à votre nouvelle maison.",
+		"sourceHash": "ebfca74018e862bdafdc2f881b139aced8ab9aba86ef078e69d7f26d0ec6cd76"
+	},
+	"639373": {
+		"name": "Événement à 6 cœurs de Lewis et Marnie",
+		"description": "Vous découvrez leur liaison secrète.",
+		"sourceHash": "828581980316ee019240cc3ddaa1a6dac4a1f37773a70ddeda224b30da6203ad"
+	},
+	"15389722": {
+		"name": "Lewis et Robine dévoilent le tableau des commandes spéciales",
+		"description": "",
+		"sourceHash": "87738e7536ef90196b43ab75ebd2f2b933a7366a0a2e5502acbeadbf03e77379"
+	},
+	"502969": {
+		"name": "Événement à 1 cœur de Linus",
+		"description": "Il cherche de la nourriture dans la poubelle de George et vous demande si c’est mal.",
+		"sourceHash": "bdd5636587580ed6bbfdd3a56f1b0b19cbb358077d97d6ab5f47bc2e8381e42e"
+	},
+	"26": {
+		"name": "Événement à 4 cœurs de Linus",
+		"description": "Il vous apprend à fabriquer des appâts sauvages.",
+		"sourceHash": "5e1e83cf7034dbf2d0a05f98ab3850aa0ed1f4f5de35d2055d02465369c2f8b4"
+	},
+	"371652": {
+		"name": "Événement à 8 cœurs de Linus",
+		"description": "Robine lui propose de lui construire une maison et il explique sa philosophie de vie.",
+		"sourceHash": "0fc2a91f01df911eae16ff78a3660f287972989a8c5b73352250712c40396518"
+	},
+	"8357109": {
+		"name": "Fin de la quête des déchets de Linus",
+		"description": "",
+		"sourceHash": "06ab9efd4ebbd1bfa1178888e4c980520e0dcedc2b08db125fa629b65aac9194"
+	},
+	"100162": {
+		"name": "Marlon se présente et vous offre une épée",
+		"description": "",
+		"sourceHash": "de7da88560bd6df770ccd83a52d256f19401db84b218a9daedaeacce58296d4c"
+	},
+	"690006": {
+		"name": "Marlon vous offre un œuf de Slime et vous parle de l’élevage de Slimes",
+		"description": "",
+		"sourceHash": "baaff3f3fa063e675a6617be781652e757df64d2794e6b84fbda2728f1835c65"
+	},
+	"1590166": {
+		"name": "Marnie vous propose d’adopter un chat",
+		"description": "",
+		"sourceHash": "bd5515c21909324d29b8193d08e6d9f3adead1d8d9c27b3f30e6aec25b2d2f5d"
+	},
+	"897405": {
+		"name": "Marnie vous propose d’adopter un chien",
+		"description": "",
+		"sourceHash": "443ea89bfac5a1dd3f8c6c10c283a01e620eb4a0b0bca84c274f5069a255ffca"
+	},
+	"91": {
+		"name": "Marnie vous demande une carotte des cavernes pour ses chèvres",
+		"description": "",
+		"sourceHash": "0d63df4eb10a8e62b00bccef90c62d218d3802288325172394a7c5b8a5f8df09"
+	},
+	"92": {
+		"name": "Fin de la quête de la carotte des cavernes de Marnie",
+		"description": "",
+		"sourceHash": "19e72538948af6690d5f7ec0accf1a6abef026ee06c4f662f82e6888941b87a3"
+	},
+	"6": {
+		"name": "Événement à 2 cœurs de Maru",
+		"description": "Elle aide Demetrius à analyser des échantillons.",
+		"sourceHash": "59cf6a54e85b01acfd4481e42c629f5660a7d20eb593fde6cf8eb294f820aba2"
+	},
+	"7": {
+		"name": "Événement à 4 cœurs de Maru",
+		"description": "Elle fait tomber et casse un échantillon médical.",
+		"sourceHash": "e98c7bd3f20783631859bf584f0d0a650470f818025f52747bbd4b37e3d12702"
+	},
+	"8": {
+		"name": "Événement à 6 cœurs de Maru",
+		"description": "Elle observe les étoiles avec son télescope.",
+		"sourceHash": "e2f6cdba4a0c7a0456cc39021506ac5492c149b281fa768a349241b1be88f7b3"
+	},
+	"9": {
+		"name": "Événement à 8 cœurs de Maru",
+		"description": "En vous montrant sa dernière invention, elle vous envoie une décharge électrique par accident.",
+		"sourceHash": "bc6ff2e92e467d1b45e70f9e178f894ee6850f496815a46f2fecc78736dbca23"
+	},
+	"10": {
+		"name": "Événement à 10 cœurs de Maru",
+		"description": "Elle termine MarILDA, qui part dans l’espace.",
+		"sourceHash": "abcd59a1f5bf83ada6ec60a65f5ac6b0d17bc7c3c7217501118007307d0304da"
+	},
+	"3917666": {
+		"name": "Préparatifs de l’événement à 14 cœurs de Maru",
+		"description": "Elle vous parle de la comète et vous précise le lieu et l’heure du rendez-vous.",
+		"sourceHash": "9bd3d49d64962e3abec91a477700dc8b293c7a09e22eaca53ce1bdb6cb83dfdd"
+	},
+	"5183338": {
+		"name": "Événement à 14 cœurs de Maru",
+		"description": "Elle observe la comète avec vous.",
+		"sourceHash": "69e16c396d169acfea9b968f3132bab38d3d2089f8372ad9e5b17ff032367ec7"
+	},
+	"3102768": {
+		"name": "Morris distribue des bons de réduction de 50 % pour détourner la clientèle de Pierre",
+		"description": "",
+		"sourceHash": "ae7d1814a30f06664778424bd4fccb1ef040676ee2636f0d535930d1a0c47cda"
+	},
+	"502261": {
+		"name": "Morris prononce un discours sur le renouveau de la ville grâce à Joja",
+		"description": "",
+		"sourceHash": "fc2c4bc2f465cc93e9fbfe8b9609ad21d1ee60140e32a2acd436e1a5eb0d3ce8"
+	},
+	"503180": {
+		"name": "Événement à 9 cœurs de Pam",
+		"description": "Elle vous montre sa statue « Emblème de navire » et vous parle du bonheur.",
+		"sourceHash": "1cfec2efd28bbff8280fde3e022c807cdc73e3f6cc52da316b50c582d1ab67d4"
+	},
+	"963313": {
+		"name": "Fin de la quête du jus de pomme de terre de Pam",
+		"description": "",
+		"sourceHash": "e448217ca43f525fbfe866e53c83d0601467474230604b5ac4904ff32a74e60b"
+	},
+	"611173": {
+		"name": "Fin des travaux de la maison de Pam et Penny",
+		"description": "Une variante avec le même identifiant se joue si vous avez épousé Penny.",
+		"sourceHash": "12ecd21bb5a1a969403da556f2ec5ecf85c07d8c5b3b8af1409768405ad845cc"
+	},
+	"34": {
+		"name": "Événement à 2 cœurs de Penny",
+		"description": "Elle essaie d’aider George en prenant le courrier pour lui.",
+		"sourceHash": "8d9960b0984f1e8f6ba5a7ce7d3959155ba75aeab75f07a58e91d7a59878f93e"
+	},
+	"35": {
+		"name": "Événement à 4 cœurs de Penny",
+		"description": "Vous aidez Penny à nettoyer la caravane et Pam se dispute avec elle à ce sujet.",
+		"sourceHash": "16bfee0ea3439337b484e5c8de9449d3a56f98da526ad0bb506d0027d563f974"
+	},
+	"36": {
+		"name": "Événement à 6 cœurs de Penny",
+		"description": "Penny essaie de vous préparer un repas.",
+		"sourceHash": "96504f13dfb77912ccb38ec6291cd5daf2853a9a0e0e7d52a7dd48d8a7da57a2"
+	},
+	"181928": {
+		"name": "Événement à 8 cœurs de Penny",
+		"description": "Elle vous propose de prendre la parole lors de la sortie scolaire des enfants.",
+		"sourceHash": "6421edba3c3ff8947f645d057bd6e4a7511f696a97b5e07dc8958f1a6ec4396c"
+	},
+	"38": {
+		"name": "Événement à 10 cœurs de Penny",
+		"description": "Elle vous invite à nager avec elle le soir dans la piscine du spa.",
+		"sourceHash": "d86f3b3adb834fa9c6788e692528414397b35be0b38b547ad8f4bf213dce3fda"
+	},
+	"4325434": {
+		"name": "Préparatifs de l’événement à 14 cœurs de Penny",
+		"description": "Elle vous parle de son projet de réaménagement de la chambre et vous demande quel style vous préférez.",
+		"sourceHash": "83061938abc8fc0b097a685efe86d7deff513743558db3c549fead0d0755c5c4"
+	},
+	"4324303": {
+		"name": "Événement à 14 cœurs de Penny",
+		"description": "Elle réaménage la chambre de la ferme.",
+		"sourceHash": "7979f79d80f061156bdf07a1f7b9191bb506ca4ce06b602a6959b1669d48ab2c"
+	},
+	"16": {
+		"name": "Événement à 6 cœurs de Pierre",
+		"description": "Vous découvrez la cachette secrète de Pierre.",
+		"sourceHash": "05384d298327fe1c01640f9a36b3ae6687bf34981e7adeffcf4eea819dae113b"
+	},
+	"102": {
+		"name": "Pierre vous annonce qu’il vendra de nouvelles graines dès la deuxième année",
+		"description": "",
+		"sourceHash": "59786be86c4b614f2cc2fa19a91be6982078db072efda313dc9ade1db943d6e6"
+	},
+	"963113": {
+		"name": "Fin de la quête des légumes de qualité or de Pierre",
+		"description": "",
+		"sourceHash": "8f987bf9494f4ea906fd0ae1734d87ff1f450fa001e8631a5033f2ab1b3c1298"
+	},
+	"191393": {
+		"name": "Pierre mobilise les habitants pour chasser Morris et le Marché Joja",
+		"description": "",
+		"sourceHash": "7c5d155d4b145f6bba2eaaf2d75d80ba3dc76ad61d0948a5df3660fed8e0fa26"
+	},
+	"33": {
+		"name": "Événement à 6 cœurs de Robine",
+		"description": "Elle vous apprend à fabriquer un bloc-flûte et un bloc-tambour.",
+		"sourceHash": "503015d8b1ece9b6cd01057cfa0abea00bf588fd3869973a5948afe4772873a9"
+	},
+	"1053978": {
+		"name": "Fin de la quête du bois dur de Robine",
+		"description": "",
+		"sourceHash": "8da1ead7bd5a926468953663d28540e774b50a97933abaed0093a8bc6f723221"
+	},
+	"44": {
+		"name": "Événement à 2 cœurs de Sam",
+		"description": "Il joue avec son groupe et vous demande quel genre de musique vous aimez.",
+		"sourceHash": "d27c655c9daf541db9a395a7e267c954807930983970859793a393d61ece3d25"
+	},
+	"733330": {
+		"name": "Événement à 3 cœurs de Sam",
+		"description": "La première année, Vincent et lui discutent du retour de Kent et de la situation à Gotoro.",
+		"sourceHash": "a9a77a238315906010b94398f562aa013ead41a64854511d22363a286e2cea1d"
+	},
+	"46": {
+		"name": "Événement à 4 cœurs de Sam",
+		"description": "Il fait tomber un œuf en préparant un en-cas.",
+		"sourceHash": "489483414545787d3084aaf9187974bfae3dda43ea647711f5af5fcf8a324cb0"
+	},
+	"45": {
+		"name": "Événement à 6 cœurs de Sam",
+		"description": "Il fait du skate devant chez Emily et Haley et se dispute avec Lewis à ce sujet.",
+		"sourceHash": "6cacf7766917ff4ba92a5b82c3fa2eaf0c0e960ceac472ae6372f8c8fd6c503c"
+	},
+	"47": {
+		"name": "Préparatifs de l’événement à 8 cœurs de Sam",
+		"description": "Il vous parle du concert et vous précise le lieu et l’heure du rendez-vous.",
+		"sourceHash": "a3a5bf22c0ccc10ffb58e1bc96304e3fba99e83be72699fe2a01f49fa22e8a69"
+	},
+	"4081148": {
+		"name": "Événement à 8 cœurs de Sam",
+		"description": "Vous partez avec Sam, Abigail et Sebastian à Zuzu Ville pour donner un concert.",
+		"sourceHash": "8a7dbcaf0ad5bfb76bdf8ab6e46d0a562946838ce8db18f1a594567b54188efe"
+	},
+	"233104": {
+		"name": "Événement à 10 cœurs de Sam",
+		"description": "Vous vous glissez avec lui dans sa chambre.",
+		"sourceHash": "93b3ba0867847572fe5c8f898d2cac741b5ca91c369d2b28e0ccd98da94a7d83"
+	},
+	"3918600": {
+		"name": "Événement à 14 cœurs de Sam (1/4)",
+		"description": "Il vous annonce qu’il va chercher du travail dans la musique.",
+		"sourceHash": "df44abe04882696ae9f9b9d9069ed7f57930aa9d3fbc80fd71ba4eac63e46ebe"
+	},
+	"3918601": {
+		"name": "Événement à 14 cœurs de Sam (2/4)",
+		"description": "On lui propose de composer la musique d’une émission de télévision pour enfants.",
+		"sourceHash": "e20afcc40f375d4a6df84ddeda872b8141321648e0fa75db7f45333fbd2fc631"
+	},
+	"3918602": {
+		"name": "Événement à 14 cœurs de Sam (3/4)",
+		"description": "Il se fait à l’idée de composer de la musique pour enfants.",
+		"sourceHash": "7748eae7c3619632e011637d5ff365206597e9d7e0733df447bb12c0e49fbbfe"
+	},
+	"3918603": {
+		"name": "Événement à 14 cœurs de Sam (4/4)",
+		"description": "Jas, Vincent et lui regardent l’émission dont il a composé la musique.",
+		"sourceHash": "52afba04df60d73dddc45cf55f6d0ac54c84fde9bceb009652e87b29baef71a4"
+	},
+	"67": {
+		"name": "Sandy vous accueille et se réjouit de la reprise du service de bus",
+		"description": "",
+		"sourceHash": "ba684c5b97bb891a8b570cd2823cb7e0a67544337b3015bd2be700c008d655ec"
+	},
+	"2794460": {
+		"name": "Événement à 2 cœurs de Sebastian",
+		"description": "Robine l’interrompt pendant qu’il programme.",
+		"sourceHash": "ecc16dc2d2722cdaf9d2025e9aabe2bce08d71560837772dcb07e60fefafe657"
+	},
+	"384883": {
+		"name": "Événement à 4 cœurs de Sebastian",
+		"description": "Il bricole sa moto dans le garage.",
+		"sourceHash": "1f8b3958531029215d26f4cf0c3cfa75812da4c39ebd6077267f155954d6bea6"
+	},
+	"27": {
+		"name": "Événement à 6 cœurs de Sebastian",
+		"description": "Sam et lui vous invitent à jouer à Solarion Chronicles.",
+		"sourceHash": "58db13101c48b29df028862d6c9f58342c44e016c9e42a12ac7688992a1741e3"
+	},
+	"29": {
+		"name": "Événement à 8 cœurs de Sebastian",
+		"description": "Sur le ponton, il vous propose de vous abriter sous son parapluie.",
+		"sourceHash": "7af4aa7912522017b3037bb73cf0aa3de2c42f1d598ae1a652f95b0d6ec54fa1"
+	},
+	"384882": {
+		"name": "Événement à 10 cœurs de Sebastian",
+		"description": "Il vous emmène à moto admirer Zuzu Ville au loin.",
+		"sourceHash": "5198547c654da82d5cd5f5a301ae6c6d40dff702f5cee6481514698bb1da1331"
+	},
+	"9333219": {
+		"name": "Événement à 14 cœurs de Sebastian (1/2)",
+		"description": "Avec votre aide, il attrape une grenouille blessée.",
+		"sourceHash": "3d07a5abb7469054a9340b435e7f995b98654fe852adee4cc2e3ee7314c97d11"
+	},
+	"9333220": {
+		"name": "Événement à 14 cœurs de Sebastian (2/2)",
+		"description": "Il vous montre le terrarium qu’il a aménagé pour la grenouille.",
+		"sourceHash": "5f51b7bea9f39203e2fe8d3e2dd9517393eedcd360033a4f219f268a7d147cd2"
+	},
+	"611944": {
+		"name": "Événement à 2 cœurs de Shane",
+		"description": "Assis sur le ponton du lac, il vous offre à boire.",
+		"sourceHash": "ddd8ba7e4a5755579033c2cdaa5f96a9f8b5c18734a6729d145b90be7273208e"
+	},
+	"3910674": {
+		"name": "Événement à 4 cœurs de Shane",
+		"description": "Marnie et vous le trouvez inconscient dans sa chambre.",
+		"sourceHash": "af2df4598a6e3ce134c65e17d81ff88c95b395635222c2da8f02d8d1014f75d1"
+	},
+	"3910975": {
+		"name": "Événement à 6 cœurs de Shane",
+		"description": "Il craque au bord de la falaise.",
+		"sourceHash": "2076c5dcd818433962d71994df25bab03923bb6b012b9d11f6fd95c6ec767ca2"
+	},
+	"2118991": {
+		"name": "Suite de l’événement à 6 cœurs de Shane",
+		"description": "Il s’excuse pour ce qui s’est passé et vous confie qu’il a commencé une thérapie.",
+		"sourceHash": "8166cf0856a9c8aa4ebcaa0807dffce3006673bcef06a604d98d4dc4ecb24a7b"
+	},
+	"3910974": {
+		"name": "Événement à 7 cœurs de Shane",
+		"description": "Il boit moins de bière et offre à Jas les chaussons ornés de lapins en strass.",
+		"sourceHash": "206c8235c81a07e23a79be78c7f8d7428a593568d9faab6f15488ab4f0dad0f1"
+	},
+	"831125": {
+		"name": "Événement à 7 cœurs de Shane",
+		"description": "Avec l’aide d’Emily et de Clint, il tourne une publicité pour Joja Bluu.",
+		"sourceHash": "8174c1e679e8291a3e3cdd0edeca0b03245120e6b5b5ee9736dd3993b617574b"
+	},
+	"3900074": {
+		"name": "Événement à 8 cœurs de Shane",
+		"description": "Il vous montre ses poules bleues.",
+		"sourceHash": "d1acfa20fb70a4bc371f77e830b2bcd59db4a16414644d8836f96eddd5c9cdf2"
+	},
+	"2128292": {
+		"name": "Préparatifs de l’événement à 10 cœurs de Shane",
+		"description": "Il vous parle du match de gridball et vous précise le lieu et l’heure du rendez-vous.",
+		"sourceHash": "9aca5374b94d8a57c9831ab6a70db5c74e2fb2896620e24fb455c4b810826455"
+	},
+	"9581348": {
+		"name": "Événement à 10 cœurs de Shane",
+		"description": "Il vous invite à assister avec lui à un match de gridball.",
+		"sourceHash": "9ca8db81a1fd9ff612ede357a8887c3b40bd600fad704794a18696ca7ace5d7b"
+	},
+	"3917584": {
+		"name": "Événement à 14 cœurs de Shane (1/3)",
+		"description": "Il sort du saloon et son comportement éveille les soupçons de Marnie et de Jas.",
+		"sourceHash": "e6f85c1d88ee588372ac11d866fa2a51d418310c45cd980786cf0cf7b3516b55"
+	},
+	"3917585": {
+		"name": "Événement à 14 cœurs de Shane (2/3)",
+		"description": "Il sort à nouveau du saloon et vous lui demandez s’il a bu.",
+		"sourceHash": "bfb5a7747e490a40aabfbcd85a31d15c6afd781d1e470c80254344f724a33a26"
+	},
+	"3917586": {
+		"name": "Événement à 14 cœurs de Shane (3/3)",
+		"description": "Il révèle qu’il joue souvent aux bornes d’arcade en buvant du Joja Cola.",
+		"sourceHash": "6de49844c1a7f922b1e19bb6a364c663dfcad7742d805778ed1af3cf74b3d3ea"
+	},
+	"739330": {
+		"name": "Rencontre avec Willy, qui vous offre une canne à pêche",
+		"description": "",
+		"sourceHash": "b7786ac1ccbc0db55212b95184f4f4296cd5f4fa927ad351c33b982004cc1723"
+	},
+	"711130": {
+		"name": "Événement à 6 cœurs de Willy",
+		"description": "Les crabes envahissent sa boutique et Gus les lui achète.",
+		"sourceHash": "b93df0fcc8000adfc78439b592f3f4edfc4a6635d02aa56b920703efbd8f62f3"
+	},
+	"3131209": {
+		"name": "Fin de la quête de la viande d’insecte de Willy",
+		"description": "",
+		"sourceHash": "0328a6c2854aed2ea8c5c13e7aeba7be05d343d0a1ef6753ec11ca024bd1889c"
+	},
+	"404798": {
+		"name": "Willy vous offre le tamis de cuivre",
+		"description": "",
+		"sourceHash": "98ca225b70487d1572dfcd941fb88f25e2666d84ee02a6fed9d11da2d27edd1f"
+	},
+	"9348571": {
+		"name": "Willy vous montre son bateau en panne et vous propose de l’aider à le réparer",
+		"description": "",
+		"sourceHash": "025422dc1d1aa50a70bb9ac2b0b93090ecc9589b628b21451f642dd71827ec1f"
+	},
+	"112": {
+		"name": "Le Sorcier vous parle des Junimos et vous donne la potion de la forêt",
+		"description": "",
+		"sourceHash": "6f41d513421db5245fe6aa8ee41546e5af1a27ea5fc2060bb5ea5de85ebbf875"
+	},
+	"529952": {
+		"name": "Le Sorcier vous parle de son ex-femme et vous demande de lui rapporter de l’encre magique",
+		"description": "",
+		"sourceHash": "5bd9490b4a43e3364a88f62f61aabc8a3afcdcb50505ae83caacefa76bfa4b56"
+	},
+	"418172": {
+		"name": "Fin de la quête de l’encre magique du Sorcier",
+		"description": "",
+		"sourceHash": "91c6a554965cb191cb496100474f3e644b2b8f0422d4870c71efa91e177fbc97"
+	},
+	"2146991": {
+		"name": "Les bougies de l’autel de Grand-père s’allument",
+		"description": "",
+		"sourceHash": "0c49f9729047de0bd141e5e38297a27cf5d7df30d7de187f4eaca210e91e0e63"
+	},
+	"558291": {
+		"name": "Grand-père revient évaluer vos progrès",
+		"description": "",
+		"sourceHash": "85a30b122b414c559d96329c49d7e32340e75cee08d4fd60d598ea30bc591340"
+	},
+	"558292": {
+		"name": "À votre appel, Grand-père revient réévaluer vos progrès",
+		"description": "",
+		"sourceHash": "fa7b7ad57dfdfe16aeb610e7601a5e3313ff33f0e2c4c400f4976e8af6e73e7d"
+	},
+	"195019": {
+		"name": "Patte de lapin en poche, vous écoutez les filles célibataires échanger des potins sur Lewis et Marnie",
+		"description": "",
+		"sourceHash": "ca93042b47e50ab07502e039dd3a926768fdf4788467917db4ff4232c5784262"
+	},
+	"195012": {
+		"name": "Les célibataires vous reprochent de sortir avec toutes les filles à la fois",
+		"description": "",
+		"sourceHash": "38a1452bf61436f009c50492df55c1336e7d2901ce57470ccde6a05ff24b06e8"
+	},
+	"1039573": {
+		"name": "Rencontre avec Léo",
+		"description": "",
+		"sourceHash": "d63b5d8c487334b5eeb1e93bae8b8c4d9d84cb8e77dee3da8e5573b648fb2f34"
+	},
+	"6497423": {
+		"name": "Événement à 2 cœurs de Léo",
+		"description": "Il compare sa vie à la vôtre.",
+		"sourceHash": "6b1b1b296b6ccb9deb859828adad21df1a02f704cf31354844605a7378e44663"
+	},
+	"6497421": {
+		"name": "Événement à 4 cœurs de Léo",
+		"description": "Il se demande ce que signifie « normal ».",
+		"sourceHash": "a21dc13132650a667dd5814fb9b686c06c711975ea3bf87745c70c0df8b67ea3"
+	},
+	"6497428": {
+		"name": "Événement à 6 cœurs de Léo",
+		"description": "Linus lui propose de venir vivre avec lui à Pélican Ville.",
+		"sourceHash": "697568337c5e98a6a1ba80f4bab7dd7b922ff82533d0d0d7797119beabf8129c"
+	},
+	"8959199": {
+		"name": "Événement à 9 cœurs de Léo",
+		"description": "Une série de scènes montre comment il s’adapte à la vie dans la vallée.",
+		"sourceHash": "7872b0921dd4291f5fe8dceb028d22495dfb84a7b973a09b09bce63dccf7f46f"
+	},
+	"10040609": {
+		"name": "Qi vous félicite d’avoir trouvé toutes les noix dorées et découvert la pièce secrète",
+		"description": "",
+		"sourceHash": "b9b3242a9333b2bda79142684b11cf063569550283e8135f8d8632c9e8aa387c"
+	},
+	"2120303": {
+		"name": "L’ours vous révèle un secret de la forêt",
+		"description": "",
+		"sourceHash": "75215d3ff5ee4b8b055cd4aa3212fc0916a6640938788f2a2cd463d23cc480d7"
+	},
+	"195099": {
+		"name": "Patte de lapin en poche, vous assistez au tournoi de billard des garçons célibataires",
+		"description": "",
+		"sourceHash": "6c6338008706fb8d2de4619def33cb2f1b918ea5d0b372245efcc80af5f68986"
+	},
+	"195013": {
+		"name": "Les célibataires vous reprochent de sortir avec tous les garçons à la fois",
+		"description": "",
+		"sourceHash": "800a22fec906d800419c5cf9ccd0f715d87d825fc3f196f580e4ca696281fbbd"
+	}
+}

@@ -111,7 +111,7 @@ describe("appearance operations", () => {
 		});
 		const before = structuredClone(document),
 			view = readAppearances(document, testItemMetadata)[0];
-		expect(view?.preview.notice).toMatch(/imported equipment/);
+		expect(view?.preview.notice).toBe("equipment");
 		expect(document).toEqual(before);
 	});
 	it.effect("allows an explicitly empty favorite thing", () =>
@@ -415,9 +415,7 @@ it("uses default feet without a supported saved palette and preserves equipped b
 		...base,
 		boots: { name: "Mod boots", itemId: "mod.UnknownBoots" },
 	};
-	expect(appearanceLayers(unresolved).notice).toMatch(
-		/equipment cannot be previewed/,
-	);
+	expect(appearanceLayers(unresolved).notice).toBe("equipment");
 	expect(primary(unresolved)).toEqual(expected(2));
 	expect(
 		appearanceLayers({

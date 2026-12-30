@@ -1,6 +1,7 @@
 import type { JsonPatch } from "effect";
 
 import type { GameDate } from "../calendar/calendar.ts";
+import type { PetComparison } from "../pets/pet-review.ts";
 import type { InventoryReviewChange } from "./review-inventory.ts";
 
 /** A feature registry is closed on purpose: a new section needs a projector and label. */
@@ -32,6 +33,10 @@ export type CalendarComparison =
 	| { field: "date"; before: GameDate; after: GameDate }
 	| { field: "today" | "tomorrow"; before: string; after: string };
 export interface FieldReviewChange {
+	// Preserve display facts independently of the English technical report.
+	readonly pet?: PetComparison;
+	readonly farmerField?: "Role" | "Home";
+	readonly farmerRole?: { readonly before: boolean; readonly after: boolean };
 	readonly calendar?: CalendarComparison;
 	readonly _tag: "FieldChanged";
 	readonly subject: string;
@@ -41,6 +46,9 @@ export interface FieldReviewChange {
 	readonly after: ReviewValue;
 }
 export interface EntityReviewChange {
+	readonly pet?: PetComparison;
+	readonly eventId?: string;
+	readonly farmerHost?: boolean;
 	readonly _tag: "EntityAdded" | "EntityRemoved";
 	readonly subject: string;
 	readonly label: string;

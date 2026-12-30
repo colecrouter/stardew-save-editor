@@ -175,6 +175,14 @@ The language menu follows the Wuchale language list, independently of how many
 game languages were discovered. The resource owners in `item-names.ts` and
 `item-descriptions.ts` share requests and use synthetic catalogs in tests.
 
+Location labels use the same suffix discovery on `Strings/StringsFromCSFiles`.
+The export writes `location-names-<language>.json` keyed by vanilla location ID.
+It resolves `Data/Locations` display tokens and supplements selected locations
+with standalone labels from the UI, building and world map tables. Labels that
+require live save data stay out of the export. The editor uses English for
+missing translations and preserves unknown IDs. Older bundles can omit both
+location tables.
+
 The extractor also writes new-item defaults, including prices, to
 `generated/item-construction.json`. The reactive construction class owns the
 `$resources/item-construction` import. It supplies the resolved lookup to the

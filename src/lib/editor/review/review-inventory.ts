@@ -1,6 +1,9 @@
 import { readEquipmentSlot } from "../inventory/equipment.ts";
 import { inventoryContainers } from "../inventory/inventory-containers.ts";
-import type { InventoryPosition } from "../inventory/inventory-review.ts";
+import {
+	type InventoryPosition,
+	reviewOwner,
+} from "../inventory/inventory-review.ts";
 import { isSavedItem, type SavedItem } from "../inventory/inventory-values.ts";
 import {
 	type InventoryView,
@@ -227,6 +230,8 @@ function observe(
 		if (!owner.supported) continue;
 		const rawOwner = containers.get(owner.ownerId);
 		if (!rawOwner) continue;
+		// Reuse one immutable owner description for all occupied slots.
+		const ownerLabel = reviewOwner(rawOwner);
 		const title =
 			owner.kind === "chest" ? owner.name : `${owner.name} · Backpack`;
 		for (const slot of owner.slots) {
@@ -237,7 +242,7 @@ function observe(
 				name: slot.name,
 				descriptionKey: slot.descriptionKey,
 				position: {
-					owner: owner.name,
+					owner: ownerLabel,
 					slot: slot.slot,
 					backpack: owner.kind !== "chest",
 				},

@@ -30,7 +30,8 @@ export interface AppearancePreviewView {
 	readonly bootPalette?:
 		| { readonly sheet: string; readonly row: number }
 		| undefined;
-	readonly notice?: string | undefined;
+	// Keep the cause stable so mounted portraits can switch languages.
+	readonly notice?: "appearance" | "skin" | "equipment" | "hair" | undefined;
 }
 
 // Both save readers supply these appearance fields. The projection needs item
@@ -146,7 +147,7 @@ export function appearanceLayers(
 		return {
 			layers,
 			gender: "male",
-			notice: "This saved appearance cannot be previewed.",
+			notice: "appearance",
 		};
 
 	const gender = farmer.gender === "Male" ? "male" : "female";
@@ -154,8 +155,7 @@ export function appearanceLayers(
 	// Palette rows follow the game texture. The split body masks run in the
 	// reverse order, with the lightest shade at the left of the sheet.
 	const skin = farmerAppearance.skinColors[farmer.skin]?.slice().reverse();
-	if (skin === undefined)
-		return { layers, gender, notice: "This custom skin cannot be previewed." };
+	if (skin === undefined) return { layers, gender, notice: "skin" };
 
 	const add = (
 		part: string,
@@ -313,7 +313,7 @@ export function appearanceLayers(
 		multiply: true,
 	});
 
-	let notice: string | undefined;
+	let notice: AppearancePreviewView["notice"];
 	const hat =
 		farmer.hat == null ? undefined : resolveCatalogItem(farmer.hat, catalog);
 	if (
@@ -324,8 +324,7 @@ export function appearanceLayers(
 			boots?._type !== "Boots" &&
 			bootPalette === undefined)
 	)
-		notice =
-			"Some imported equipment cannot be previewed; clothing stand-ins may be shown.";
+		notice = "equipment";
 
 	const hairTint = readRgba(farmer.hairstyleColor);
 	// Use the game's draw flags for each atlas slot. The picker separately
@@ -359,8 +358,7 @@ export function appearanceLayers(
 				tint: hairTint,
 				multiply: true,
 			});
-		} else if (savedHair !== -1)
-			notice ??= "This custom hairstyle cannot be previewed.";
+		} else if (savedHair !== -1) notice ??= "hair";
 	}
 	if (accessory?.underHair === false) drawAccessory();
 

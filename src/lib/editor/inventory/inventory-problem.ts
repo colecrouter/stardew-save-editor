@@ -6,6 +6,8 @@ import type { EquipmentSlot } from "./equipment.ts";
 // Keep the diagnostic on the original Effect failure. Only the facts needed
 // for user feedback cross the presentation boundary in this union.
 export type InventoryProblem =
+	| { kind: "transferSpace"; owner: string; needed: number; free: number }
+	| { kind: "containerSpace"; occupied: number; capacity: number }
 	| { kind: "quantity"; minimum: number; maximum: number }
 	| { kind: "incompatible"; slot: EquipmentSlot }
 	| {
@@ -27,6 +29,13 @@ export type InventoryProblem =
 				| "emptySource"
 				| "missingSlot"
 				| "changedSlot"
+				| "transferSelection"
+				| "transferDuplicate"
+				| "transferOwner"
+				| "transferMissing"
+				| "containerType"
+				| "binType"
+				| "binWallet"
 				| "organize"
 				| "slotUnavailable"
 				| "alreadyEmpty"

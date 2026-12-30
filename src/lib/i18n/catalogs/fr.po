@@ -201,7 +201,9 @@ msgid "No item selected. Search for an item to preview it here."
 msgstr "Aucun objet sélectionné. Recherchez un objet pour afficher son aperçu ici."
 
 #. 0: name
+#. 0: owner.name
 #: src/lib/editor/inventory/BackpackPanel.svelte
+#: src/lib/editor/storage/StoragePanel.svelte
 msgid "Organized {0}."
 msgstr "Rangement terminé : {0}."
 
@@ -215,6 +217,8 @@ msgid "Inventory"
 msgstr "Inventaire"
 
 #: src/lib/editor/inventory/BackpackPanel.svelte
+#: src/lib/editor/storage/StoragePanel.svelte
+#: src/lib/editor/storage/StoragePanel.svelte
 msgid "Selected item"
 msgstr "Objet sélectionné"
 
@@ -423,11 +427,11 @@ msgstr "Chemise"
 msgid "Trinket"
 msgstr "Bijou"
 
-#: src/lib/editor/inventory/BackpackPanel.svelte
+#: src/lib/editor/fields/FarmerSelector.svelte
 msgid "Farmer"
 msgstr "Agriculteur"
 
-#: src/lib/editor/inventory/BackpackPanel.svelte
+#: src/lib/editor/fields/FarmerSelector.svelte
 msgid "Farmers with missing or ambiguous identities cannot be selected."
 msgstr "Les agriculteurs dont l’identifiant est absent ou ambigu ne peuvent pas être sélectionnés."
 
@@ -666,8 +670,8 @@ msgstr "Terminez la modification de l’inventaire avant de modifier cet objet."
 msgid "This item is no longer editable in this inventory."
 msgstr "Cet objet ne peut plus être modifié dans cet inventaire."
 
-#. 0: owner.location
-#: src/lib/editor/inventory/BackpackPanel.svelte
+#. 0: location
+#: src/lib/editor/storage/i18n/labels.svelte.ts
 msgid "{0} - Fridge"
 msgstr "{0} - Réfrigérateur"
 
@@ -1419,6 +1423,8 @@ msgstr "Sauvegarde non téléchargée : {0} (autres erreurs : {1})"
 msgid "Save file not downloaded: {0}"
 msgstr "Sauvegarde non téléchargée : {0}"
 
+#: src/lib/editor/pets/PetsPanel.svelte
+#: src/lib/editor/pets/i18n/history.svelte.ts
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Pets"
 msgstr "Animaux de compagnie"
@@ -1431,14 +1437,18 @@ msgstr "Bâtiments et animaux"
 msgid "Community Center & Joja"
 msgstr "Centre communautaire et Joja"
 
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+#: src/lib/editor/farmers/i18n/history.svelte.ts
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Farmhands"
 msgstr "Ouvriers agricoles"
 
+#: src/lib/editor/storage/StoragePanel.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Storage"
 msgstr "Stockage"
 
+#: src/lib/editor/events/EventsPanel.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Character"
 msgstr "Personnage"
@@ -1455,6 +1465,8 @@ msgstr "Journal des quêtes"
 msgid "Qi orders"
 msgstr "Commandes de Qi"
 
+#: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/events/i18n/history.svelte.ts
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Events"
 msgstr "Événements"
@@ -1988,10 +2000,13 @@ msgid "Date"
 msgstr "Date"
 
 #: src/lib/editor/calendar/i18n/history.svelte.ts
+#: src/lib/editor/locations/i18n/labels.svelte.ts
 msgid "Farm"
 msgstr "Ferme"
 
+#: src/lib/editor/farmers/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
+#: src/lib/editor/pets/i18n/history.svelte.ts
 msgid "Not present"
 msgstr "Absent"
 
@@ -2017,8 +2032,10 @@ msgstr "Quantité indisponible"
 
 #. 0: owner; 1: equipmentLabel(slot)
 #. 0: label; 1: caption(change.field)
+#. 0: name; 1: caption
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
+#: src/lib/editor/pets/i18n/history.svelte.ts
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
@@ -2032,52 +2049,52 @@ msgstr "{0} · Sac à dos · Emplacement {1}"
 msgid "Custom quality {0}"
 msgstr "Qualité personnalisée {0}"
 
-#. 0: edit.owner; 1: item; 2: caption(field); 3: valueLabel(field, edit.value)
+#. 0: ownerLabel(edit.owner, names); 1: item; 2: caption(field); 3: valueLabel(field, edit.value)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "{0}: {1} · {2}: {3}"
 msgstr "{0} : {1} · {2} : {3}"
 
-#. 0: position(edit.position)
+#. 0: position(edit.position, names)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Add item to {0}"
 msgstr "Ajout d’un objet dans {0}"
 
-#. 0: position(edit.position)
+#. 0: position(edit.position, names)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Remove item from {0}"
 msgstr "Retrait d’un objet de {0}"
 
-#. 0: position(edit.position)
+#. 0: position(edit.position, names)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Set stack size in {0}"
 msgstr "Modification de la quantité dans {0}"
 
-#. 0: position(edit.from); 1: position(edit.to)
+#. 0: position(edit.from, names); 1: position(edit.to, names)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Move item from {0} to {1}"
 msgstr "Déplacement d’un objet de {0} vers {1}"
 
-#. 0: position(edit.from); 1: position(edit.to)
+#. 0: position(edit.from, names); 1: position(edit.to, names)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Swap items between {0} and {1}"
 msgstr "Échange d’objets entre {0} et {1}"
 
-#. 0: edit.owner
+#. 0: ownerLabel(edit.owner, names)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Organize {0}"
 msgstr "Rangement de {0}"
 
-#. 0: edit.owner
+#. 0: ownerLabel(edit.owner, names)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Reorder {0}'s backpack"
 msgstr "Réorganisation du sac à dos de {0}"
 
-#. 0: edit.owner
+#. 0: ownerLabel(edit.owner, names)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Transfer one item to {0}"
 msgstr "Transfert d’un objet vers {0}"
 
-#. 0: edit.count; 1: edit.owner
+#. 0: edit.count; 1: ownerLabel(edit.owner, names)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Transfer {0} items to {1}"
 msgstr "Transfert de {0} objets vers {1}"
@@ -2111,3 +2128,773 @@ msgstr "Ajout · {0}"
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Removed · {0}"
 msgstr "Retrait · {0}"
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "This saved appearance cannot be previewed."
+msgstr "Impossible d’afficher un aperçu de l’apparence enregistrée."
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "This custom skin cannot be previewed."
+msgstr "Impossible d’afficher un aperçu de cette couleur de peau personnalisée."
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "Some imported equipment cannot be previewed; clothing stand-ins may be shown."
+msgstr "Certains équipements importés ne peuvent pas être affichés dans l’aperçu. Des vêtements de remplacement peuvent apparaître."
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "This custom hairstyle cannot be previewed."
+msgstr "Impossible d’afficher un aperçu de cette coiffure personnalisée."
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "Character appearance preview"
+msgstr "Aperçu de l’apparence du personnage"
+
+#: src/lib/editor/appearance/FarmerPortrait.svelte
+msgid "Loading farmer preview…"
+msgstr "Chargement de l’aperçu de l’agriculteur…"
+
+#: src/lib/editor/appearance/FarmerPortrait.svelte
+msgid "Farmer preview could not be loaded."
+msgstr "Impossible de charger l’aperçu de l’agriculteur."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Use a plain numeric or text ID without spaces or \"/\"; it must survive saving unchanged."
+msgstr "Saisissez un nombre ou un texte sans espace ni « / ». L’identifiant doit rester intact lors de l’enregistrement."
+
+#. 0: parsedId
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Saved as {0}, without leading zeros."
+msgstr "L’identifiant sera enregistré sous la forme {0}, sans les zéros initiaux."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Other"
+msgstr "Autres"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgctxt "Event venue"
+msgid "Location"
+msgstr "Lieu"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "All events"
+msgstr "Tous les événements"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Seen"
+msgstr "Vus"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Not seen"
+msgstr "Non vus"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "1 or Mod.Id_Event"
+msgstr "1 ou Mod.Id_Event"
+
+#. 0: farmer; 1: eventFeedback(result.failure)
+#. 0: farmer; 1: success
+#: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
+
+#. 0: id
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Marked #{0} as unseen."
+msgstr "L’événement nº {0} a été marqué comme non vu."
+
+#. 0: id
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "#{0} was already marked as seen."
+msgstr "L’événement nº {0} était déjà marqué comme vu."
+
+#. 0: id
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Marked #{0} as seen."
+msgstr "L’événement nº {0} a été marqué comme vu."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Some imported event entries cannot be represented as editable IDs and are preserved unchanged."
+msgstr "Certains événements importés n’ont pas d’identifiant modifiable. Ils sont conservés tels quels."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Event ID to mark as seen <0/>"
+msgstr "Identifiant de l’événement à marquer comme vu <0/>"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Mark as seen"
+msgstr "Marquer comme vu"
+
+#. 0: domain.seenCount
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Events seen: {0}"
+msgstr "Événements vus : {0}"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Events, villagers or places"
+msgstr "Événements, villageois ou lieux"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Search events <0/>"
+msgstr "Rechercher des événements <0/>"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Group by <0/>"
+msgstr "Regrouper par <0/>"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Show events <0/>"
+msgstr "Afficher les événements <0/>"
+
+#. 0: title
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "{0} events"
+msgstr "Événements : {0}"
+
+#. 0: group.seenCount; 1: group.total
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "{0}/{1} seen"
+msgstr "Vus : {0}/{1}"
+
+#: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Other seen events"
+msgstr "Autres événements vus"
+
+#. 0: event.id
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Remove {0}"
+msgstr "Retirer {0}"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Imported IDs outside the vanilla event list, including events from mods."
+msgstr "Identifiants importés qui ne figurent pas dans le jeu de base, y compris ceux des événements ajoutés par des mods."
+
+#. 0: matchingCount - limit
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Show more events ({0} remaining)"
+msgstr "Afficher plus d’événements (reste : {0})"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "No events match the current filters."
+msgstr "Aucun événement ne correspond aux filtres actuels."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "No supported farmer is available."
+msgstr "Aucun agriculteur pris en charge n’est disponible."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Mark an event as unseen to let it play again when its location and conditions match; its rewards may be given again. Marking it seen skips it without granting rewards."
+msgstr "Marquez un événement comme non vu pour le rejouer au bon endroit lorsque les conditions sont réunies. Vous pourriez recevoir à nouveau ses récompenses. Si vous le marquez comme vu, vous le passerez sans recevoir de récompenses."
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Farmer slots unavailable"
+msgstr "Emplacements des agriculteurs indisponibles"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Reassignment unavailable"
+msgstr "Réattribution impossible"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Farmer slots"
+msgstr "Emplacements des agriculteurs"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0} slot"
+msgstr "Emplacement de {0}"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Exchange with {0}"
+msgstr "Échanger avec {0}"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Preview unavailable"
+msgstr "Aperçu indisponible"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0} drag handle"
+msgstr "Poignée de déplacement de {0}"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Host"
+msgstr "Hôte"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Farmhand"
+msgstr "Ouvrier agricole"
+
+#. 0: farmer.farmName
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0} Farm"
+msgstr "Ferme {0}"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Unknown Farm"
+msgstr "Ferme inconnue"
+
+#. 0: farmer.position; 1: farmer.host ? "Host" \\: "Farmhand"
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Slot {0} · {1}"
+msgstr "Emplacement {0} · {1}"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Unsupported home"
+msgstr "Logement non pris en charge"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Home slot"
+msgstr "Logement attribué"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Time played"
+msgstr "Temps de jeu"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Lifetime earnings"
+msgstr "Gains totaux"
+
+#. 0: farmer.moneyEarned.toLocaleString($activeLanguage)
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0}g"
+msgstr "{0} po"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Move up"
+msgstr "Monter"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Move {0} up"
+msgstr "Monter {0}"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Move down"
+msgstr "Descendre"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Move {0} down"
+msgstr "Descendre {0}"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Reassigning farmer slots"
+msgstr "Réattribuer les emplacements des agriculteurs"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Drag a farmer's name onto another card, or use Move up and Move down. Their belongings and progress move with them; homes and cellars stay with their slots. One Undo restores the whole exchange."
+msgstr "Faites glisser le nom d’un agriculteur sur une autre fiche ou utilisez « Monter » et « Descendre ». Les agriculteurs conservent leurs biens et leur progression. Les logements et les caves restent associés à leur emplacement. Un clic sur « Annuler » annule tout l’échange."
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "This save has one named farmer. There is nobody to exchange slots with."
+msgstr "Cette sauvegarde ne contient qu’un agriculteur nommé. Aucun échange d’emplacements n’est possible."
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "1 unclaimed cabin placeholder stays in its original saved slot."
+msgstr "Une cabane libre conserve son emplacement d’origine dans la sauvegarde."
+
+#. 0: domain.placeholders
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0} unclaimed cabin placeholders stay in their original saved slots."
+msgstr "{0} cabanes libres conservent leur emplacement d’origine dans la sauvegarde."
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Your farmers, their homes, and who hosts the save."
+msgstr "Vos agriculteurs, leurs logements et l’hôte de la partie."
+
+#. 0: label
+#: src/lib/editor/pets/PetAppearanceIcon.svelte
+msgid "Vanilla appearance: {0}"
+msgstr "Apparence du jeu de base : {0}"
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "No readable pet records were found in this farm's locations."
+msgstr "Aucune donnée lisible sur les animaux de compagnie n’a été trouvée dans les lieux de cette ferme."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Choose a type and breed together. Changing type also changes sounds, behavior and possible gifts. The preview shows vanilla game art."
+msgstr "Choisissez à la fois l’espèce et la race. Changer d’espèce modifie aussi les sons, le comportement et les cadeaux possibles. L’aperçu utilise les illustrations du jeu de base."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Loading pet appearances…"
+msgstr "Chargement des apparences des animaux…"
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Pet appearances could not be loaded."
+msgstr "Impossible de charger les apparences des animaux."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Edit existing pets' names, friendship and appearance. These changes are shared across farmers."
+msgstr "Modifiez le nom, le niveau d’amitié et l’apparence des animaux de compagnie existants. Ces changements s’appliquent à tous les fermiers."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Friendship ranges from 0 to 1,000. The game handles love messages and adoption unlocks when it processes friendship. These edits do not grant rewards or change daily petting records."
+msgstr "Le niveau d’amitié va de 0 à 1 000. Le jeu gère les messages d’affection et débloque les adoptions lorsqu’il calcule l’amitié. Ces modifications n’accordent aucune récompense et ne changent pas le suivi des caresses quotidiennes."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Custom appearances stay unchanged unless you choose a supported replacement."
+msgstr "Les apparences personnalisées restent intactes tant que vous ne choisissez pas de les remplacer par une apparence prise en charge."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Find your supplies, wherever you put them."
+msgstr "Retrouvez vos objets, où que vous les ayez rangés."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Chest contents"
+msgstr "Contenu du coffre"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Organized all supported storage."
+msgstr "Tous les contenants pris en charge ont été rangés."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Organize all storage"
+msgstr "Tout ranger"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Search stored items"
+msgstr "Rechercher un objet stocké"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Item name or ID"
+msgstr "Nom ou identifiant de l’objet"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Item search covers all locations."
+msgstr "La recherche porte sur tous les lieux."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "All locations"
+msgstr "Tous les lieux"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Select multiple items"
+msgstr "Sélectionner plusieurs objets"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Bulk storage actions"
+msgstr "Actions groupées sur les objets stockés"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "1 selected"
+msgstr "1 objet sélectionné"
+
+#. 0: pickedItems.length
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "{0} selected"
+msgstr "{0} objets sélectionnés"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "1 visible item"
+msgstr "1 objet visible"
+
+#. 0: visibleItems.length
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "{0} visible items"
+msgstr "{0} objets visibles"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Clear selection"
+msgstr "Tout désélectionner"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Quality of selected eligible items"
+msgstr "Qualité des objets sélectionnés compatibles"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Quality of visible eligible items"
+msgstr "Qualité des objets visibles compatibles"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Storage change unavailable"
+msgstr "Impossible de modifier le stockage"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Drag between containers; selected groups move together. Organize keeps stacks separate."
+msgstr "Faites glisser les objets d’un contenant à l’autre. Les objets sélectionnés se déplacent ensemble. Le rangement conserve les piles séparées."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Organize keeps stacks separate."
+msgstr "Le rangement conserve les piles séparées."
+
+#. 0: locationName(owner.location, $locationNames); 1: owner.slots.filter( (item) => !item.empty, ).length; 2: owner.capacity ?? owner.slots.length
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "{0} · {1}/{2} occupied"
+msgstr "{0} · Emplacements occupés : {1}/{2}"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Organize"
+msgstr "Ranger"
+
+#. 0: storageTypeName(type, $itemNames); 1: type.capacity
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "{0} · {1} slots"
+msgstr "{0} · {1} emplacements"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Container type <0/>"
+msgstr "Type de contenant <0/>"
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "This bin holds separate-wallet items that a Chest would not show."
+msgstr "Ce bac contient des objets liés à des portefeuilles séparés. Ces objets seraient invisibles dans un coffre."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Expand shipping bin to Chest"
+msgstr "Transformer le bac d’expédition en coffre"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Keeps its items, but they will no longer ship overnight."
+msgstr "Les objets seront conservés, mais ne seront plus expédiés pendant la nuit."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Container unavailable"
+msgstr "Contenant indisponible"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "No stored items match this search."
+msgstr "Aucun objet stocké ne correspond à cette recherche."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "No storage containers were found here."
+msgstr "Aucun contenant trouvé ici."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Stored item details"
+msgstr "Détails de l’objet stocké"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Back to containers"
+msgstr "Retour aux contenants"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Select multiple items to apply a quality or move them together."
+msgstr "Sélectionnez plusieurs objets pour leur attribuer une qualité ou les déplacer ensemble."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Select an item to edit it or an empty slot to add an item. <0/>"
+msgstr "Sélectionnez un objet pour le modifier ou un emplacement vide pour y ajouter un objet. <0/>"
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "Choose a farmer with an unambiguous saved identifier."
+msgstr "Choisissez un agriculteur dont l’identifiant est unique dans la sauvegarde."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "This farmer's saved event list is unsupported."
+msgstr "La liste des événements de cet agriculteur n’est pas prise en charge."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "This imported event ID is ambiguous or cannot be edited without changing its saved representation."
+msgstr "Cet identifiant d’événement importé est ambigu ou ne peut pas être modifié sans changer sa forme dans la sauvegarde."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "Choose a valid event edit."
+msgstr "Choisissez une modification valide pour cet événement."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "Use a plain, exact event ID without spaces, slashes, boolean literals or imprecise numbers."
+msgstr "Saisissez un identifiant d’événement exact, sans espace, barre oblique, valeur booléenne ni nombre imprécis."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "Choose the exact saved event ID to remove."
+msgstr "Sélectionnez l’identifiant exact de l’événement à retirer de la liste."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved farmer list is unsupported."
+msgstr "La liste des agriculteurs de cette sauvegarde n’est pas prise en charge."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "Farmer identities must be present and unique before reassigning slots."
+msgstr "Chaque agriculteur doit avoir un identifiant unique avant la réattribution des emplacements."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "Each farmer needs a supported saved home location."
+msgstr "Chaque agriculteur doit avoir un logement pris en charge dans la sauvegarde."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved cellar assignments are unsupported."
+msgstr "L’attribution des caves dans cette sauvegarde n’est pas prise en charge."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved cellar assignments are ambiguous or unsupported."
+msgstr "L’attribution des caves dans cette sauvegarde est ambiguë ou non prise en charge."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved host cellar assignment is ambiguous."
+msgstr "L’attribution de la cave de l’hôte dans cette sauvegarde est ambiguë."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "Farmer slot homes are ambiguous."
+msgstr "Plusieurs emplacements correspondent au même logement."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved home locations are unsupported."
+msgstr "Les logements de cette sauvegarde ne sont pas pris en charge."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "A farmhand home matches more than one cabin."
+msgstr "Le logement d’un ouvrier agricole correspond à plusieurs cabanes."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "Choose two current farmers."
+msgstr "Choisissez deux agriculteurs de cette sauvegarde."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "A selected farmer is no longer available."
+msgstr "Un des agriculteurs sélectionnés n’est plus disponible."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The roster needs a host."
+msgstr "La partie doit avoir un hôte."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "A saved home assignment is unavailable."
+msgstr "L’un des logements attribués dans la sauvegarde n’est pas disponible."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The selected farmer cannot become the host."
+msgstr "L’agriculteur sélectionné ne peut pas devenir hôte."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Choose the items to transfer"
+msgstr "Sélectionnez les objets à transférer."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Selected item handles must be unique"
+msgstr "Chaque objet ne peut être sélectionné qu’une fois."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "A selected item no longer belongs to its inventory"
+msgstr "Un objet sélectionné ne se trouve plus dans son inventaire d’origine."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "A selected item is no longer available"
+msgstr "Un objet sélectionné n’est plus disponible."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This container's type cannot be changed"
+msgstr "Impossible de changer le type de ce contenant."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Mini-Shipping Bins can only expand to a Chest"
+msgstr "Un mini-bac d’expédition ne peut être transformé qu’en coffre."
+
+#. 0: problem.owner; 1: problem.needed; 2: problem.free
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Not enough space in {0}. Slots needed: {1}. Free slots: {2}."
+msgstr "Espace insuffisant dans {0}. Emplacements nécessaires : {1}. Emplacements libres : {2}."
+
+#. 0: problem.occupied; 1: problem.capacity
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "The new container is too small. Occupied slots: {0}. Capacity: {1}."
+msgstr "Le nouveau contenant est trop petit. Emplacements occupés : {0}. Capacité : {1}."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgctxt "Pet name"
+msgid "Name"
+msgstr "Nom"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgctxt "Friendship with a pet"
+msgid "Friendship"
+msgstr "Amitié"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgctxt "Pet type and breed"
+msgid "Appearance"
+msgstr "Apparence"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Unnamed pet"
+msgstr "Animal sans nom"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Unknown pet type"
+msgstr "Espèce inconnue"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgctxt "Missing pet breed"
+msgid "Unknown"
+msgstr "inconnue"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+#: src/lib/editor/storage/i18n/labels.svelte.ts
+msgid "Unknown location"
+msgstr "Lieu inconnu"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Unreadable saved appearance"
+msgstr "Apparence enregistrée illisible"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "The saved appearance is unreadable."
+msgstr "L’apparence enregistrée est illisible."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "The saved name is unsupported."
+msgstr "Le nom enregistré n’est pas pris en charge."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "The saved friendship is unsupported."
+msgstr "Le niveau d’amitié enregistré n’est pas pris en charge."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "A saved location or character collection is unreadable."
+msgstr "Un lieu ou une liste de personnages de la sauvegarde est illisible."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This pet has a missing or duplicated saved identity."
+msgstr "L’identifiant de cet animal est manquant ou apparaît plusieurs fois dans la sauvegarde."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This pet class is read-only."
+msgstr "Cette classe d’animaux est en lecture seule."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Choose a valid pet field value."
+msgstr "Choisissez une valeur valide pour cet animal."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "The pet needs a name."
+msgstr "Donnez un nom à cet animal."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This pet no longer has an unambiguous supported saved record."
+msgstr "Impossible d’identifier avec certitude un enregistrement pris en charge pour cet animal."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Pet appearance data could not be loaded."
+msgstr "Impossible de charger les données d’apparence des animaux."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Choose a supported pet appearance."
+msgstr "Choisissez une apparence prise en charge."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This saved pet appearance is unreadable."
+msgstr "L’apparence enregistrée de cet animal est illisible."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This saved pet name is missing."
+msgstr "Le nom de cet animal est absent de la sauvegarde."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This saved pet friendship is unsupported."
+msgstr "Le niveau d’amitié enregistré pour cet animal n’est pas pris en charge."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Cat"
+msgstr "Chat"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Dog"
+msgstr "Chien"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Turtle"
+msgstr "Tortue"
+
+#: src/lib/editor/locations/i18n/labels.svelte.ts
+msgid "Farmhouse"
+msgstr "Maison de ferme"
+
+#: src/lib/editor/locations/i18n/labels.svelte.ts
+msgid "Cabin"
+msgstr "Cabane"
+
+#. 0: species(pet.type); 1: pet.breed ?? labels.unknownBreed; 2: location
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "{0} · Breed {1} · {2}"
+msgstr "{0} · Race {1} · {2}"
+
+#. 0: species(appearance.petType); 1: appearance.breedId
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "{0} — breed {1}"
+msgstr "{0} — race {1}"
+
+#. 0: species(pet.type); 1: pet.breed ?? labels.unknownBreed
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Custom ({0} — breed {1})"
+msgstr "Personnalisée ({0} — race {1})"
+
+#: src/lib/editor/storage/i18n/labels.svelte.ts
+msgctxt "Storage location filter"
+msgid "Location"
+msgstr "Lieu"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Event titles and descriptions adapted and translated from the <0>List of Vanilla Event IDs</0> on the Stardew Modding Wiki, licensed under <1>CC BY-SA 4.0</1> ."
+msgstr "Les titres et descriptions des événements sont adaptés et traduits de la <0>liste des identifiants d’événements du jeu de base</0> du Stardew Modding Wiki, sous licence <1>CC BY-SA 4.0</1>."
+
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Pet"
+msgstr "Animal de compagnie"
+
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgctxt "Animal species"
+msgid "Species"
+msgstr "Espèce"
+
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgctxt "Pet breed"
+msgid "Breed"
+msgstr "Race"
+
+#. 0: pet; 1: edit.value
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Rename {0} to {1}"
+msgstr "Changement de nom de {0} en {1}"
+
+#. 0: pet; 1: edit.value
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Set friendship with {0} to {1}"
+msgstr "Amitié avec {0} définie sur {1}"
+
+#. 0: pet; 1: appearanceCaption(edit.value)
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Change appearance of {0} to {1}"
+msgstr "Nouvelle apparence de {0} : {1}"
+
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Farm role"
+msgstr "Rôle à la ferme"
+
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Reassign farmer slots"
+msgstr "Réattribuer les emplacements des agriculteurs"
+
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgctxt "Status of one event"
+msgid "Seen"
+msgstr "Vu"
+
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgctxt "Status of one event"
+msgid "Not seen"
+msgstr "Non vu"
+
+#. 0: eventText(event, language.current).name; 1: id
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgid "{0} (#{1})"
+msgstr "{0} (#{1})"
+
+#. 0: id
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgid "Event {0}"
+msgstr "Événement {0}"
+
+#. 0: title
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgid "Mark {0} as seen"
+msgstr "Marquer « {0} » comme vu"
+
+#. 0: title
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgid "Mark {0} as not seen"
+msgstr "Marquer « {0} » comme non vu"

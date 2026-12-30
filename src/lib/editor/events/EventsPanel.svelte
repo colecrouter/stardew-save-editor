@@ -4,6 +4,7 @@
 
 	import { asset } from "$app/paths";
 
+	import { activeLanguage } from "../../i18n/active-language.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import CheckboxField from "../fields/CheckboxField.svelte";
@@ -13,12 +14,20 @@
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { createEventDomain } from "./event-domain.ts";
+	import { eventLocation } from "./event-locations.ts";
+	import {
+		eventCharacter,
+		eventSearchTerms,
+		eventText,
+		searchText,
+	} from "./event-text.ts";
 	import { toEventId } from "./eventId.ts";
 	import {
 		type EventInfo,
 		VanillaEvents,
 		VanillaEventsById,
 	} from "./Events.ts";
+	import { eventFeedback, eventIssue } from "./i18n/errors.svelte.ts";
 
 	interface Props {
 		model: EditorModel;
@@ -58,7 +67,7 @@
 	let feedback = $state<{
 		scope: symbol;
 		farmerId: string;
-		message: string;
+		failure: { readonly message: string };
 	}>();
 	const typedId = $derived(newId.trim());
 	const parsedId = $derived(toEventId(typedId));
@@ -71,7 +80,24 @@
 					? `Saved as ${parsedId}, without leading zeros.`
 					: "",
 	);
+	// Keep group keys stable while captions and native option labels change.
+	const captions = $derived({
+		other: "Other",
+		character: "Character",
+		/* @wc-context: Event venue */
+		location: "Location",
+		all: "All events",
+		seen: "Seen",
+		unseen: "Not seen",
+		example: /* @wc-include */ "1 or Mod.Id_Event",
+	});
+	// Index each event once, even when multiple character groups share it.
+	// A mod ID outside this catalog keeps its original literal search behavior.
+	const terms = new Map(
+		VanillaEvents.map((event) => [event.id, eventSearchTerms(event)]),
+	);
 	const term = $derived(search.trim().toLowerCase());
+	const query = $derived(searchText(term));
 	const seen = $derived(new Set(domain?.seen.map((event) => event.id) ?? []));
 	const groups = $derived.by(() => {
 		// A shared event can appear under several NPCs. Every occurrence addresses
@@ -85,24 +111,18 @@
 					? [event.location]
 					: event.npcs.length
 						? event.npcs
-						: ["Other"];
+						: ["other"];
 			for (const name of names)
 				result.set(name, [...(result.get(name) ?? []), event]);
 		}
 		return [...result].sort(([a], [b]) =>
-			a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b),
+			a === "other" ? 1 : b === "other" ? -1 : a.localeCompare(b),
 		);
 	});
 	const matches = (event: EventInfo) =>
 		(filter === "all" || seen.has(event.id) === (filter === "seen")) &&
-		(!term ||
-			[
-				event.id,
-				event.name,
-				event.description,
-				event.location,
-				...event.npcs,
-			].some((text) => text.toLowerCase().includes(term)));
+		(!query ||
+			terms.get(event.id)?.some((text) => text.includes(query)) === true);
 	const filteredGroups = $derived(
 		groups
 			.map(([name, events]) => ({
@@ -168,17 +188,20 @@
 					feedback = {
 						scope,
 						farmerId: target.farmerId,
-						message: result.failure.message,
+						failure: result.failure,
 					};
 				else
 					model.showNotice(
 						farmer
-							? `${farmer}: ${result.failure.message}`
-							: result.failure.message,
+							? /* @wc-include */ `${farmer}: ${eventFeedback(result.failure)}`
+							: eventFeedback(result.failure),
 						"error",
 					);
 			} else {
-				model.showNotice(farmer ? `${farmer}: ${success}` : success, "success");
+				model.showNotice(
+					farmer ? /* @wc-include */ `${farmer}: ${success}` : success,
+					"success",
+				);
 				if (sameFarmer && submitted !== undefined && newId === submitted)
 					newId = "";
 			}
@@ -202,7 +225,7 @@
 			() => target.add(submitted),
 			target,
 			alreadySeen
-				? `#${id} was already marked as seen.`
+				? /* @wc-include */ `#${id} was already marked as seen.`
 				: `Marked #${id} as seen.`,
 			submitted,
 		);
@@ -235,7 +258,7 @@
 				<input
 					type="text"
 					bind:value={newId}
-					placeholder="1 or Mod.Id_Event"
+					placeholder={captions.example}
 					aria-describedby={inputHint ? `${inputId}-hint` : undefined}
 				/>
 			</label>
@@ -260,7 +283,7 @@
 			live="assertive"
 			compact
 		>
-			<p>{feedback.message}</p>
+			<p>{eventFeedback(feedback.failure)}</p>
 		</StudyAlert>
 	{/if}
 
@@ -283,8 +306,8 @@
 					changePresentation();
 				}}
 			>
-				<option value="npc">Character</option>
-				<option value="location">Location</option>
+				<option value="npc">{captions.character}</option>
+				<option value="location">{captions.location}</option>
 			</select>
 		</label>
 		<label>
@@ -296,9 +319,9 @@
 					changePresentation();
 				}}
 			>
-				<option value="all">All events</option>
-				<option value="seen">Seen</option>
-				<option value="unseen">Not seen</option>
+				<option value="all">{captions.all}</option>
+				<option value="seen">{captions.seen}</option>
+				<option value="unseen">{captions.unseen}</option>
 			</select>
 		</label>
 	</div>
@@ -306,7 +329,13 @@
 	{#key domain.farmerId}
 		<div class="event-groups">
 			{#each shown.groups as group (group.name)}
-				<section aria-label={`${group.name} events`}>
+				{@const title =
+					grouping === "location"
+						? eventLocation(group.name, $activeLanguage)
+						: group.name === "other"
+							? captions.other
+							: eventCharacter(group.name, $activeLanguage)}
+				<section aria-label={`${title} events`}>
 					<h2>
 						{#if grouping === "npc"}
 							{@const portrait = portraits.get(group.name)}
@@ -320,18 +349,23 @@
 								</span>
 							{/if}
 						{/if}
-						{group.name}
+						{title}
 						<small>{group.seenCount}/{group.total} seen</small>
 					</h2>
 					{#each group.events as event (event.id)}
+						{@const text = eventText(event, $activeLanguage)}
+						{@const venue = eventLocation(event.location, $activeLanguage)}
+
 						<div class="event">
 							<CheckboxField
-								field={domain.field(event.id, event.name)}
-								description={event.description || undefined}
+								field={domain.field(event.id, text.name)}
+								description={text.description || undefined}
 							/>
 							<p class="meta">
-								#{event.id} · {event.location}{#if event.npcs.length}
-									· {event.npcs.join(", ")}{/if}
+								#{event.id} · {venue}{#if event.npcs.length}
+									· {event.npcs
+										.map((name) => eventCharacter(name, $activeLanguage))
+										.join(", ")}{/if}
 							</p>
 						</div>
 					{/each}
@@ -355,7 +389,9 @@
 							>
 								Remove {event.id}
 							</button>
-							{#if event.reason}<p class="hint">{event.reason}</p>{/if}
+							{#if event.issue}<p class="hint">
+									{eventIssue(event.issue)}
+								</p>{/if}
 						</div>
 					{/each}
 				</section>
@@ -376,7 +412,7 @@
 	{/if}
 
 	<p class="credit">
-		Event names from the <a
+		Event titles and descriptions adapted and translated from the <a
 			href="https://stardewmodding.wiki.gg/wiki/List_of_Vanilla_Event_IDs"
 		>
 			List of Vanilla Event IDs
@@ -391,7 +427,11 @@
 		live="polite"
 		compact
 	>
-		<p>{domain?.reason ?? "No supported farmer is available."}</p>
+		<p>
+			{domain?.issue
+				? eventIssue(domain.issue)
+				: "No supported farmer is available."}
+		</p>
 	</StudyAlert>
 {/if}
 

@@ -10,6 +10,22 @@ type Cabin = Extract<
 	}
 >;
 
+// Use stable issue keys in the view while retaining diagnostic text for command consumers.
+export const rosterReasons = {
+	list: "The saved farmer list is unsupported.",
+	identity:
+		"Farmer identities must be present and unique before reassigning slots.",
+	home: "Each farmer needs a supported saved home location.",
+	cellars: "The saved cellar assignments are unsupported.",
+	ambiguousCellars:
+		"The saved cellar assignments are ambiguous or unsupported.",
+	hostCellar: "The saved host cellar assignment is ambiguous.",
+	duplicateHome: "Farmer slot homes are ambiguous.",
+	locations: "The saved home locations are unsupported.",
+	duplicateCabin: "A farmhand home matches more than one cabin.",
+} as const;
+export type RosterIssue = keyof typeof rosterReasons;
+
 /** Engine-only checked roster. Empty-name cabin placeholders stay at their raw slots. */
 export function inspectFarmerRoster(document: SaveDocument) {
 	const game = document.SaveGame;
@@ -23,12 +39,12 @@ export function inspectFarmerRoster(document: SaveDocument) {
 	const ids = candidates.map((farmer) =>
 		farmer == null ? undefined : idOf(farmer),
 	);
-	let reason: string | undefined;
+	let issue: RosterIssue | undefined;
 	if (
 		active[0] !== game.player ||
 		candidates.some((farmer) => farmer == null || farmer.name === undefined)
 	)
-		reason = "The saved farmer list is unsupported.";
+		issue = "list";
 	else if (
 		active.some(
 			(farmer) =>
@@ -36,26 +52,24 @@ export function inspectFarmerRoster(document: SaveDocument) {
 				ids.filter((id) => id === idOf(farmer)).length !== 1,
 		)
 	)
-		reason =
-			"Farmer identities must be present and unique before reassigning slots.";
+		issue = "identity";
 	else if (
 		active.some(
 			(farmer) => !(farmer.homeLocation != null && farmer.homeLocation !== ""),
 		)
 	)
-		reason = "Each farmer needs a supported saved home location.";
+		issue = "home";
 	const homeBySlot = active.map((farmer) => farmer.homeLocation ?? "");
 	// The codec guarantees dictionary entry shapes and Int64 owner values. Positive
 	// cellar identities and one-to-one ownership remain roster constraints.
 	const rawCellars = game.cellarAssignments;
 	const cellars = rawCellars ?? [];
-	if (cellars.some((entry) => entry.key < 1))
-		reason ??= "The saved cellar assignments are unsupported.";
+	if (cellars.some((entry) => entry.key < 1)) issue ??= "cellars";
 	const keys = new Set<number>(),
 		owners = new Set<string>();
 	for (const entry of cellars) {
 		if (keys.has(entry.key) || owners.has(String(entry.value))) {
-			reason ??= "The saved cellar assignments are ambiguous or unsupported.";
+			issue ??= "ambiguousCellars";
 			continue;
 		}
 		keys.add(entry.key);
@@ -71,12 +85,11 @@ export function inspectFarmerRoster(document: SaveDocument) {
 				(String(entry.value) === hostId && entry.key !== 1),
 		)
 	)
-		reason ??= "The saved host cellar assignment is ambiguous.";
+		issue ??= "hostCellar";
 
 	// Slot homes must remain a one-to-one assignment. Otherwise refreshing cabin
 	// references would overwrite the same home twice and silently pick a winner.
-	if (new Set(homeBySlot).size !== homeBySlot.length)
-		reason ??= "Farmer slot homes are ambiguous.";
+	if (new Set(homeBySlot).size !== homeBySlot.length) issue ??= "duplicateHome";
 
 	const cabins: Cabin[] = [];
 	function visit(raw: Location | null | undefined) {
@@ -84,13 +97,13 @@ export function inspectFarmerRoster(document: SaveDocument) {
 		// Opaque locations or buildings may hide another matching cabin. They cannot
 		// authorize reassignment because typed traversal cannot establish uniqueness.
 		if (!isKnownLocation(raw)) {
-			reason ??= "The saved home locations are unsupported.";
+			issue ??= "locations";
 			return;
 		}
 		for (const building of raw.buildings ?? []) {
 			if (building == null) continue;
 			if (building.$type === "$unknown") {
-				reason ??= "The saved home locations are unsupported.";
+				issue ??= "locations";
 				continue;
 			}
 			const indoors = building.indoors;
@@ -105,7 +118,7 @@ export function inspectFarmerRoster(document: SaveDocument) {
 			cabins.filter((cabin) => cabin.uniqueName === home || cabin.name === home)
 				.length > 1
 		)
-			reason ??= "A farmhand home matches more than one cabin.";
+			issue ??= "duplicateCabin";
 	}
 	return {
 		active,
@@ -114,8 +127,9 @@ export function inspectFarmerRoster(document: SaveDocument) {
 		cellars,
 		rawCellars,
 		cabins,
-		supported: reason === undefined,
-		reason,
+		supported: issue === undefined,
+		issue,
+		reason: issue !== undefined ? rosterReasons[issue] : undefined,
 		idOf,
 	};
 }
@@ -126,12 +140,13 @@ export interface FarmerRosterPlayerView {
 	readonly host: boolean;
 	readonly name: string;
 	readonly home: string;
-	readonly farmName: string;
+	readonly farmName: string | undefined;
 	readonly played?: string | undefined;
 	readonly moneyEarned?: number | undefined;
 }
 export interface FarmerRosterView {
 	readonly supported: boolean;
+	readonly issue: RosterIssue | undefined;
 	readonly reason?: string | undefined;
 	readonly placeholders: number;
 	readonly players: readonly FarmerRosterPlayerView[];
@@ -142,6 +157,7 @@ export function readFarmerRoster(document: SaveDocument): FarmerRosterView {
 	return {
 		supported: roster.supported,
 		reason: roster.reason,
+		issue: roster.issue,
 		placeholders: roster.entries.length + 1 - roster.active.length,
 		players: roster.active.map((farmer, index) => {
 			// Played time is a decoded UInt64. Divide before formatting so even long
@@ -156,8 +172,8 @@ export function readFarmerRoster(document: SaveDocument): FarmerRosterView {
 				position: index + 1,
 				host: index === 0,
 				name: farmer.name,
-				home: roster.homeBySlot[index] ?? "Unsupported home",
-				farmName: farmer.farmName ?? "Unknown",
+				home: roster.homeBySlot[index] ?? "",
+				farmName: farmer.farmName,
 				played:
 					minutes === undefined
 						? undefined

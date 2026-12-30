@@ -8,10 +8,28 @@ import {
 import { TransactionDraft } from "../session/transaction-draft.ts";
 import { toEventId } from "./eventId.ts";
 
+// The view and queued commands share stable issue keys. Keep diagnostic text
+// available even when an operation runs outside the translated editor.
+export const eventReasons = {
+	farmer: "Choose a farmer with an unambiguous saved identifier.",
+	list: "This farmer's saved event list is unsupported.",
+	ambiguous:
+		"This imported event ID is ambiguous or cannot be edited without changing its saved representation.",
+	request: "Choose a valid event edit.",
+	invalidId:
+		"Use a plain, exact event ID without spaces, slashes, boolean literals or imprecise numbers.",
+	exactId: "Choose the exact saved event ID to remove.",
+} as const;
+export type EventIssue = keyof typeof eventReasons;
+
 /** Expected rejection of unsupported imported data or a stale event target. */
 export class EventInvalid extends Data.TaggedError("EventInvalid")<{
 	readonly message: string;
+	readonly issue: EventIssue;
 }> {}
+function invalid(issue: EventIssue) {
+	return new EventInvalid({ issue, message: eventReasons[issue] });
+}
 const changeSchema = Schema.Struct({
 	farmerId: Schema.String,
 	id: Schema.String,
@@ -40,13 +58,13 @@ function container(owner: Farmer) {
 export interface EventSeenView {
 	id: string;
 	supported: boolean;
-	reason?: string | undefined;
+	issue: EventIssue | undefined;
 }
 export interface EventFarmerView {
 	farmerId: string;
 	name: string;
 	supported: boolean;
-	reason?: string | undefined;
+	issue: EventIssue | undefined;
 	seen: EventSeenView[];
 	seenCount: number;
 	unsupportedCount: number;
@@ -64,11 +82,7 @@ function project(owner: Farmer, unique: boolean): EventFarmerView {
 		farmerId: farmerId(owner.UniqueMultiplayerID) ?? "",
 		name: owner.name ?? "Unnamed farmer",
 		supported,
-		reason: !unique
-			? "Choose a farmer with an unambiguous saved identifier."
-			: !data.supported
-				? "This farmer's saved event list is unsupported."
-				: undefined,
+		issue: !unique ? "farmer" : !data.supported ? "list" : undefined,
 		seen: distinct.map((id) => {
 			const editable =
 				supported &&
@@ -77,9 +91,7 @@ function project(owner: Farmer, unique: boolean): EventFarmerView {
 			return {
 				id,
 				supported: editable,
-				reason: editable
-					? undefined
-					: "This imported event ID is ambiguous or cannot be edited without changing its saved representation.",
+				issue: editable ? undefined : "ambiguous",
 			};
 		}),
 		seenCount: distinct.length,
@@ -106,21 +118,13 @@ export const setEventSeen = Effect.fn("Events.setSeen")(function* (
 	// Only own request fields authorize writes; unexpected properties reject the
 	// whole operation before it can obtain and publish a transaction draft.
 	const decoded = decode({ ...input });
-	if (Result.isFailure(decoded))
-		return yield* new EventInvalid({ message: "Choose a valid event edit." });
+	if (Result.isFailure(decoded)) return yield* invalid("request");
 	const request = decoded.success;
 	const id = toEventId(request.id);
-	if (id === undefined)
-		return yield* new EventInvalid({
-			message:
-				"Use a plain, exact event ID without spaces, slashes, boolean literals or imprecise numbers.",
-		});
+	if (id === undefined) return yield* invalid("invalidId");
 	// Typed additions may drop leading zeros. Removals must address the exact
 	// existing spelling, so a stale custom-ID command cannot delete another ID.
-	if (!request.seen && id !== request.id)
-		return yield* new EventInvalid({
-			message: "Choose the exact saved event ID to remove.",
-		});
+	if (!request.seen && id !== request.id) return yield* invalid("exactId");
 	// Resolve the captured farmer against the current queued snapshot, rather
 	// than a position or a view that may predate selection/document changes.
 	const transaction = yield* TransactionDraft;
@@ -129,20 +133,11 @@ export const setEventSeen = Effect.fn("Events.setSeen")(function* (
 		(owner) => farmerId(owner.UniqueMultiplayerID) === request.farmerId,
 	);
 	const owner = matches[0];
-	if (matches.length !== 1 || !owner)
-		return yield* new EventInvalid({
-			message: "Choose a farmer with an unambiguous saved identifier.",
-		});
+	if (matches.length !== 1 || !owner) return yield* invalid("farmer");
 	const view = project(owner, true);
-	if (!view.supported)
-		return yield* new EventInvalid({
-			message: view.reason ?? "Events are unavailable.",
-		});
+	if (!view.supported) return yield* invalid("list");
 	const saved = view.seen.find((row) => row.id === id);
-	if (saved && !saved.supported)
-		return yield* new EventInvalid({
-			message: saved.reason ?? "This imported event cannot be edited.",
-		});
+	if (saved && !saved.supported) return yield* invalid("ambiguous");
 	// Repeating an already satisfied membership action is a true no-op: it
 	// neither repairs imported shapes nor manufactures an Undo entry.
 	if (request.seen === (saved !== undefined)) return;
@@ -154,6 +149,7 @@ export const setEventSeen = Effect.fn("Events.setSeen")(function* (
 
 	yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: { kind: "event-edit", id, seen: request.seen },
 			label: `Mark event ${id} as ${request.seen ? "seen" : "not seen"}`,
 			emphasis: "standalone",
 			tags: ["events", `farmer:${request.farmerId}`],

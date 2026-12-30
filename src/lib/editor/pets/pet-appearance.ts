@@ -16,17 +16,14 @@ function indexPetAppearances(entries: typeof data) {
 	return new Map(
 		entries.map((entry) => {
 			const value = petAppearanceKey(entry.petType, entry.breedId);
-			return [
-				value,
-				{ ...entry, value, label: `${entry.petType} — breed ${entry.breedId}` },
-			];
+			return [value, { ...entry, value }];
 		}),
 	);
 }
 
 export type PetAppearances = ReadonlyMap<
 	string,
-	PetAppearanceData & { readonly value: string; readonly label: string }
+	PetAppearanceData & { readonly value: string }
 >;
 
 class PetAppearanceLoadError extends Data.TaggedError(

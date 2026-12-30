@@ -122,7 +122,9 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         Write("buildings", buildings.Select(p => BuildingRules(p.Key, (JObject)p.Value!)));
         Write("building-sprites", buildings.Select(p => BuildingSprite(p.Key, (JObject)p.Value!)));
         Write("building-guidance", buildings.Select(p => BuildingGuidance(p.Key, (JObject)p.Value!, names, ResolveDescription)));
-        Write("location-weather", LocationWeather(Read("Data/Locations"), Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
+        var locations = Read("Data/Locations");
+        WriteLocationNames(locations);
+        Write("location-weather", LocationWeather(locations, Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
     }
 
     // These fields only seed new saved records. Existing item controls read

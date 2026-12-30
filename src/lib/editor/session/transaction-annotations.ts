@@ -1,20 +1,27 @@
 import { Context, Data, Effect, Schema } from "effect";
 
-import {
-	type CalendarReview,
+import { calendarReviewSchema } from "../calendar/calendar-review.ts";
+import { eventReviewSchema } from "../events/event-review.ts";
+import { farmerReviewSchema } from "../farmers/farmer-review.ts";
+import { inventoryReviewSchema } from "../inventory/inventory-review.ts";
+import { petReviewSchema } from "../pets/pet-review.ts";
+
+// The same schema checks incoming annotations and determines which
+// descriptions the presentation layer must handle.
+const descriptionSchema = Schema.Union([
 	calendarReviewSchema,
-} from "../calendar/calendar-review.ts";
-import {
-	type InventoryReview,
 	inventoryReviewSchema,
-} from "../inventory/inventory-review.ts";
+	eventReviewSchema,
+	farmerReviewSchema,
+	petReviewSchema,
+]);
 
 // Review information describes how to present a transaction, not every possible
 // domain command. Features can add namespaced tags without extending an action union.
 export interface ReviewMetadata {
 	readonly label?: string;
 	// Optional display facts supplement the stable technical label.
-	readonly description?: CalendarReview | InventoryReview;
+	readonly description?: typeof descriptionSchema.Type;
 	readonly emphasis?: "standalone" | "compact";
 	readonly tags?: readonly string[];
 }
@@ -37,9 +44,7 @@ export class ReviewMetadataError extends Data.TaggedError(
 }> {}
 const metadataSchema = Schema.Struct({
 	label: Schema.optionalKey(Schema.String),
-	description: Schema.optionalKey(
-		Schema.Union([calendarReviewSchema, inventoryReviewSchema]),
-	),
+	description: Schema.optionalKey(descriptionSchema),
 	emphasis: Schema.optionalKey(Schema.Literals(["standalone", "compact"])),
 	tags: Schema.optionalKey(Schema.Array(Schema.String)),
 });

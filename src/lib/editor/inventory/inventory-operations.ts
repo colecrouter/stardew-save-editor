@@ -42,7 +42,11 @@ import {
 	BackpackItemInvalid,
 	type InventoryProblem,
 } from "./inventory-problem.ts";
-import type { InventoryReview } from "./inventory-review.ts";
+import {
+	type InventoryReview,
+	type ReviewOwner,
+	reviewOwner,
+} from "./inventory-review.ts";
 import {
 	type InventoryIdentityState,
 	replaceInventorySlot,
@@ -308,9 +312,7 @@ export class InventoryEdits extends Context.Service<
 			BackpackItemInvalid | MutationError
 		>;
 
-		set: (
-			change: InventoryItemChange,
-		) => Effect.Effect<
+		set: (change: InventoryItemChange) => Effect.Effect<
 			{
 				changed: boolean;
 				description: InventoryReview;
@@ -319,9 +321,7 @@ export class InventoryEdits extends Context.Service<
 			},
 			BackpackItemInvalid | MutationError
 		>;
-		setProperty: (
-			change: ItemPropertyChange,
-		) => Effect.Effect<
+		setProperty: (change: ItemPropertyChange) => Effect.Effect<
 			{
 				changed: boolean;
 				description: InventoryReview;
@@ -613,7 +613,7 @@ export function makeInventoryEdits(
 		return Result.succeed({
 			location,
 			item,
-			ownerName: owner.name,
+			reviewOwner: owner.name === "" ? ownerId : reviewOwner(owner),
 			context: owner.farmer
 				? readItemPropertyContext(document, owner.farmer)
 				: undefined,
@@ -718,7 +718,7 @@ export function makeInventoryEdits(
 	const reviewFor = (
 		ownerId: string,
 		entityId: string,
-		ownerName: string | undefined,
+		capturedOwner: ReviewOwner,
 		item: KnownItem,
 		label: string,
 		change: InventoryItemChange | ItemPropertyChange,
@@ -728,13 +728,13 @@ export function makeInventoryEdits(
 		// same entity is renamed, moved or removed later in the session.
 		description: {
 			kind: "inventory-field",
-			owner: ownerName !== undefined && ownerName !== "" ? ownerName : ownerId,
+			owner: capturedOwner,
 			name: item.name ?? "",
 			property: change.property,
 			value: change.value,
 			...(info ? { descriptionKey: itemDescriptionKey(info) } : {}),
 		} satisfies InventoryReview,
-		label: `${typeof ownerName === "string" && ownerName !== "" ? ownerName : ownerId}: ${typeof item.name === "string" && item.name !== "" ? item.name : "Item"} ${label}`,
+		label: `${typeof capturedOwner === "string" ? capturedOwner : capturedOwner.name}: ${typeof item.name === "string" && item.name !== "" ? item.name : "Item"} ${label}`,
 		tags: [
 			"inventory",
 			`inventory:${change.property}`,
@@ -1073,7 +1073,7 @@ export function makeInventoryEdits(
 						: error,
 				),
 			);
-			const { item, ownerName } = resolved;
+			const { item } = resolved;
 			// Quantity/quality keep their existing ordinary-object policy and must not
 			// become generic fields merely because equipment now shares the resolver.
 			if (
@@ -1105,7 +1105,7 @@ export function makeInventoryEdits(
 			const review = reviewFor(
 				change.ownerId,
 				change.entityId,
-				ownerName,
+				resolved.reviewOwner,
 				item,
 				change.property === "stack" ? "quantity" : "quality",
 				change,
@@ -1125,7 +1125,7 @@ export function makeInventoryEdits(
 			if (Result.isFailure(decoded)) return yield* decoded.failure;
 			const change = decoded.success;
 			const resolved = yield* target(change.ownerId, change.entityId);
-			const { item, ownerName, context } = resolved;
+			const { item, context } = resolved;
 			const info = yield* metadataFor(item);
 			const field = getItemPropertyFields(item, info, context).find(
 				(fieldCandidate) => fieldCandidate.property === change.property,
@@ -1200,7 +1200,7 @@ export function makeInventoryEdits(
 			const review = reviewFor(
 				change.ownerId,
 				change.entityId,
-				ownerName,
+				resolved.reviewOwner,
 				item,
 				field.label.toLowerCase(),
 				change,

@@ -1,12 +1,44 @@
 import { Schema } from "effect";
 
+import { storageCapabilities } from "../storage/storage-policy.ts";
 import { equipmentSlots } from "./equipment.ts";
+import type { InventoryContainer } from "./inventory-containers.ts";
 import type { ItemPropertyChange } from "./item-properties.ts";
+
+// Farmer names are literal player text. Storage labels also need the original
+// location, coordinates and type, even after a container has been converted.
+const inventoryOwner = Schema.Union([
+	Schema.String,
+	Schema.Struct({
+		name: Schema.String,
+		location: Schema.String,
+		tile: Schema.String,
+		storage: Schema.Struct({
+			source: Schema.Literals(["chest", "fridge", "machine", "building"]),
+			typeId: Schema.optionalKey(Schema.String),
+		}),
+	}),
+]);
+export type ReviewOwner = typeof inventoryOwner.Type;
+
+export function reviewOwner(owner: InventoryContainer): ReviewOwner {
+	const chest = owner.storage;
+	if (!chest) return owner.name;
+	// Capture only scalar display facts. The live storage lens also contains
+	// the save's entire item list and must never escape into history.
+	const { source, typeId } = storageCapabilities(chest.container, chest.source);
+	return {
+		name: chest.label,
+		location: chest.location,
+		tile: chest.tile,
+		storage: { source, ...(typeId !== undefined ? { typeId } : {}) },
+	};
+}
 
 // A location belongs to the operation's original owner. Numbered slots stay
 // zero-based until presentation, while equipment retains the game's field ID.
 export const inventoryPosition = Schema.Struct({
-	owner: Schema.String,
+	owner: inventoryOwner,
 	slot: Schema.Union([Schema.Finite, Schema.Literals(equipmentSlots)]),
 });
 export type InventoryPosition = typeof inventoryPosition.Type;
@@ -43,7 +75,7 @@ const fields = [
 export const inventoryReviewSchema = Schema.Union([
 	Schema.Struct({
 		kind: Schema.Literal("inventory-field"),
-		owner: Schema.String,
+		owner: inventoryOwner,
 		name: Schema.String,
 		descriptionKey: Schema.optionalKey(Schema.String),
 		property: Schema.Literals(["stack", "quality", ...fields]),
@@ -60,11 +92,11 @@ export const inventoryReviewSchema = Schema.Union([
 	}),
 	Schema.Struct({
 		kind: Schema.Literals(["inventory-organize", "reorder"]),
-		owner: Schema.String,
+		owner: inventoryOwner,
 	}),
 	Schema.Struct({
 		kind: Schema.Literal("inventory-transfer"),
-		owner: Schema.String,
+		owner: inventoryOwner,
 		count: Schema.Finite,
 	}),
 	Schema.Struct({

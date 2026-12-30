@@ -20,6 +20,7 @@ export interface StorageMatch {
 export function searchStorage(
 	owners: readonly InventoryView[],
 	query: string,
+	aliases?: (item: InventorySlotView) => readonly string[],
 ): StorageMatch[] {
 	const needle = query.trim().toLocaleLowerCase();
 	return owners.flatMap((owner) =>
@@ -28,7 +29,12 @@ export function searchStorage(
 				(item) =>
 					!item.empty &&
 					(!(needle !== "") ||
-						`${item.name} ${item.itemId}`.toLocaleLowerCase().includes(needle)),
+						`${item.name} ${item.itemId}`
+							.toLocaleLowerCase()
+							.includes(needle) ||
+						aliases?.(item).some((alias) =>
+							alias.toLocaleLowerCase().includes(needle),
+						) === true),
 			)
 			.map((item) => ({ owner, item })),
 	);

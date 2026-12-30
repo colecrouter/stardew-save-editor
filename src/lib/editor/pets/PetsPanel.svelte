@@ -6,7 +6,13 @@
 	import NumberField from "../fields/NumberField.svelte";
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
+	import { locationNames } from "../locations/location-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
+	import {
+		appearanceCaption,
+		petName,
+		petSummary,
+	} from "./i18n/pets.svelte.ts";
 	import { petAppearanceResource } from "./pet-appearance.ts";
 	import { createPetAppearanceField, createPetFields } from "./pet-domain.ts";
 	import PetAppearanceIcon from "./PetAppearanceIcon.svelte";
@@ -44,7 +50,7 @@
 			{@const appearanceValue = pet.appearance.value}
 
 			<StudyPanel
-				title={pet.name}
+				title={petName(pet)}
 				maskTitle
 			>
 				<div class="pet-summary">
@@ -57,7 +63,7 @@
 							{#if appearance}
 								<PetAppearanceIcon
 									icon={appearance.icon}
-									label={appearance.label}
+									label={appearanceCaption(appearance)}
 								/>
 							{/if}
 						{:catch}
@@ -65,7 +71,7 @@
 						{/await}
 					{/if}
 
-					<p>{pet.type} · Breed {pet.breed} · {pet.location}</p>
+					<p>{petSummary(pet, $locationNames)}</p>
 				</div>
 
 				<div class="fields">

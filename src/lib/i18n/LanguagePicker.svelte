@@ -1,17 +1,12 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
 	import { asset } from "$app/paths";
-	import { page } from "$app/state";
 
+	import { activeLanguage } from "./active-language.ts";
+	import { chooseLanguage } from "./coordination.ts";
 	import { languages } from "./languages.ts";
-	import { editorLocale } from "./locale.ts";
 
 	let failed = $state(false);
 	let busy = $state(false);
-	const currentUrl = $derived(page.shallow?.url ?? page.url);
-
-	const active = $derived(editorLocale(currentUrl, navigator.languages));
-
 	// Keep language names recognizable even after a mistaken selection.
 	const options = languages.map((code) => ({
 		code,
@@ -20,19 +15,14 @@
 
 	async function choose(event: Event) {
 		const select = event.currentTarget as HTMLSelectElement;
-		const locale = select.value;
+		const locale = languages.find((code) => code === select.value);
+		if (locale === undefined) return;
 		busy = true;
 		failed = false;
 		try {
-			// Replace the current entry so Back returns to the previous panel.
-			// Shallow navigation keeps the open editor session in place.
-			const url = new URL(currentUrl.href);
-			url.searchParams.set("lang", locale);
-			// The URL already comes from Kit and includes the deployment base path.
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			await goto(url, { shallow: true, replace: true, state: page.state });
+			await chooseLanguage(locale);
 		} catch {
-			select.value = active;
+			select.value = $activeLanguage;
 			failed = true;
 		} finally {
 			busy = false;
@@ -49,7 +39,7 @@
 
 		<select
 			class="study-input"
-			value={active}
+			value={$activeLanguage}
 			disabled={busy}
 			onchange={choose}
 		>

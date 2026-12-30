@@ -5,14 +5,11 @@ import { itemDescriptionsResource } from "$lib/editor/inventory/item-description
 import { displayItemName } from "$lib/editor/inventory/item-names.ts";
 import { editorLocale } from "$lib/i18n/locale.ts";
 
-it("uses the first supported browser language unless the URL overrides it", () => {
-	const url = new URL("https://example.org/editor/calendar");
-	expect(editorLocale(url, ["de", "fr-CA", "en"])).toBe("fr");
-	url.searchParams.set("lang", "en");
-	expect(editorLocale(url, ["fr"])).toBe("en");
-	url.searchParams.set("lang", "xx");
-	expect(editorLocale(url, ["fr"])).toBe("fr");
-	expect(editorLocale(url, ["de"])).toBe("en");
+it("prefers a supported choice and otherwise follows browser order", () => {
+	expect(editorLocale(null, ["de", "fr-CA", "en"])).toBe("fr");
+	expect(editorLocale("en", ["fr"])).toBe("en");
+	expect(editorLocale("xx", ["invalid_tag", "fr"])).toBe("fr");
+	expect(editorLocale(null, ["de"])).toBe("en");
 });
 
 it("keeps the original choice identity across French, English and ID searches", () => {

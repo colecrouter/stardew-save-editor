@@ -5,21 +5,16 @@
 	import { asset, resolve } from "$app/paths";
 	import { page, updated } from "$app/state";
 	import { activeLanguage } from "$lib/i18n/active-language.ts";
-	import { editorLocale } from "$lib/i18n/locale.ts";
+	import { provideResources } from "$lib/i18n/resources.svelte.ts";
 
 	let { children } = $props();
 	// The editor's section routes share the root workspace layout and styling.
 	const inWorkspace = $derived(page.route.id?.startsWith("/editor/") ?? false);
 
-	// Follow explicit links and history, including shallow language changes.
-	// Locale changes update presentation without remounting the open save.
+	// Descendants capture resource owners once and follow subsequent switches.
+	provideResources(activeLanguage);
 	$effect(() => {
-		const language = editorLocale(
-			page.shallow?.url ?? page.url,
-			navigator.languages,
-		);
-		activeLanguage.set(language);
-		document.documentElement.lang = language;
+		document.documentElement.lang = $activeLanguage;
 	});
 
 	// Signal that the initial page mounted so the static startup fallback

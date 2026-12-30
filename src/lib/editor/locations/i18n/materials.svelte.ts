@@ -8,7 +8,7 @@ import type { soilActions } from "../soil.ts";
 // Only palette entries use this index. Saved records require an exact
 // description key and the custom-name checks in displayItemName.
 const materials = fromStore(
-	derived(itemNames, (names) => {
+	derived(itemNames.app, (names) => {
 		const index = new Map<string, string>();
 		for (const [key, value] of Object.entries(names)) {
 			const name = key.split("\t")[2];

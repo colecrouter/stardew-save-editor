@@ -12,7 +12,7 @@ import {
 import { collectionName } from "../collection-presentation.ts";
 import type { ProgressReview } from "../progress-review.ts";
 
-const names = fromStore(itemNames);
+const names = fromStore(itemNames.app);
 const labels = $derived({ title: "Progress", absent: "Not recorded" });
 export function progressTitle() {
 	return labels.title;

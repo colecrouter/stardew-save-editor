@@ -3,6 +3,7 @@ import {
 	type DomainEditPort,
 } from "../fields/field-binding.ts";
 import type { ImmutableView } from "../session/immutable-view.ts";
+import type { QiText } from "./game-text.ts";
 import {
 	qiDescription,
 	qiError,
@@ -16,13 +17,19 @@ import { type QiOrdersView, setQiOrder } from "./qi-order-operations.ts";
 export function createQiOrderDomain(
 	view: ImmutableView<QiOrdersView>,
 	model: DomainEditPort,
+	text: QiText,
 ) {
 	return {
 		...view,
 		rows: view.rows.map((row) => {
 			// Search both catalog languages without changing the key of an open field.
-			const name = row.known ? qiName(row.key, row.name) : row.name;
-			const description = qiDescription(row.key, row.description, row.known);
+			const name = row.known ? qiName(row.key, row.name, text) : row.name;
+			const description = qiDescription(
+				row.key,
+				row.description,
+				row.known,
+				text,
+			);
 			const key = `qi-orders:${JSON.stringify([row.key, "offered"])}`;
 			const offered = bindImmediateField(
 				model,

@@ -1,6 +1,4 @@
-import { derived } from "svelte/store";
-
-import { activeLanguage } from "$lib/i18n/active-language.ts";
+import { localizedNames } from "$lib/i18n/resources.svelte.ts";
 import { ResourceRequest } from "$lib/shared/resource-request.ts";
 
 type Names = Readonly<Record<string, string>>;
@@ -11,33 +9,7 @@ const french = new ResourceRequest<Names>(() =>
 	import("$resources/item-names-fr").then((module) => module.default),
 );
 
-// Inventory, Review and undo notices share this lookup. Drop late results when the
-// language changes or the last subscriber leaves during an import.
-export const itemNames = derived<typeof activeLanguage, Names>(
-	activeLanguage,
-	(language, publish) => {
-		let current = true;
-		publish({});
-		void englishItemNames.promise
-			.catch(() => ({}))
-			.then((base) => {
-				if (current) publish(base);
-				if (current && language === "fr") {
-					void french.promise
-						.then((translated) => {
-							if (current) publish({ ...base, ...translated });
-						})
-						.catch(() => {
-							// English and the item's original label remain usable offline.
-						});
-				}
-			});
-		return () => {
-			current = false;
-		};
-	},
-	{},
-);
+export const itemNames = localizedNames(englishItemNames, french);
 
 // Saved labels can use the internal name or the official English name.
 // Keep custom text intact even when its item ID matches a vanilla record.

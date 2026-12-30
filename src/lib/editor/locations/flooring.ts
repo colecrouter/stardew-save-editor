@@ -1,6 +1,6 @@
 import { Result } from "effect";
 
-import flooringCorners from "$resources/floor-swatches";
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
 
 import type { SaveDocument } from "../session/domain.ts";
 import type { MapTile } from "./interaction.ts";
@@ -19,7 +19,10 @@ import type { TerrainMarker } from "./terrain.ts";
 import { fruitSaplingClearance } from "./tree-spacing.ts";
 
 // Swatch rectangles share the same extractor version as the flooring atlas.
-export const floorSwatches = new Map(Object.entries(flooringCorners));
+export const floorSwatchesResource = new ResourceRequest(async () => {
+	const { default: corners } = await import("$resources/floor-swatches");
+	return new Map(Object.entries(corners));
+});
 
 // Vanilla FloorsAndPaths IDs, named by their corresponding Objects items.
 export const flooringMaterials = [

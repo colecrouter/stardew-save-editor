@@ -33,7 +33,7 @@ const labels = $derived({
 
 // Resolve against the active language at display time, including when the
 // same receipt is used outside Review for an Undo or Redo notice.
-const places = fromStore(locationNames);
+const places = fromStore(locationNames.app);
 function ownerLabel(owner: ReviewOwner, names: Names) {
 	return typeof owner === "string"
 		? owner

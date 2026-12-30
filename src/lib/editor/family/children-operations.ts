@@ -274,7 +274,7 @@ export const renameChild = Effect.fn("Children.rename")(function* (
 	// Name-keyed progress belongs to all farmers, including offline farmhands.
 	// Reject destination collisions instead of merging unrelated relationships.
 	if (
-		characterNames.has(request.newName) ||
+		characterNames.required.has(request.newName) ||
 		residents.some(({ resident }) => resident.name === request.newName) ||
 		owners.some((owner) =>
 			[owner.friendshipData, owner.giftedItems].some(

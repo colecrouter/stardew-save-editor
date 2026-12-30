@@ -23,7 +23,7 @@ import {
 import { animalType, buildingName } from "./game-text.svelte.ts";
 
 const language = fromStore(activeLanguage);
-const places = fromStore(locationNames);
+const places = fromStore(locationNames.app);
 const labels = $derived({
 	title: "Buildings and animals",
 	building: /* @wc-context: Farm structure */ "Building",

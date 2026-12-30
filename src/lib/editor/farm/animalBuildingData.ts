@@ -1,16 +1,21 @@
 /** Catalog-only rules for animal homes and building tiers. Importing these does not load the item factory. */
-import buildings from "$resources/buildings";
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
+import type buildings from "$resources/buildings";
 import type { BuildingUpgradeData } from "$types/building-upgrade";
 
 import type { BuildingReason } from "./building-reasons.ts";
 import type { FarmAnimals } from "./farm-animals.ts";
 
 export type BuildingInfo = (typeof buildings)[number] & BuildingUpgradeData;
-const buildingsByName = new Map(buildings.map((row) => [row.name, row]));
+// Preserve export order for tier traversal and index exact names for placement.
+export const buildingDefinitions = new ResourceRequest(async () => {
+	const { default: rows } = await import("$resources/buildings");
+	return { rows, byName: new Map(rows.map((row) => [row.name, row])) };
+});
 
 /** Placement, housing and upgrade checks use the same synchronous building geometry. */
 export function farmBuildingData(name: string) {
-	return buildingsByName.get(name);
+	return buildingDefinitions.required.byName.get(name);
 }
 
 /**
@@ -26,16 +31,19 @@ export function upgradeTiers(type: string | undefined): BuildingInfo[] {
 	while (base.buildingToUpgrade != null && base.buildingToUpgrade !== "") {
 		// Capture this tier before the next loop iteration changes the cursor.
 		const predecessor: string = base.buildingToUpgrade;
-		const previous: BuildingInfo | undefined = buildings.find(
-			(building) => building.name === predecessor,
-		);
+		const previous: BuildingInfo | undefined =
+			buildingDefinitions.required.rows.find(
+				(building) => building.name === predecessor,
+			);
 		if (!previous || tiers.includes(previous)) break;
 		tiers.unshift(previous);
 		base = previous;
 	}
 	for (;;) {
 		const top = tiers.at(-1);
-		const next = buildings.find((b) => b.buildingToUpgrade === top?.name);
+		const next = buildingDefinitions.required.rows.find(
+			(b) => b.buildingToUpgrade === top?.name,
+		);
 		if (!next || tiers.includes(next)) break;
 		tiers.push(next);
 	}

@@ -2,8 +2,8 @@ import { Result } from "effect";
 import { get } from "svelte/store";
 
 import type { EditorModel } from "../session/editor-model.ts";
-import type { InventoryDragSource } from "./inventory-drag.svelte.ts";
 import { inventoryFeedback, slotNotice } from "./i18n/index.ts";
+import type { InventoryDragSource } from "./inventory-drag.svelte.ts";
 import type { createInventorySelection } from "./inventory-selection.svelte.ts";
 import {
 	type InventorySlot,
@@ -26,6 +26,7 @@ export function createInventorySlotActions(
 	blocked: () => boolean,
 	clearDropTarget: () => void,
 ) {
+	const names = itemNames.use();
 	let removing = $state(false);
 	let moving = $state(false);
 
@@ -113,9 +114,7 @@ export function createInventorySlotActions(
 		}
 		// Announce the captured item before focus follows its committed replacement.
 		const name =
-			change.kind === "add"
-				? change.name
-				: displayItemName(target, get(itemNames));
+			change.kind === "add" ? change.name : displayItemName(target, get(names));
 		editor.showNotice(slotNotice(change.kind, name), "success");
 		// The exact committed replacement pair keeps selection stable even if a later
 		// queued Undo runs before this callback completes. Later user selection wins.

@@ -293,7 +293,9 @@ it("keeps a bilingual search and the same event checkbox across venue translatio
 		await fireEvent.input(search, {
 			target: { value: "aventures du roi de la prairie" },
 		});
-		const box = page.getByRole("checkbox", { name: "Abigail's 2 heart event" });
+		const box = await page.findByRole("checkbox", {
+			name: "Abigail's 2 heart event",
+		});
 		const venue = page.getByRole("region", {
 			name: "Pierre's General Store events",
 		});

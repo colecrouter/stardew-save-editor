@@ -2,14 +2,13 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
-	import { itemDescriptionsResource } from "../inventory/item-descriptions.ts";
+	import { useItemDescriptions } from "../inventory/item-descriptions.svelte.ts";
 	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -24,6 +23,8 @@
 		recipePresentation,
 	} from "./recipe-presentation.ts";
 	import RecipeVisual from "./RecipeVisual.svelte";
+
+	const descriptions = useItemDescriptions();
 
 	interface Props {
 		model: EditorModel;
@@ -204,11 +205,7 @@
 
 								{const descriptionKey = $derived(presentation.descriptionKey)}
 								{#if descriptionKey}
-									<ResourceView
-										request={itemDescriptionsResource.forLanguage(
-											$activeLanguage,
-										)}
-									>
+									<ResourceView request={descriptions.promise}>
 										{#snippet loading()}
 											{@render description("Loading description…")}
 										{/snippet}

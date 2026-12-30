@@ -6,13 +6,17 @@
 	import NumberField from "../fields/NumberField.svelte";
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
-	import { locationNames } from "../locations/location-names.ts";
+	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import type { AnimalDomain } from "./building-domain.ts";
 	import { farmAnimalsResource } from "./farm-animals.ts";
 	import { buildingReason } from "./i18n/building-errors.svelte.ts";
 	import { animalLabel, residentName } from "./i18n/building-labels.svelte.ts";
-	import { animalType } from "./i18n/game-text.svelte.ts";
+	import { useBuildingText } from "./i18n/game-text.svelte.ts";
+
+	const { animalType } = useBuildingText();
+
+	const locationNames = locationNamesResource.use();
 
 	let { animal }: { animal: AnimalDomain } = $props();
 	const name = $derived(residentName(animal));

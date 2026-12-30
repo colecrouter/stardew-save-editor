@@ -1,9 +1,14 @@
 <script lang="ts">
-	import type { createInventoryDrag } from "./inventory-drag.svelte.ts";
 	import { emptySlotLabel } from "./i18n/index.ts";
+	import type { createInventoryDrag } from "./inventory-drag.svelte.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
-	import { displayItemName, itemNames } from "./item-names.ts";
+	import {
+		displayItemName,
+		itemNames as itemNamesResource,
+	} from "./item-names.ts";
+
+	const itemNames = itemNamesResource.use();
 
 	interface Props {
 		/** Numbered slots in display order, including empty slots that can receive a drop. */

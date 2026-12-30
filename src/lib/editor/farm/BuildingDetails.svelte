@@ -20,8 +20,8 @@
 		type ItemMetadata,
 		itemMetadataResource,
 	} from "../inventory/item-metadata.ts";
-	import { itemNames } from "../inventory/item-names.ts";
-	import { locationNames } from "../locations/location-names.ts";
+	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
+	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import type { UnplacedItem } from "./animal-buildings.ts";
@@ -43,14 +43,19 @@
 		buildingReason,
 	} from "./i18n/building-errors.svelte.ts";
 	import {
-		buildingLabel,
 		describeUnplaced,
+		useBuildingLabels,
 	} from "./i18n/building-labels.svelte.ts";
-	import {
-		buildingDescription,
+
+	const {
+		buildingLabel,
 		buildingName,
-		animalType as typeLabel,
-	} from "./i18n/game-text.svelte.ts";
+		buildingDescription,
+		animalType: typeLabel,
+	} = useBuildingLabels();
+
+	const itemNames = itemNamesResource.use();
+	const locationNames = locationNamesResource.use();
 
 	let {
 		building,

@@ -12,9 +12,9 @@
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 	import TileViewport from "$lib/ui/viewport/TileViewport.svelte";
 
-	import { buildingLabel } from "../farm/i18n/building-labels.svelte.ts";
+	import { useBuildingLabels } from "../farm/i18n/building-labels.svelte.ts";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import { itemNames } from "../inventory/item-names.ts";
+	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import type { FlooringPlacementTile } from "./flooring.ts";
 	import {
 		type FarmGroupOperation,
@@ -37,6 +37,10 @@
 	import type { RemovalTarget, TileArea } from "./removal.ts";
 	import type { TerrainMarker } from "./terrain.ts";
 	import { clumpFrame, type WorldFrame } from "./world-art.ts";
+
+	const { buildingLabel } = useBuildingLabels();
+
+	const itemNames = itemNamesResource.use();
 
 	let {
 		map,

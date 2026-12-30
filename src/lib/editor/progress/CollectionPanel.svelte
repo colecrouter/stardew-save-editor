@@ -4,7 +4,7 @@
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import { itemNames } from "../inventory/item-names.ts";
+	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
@@ -16,6 +16,8 @@
 	import CollectionRow from "./CollectionRow.svelte";
 	import type { ProgressCollectionsFarmer } from "./progress-collections.ts";
 	import ProgressMeter from "./ProgressMeter.svelte";
+
+	const itemNames = itemNamesResource.use();
 
 	let {
 		model,

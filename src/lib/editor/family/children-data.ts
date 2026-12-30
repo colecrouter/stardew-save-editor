@@ -180,7 +180,7 @@ export function readChildren(
 		if (!complete) problem = "homes";
 		else if (
 			nonemptyText(name.trim()) === undefined ||
-			characterNames.has(name) ||
+			characterNames.required.has(name) ||
 			all.filter(({ resident: other }) => other.name === name).length !== 1
 		)
 			problem = "nameMissing";

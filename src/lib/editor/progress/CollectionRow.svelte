@@ -4,7 +4,7 @@
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import { itemNames } from "../inventory/item-names.ts";
+	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import {
 		type CollectionEntry,
@@ -15,6 +15,8 @@
 		collectionPresentation,
 	} from "./collection-presentation.ts";
 	import { collectionError } from "./i18n/collection-errors.svelte.ts";
+
+	const itemNames = itemNamesResource.use();
 
 	let {
 		model,

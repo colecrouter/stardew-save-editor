@@ -1,6 +1,6 @@
 import type { UnplacedItem } from "../animal-buildings.ts";
 import type { AnimalView, BuildingView } from "../building-data.ts";
-import { buildingName } from "./game-text.svelte.ts";
+import { buildingName, useBuildingText } from "./game-text.svelte.ts";
 
 // Field keys and game gender values remain stable across language changes.
 const labels = $derived({
@@ -59,8 +59,19 @@ export function residentName(
 	}
 }
 
-export function buildingLabel(row: Pick<BuildingView, "name" | "nameMissing">) {
-	return row.nameMissing ? "Unknown building" : buildingName(row.name);
+export function useBuildingLabels() {
+	const text = useBuildingText();
+	return {
+		...text,
+		buildingLabel: (row: Pick<BuildingView, "name" | "nameMissing">) =>
+			buildingLabel(row, text.buildingName),
+	};
+}
+export function buildingLabel(
+	row: Pick<BuildingView, "name" | "nameMissing">,
+	name = buildingName,
+) {
+	return row.nameMissing ? "Unknown building" : name(row.name);
 }
 
 // Placement reports outlive the transaction. Format each complete sentence

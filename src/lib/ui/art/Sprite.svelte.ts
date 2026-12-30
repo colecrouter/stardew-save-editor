@@ -1,10 +1,14 @@
 import { FurnitureType } from "$lib/game/item-constants.ts";
-import dimensions from "$resources/dimensions";
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
 import type { Coordinates, ItemInformation, Size } from "$types/items";
 
 const defaultSize = { width: 16, height: 16 } satisfies Size;
 
-const spritesheetSizes = new Map<string, Size>(dimensions);
+// Item metadata and its sprite geometry become usable together.
+export const spriteDimensions = new ResourceRequest(async () => {
+	const { default: dimensions } = await import("$resources/dimensions");
+	return new Map<string, Size>(dimensions);
+});
 
 const spritesheetDefaults = new Map<ItemInformation["_type"], string>([
 	["Object", "springobjects.png"],
@@ -105,7 +109,7 @@ export class Sprite {
 	}
 
 	private getSpritesheetSize() {
-		return spritesheetSizes.get(this.sheet) ?? defaultSize;
+		return spriteDimensions.required.get(this.sheet) ?? defaultSize;
 	}
 
 	private getSize() {
@@ -163,7 +167,7 @@ export class Sprite {
 			case "Trinket":
 			case "Weapon":
 			default:
-				if (!spritesheetSizes.has(this.sheet))
+				if (!spriteDimensions.required.has(this.sheet))
 					throw new Error(`Invalid spritesheet ${this.sheet}`);
 				position = Sprite.sourcePosition(
 					index,

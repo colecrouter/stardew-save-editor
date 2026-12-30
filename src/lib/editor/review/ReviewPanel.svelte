@@ -8,7 +8,7 @@
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
-	import { itemNames } from "../inventory/item-names.ts";
+	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import {
 		type QiOrderTemplates,
@@ -24,6 +24,8 @@
 		ReviewView,
 	} from "./review-contract.ts";
 	import ReviewRawChange from "./ReviewRawChange.svelte";
+
+	const itemNames = itemNamesResource.use();
 
 	let {
 		model,

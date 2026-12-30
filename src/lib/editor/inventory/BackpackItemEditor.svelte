@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import { createImmediateFieldController } from "../fields/immediate-field.svelte.ts";
@@ -11,10 +10,17 @@
 	import { createInventoryQuantityFields } from "./inventory-domain.ts";
 	import { inventoryQualities } from "./inventory-policy.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
-	import { itemDescriptionsResource } from "./item-descriptions.ts";
-	import { displayItemName, itemNames } from "./item-names.ts";
+	import { useItemDescriptions } from "./item-descriptions.svelte.ts";
+	import {
+		displayItemName,
+		itemNames as itemNamesResource,
+	} from "./item-names.ts";
 	import ItemPropertyControls from "./ItemPropertyControls.svelte";
 	import QualityBadge from "./QualityBadge.svelte";
+
+	const itemNames = itemNamesResource.use();
+
+	const descriptions = useItemDescriptions();
 
 	interface Props {
 		disabled?: boolean;
@@ -85,9 +91,7 @@
 	<!-- Optional text only loads for known items with a description key. -->
 	{const descriptionKey = $derived(item.descriptionKey)}
 	{#if descriptionKey}
-		<ResourceView
-			request={itemDescriptionsResource.forLanguage($activeLanguage)}
-		>
+		<ResourceView request={descriptions.promise}>
 			{#snippet ready(catalog)}
 				{const description = $derived(catalog.get(descriptionKey))}
 

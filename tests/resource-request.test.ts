@@ -18,10 +18,14 @@ it("shares an in-flight resource request and retries a failed load", async () =>
 	const retry = resource.promise;
 	expect(retry).not.toBe(failed);
 	expect(resource.ready).toBeUndefined();
+	expect(() => resource.required).toThrow(
+		"Resource accessed before preparation",
+	);
 	second.resolve(42);
 	await expect(retry).resolves.toBe(42);
 	expect(resource.promise).toBe(retry);
 	expect(resource.ready).toBe(42);
+	expect(resource.required).toBe(42);
 });
 
 it.each(["resolve", "reject"] as const)(

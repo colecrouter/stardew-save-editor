@@ -8,7 +8,7 @@
 	import NumberField from "../fields/NumberField.svelte";
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
-	import { locationNames } from "../locations/location-names.ts";
+	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import {
 		appearanceCaption,
@@ -18,6 +18,8 @@
 	import { petAppearanceResource } from "./pet-appearance.ts";
 	import { createPetAppearanceField, createPetFields } from "./pet-domain.ts";
 	import PetAppearanceIcon from "./PetAppearanceIcon.svelte";
+
+	const locationNames = locationNamesResource.use();
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);

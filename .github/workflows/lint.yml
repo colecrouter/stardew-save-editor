@@ -27,6 +27,11 @@ jobs:
           run-install: false
       - run: npm ci
       - run: vp fmt --check .
+      - name: Check translation extraction and coverage
+        run: |
+          npx wuchale check --full
+          # Extraction alone permits empty translations and obsolete entries.
+          npx wuchale status --json | jq -e 'length > 0 and all(.[].storage.details[]; .untranslated == 0 and .obsolete == 0)'
       - run: vp build --mode fixtures
       - name: Check code and types
         run: vpr check

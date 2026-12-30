@@ -7,12 +7,16 @@
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import { searchCatalogChoices } from "./catalog-search.ts";
 	import type { CatalogChoice } from "./item-construction.svelte.ts";
-	import { itemDescriptionsResource } from "./item-descriptions.ts";
+	import { useItemDescriptions } from "./item-descriptions.svelte.ts";
 	import {
 		displayItemName,
 		englishItemNames,
-		itemNames,
+		itemNames as itemNamesResource,
 	} from "./item-names.ts";
+
+	const itemNames = itemNamesResource.use();
+
+	const descriptions = useItemDescriptions();
 
 	interface Props {
 		disabled?: boolean;
@@ -301,9 +305,7 @@
 						</div>
 					{/snippet}
 
-					<ResourceView
-						request={itemDescriptionsResource.forLanguage($activeLanguage)}
-					>
+					<ResourceView request={descriptions.promise}>
 						{#snippet loading()}
 							{@render description(undefined)}
 						{/snippet}

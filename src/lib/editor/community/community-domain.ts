@@ -195,6 +195,7 @@ export function createCommunityDomain(
 	port: DomainEditPort,
 	view: ImmutableView<CommunityView>,
 	catalog: ItemMetadata | undefined,
+	names: Readonly<Record<string, string>>,
 ) {
 	return {
 		...view,
@@ -207,7 +208,7 @@ export function createCommunityDomain(
 			name:
 				bundle.problem === "missing" || bundle.unnamed === true
 					? unknownBundle(bundle.id)
-					: bundleName(bundle.name),
+					: bundleName(bundle.name, names),
 			reason: communityReason(bundle.problem),
 			rewardBlockReason: communityReason(bundle.rewardIssue),
 		})),

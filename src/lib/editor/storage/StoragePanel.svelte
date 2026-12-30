@@ -24,10 +24,13 @@
 	import type { InventorySlotView } from "../inventory/inventory-views.ts";
 	import InventoryGrid from "../inventory/InventoryGrid.svelte";
 	import InventorySlotDetails from "../inventory/InventorySlotDetails.svelte";
-	import { displayItemName, itemNames } from "../inventory/item-names.ts";
+	import {
+		displayItemName,
+		itemNames as itemNamesResource,
+	} from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import QualityBadge from "../inventory/QualityBadge.svelte";
-	import { locationNames } from "../locations/location-names.ts";
+	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import {
@@ -38,6 +41,9 @@
 	} from "./i18n/labels.svelte.ts";
 	import { createStorageDomain, searchStorage } from "./storage-domain.ts";
 	import { storageTypes } from "./storage-policy.ts";
+
+	const itemNames = itemNamesResource.use();
+	const locationNames = locationNamesResource.use();
 
 	interface Props {
 		model: EditorModel;

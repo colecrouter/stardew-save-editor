@@ -16,10 +16,12 @@
 	import {
 		displayItemName,
 		englishItemNames,
-		itemNames,
+		itemNames as itemNamesResource,
 	} from "../inventory/item-names.ts";
 	import type { ChildView } from "./children-data.ts";
 	import { childLabels, savedHat } from "./i18n/children.svelte.ts";
+
+	const itemNames = itemNamesResource.use();
 
 	let {
 		hat,

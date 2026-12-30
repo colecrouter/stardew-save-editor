@@ -17,10 +17,29 @@ default to distinct contexts for independent controls or grammatical roles.
 
 When adding a feature, register its presentation files under one owner in
 `wuchale.config.ts`. Add `<feature>.loader.svelte.ts` beside the other loader
-entry points, re-exporting the shared runtime. When moving a file between
+entry points, binding the shared runtime with `featureRuntime(loadCatalog)`.
+When moving a file between
 features, transfer its translations by source and context before cleaning
 obsolete entries. Record language-specific decisions in languages/ without
 duplicating the catalog.
+
+## Localized game resources
+
+Keep imports in the registered resource owner. Use `localizedNames` for an
+English table with per-key overrides and `frenchTable` for optional French
+copy when the original label already exists in the save or domain data.
+Both share requests through `src/lib/i18n/resources.svelte.ts`.
+
+Capture `table.use()` during component initialization for optional labels.
+Read the resulting store reactively so controls remain usable during a download.
+For a region or action that needs a resolved table, capture `table.useRequest()`
+during initialization and await its `.promise` at the point of use. Standalone
+formatters such as History and Review can use `fromStore(table.app)` outside
+the component tree. Keep locale selection out of Effect commands.
+
+Test a language switch with a selection or draft open. Check that an unavailable
+table preserves source labels and that a late response cannot change a newer
+selection. Search aliases must still resolve to the original save identifiers.
 
 ## Editorial content
 

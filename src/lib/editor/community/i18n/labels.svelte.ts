@@ -1,7 +1,8 @@
-import { derived, fromStore } from "svelte/store";
+import { fromStore } from "svelte/store";
 
 import { ObjectCategory } from "$lib/game/item-constants.ts";
 import { activeLanguage } from "$lib/i18n/active-language.ts";
+import { frenchTable } from "$lib/i18n/resources.svelte.ts";
 
 import { qualityLabel } from "../../inventory/i18n/labels.svelte.ts";
 import { itemDescriptionKey } from "../../inventory/item-description-key.ts";
@@ -12,32 +13,14 @@ import { CCRoom } from "../communityCenterData.ts";
 
 // Bundle definitions store internal names. Keep custom names and unavailable
 // translations visible verbatim, even while a French resource is loading.
-type Names = Readonly<Record<string, string>>;
 const language = fromStore(activeLanguage);
-const names = fromStore(itemNames);
-const bundles = fromStore(
-	derived<typeof activeLanguage, Names>(
-		activeLanguage,
-		(locale, publish) => {
-			publish({});
-			if (locale !== "fr") return;
-			let current = true;
-			void import("$resources/bundle-names-fr")
-				.then(({ default: table }) => {
-					if (current) publish(table);
-				})
-				.catch(() => {
-					/* The saved name is the fallback. */
-				});
-			return () => {
-				current = false;
-			};
-		},
-		{},
-	),
+const names = fromStore(itemNames.app);
+export const bundleNames = frenchTable(
+	async () => (await import("$resources/bundle-names-fr")).default,
+	{},
 );
-export function bundleName(name: string) {
-	const table = bundles.current;
+const bundles = fromStore(bundleNames.app);
+export function bundleName(name: string, table = bundles.current) {
 	return Object.hasOwn(table, name) ? (table[name] ?? name) : name;
 }
 export function bundleItemName(item: Parameters<typeof displayItemName>[0]) {

@@ -1,6 +1,3 @@
-import type { EditorLocale } from "../../i18n/languages.ts";
-import { frenchLocationNames } from "../locations/location-names.ts";
-
 // Wiki venues are editorial labels, not save IDs. Use a game key only where
 // it names the same place. Several homes and individual rooms share a map,
 // and an older game resource bundle may lack the table entirely.
@@ -46,13 +43,13 @@ const venues: readonly [venue: string, french: string, gameId?: string][] = [
 
 // Index the exact same caption for bilingual search and for the visible
 // heading. Never change the English key used for grouping and pagination.
-export const frenchEventVenues: ReadonlyMap<string, string> = new Map(
-	venues.map(([venue, fallback, id]) => [
-		venue,
-		(id === undefined ? undefined : frenchLocationNames[id]) ?? fallback,
-	]),
-);
-
-export function eventLocation(venue: string, language: EditorLocale) {
-	return language === "fr" ? (frenchEventVenues.get(venue) ?? venue) : venue;
+export function frenchEventVenues(
+	names: Readonly<Record<string, string>>,
+): ReadonlyMap<string, string> {
+	return new Map(
+		venues.map(([venue, fallback, id]) => [
+			venue,
+			(id === undefined ? undefined : names[id]) ?? fallback,
+		]),
+	);
 }

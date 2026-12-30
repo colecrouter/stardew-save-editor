@@ -4,7 +4,6 @@
 	import { afterNavigate, onNavigate } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
-	import { withEditorLocale } from "$lib/i18n/locale.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
@@ -17,7 +16,7 @@
 	} from "../calendar/i18n/calendar.svelte.ts";
 	import { diagnosticMessage } from "../files/i18n/diagnostics.svelte.ts";
 	import { inventoryTitle } from "../inventory/i18n/index.ts";
-	import { itemNames } from "../inventory/item-names.ts";
+	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	// Native action controls need their base styles even when no legacy UI
 	// component has been loaded in this session. Theme rules refine these tokens.
 	import "../../ui/controls/controls.css";
@@ -59,6 +58,10 @@
 		setEditorPanel,
 	} from "../session/panel-context.ts";
 	import CommandToasts from "./CommandToasts.svelte";
+
+	// Undo and Redo are the only consumers here. Opening the workspace alone
+	// should not fetch the inventory catalogs.
+	const names = itemNamesResource.useRequest();
 
 	interface Props {
 		languagePicker?: Snippet | undefined;
@@ -268,13 +271,15 @@
 		if (!result) return;
 		if (Result.isFailure(result))
 			model.showNotice(result.failure.message, "error");
-		else if (result.success)
+		else if (result.success) {
+			const itemNames = await names.promise;
 			model.showNotice(
 				action === "undo"
-					? `Undid: ${historyLabel(result.success, $itemNames)}`
-					: `Redid: ${historyLabel(result.success, $itemNames)}`,
+					? `Undid: ${historyLabel(result.success, itemNames)}`
+					: `Redid: ${historyLabel(result.success, itemNames)}`,
 				"info",
 			);
+		}
 	}
 	// Resolve platform hints after hydration, without browser globals during SSR.
 	let appleShortcuts = $state(false);
@@ -334,12 +339,7 @@
 				{/if}
 			{:else}
 				<SectionLink
-					href={routed
-						? withEditorLocale(
-								resolve(`/editor/${id}` as EditorPanelPath),
-								page.shallow?.url ?? page.url,
-							)
-						: `#${id}`}
+					href={routed ? resolve(`/editor/${id}` as EditorPanelPath) : `#${id}`}
 					{label}
 					{icon}
 					active={tab === id}

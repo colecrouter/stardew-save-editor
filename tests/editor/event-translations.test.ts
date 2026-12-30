@@ -3,11 +3,9 @@ import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 
 import {
-	eventLocation,
-	frenchEventVenues,
-} from "../../src/lib/editor/events/event-locations.ts";
-import {
 	eventCharacter,
+	eventCopy,
+	eventLocation,
 	eventSearchTerms,
 	eventText,
 	resolveEventText,
@@ -16,6 +14,9 @@ import {
 import { VanillaEvents } from "../../src/lib/editor/events/Events.ts";
 import french from "../../src/lib/editor/events/translations/fr.json";
 import { requireDefined } from "../helpers/assertions.ts";
+
+const englishCopy = await eventCopy.forLanguage("en");
+const frenchCopy = await eventCopy.forLanguage("fr");
 
 it("keeps one up-to-date French text per vanilla event ID", () => {
 	// Comparing the full lists catches missing and orphaned translations as
@@ -57,19 +58,19 @@ it("falls back independently for an untranslated title or description", () => {
 		description: "Résumé",
 	});
 	const original = requireDefined(VanillaEvents[0]);
-	expect(eventText({ ...original, ...source, id: "Missing" }, "fr")).toEqual(
-		source,
-	);
+	expect(
+		eventText({ ...original, ...source, id: "Missing" }, frenchCopy),
+	).toEqual(source);
 });
 
 it("indexes character aliases while keeping the vanilla identity for English", () => {
 	const event = requireDefined(
 		VanillaEvents.find((row) => row.npcs.includes("Wizard")),
 	);
-	expect(eventCharacter("Wizard", "en")).toBe("Wizard");
-	expect(eventCharacter("Wizard", "fr")).toBe("Sorcier");
-	expect(eventCharacter("Mod.Wizard", "fr")).toBe("Mod.Wizard");
-	expect(eventSearchTerms(event)).toEqual(
+	expect(eventCharacter("Wizard", englishCopy)).toBe("Wizard");
+	expect(eventCharacter("Wizard", frenchCopy)).toBe("Sorcier");
+	expect(eventCharacter("Mod.Wizard", frenchCopy)).toBe("Mod.Wizard");
+	expect(eventSearchTerms(event, frenchCopy)).toEqual(
 		expect.arrayContaining(["wizard", "sorcier"]),
 	);
 	expect(searchText("Événement à 2 cœurs d’Abigail")).toBe(
@@ -79,18 +80,18 @@ it("indexes character aliases while keeping the vanilla identity for English", (
 
 it("covers each distinct wiki venue without collapsing different scenes on the same map", () => {
 	const venues = new Set(VanillaEvents.map((event) => event.location));
-	expect(new Set(frenchEventVenues.keys())).toEqual(venues);
+	expect(new Set(frenchCopy.venues.keys())).toEqual(venues);
 	// The game's map label for both homes is identical, but these events
 	// take place on opposite sides of the community upgrade.
-	expect(eventLocation("Pam & Penny's Trailer", "fr")).toBe(
+	expect(eventLocation("Pam & Penny's Trailer", frenchCopy)).toBe(
 		"Caravane de Pam et Penny",
 	);
-	expect(eventLocation("Pam & Penny's House", "fr")).toBe(
+	expect(eventLocation("Pam & Penny's House", frenchCopy)).toBe(
 		"Maison de Pam et Penny",
 	);
-	expect(eventLocation("Town", "en")).toBe("Town");
-	expect(eventLocation("Town", "fr")).toBe("Pélican Ville");
-	expect(eventLocation("Mod.Town", "fr")).toBe("Mod.Town");
+	expect(eventLocation("Town", englishCopy)).toBe("Town");
+	expect(eventLocation("Town", frenchCopy)).toBe("Pélican Ville");
+	expect(eventLocation("Mod.Town", frenchCopy)).toBe("Mod.Town");
 });
 
 it("distinguishes Penny’s cooking scene from Pam’s special order in both languages", () => {
@@ -104,9 +105,9 @@ it("distinguishes Penny’s cooking scene from Pam’s special order in both lan
 	);
 	expect(penny.npcs).toEqual(["Penny"]);
 	expect(pam.npcs).toEqual(["Pam"]);
-	for (const language of ["en", "fr"] as const) {
-		expect(eventText(penny, language).name).toContain("Penny");
-		expect(eventText(penny, language).name).not.toContain("Pam");
-		expect(eventText(pam, language).name).toContain("Pam");
+	for (const copy of [englishCopy, frenchCopy]) {
+		expect(eventText(penny, copy).name).toContain("Penny");
+		expect(eventText(penny, copy).name).not.toContain("Pam");
+		expect(eventText(pam, copy).name).toContain("Pam");
 	}
 });

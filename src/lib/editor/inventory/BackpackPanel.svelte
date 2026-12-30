@@ -6,7 +6,7 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
-	import { locationNames } from "../locations/location-names.ts";
+	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { storageOwner } from "../storage/i18n/labels.svelte.ts";
 	import { createStorageDomain } from "../storage/storage-domain.ts";
@@ -23,8 +23,14 @@
 	import InventoryGrid from "./InventoryGrid.svelte";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
 	import InventorySlotDetails from "./InventorySlotDetails.svelte";
-	import { displayItemName, itemNames } from "./item-names.ts";
+	import {
+		displayItemName,
+		itemNames as itemNamesResource,
+	} from "./item-names.ts";
 	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
+
+	const itemNames = itemNamesResource.use();
+	const locationNames = locationNamesResource.use();
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);

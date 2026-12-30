@@ -91,7 +91,7 @@ const sources = {
 	workspace: ["src/lib/editor/workspace/*.svelte"],
 };
 
-// Wuchale resolves a loader by adapter name. Each entry point re-exports
+// Wuchale resolves a loader by adapter name. Each entry point binds
 // the same reactive runtime so a switch updates every feature together.
 export default defineConfig({
 	locales: [...languages],
@@ -102,7 +102,6 @@ export default defineConfig({
 			adapter({
 				files,
 				storage: pofile({ location: `${localesDir}/${feature}/{locale}.po` }),
-				loading: { direct: true },
 				loader: "custom",
 			}),
 		]),

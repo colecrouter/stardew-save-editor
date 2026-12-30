@@ -3,7 +3,6 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { SvelteMap } from "svelte/reactivity";
 
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -32,12 +31,12 @@
 	import { relationshipMatches } from "./relationship-gifts.ts";
 	import RelationshipGifts from "./RelationshipGifts.svelte";
 	import RelationshipHearts from "./RelationshipHearts.svelte";
-	import french from "./translations/fr.json";
+	import { villagerDescriptions } from "./villager-descriptions.ts";
 	import VillagerPortrait from "./VillagerPortrait.svelte";
 	import { Villagers } from "./Villagers.ts";
 
 	// French descriptions adapt the same wiki introductions as the English dataset.
-	const descriptions = new Map(Object.entries(french));
+	const descriptions = villagerDescriptions.use();
 
 	interface Props {
 		model: EditorModel;
@@ -396,9 +395,8 @@
 					<details class="about">
 						<summary>About {name}</summary>
 						<p>
-							{($activeLanguage === "fr"
-								? descriptions.get(row.name)
-								: undefined) ?? Villagers.get(row.name)?.description}
+							{$descriptions.get(row.name) ??
+								Villagers.get(row.name)?.description}
 						</p>
 					</details>
 				{/if}

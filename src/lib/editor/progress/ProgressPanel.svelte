@@ -14,13 +14,13 @@
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import { itemNames } from "../inventory/item-names.ts";
+	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import { readItemVisual } from "../inventory/item-presentation.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import EditorPanelLink from "../workspace/EditorPanelLink.svelte";
-	import { achievementText } from "./achievement-text.ts";
+	import { achievementText as achievementTextResource } from "./achievement-text.ts";
 	import AchievementIcon from "./AchievementIcon.svelte";
 	import CollectionPanel from "./CollectionPanel.svelte";
 	import {
@@ -37,6 +37,9 @@
 		presentProgressCategory,
 	} from "./progress-spoilers.ts";
 	import ProgressMeter from "./ProgressMeter.svelte";
+
+	const itemNames = itemNamesResource.use();
+	const achievementText = achievementTextResource.use();
 
 	let {
 		model,

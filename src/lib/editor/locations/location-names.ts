@@ -1,21 +1,16 @@
-import { derived } from "svelte/store";
-
-import { activeLanguage } from "$lib/i18n/active-language.ts";
-import english from "$resources/location-names-en";
-import french from "$resources/location-names-fr";
+import { localizedNames } from "$lib/i18n/resources.svelte.ts";
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
 
 type Names = Readonly<Record<string, string>>;
 
-// Event venues have editorial English captions of their own. Let that adapter
-// distinguish a missing translation from an English fallback.
-export const frenchLocationNames: Names = french;
-
-// These small tables use the save's location keys. Merge once so switching
-// languages never leaves a partially translated map or changes a selection.
-const translated: Names = { ...english, ...french };
-export const locationNames = derived(activeLanguage, (language) =>
-	language === "fr" ? translated : english,
+const english = new ResourceRequest<Names>(
+	async () => (await import("$resources/location-names-en")).default,
 );
+// Event venues use editorial fallbacks where the French export has no key.
+export const frenchLocationNames = new ResourceRequest<Names>(
+	async () => (await import("$resources/location-names-fr")).default,
+);
+export const locationNames = localizedNames(english, frenchLocationNames);
 
 // Only exact vanilla IDs are safe to resolve. A mod or player can supply
 // arbitrary names, including inherited JavaScript property names.

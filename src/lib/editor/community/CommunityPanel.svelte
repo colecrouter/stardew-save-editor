@@ -13,7 +13,10 @@
 	import { createCommunityDomain } from "./community-domain.ts";
 	import CommunityBundleCard from "./CommunityBundleCard.svelte";
 	import { communityFeedback } from "./i18n/errors.svelte.ts";
+	import { bundleNames } from "./i18n/labels.svelte.ts";
 	import JojaProjectBoard from "./JojaProjectBoard.svelte";
+
+	const names = bundleNames.use();
 
 	let { model }: { model: EditorModel } = $props();
 	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
@@ -24,6 +27,7 @@
 					model,
 					view.current.community,
 					itemMetadata.current,
+					$names,
 				)
 			: undefined,
 	);

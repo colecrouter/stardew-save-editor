@@ -187,12 +187,12 @@ msgstr "Sauvegarde exportée."
 msgid "Download started."
 msgstr "Téléchargement lancé."
 
-#. 0: historyLabel(result.success, $itemNames)
+#. 0: historyLabel(result.success, itemNames)
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Undid: {0}"
 msgstr "Modification annulée : {0}"
 
-#. 0: historyLabel(result.success, $itemNames)
+#. 0: historyLabel(result.success, itemNames)
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Redid: {0}"
 msgstr "Modification rétablie : {0}"

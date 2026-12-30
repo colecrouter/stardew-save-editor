@@ -27,6 +27,14 @@ export class ResourceRequest<T> {
 		return this.#value;
 	}
 
+	// Synchronous projections may read required tables after their owning
+	// boundary has awaited them. Never substitute an empty table for a missed load.
+	get required(): T {
+		if (this.#value === undefined)
+			throw new Error("Resource accessed before preparation");
+		return this.#value;
+	}
+
 	reset() {
 		this.#request = undefined;
 		this.#value = undefined;

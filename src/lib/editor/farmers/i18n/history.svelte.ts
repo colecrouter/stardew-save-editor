@@ -13,7 +13,7 @@ import {
 } from "../../review/review-presentation.ts";
 import type { FarmerReview } from "../farmer-review.ts";
 
-const places = fromStore(locationNames);
+const places = fromStore(locationNames.app);
 const labels = $derived({
 	title: "Farmhands",
 	role: "Farm role",

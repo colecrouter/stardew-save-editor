@@ -15,7 +15,12 @@
 	} from "./inventory-slot.ts";
 	import type { InventoryView } from "./inventory-views.ts";
 	import { itemConstructionResource } from "./item-construction.svelte.ts";
-	import { displayItemName, itemNames } from "./item-names.ts";
+	import {
+		displayItemName,
+		itemNames as itemNamesResource,
+	} from "./item-names.ts";
+
+	const itemNames = itemNamesResource.use();
 
 	interface Props {
 		model: EditorModel;

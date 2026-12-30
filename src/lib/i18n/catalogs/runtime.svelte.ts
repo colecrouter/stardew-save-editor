@@ -6,9 +6,24 @@ import type { EditorLocale } from "../languages.ts";
 
 const locale = fromStore(activeLanguage);
 
-// Wuchale supplies the compiled catalogs and tracks this reactive lookup.
-export function getRuntime(catalogs: Record<EditorLocale, CatalogModule>) {
-	return toRuntime(catalogs[locale.current], locale.current);
-}
+export function featureRuntime(
+	loadCatalog: (id: number, language: EditorLocale) => Promise<CatalogModule>,
+) {
+	// Each adapter owns one catalog per language (load ID zero). Keep successes
+	// across switches and allow a failed import to be retried.
+	const prepared = new Map<EditorLocale, ReturnType<typeof toRuntime>>();
+	async function prepare(language: EditorLocale) {
+		if (prepared.has(language)) return;
+		const catalog = await loadCatalog(0, language);
+		prepared.set(language, toRuntime(catalog, language));
+	}
 
-export const getRuntimeRx = getRuntime;
+	// Wuchale reads this inside derived expressions. Preparing a language has
+	// no visible effect until the coordinator publishes the new selection.
+	function getRuntime() {
+		const runtime = prepared.get(locale.current);
+		if (!runtime) throw new Error(`Missing ${locale.current} catalog`);
+		return runtime;
+	}
+	return { prepare, getRuntime, getRuntimeRx: getRuntime };
+}

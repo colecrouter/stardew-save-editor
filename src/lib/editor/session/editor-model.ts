@@ -113,6 +113,7 @@ import {
 } from "./history.ts";
 import { immutableView, type ImmutableView } from "./immutable-view.ts";
 import { nonemptyText, record } from "./plain-data.ts";
+import { prepareProjectionResources } from "./projection-resources.ts";
 import type { ReviewJournal } from "./transaction-annotations.ts";
 import type { TransactionDraft } from "./transaction-draft.ts";
 
@@ -367,8 +368,9 @@ export const makeEditorModel = (
 	importValidation?: SaveReport,
 ) =>
 	Effect.gen(function* () {
-		// The first publication can use saved fields alone. Metadata arrives
-		// when a panel needs it and can refresh the same committed revision.
+		// Required game rules must be available even for the first publication.
+		// Optional item metadata can refresh the same revision as panels need it.
+		yield* Effect.promise(prepareProjectionResources);
 		let catalog = options.initialItemMetadata;
 		// Capture the session scope and services once at the application boundary.
 		// UI promises run child fibers here so closing the file interrupts owned work.

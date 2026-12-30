@@ -9,7 +9,7 @@ const labels = $derived({ anyBook: "Any book" });
 // The generated taste list spaces book IDs and uses readable trinket names.
 // Index the corresponding game keys once per catalog, including group members
 // that have no individual artwork or metadata in the recommendation.
-export const giftNames = derived(itemNames, (names) => {
+export const giftNames = derived(itemNames.app, (names) => {
 	const index = new Map<string, string>();
 	for (const [key, label] of Object.entries(names)) {
 		const [type, , id] = key.split("\t");

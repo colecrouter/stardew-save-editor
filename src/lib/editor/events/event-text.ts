@@ -1,17 +1,45 @@
-import type { EditorLocale } from "../../i18n/languages.ts";
+import { frenchTable } from "$lib/i18n/resources.svelte.ts";
+import { ResourceRequest } from "$lib/shared/resource-request.ts";
+
+import { frenchLocationNames } from "../locations/location-names.ts";
 import { nonemptyText } from "../session/plain-data.ts";
-import { frenchEventVenues } from "./event-locations.ts";
-import type { EventInfo } from "./Events.ts";
-import french from "./translations/fr.json";
+import { type EventInfo, VanillaEvents } from "./Events.ts";
 
 // Only editorial copy is translated here. IDs, venue keys and character
 // groups stay on the original event, including when it appears several times.
 type EventText = Pick<EventInfo, "name" | "description">;
 type Catalog = Readonly<Record<string, Partial<EventText>>>;
-const translations: Partial<Record<EditorLocale, Catalog>> = { fr: french };
+interface EventCopy {
+	summaries: Catalog;
+	venues: ReadonlyMap<string, string>;
+	characters: ReadonlyMap<string, string>;
+}
+const original: EventCopy = {
+	summaries: {},
+	venues: new Map(),
+	characters: new Map(),
+};
 
-export function eventText(event: EventInfo, language: EditorLocale): EventText {
-	return resolveEventText(event, translations[language]?.[event.id]);
+// Venue fallbacks belong to the editorial catalog. Missing game keys must
+// not substitute English map labels for translated wiki captions.
+export const eventCopy = frenchTable<EventCopy>(async () => {
+	const [summaries, venues, names] = await Promise.all([
+		import("./translations/fr.json"),
+		import("./event-locations.ts"),
+		frenchLocationNames.promise.catch(() => ({})),
+	]);
+	return {
+		summaries: summaries.default,
+		venues: venues.frenchEventVenues(names),
+		characters: frenchCharacters,
+	};
+}, original);
+
+export function eventLocation(venue: string, copy: EventCopy) {
+	return copy.venues.get(venue) ?? venue;
+}
+export function eventText(event: EventInfo, copy: EventCopy): EventText {
+	return resolveEventText(event, copy.summaries[event.id]);
 }
 
 export function resolveEventText(
@@ -36,8 +64,8 @@ const frenchCharacters = new Map([
 	["Wizard", "Sorcier"],
 ]);
 
-export function eventCharacter(name: string, language: EditorLocale) {
-	return language === "fr" ? (frenchCharacters.get(name) ?? name) : name;
+export function eventCharacter(name: string, copy: EventCopy) {
+	return copy.characters.get(name) ?? name;
 }
 
 // A query should keep matching the same events when the language changes.
@@ -52,17 +80,26 @@ export function searchText(value: string) {
 		.replaceAll("’", "'");
 }
 
-export function eventSearchTerms(event: EventInfo) {
-	const translated = eventText(event, "fr");
+export function eventSearchTerms(event: EventInfo, copy: EventCopy) {
+	const translated = eventText(event, copy);
 	return [
 		event.id,
 		event.name,
 		event.description,
 		event.location,
 		...event.npcs,
-		...event.npcs.map((name) => eventCharacter(name, "fr")),
+		...event.npcs.map((name) => eventCharacter(name, copy)),
 		translated.name,
 		translated.description,
-		frenchEventVenues.get(event.location) ?? event.location,
+		eventLocation(event.location, copy),
 	].map(searchText);
 }
+
+// Build the bilingual index only on first search. Its keys and terms stay
+// stable across language switches and repeated appearances in NPC groups.
+export const eventSearchIndex = new ResourceRequest(async () => {
+	const copy = await eventCopy.forLanguage("fr");
+	return new Map(
+		VanillaEvents.map((event) => [event.id, eventSearchTerms(event, copy)]),
+	);
+});

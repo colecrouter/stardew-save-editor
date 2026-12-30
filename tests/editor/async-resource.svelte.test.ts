@@ -1,19 +1,36 @@
-import { render } from "@testing-library/svelte";
+import { render, within } from "@testing-library/svelte";
+import { writable } from "svelte/store";
 import { expect, it } from "vitest";
 
-import { itemDescriptionsResource } from "../../src/lib/editor/inventory/item-descriptions.ts";
+import type { EditorLocale } from "$lib/i18n/languages.ts";
+
 import AsyncResourceHarness from "./AsyncResourceHarness.svelte";
 
-it("updates a native async derived lookup when the catalog changes in place", async () => {
-	const english = itemDescriptionsResource.forLanguage("en");
-	const view = render(AsyncResourceHarness, { request: english });
+it("updates mounted names and descriptions from its own resource context", async () => {
+	const language = writable<EditorLocale>("en");
+	const view = render(AsyncResourceHarness, { language });
 	const output = await view.findByText("Fixture wood description.");
+	const other = render(AsyncResourceHarness, {
+		language: writable<EditorLocale>("en"),
+	});
+	await within(other.container).findByText("Fixture wood description.");
 
-	// A fresh request and a previously resolved one must update the same
-	// mounted element, without rebuilding the view to capture the new value.
-	await view.rerender({ request: itemDescriptionsResource.forLanguage("fr") });
+	// A switch and a return to the cached catalog preserve the same DOM node.
+	language.set("fr");
+	expect(await within(view.container).findByText("Bois")).toBeTruthy();
+	expect(
+		await within(view.container).findByText("Plage de Pélican"),
+	).toBeTruthy();
+	expect(
+		await within(other.container).findByText("Pelican Beach"),
+	).toBeTruthy();
 	expect(await view.findByText("Description du bois de test.")).toBe(output);
-
-	await view.rerender({ request: english });
-	expect(await view.findByText("Fixture wood description.")).toBe(output);
+	expect(
+		await within(other.container).findByText("Fixture wood description."),
+	).not.toBe(output);
+	language.set("en");
+	expect(await within(view.container).findByText("Pelican Beach")).toBeTruthy();
+	expect(
+		await within(view.container).findByText("Fixture wood description."),
+	).toBe(output);
 });

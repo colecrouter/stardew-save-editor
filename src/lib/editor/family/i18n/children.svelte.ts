@@ -7,8 +7,8 @@ import { locationNames } from "../../locations/location-names.ts";
 import type { ChildView } from "../children-data.ts";
 import { ChildRenameInvalid } from "../children-operations.ts";
 
-const places = fromStore(locationNames);
-const items = fromStore(itemNames);
+const places = fromStore(locationNames.app);
+const items = fromStore(itemNames.app);
 
 const labels = $derived({
 	unknownHome: "Unknown home",

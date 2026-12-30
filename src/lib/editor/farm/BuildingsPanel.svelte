@@ -5,7 +5,7 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
-	import { locationNames } from "../locations/location-names.ts";
+	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import AnimalCard from "./AnimalCard.svelte";
@@ -14,7 +14,11 @@
 		createBuildingDomain,
 	} from "./building-domain.ts";
 	import BuildingDetails from "./BuildingDetails.svelte";
-	import { buildingLabel } from "./i18n/building-labels.svelte.ts";
+	import { useBuildingLabels } from "./i18n/building-labels.svelte.ts";
+
+	const { buildingLabel } = useBuildingLabels();
+
+	const locationNames = locationNamesResource.use();
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);

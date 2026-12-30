@@ -1,6 +1,5 @@
 import { fromStore } from "svelte/store";
 
-import { activeLanguage } from "../../../i18n/active-language.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -10,10 +9,10 @@ import {
 	type ReviewRow,
 } from "../../review/review-presentation.ts";
 import type { EventReview } from "../event-review.ts";
-import { eventText } from "../event-text.ts";
+import { eventCopy, eventText } from "../event-text.ts";
 import { VanillaEventsById } from "../Events.ts";
 
-const language = fromStore(activeLanguage);
+const copy = fromStore(eventCopy.app);
 const labels = $derived({
 	title: "Events",
 	// Each side describes one event. The Events filter describes several.
@@ -30,7 +29,7 @@ export function eventTitle() {
 function eventLabel(id: string) {
 	const event = VanillaEventsById.get(id);
 	return event
-		? /* @wc-include */ `${eventText(event, language.current).name} (#${id})`
+		? /* @wc-include */ `${eventText(event, copy.current).name} (#${id})`
 		: `Event ${id}`;
 }
 

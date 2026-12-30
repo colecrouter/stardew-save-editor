@@ -7,7 +7,7 @@
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
-	import { qiText } from "./game-text.ts";
+	import { qiText as qiTextResource } from "./game-text.ts";
 	import {
 		qiActivation,
 		qiDeadline,
@@ -23,6 +23,8 @@
 	} from "./qi-order-operations.ts";
 	import { qiOrderTemplatesResource } from "./qi-order-templates.ts";
 	import QuestNoticeBoard from "./QuestNoticeBoard.svelte";
+
+	const qiText = qiTextResource.use();
 
 	interface Props {
 		model: EditorModel;
@@ -137,7 +139,7 @@
 {/if}
 
 {#snippet orderBoard(board: ReturnType<typeof presentQiOrders>, empty: string)}
-	{const domain = $derived(createQiOrderDomain(board, model))}
+	{const domain = $derived(createQiOrderDomain(board, model, $qiText))}
 	{const query = $derived(search.trim().toLowerCase())}
 	{const rows = $derived(
 		domain.rows.filter((row) => {
@@ -225,7 +227,7 @@
 						{:else if row.state === undefined && row.known}
 							<ConfirmAction
 								title={`Start ${row.name}?`}
-								description={qiActivation(row.eviction)}
+								description={qiActivation(row.eviction, $qiText)}
 								formatError={qiError}
 								label={`Make ${row.name} active`}
 								disabled={!row.acceptAvailable}

@@ -7,9 +7,10 @@ import {
 } from "$lib/editor/locations/location-names.ts";
 import { activeLanguage } from "$lib/i18n/active-language.ts";
 
-it("uses the active language with English and saved ID fallbacks", () => {
-	const label = (id: string) => displayLocationName(id, get(locationNames));
+it("uses the active language with English and saved ID fallbacks", async () => {
+	const label = (id: string) => displayLocationName(id, get(locationNames.app));
 	try {
+		await locationNames.forLanguage("fr");
 		activeLanguage.set("fr");
 		expect(label("Beach")).toBe("Plage de Pélican");
 		// The French fixture deliberately omits this location.

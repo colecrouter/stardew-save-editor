@@ -4,7 +4,6 @@
 
 	import { asset } from "$app/paths";
 
-	import { activeLanguage } from "../../i18n/active-language.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import CheckboxField from "../fields/CheckboxField.svelte";
@@ -14,9 +13,11 @@
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { createEventDomain } from "./event-domain.ts";
-	import { eventLocation } from "./event-locations.ts";
 	import {
 		eventCharacter,
+		eventCopy,
+		eventLocation,
+		eventSearchIndex,
 		eventSearchTerms,
 		eventText,
 		searchText,
@@ -91,13 +92,19 @@
 		unseen: "Not seen",
 		example: /* @wc-include */ "1 or Mod.Id_Event",
 	});
-	// Index each event once, even when multiple character groups share it.
+	const copy = eventCopy.use();
 	// A mod ID outside this catalog keeps its original literal search behavior.
-	const terms = new Map(
-		VanillaEvents.map((event) => [event.id, eventSearchTerms(event)]),
-	);
 	const term = $derived(search.trim().toLowerCase());
 	const query = $derived(searchText(term));
+	// The first query starts the bilingual download. English matches remain
+	// available while the additional search terms are loading.
+	let terms = $state.raw(eventSearchIndex.ready);
+	$effect(() => {
+		if (query && !terms)
+			void eventSearchIndex.promise.then((index) => {
+				terms = index;
+			});
+	});
 	const seen = $derived(new Set(domain?.seen.map((event) => event.id) ?? []));
 	const groups = $derived.by(() => {
 		// A shared event can appear under several NPCs. Every occurrence addresses
@@ -122,7 +129,9 @@
 	const matches = (event: EventInfo) =>
 		(filter === "all" || seen.has(event.id) === (filter === "seen")) &&
 		(!query ||
-			terms.get(event.id)?.some((text) => text.includes(query)) === true);
+			(terms?.get(event.id) ?? eventSearchTerms(event, $copy)).some((text) =>
+				text.includes(query),
+			));
 	const filteredGroups = $derived(
 		groups
 			.map(([name, events]) => ({
@@ -331,10 +340,10 @@
 			{#each shown.groups as group (group.name)}
 				{const title = $derived(
 					grouping === "location"
-						? eventLocation(group.name, $activeLanguage)
+						? eventLocation(group.name, $copy)
 						: group.name === "other"
 							? captions.other
-							: eventCharacter(group.name, $activeLanguage),
+							: eventCharacter(group.name, $copy),
 				)}
 				<section aria-label={`${title} events`}>
 					<h2>
@@ -354,10 +363,8 @@
 						<small>{group.seenCount}/{group.total} seen</small>
 					</h2>
 					{#each group.events as event (event.id)}
-						{const text = $derived(eventText(event, $activeLanguage))}
-						{const venue = $derived(
-							eventLocation(event.location, $activeLanguage),
-						)}
+						{const text = $derived(eventText(event, $copy))}
+						{const venue = $derived(eventLocation(event.location, $copy))}
 
 						<div class="event">
 							<CheckboxField
@@ -367,7 +374,7 @@
 							<p class="meta">
 								#{event.id} · {venue}{#if event.npcs.length}
 									· {event.npcs
-										.map((name) => eventCharacter(name, $activeLanguage))
+										.map((name) => eventCharacter(name, $copy))
 										.join(", ")}{/if}
 							</p>
 						</div>

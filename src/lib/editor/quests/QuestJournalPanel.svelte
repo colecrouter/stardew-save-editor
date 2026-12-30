@@ -11,18 +11,18 @@
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
 	import {
-		followUps,
-		journalName,
 		type JournalTitle,
-		questCopy,
 		questFeedback,
 		questReason,
+		useQuestLabels,
 	} from "./i18n/quest-labels.svelte.ts";
 	import { previewQuestFollowUps } from "./quest-data.ts";
 	import { createQuestDomain } from "./quest-domain.ts";
 	import type { QuestCompletionResult } from "./quest-operations.ts";
 	import QuestNoticeBoard from "./QuestNoticeBoard.svelte";
 	import { storyQuestsResource } from "./story-quests.ts";
+
+	const { followUps, journalName, questCopy } = useQuestLabels();
 
 	interface Props {
 		model: EditorModel;

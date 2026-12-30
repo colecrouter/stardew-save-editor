@@ -12,11 +12,10 @@
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import { buildingLabel } from "../farm/i18n/building-labels.svelte.ts";
-	import { buildingName } from "../farm/i18n/game-text.svelte.ts";
+	import { useBuildingLabels } from "../farm/i18n/building-labels.svelte.ts";
 	import { restrictionLabel } from "../inventory/i18n/index.ts";
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
-	import { itemNames } from "../inventory/item-names.ts";
+	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { storageOwnerName } from "../storage/i18n/labels.svelte.ts";
@@ -33,7 +32,7 @@
 		flooringMaterialChoices,
 		flooringMaterials,
 		flooringSourceChoices,
-		floorSwatches,
+		floorSwatchesResource,
 		placementPatternTiles,
 		planFlooringPlacement,
 	} from "./flooring.ts";
@@ -69,7 +68,7 @@
 	} from "./i18n/problems.svelte.ts";
 	import { furnitureAtTile, objectMapTile } from "./inspection.ts";
 	import type { LocationPanel, MapSelection, MapTile } from "./interaction.ts";
-	import { locationNames } from "./location-names.ts";
+	import { locationNames as locationNamesResource } from "./location-names.ts";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
 	import { MapLoadError } from "./map-load-error.ts";
@@ -108,8 +107,24 @@
 		type WorldFrame,
 	} from "./world-art.ts";
 
-	// The build projects the shared spring atlas corners. Missing IDs still
-	// show the named control or the viewport fallback without a separate request.
+	const { buildingLabel, buildingName } = useBuildingLabels();
+
+	const itemNames = itemNamesResource.use();
+	const locationNames = locationNamesResource.use();
+
+	// Optional atlas corners must not delay map interaction. Both previews
+	// and the viewport keep their named fallbacks if artwork is unavailable.
+	let floorSwatches = $state.raw(floorSwatchesResource.ready);
+	$effect(() => {
+		void floorSwatchesResource.promise.then(
+			(value) => {
+				floorSwatches = value;
+			},
+			() => {
+				/* Keep the fallback artwork. */
+			},
+		);
+	});
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -414,7 +429,7 @@
 		if (entry.kind === "building") return undefined;
 
 		if (entry.kind === "flooring") {
-			const swatch = floorSwatches.get(entry.id);
+			const swatch = floorSwatches?.get(entry.id);
 			return (
 				swatch && {
 					...swatch,
@@ -876,7 +891,7 @@
 
 			if (frame) frames = [frame];
 		} else if (placementChoice.kind === "flooring") {
-			const swatch = floorSwatches.get(toFloor);
+			const swatch = floorSwatches?.get(toFloor);
 			if (swatch)
 				frames = [
 					{
@@ -1698,7 +1713,7 @@
 	choose: () => void,
 	count?: number,
 )}
-	{const swatch = $derived(floorSwatches.get(material.id))}
+	{const swatch = $derived(floorSwatches?.get(material.id))}
 	<LocationSpriteButton
 		name={count === undefined
 			? floorLabel(material.id, material.name)

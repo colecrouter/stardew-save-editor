@@ -5,6 +5,8 @@ import { ResourceRequest } from "$lib/shared/resource-request.ts";
 import type itemEntries from "$resources/iteminfo";
 import type { BigCraftable, Pants, RegularObject, Shirt } from "$types/items";
 
+import { spriteDimensions } from "../../ui/art/Sprite.svelte.ts";
+
 function indexItemMetadata(entries: typeof itemEntries) {
 	// Name lookups retain the generator's last-entry-wins behavior. Keep the
 	// original order for qualified IDs, which can be shared by flavored variants.
@@ -44,8 +46,8 @@ export class ItemMetadataLoadError extends Data.TaggedError(
 
 class ItemMetadataResource {
 	#request = new ResourceRequest(() =>
-		import("$resources/iteminfo").then(({ default: entries }) =>
-			indexItemMetadata(entries),
+		Promise.all([import("$resources/iteminfo"), spriteDimensions.promise]).then(
+			([{ default: entries }]) => indexItemMetadata(entries),
 		),
 	);
 

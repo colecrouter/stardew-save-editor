@@ -66,6 +66,7 @@ export const test = {
 			extends: true,
 			test: {
 				name: "node",
+				setupFiles: ["./tests/helpers/setup-projections.ts"],
 				maxWorkers: NODE_WORKERS,
 				environment: "node",
 				// Keep rendering tests in the Svelte project and preserve runner exclusions.

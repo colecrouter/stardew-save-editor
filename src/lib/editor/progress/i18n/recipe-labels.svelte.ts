@@ -35,7 +35,8 @@ export function recipeFeedback(failure: { readonly message: string }) {
 
 // Recipe keys can differ from their products. Match qualified output IDs
 // instead of guessing from a name, and never look up modded recipe keys.
-const outputs = {
+// Label modules can load before a save opens. Defer indexing until a recipe is displayed.
+const outputs = $derived({
 	cooking: new Map(
 		recipeDefinitions("cooking").map((row) => [
 			row.name,
@@ -48,9 +49,9 @@ const outputs = {
 			row.qualifiedOutputId,
 		]),
 	),
-};
+});
 const names = fromStore(
-	derived([activeLanguage, itemNames], ([language, items]) => {
+	derived([activeLanguage, itemNames.app], ([language, items]) => {
 		const index = new Map<string, string>();
 		if (language === "fr") {
 			for (const [key, label] of Object.entries(items)) {

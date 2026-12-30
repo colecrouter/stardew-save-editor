@@ -1,0 +1,212 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Date and weather"
+msgstr "Date et météo"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Set the calendar date you remember."
+msgstr "Indiquez la date dont vous vous souvenez."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Character"
+msgstr "Personnage"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Set money, skills, and professions."
+msgstr "Réglez votre argent, vos compétences et vos professions."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Inventory"
+msgstr "Inventaire"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Add items to the selected farmer’s backpack."
+msgstr "Ajoutez des objets au sac à dos de l’agriculteur sélectionné."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Relationships"
+msgstr "Relations"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Enter remembered friendship levels."
+msgstr "Indiquez les niveaux d’amitié dont vous vous souvenez."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Community Center & Joja"
+msgstr "Centre communautaire et Joja"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Restore known bundle or project progress."
+msgstr "Rétablissez votre progression dans les paquets ou les projets."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Recipes"
+msgstr "Recettes"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Restore recipe knowledge and production counts."
+msgstr "Rétablissez les recettes apprises et les quantités produites."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Progress"
+msgstr "Progression"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Enter crop shipment counts and check completion requirements."
+msgstr "Indiquez les quantités de récoltes expédiées et vérifiez les objectifs à remplir."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Review changes"
+msgstr "Vérifier les modifications"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Check the pending edits, then use Export save."
+msgstr "Vérifiez les modifications, puis choisissez « Exporter la sauvegarde »."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Lost your farm and starting over?"
+msgstr "Vous avez perdu votre ferme et vous recommencez à zéro ?"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "If you’ve lost your old save and opened a new farm here, this guide helps you get back to where you left off. Start with what matters most to you, like the tools you used, the friends you made, or the bundles you finished."
+msgstr "Si vous avez perdu votre sauvegarde et ouvert une nouvelle ferme ici, ce guide vous aidera à reprendre là où vous en étiez. Commencez par ce qui vous tient le plus à cœur, comme vos outils, vos amitiés ou les paquets que vous aviez terminés."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Keep a copy of your new farm’s save folder before editing. Each step opens the place to make those changes to the farm you have open. Mark steps done as you go, skip anything you don’t remember, and review your changes before exporting."
+msgstr "Avant toute modification, faites une copie du dossier de sauvegarde de votre nouvelle ferme. Chaque étape ouvre la page où effectuer les modifications pour la ferme en cours. Cochez les étapes au fur et à mesure, passez ce dont vous ne vous souvenez pas et vérifiez vos modifications avant d’exporter."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgctxt "Recovery guide step completed"
+msgid "Done"
+msgstr "Étape terminée"
+
+#. 0: step.label
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgctxt "Recovery guide step completed"
+msgid "Mark {0} done"
+msgstr "Marquer l’étape « {0} » comme terminée"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Rebuild lost progress"
+msgstr "Récupérer la progression perdue"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Reversed backpack order."
+msgstr "L’ordre du sac à dos a été inversé."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Compared with the imported save"
+msgstr "Comparaison avec la sauvegarde importée"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Comparison unavailable"
+msgstr "Comparaison indisponible"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "The comparison could not be completed. Your edits are kept."
+msgstr "Impossible de terminer la comparaison. Vos modifications sont conservées."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Retry comparison"
+msgstr "Relancer la comparaison"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Updating comparison…"
+msgstr "Mise à jour de la comparaison…"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "No changes to export"
+msgstr "Aucune modification à exporter"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "No exported changes from the imported save."
+msgstr "Aucune différence à exporter par rapport à la sauvegarde importée."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Other save changes"
+msgstr "Autres modifications de la sauvegarde"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Some changes are listed as save fields"
+msgstr "Certaines modifications sont présentées par champ de sauvegarde"
+
+#. 0: comparison.otherChanges.length
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "{0} save-field changes have no complete domain summary. Inspect them below."
+msgstr "Champs modifiés sans résumé complet : {0}. Consultez les détails ci-dessous."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Changes in this export"
+msgstr "Modifications à exporter"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Older Undo entries"
+msgstr "Anciennes modifications"
+
+#. 0: view.current.dropped
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "{0} older Undo entries are no longer retained. The export comparison still includes their changes."
+msgstr "Modifications retirées de l’historique : {0}. La comparaison inclut toujours leurs effets."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Undone"
+msgstr "Annulée"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Unlabelled change"
+msgstr "Modification sans libellé"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Operations in this edit"
+msgstr "Opérations de cette modification"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "No edits in the retained history."
+msgstr "L’historique ne contient aucune modification."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Actions you took, including edits later changed or undone. Export changes above show the final result."
+msgstr "Cet historique inclut les actions modifiées ou annulées par la suite. La comparaison ci-dessus présente le résultat final."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Edit history"
+msgstr "Historique des modifications"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Reverse backpack"
+msgstr "Inverser l’ordre du sac à dos"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Complete save-field differences, including changes already summarised above."
+msgstr "Toutes les différences entre les champs de sauvegarde, y compris celles résumées ci-dessus."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Technical details"
+msgstr "Détails techniques"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Operation unavailable"
+msgstr "Opération indisponible"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Change"
+msgstr "Modification"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Before"
+msgstr "Avant"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "After"
+msgstr "Après"

@@ -1,0 +1,202 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Farmer slots unavailable"
+msgstr "Farmer slots unavailable"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Reassignment unavailable"
+msgstr "Reassignment unavailable"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Farmer slots"
+msgstr "Farmer slots"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0} slot"
+msgstr "{0} slot"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Exchange with {0}"
+msgstr "Exchange with {0}"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Preview unavailable"
+msgstr "Preview unavailable"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0} drag handle"
+msgstr "{0} drag handle"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Host"
+msgstr "Host"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Farmhand"
+msgstr "Farmhand"
+
+#. 0: farmer.farmName
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0} Farm"
+msgstr "{0} Farm"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Unknown Farm"
+msgstr "Unknown Farm"
+
+#. 0: farmer.position; 1: farmer.host ? "Host" \\: "Farmhand"
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Slot {0} · {1}"
+msgstr "Slot {0} · {1}"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Unsupported home"
+msgstr "Unsupported home"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Home slot"
+msgstr "Home slot"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Time played"
+msgstr "Time played"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Lifetime earnings"
+msgstr "Lifetime earnings"
+
+#. 0: farmer.moneyEarned.toLocaleString($activeLanguage)
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0}g"
+msgstr "{0}g"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Move up"
+msgstr "Move up"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Move {0} up"
+msgstr "Move {0} up"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Move down"
+msgstr "Move down"
+
+#. 0: farmer.name
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Move {0} down"
+msgstr "Move {0} down"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Reassigning farmer slots"
+msgstr "Reassigning farmer slots"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Drag a farmer's name onto another card, or use Move up and Move down. Their belongings and progress move with them; homes and cellars stay with their slots. One Undo restores the whole exchange."
+msgstr "Drag a farmer's name onto another card, or use Move up and Move down. Their belongings and progress move with them; homes and cellars stay with their slots. One Undo restores the whole exchange."
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "This save has one named farmer. There is nobody to exchange slots with."
+msgstr "This save has one named farmer. There is nobody to exchange slots with."
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "1 unclaimed cabin placeholder stays in its original saved slot."
+msgstr "1 unclaimed cabin placeholder stays in its original saved slot."
+
+#. 0: domain.placeholders
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "{0} unclaimed cabin placeholders stay in their original saved slots."
+msgstr "{0} unclaimed cabin placeholders stay in their original saved slots."
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Farmhands"
+msgstr "Farmhands"
+
+#: src/lib/editor/farmers/FarmerRosterPanel.svelte
+msgid "Your farmers, their homes, and who hosts the save."
+msgstr "Your farmers, their homes, and who hosts the save."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved farmer list is unsupported."
+msgstr "The saved farmer list is unsupported."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "Farmer identities must be present and unique before reassigning slots."
+msgstr "Farmer identities must be present and unique before reassigning slots."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "Each farmer needs a supported saved home location."
+msgstr "Each farmer needs a supported saved home location."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved cellar assignments are unsupported."
+msgstr "The saved cellar assignments are unsupported."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved cellar assignments are ambiguous or unsupported."
+msgstr "The saved cellar assignments are ambiguous or unsupported."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved host cellar assignment is ambiguous."
+msgstr "The saved host cellar assignment is ambiguous."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "Farmer slot homes are ambiguous."
+msgstr "Farmer slot homes are ambiguous."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The saved home locations are unsupported."
+msgstr "The saved home locations are unsupported."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "A farmhand home matches more than one cabin."
+msgstr "A farmhand home matches more than one cabin."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "Choose two current farmers."
+msgstr "Choose two current farmers."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "A selected farmer is no longer available."
+msgstr "A selected farmer is no longer available."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The roster needs a host."
+msgstr "The roster needs a host."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "A saved home assignment is unavailable."
+msgstr "A saved home assignment is unavailable."
+
+#: src/lib/editor/farmers/i18n/errors.svelte.ts
+msgid "The selected farmer cannot become the host."
+msgstr "The selected farmer cannot become the host."
+
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Farm role"
+msgstr "Farm role"
+
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Not present"
+msgstr "Not present"
+
+#: src/lib/editor/farmers/i18n/history.svelte.ts
+msgid "Reassign farmer slots"
+msgstr "Reassign farmer slots"

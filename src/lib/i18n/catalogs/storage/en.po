@@ -1,0 +1,177 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Storage"
+msgstr "Storage"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Find your supplies, wherever you put them."
+msgstr "Find your supplies, wherever you put them."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Chest contents"
+msgstr "Chest contents"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Organized all supported storage."
+msgstr "Organized all supported storage."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Organize all storage"
+msgstr "Organize all storage"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Selected item"
+msgstr "Selected item"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Search stored items"
+msgstr "Search stored items"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Item name or ID"
+msgstr "Item name or ID"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Item search covers all locations."
+msgstr "Item search covers all locations."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "All locations"
+msgstr "All locations"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Select multiple items"
+msgstr "Select multiple items"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Bulk storage actions"
+msgstr "Bulk storage actions"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "1 selected"
+msgstr "1 selected"
+
+#. 0: pickedItems.length
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "{0} selected"
+msgstr "{0} selected"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "1 visible item"
+msgstr "1 visible item"
+
+#. 0: visibleItems.length
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "{0} visible items"
+msgstr "{0} visible items"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Clear selection"
+msgstr "Clear selection"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Quality of selected eligible items"
+msgstr "Quality of selected eligible items"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Quality of visible eligible items"
+msgstr "Quality of visible eligible items"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Storage change unavailable"
+msgstr "Storage change unavailable"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Drag between containers; selected groups move together. Organize keeps stacks separate."
+msgstr "Drag between containers; selected groups move together. Organize keeps stacks separate."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Organize keeps stacks separate."
+msgstr "Organize keeps stacks separate."
+
+#. 0: locationName(owner.location, $locationNames); 1: owner.slots.filter( (item) => !item.empty, ).length; 2: owner.capacity ?? owner.slots.length
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "{0} · {1}/{2} occupied"
+msgstr "{0} · {1}/{2} occupied"
+
+#. 0: owner.name
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Organized {0}."
+msgstr "Organized {0}."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Organize"
+msgstr "Organize"
+
+#. 0: storageTypeName(type, $itemNames); 1: type.capacity
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "{0} · {1} slots"
+msgstr "{0} · {1} slots"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Container type <0/>"
+msgstr "Container type <0/>"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "This bin holds separate-wallet items that a Chest would not show."
+msgstr "This bin holds separate-wallet items that a Chest would not show."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Expand shipping bin to Chest"
+msgstr "Expand shipping bin to Chest"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Keeps its items, but they will no longer ship overnight."
+msgstr "Keeps its items, but they will no longer ship overnight."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Container unavailable"
+msgstr "Container unavailable"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "No stored items match this search."
+msgstr "No stored items match this search."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "No storage containers were found here."
+msgstr "No storage containers were found here."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Stored item details"
+msgstr "Stored item details"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Back to containers"
+msgstr "Back to containers"
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Select multiple items to apply a quality or move them together."
+msgstr "Select multiple items to apply a quality or move them together."
+
+#: src/lib/editor/storage/StoragePanel.svelte
+msgid "Select an item to edit it or an empty slot to add an item. <0/>"
+msgstr "Select an item to edit it or an empty slot to add an item. <0/>"
+
+#: src/lib/editor/storage/i18n/labels.svelte.ts
+msgid "Unknown location"
+msgstr "Unknown location"
+
+#: src/lib/editor/storage/i18n/labels.svelte.ts
+msgctxt "Storage location filter"
+msgid "Location"
+msgstr "Location"
+
+#. 0: location
+#: src/lib/editor/storage/i18n/labels.svelte.ts
+msgid "{0} - Fridge"
+msgstr "{0} - Fridge"

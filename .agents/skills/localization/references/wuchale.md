@@ -16,8 +16,9 @@ components. For example, these two senses need separate entries.
 <button>Empty</button>
 ```
 
-Run `npx wuchale` to extract, inspect the diff under src/lib/i18n/catalogs,
-edit the target PO file, then run `npx wuchale check`. Preserve interpolation
+Run `npx wuchale` to extract. Check that each source reference appears only
+in its owning feature. Edit `src/lib/i18n/catalogs/<feature>/<locale>.po`,
+then run `npx wuchale check`. Preserve interpolation
 indices and markup placeholders. Check unexpected omissions against the
 source. Only clean obsolete messages after checking every affected reference.
 Keep generated modules out of Git.

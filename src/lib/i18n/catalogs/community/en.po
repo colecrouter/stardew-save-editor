@@ -1,0 +1,869 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#. 0: name
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Completed {0} bundle."
+msgstr "Completed {0} bundle."
+
+#. 0: name
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Reset {0} bundle."
+msgstr "Reset {0} bundle."
+
+#. 0: bundle.name
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "{0} bundle"
+msgstr "{0} bundle"
+
+#. 0: bundle.submitted; 1: bundle.needed
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "{0} / {1} donations required"
+msgstr "{0} / {1} donations required"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Reopen bundle"
+msgstr "Reopen bundle"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Complete bundle"
+msgstr "Complete bundle"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Loading bundle items…"
+msgstr "Loading bundle items…"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Bundle items could not be loaded."
+msgstr "Bundle items could not be loaded."
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Bundle could not be changed"
+msgstr "Bundle could not be changed"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Gold donation"
+msgstr "Gold donation"
+
+#. 0: item.qualityLabel
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "<0/> {0} or better"
+msgstr "<0/> {0} or better"
+
+#. 0: item.quantity
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "{0} required <0/>"
+msgstr "{0} required <0/>"
+
+#. 0: item.name
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "{0} donated"
+msgstr "{0} donated"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Bundle reward"
+msgstr "Bundle reward"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Unrecognized reward"
+msgstr "Unrecognized reward"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "No claimable item reward"
+msgstr "No claimable item reward"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "<0/> Reward available in game"
+msgstr "<0/> Reward available in game"
+
+#. 0: targetRoom.name
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Completed {0}."
+msgstr "Completed {0}."
+
+#. 0: targetRoom.name
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Reset {0}."
+msgstr "Reset {0}."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Added Joja membership."
+msgstr "Added Joja membership."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Removed Joja membership."
+msgstr "Removed Joja membership."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Restoration route"
+msgstr "Restoration route"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Joja membership"
+msgstr "Joja membership"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Community Center"
+msgstr "Community Center"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Membership unavailable"
+msgstr "Membership unavailable"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Change route"
+msgstr "Change route"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Change restoration route"
+msgstr "Change restoration route"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Choose how Pelican Town is restored. This changes membership for all farmers and updates the route-specific restoration progress. Existing donations and unclaimed rewards are retained."
+msgstr "Choose how Pelican Town is restored. This changes membership for all farmers and updates the route-specific restoration progress. Existing donations and unclaimed rewards are retained."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "<0/> Community Center"
+msgstr "<0/> Community Center"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "<0/> Joja membership"
+msgstr "<0/> Joja membership"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "A change of route"
+msgstr "A change of route"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Completed rooms keep their restoration benefits. This edit does not spend gold or remove items."
+msgstr "Completed rooms keep their restoration benefits. This edit does not spend gold or remove items."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Membership could not be changed"
+msgstr "Membership could not be changed"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Switch to Joja"
+msgstr "Switch to Joja"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Switch to Community Center"
+msgstr "Switch to Community Center"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Community development"
+msgstr "Community development"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Community Center unavailable"
+msgstr "Community Center unavailable"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Community Center data is unavailable."
+msgstr "Community Center data is unavailable."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Retained Community Center donations"
+msgstr "Retained Community Center donations"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Saved Community Center donations"
+msgstr "Saved Community Center donations"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Joja membership is active. These saved donations share restoration progress with Joja projects, so editing them can change those projects too. Membership stays unchanged, and no items are spent."
+msgstr "Joja membership is active. These saved donations share restoration progress with Joja projects, so editing them can change those projects too. Membership stays unchanged, and no items are spent."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Membership could not be read"
+msgstr "Membership could not be read"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Saved donations are shown below. Membership changes and Joja projects are unavailable."
+msgstr "Saved donations are shown below. Membership changes and Joja projects are unavailable."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Community Center rooms"
+msgstr "Community Center rooms"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Donations complete"
+msgstr "Donations complete"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "No supported bundles"
+msgstr "No supported bundles"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Donations in progress"
+msgstr "Donations in progress"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Complete room"
+msgstr "Complete room"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Reopen room"
+msgstr "Reopen room"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Room could not be changed"
+msgstr "Room could not be changed"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "No saved bundles"
+msgstr "No saved bundles"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "No saved bundles were found for this room."
+msgstr "No saved bundles were found for this room."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Unsupported saved bundles"
+msgstr "Unsupported saved bundles"
+
+#. 0: ingredientLabel(moving.itemId, catalog.objects); 1: target + 1; 2: rows.length
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "{0} moved to requirement {1} of {2}."
+msgstr "{0} moved to requirement {1} of {2}."
+
+#. 0: name
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Updated {0} bundle requirements."
+msgstr "Updated {0} bundle requirements."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Edit requirements"
+msgstr "Edit requirements"
+
+#. 0: bundle.name
+#. 0: name
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Edit {0} requirements"
+msgstr "Edit {0} requirements"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Change what this bundle asks for. Donations stay with their existing rows; this does not spend items or gold."
+msgstr "Change what this bundle asks for. Donations stay with their existing rows; this does not spend items or gold."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Price in gold <0/>"
+msgstr "Price in gold <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Vault bundles are bought with gold. Only the price can change."
+msgstr "Vault bundles are bought with gold. Only the price can change."
+
+#. 0: index + 1; 1: ingredientLabel(row.itemId, catalog.objects)
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Requirement {0}: {1}"
+msgstr "Requirement {0}: {1}"
+
+#. 0: index + 1; 1: ingredientLabel(row.itemId, catalog.objects)
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Reorder requirement {0}: {1}"
+msgstr "Reorder requirement {0}: {1}"
+
+#. 0: index + 1
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Quantity for requirement {0}"
+msgstr "Quantity for requirement {0}"
+
+#. 0: index + 1
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Minimum quality for requirement {0}"
+msgstr "Minimum quality for requirement {0}"
+
+#. 0: row.quality
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Imported quality {0}"
+msgstr "Imported quality {0}"
+
+#. 0: index + 1
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Remove requirement {0}"
+msgstr "Remove requirement {0}"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Quantity <0/>"
+msgstr "Quantity <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Minimum quality <0/>"
+msgstr "Minimum quality <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Remove"
+msgstr "Remove"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Add a bundle requirement"
+msgstr "Add a bundle requirement"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Item name, ID or category"
+msgstr "Item name, ID or category"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "No matching items."
+msgstr "No matching items."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Search items or categories <0/>"
+msgstr "Search items or categories <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Showing up to 40 matches. Search to narrow the list."
+msgstr "Showing up to 40 matches. Search to narrow the list."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Add requirement"
+msgstr "Add requirement"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Donations needed <0/>"
+msgstr "Donations needed <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Drag a row to reorder, or focus its handle and press Arrow Up or Arrow Down."
+msgstr "Drag a row to reorder, or focus its handle and press Arrow Up or Arrow Down."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Bundle requirements"
+msgstr "Bundle requirements"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "An edit cannot finish or reopen the bundle. Change its donations separately first."
+msgstr "An edit cannot finish or reopen the bundle. Change its donations separately first."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Requirements could not be changed"
+msgstr "Requirements could not be changed"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Apply requirements"
+msgstr "Apply requirements"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Project could not be changed"
+msgstr "Project could not be changed"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Some project progress is unavailable"
+msgstr "Some project progress is unavailable"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Projects with unsupported saved donation progress cannot be edited."
+msgstr "Projects with unsupported saved donation progress cannot be edited."
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Joja development plan"
+msgstr "Joja development plan"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Community Development Projects"
+msgstr "Community Development Projects"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Pelican Town"
+msgstr "Pelican Town"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Joja *"
+msgstr "Joja *"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Status unavailable"
+msgstr "Status unavailable"
+
+#. 0: project.project
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "{0} project complete"
+msgstr "{0} project complete"
+
+#. 0: project.price?.toLocaleString($activeLanguage)
+#. 0: (1000000).toLocaleString($activeLanguage)
+#: src/lib/editor/community/JojaProjectBoard.svelte
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "{0} g"
+msgstr "{0} g"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Prepared by: <0>Morris</0>"
+msgstr "Prepared by: <0>Morris</0>"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Joja Movie Theater"
+msgstr "Joja Movie Theater"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Movie Theater project complete"
+msgstr "Movie Theater project complete"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Movie Theater"
+msgstr "Movie Theater"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Available after all five development projects are complete."
+msgstr "Available after all five development projects are complete."
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "A separate project after the five town improvements."
+msgstr "A separate project after the five town improvements."
+
+#. 0: completed
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "{0} of 5 projects complete. Prices are for reference; editor changes do not spend gold."
+msgstr "{0} of 5 projects complete. Prices are for reference; editor changes do not spend gold."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The game skips rewards under this room alias"
+msgstr "The game skips rewards under this room alias"
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Recipe rewards can crash the game"
+msgstr "Recipe rewards can crash the game"
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved definition, identity or donation flags are unsupported or ambiguous."
+msgstr "The saved definition, identity or donation flags are unsupported or ambiguous."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "No supported saved definition was found."
+msgstr "No supported saved definition was found."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "A unique supported Community Center location is required."
+msgstr "A unique supported Community Center location is required."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Could not load bundle item data."
+msgstr "Could not load bundle item data."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "A farmer's received mail list is unsupported."
+msgstr "A farmer's received mail list is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "A farmer's pending mail is unsupported."
+msgstr "A farmer's pending mail is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a valid Community Center change."
+msgstr "Choose a valid Community Center change."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved bundle data is unsupported."
+msgstr "The saved bundle data is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This room's progression is unsupported."
+msgstr "This room's progression is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle's reward flags are unsupported."
+msgstr "This bundle's reward flags are unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle has no safe reward to make available."
+msgstr "This bundle has no safe reward to make available."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle no longer has supported progress."
+msgstr "This bundle no longer has supported progress."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle is no longer available."
+msgstr "This bundle is no longer available."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle's donation flags are unsupported."
+msgstr "This bundle's donation flags are unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This requirement is no longer available."
+msgstr "This requirement is no longer available."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The host's Joja membership is unsupported."
+msgstr "The host's Joja membership is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a supported room or Joja project."
+msgstr "Choose a supported room or Joja project."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Complete the five Joja projects before building the Movie Theater."
+msgstr "Complete the five Joja projects before building the Movie Theater."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a supported bundle."
+msgstr "Choose a supported bundle."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved requirement changed. Choose it again."
+msgstr "The saved requirement changed. Choose it again."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The Missing Bundle reward has duplicate saved keys."
+msgstr "The Missing Bundle reward has duplicate saved keys."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose valid bundle requirements."
+msgstr "Choose valid bundle requirements."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The bundle changed while you were editing. Reopen its requirements."
+msgstr "The bundle changed while you were editing. Reopen its requirements."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose 1–12 requirements and a donation count within that range."
+msgstr "Choose 1–12 requirements and a donation count within that range."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Vault bundles only support changing their price."
+msgstr "Vault bundles only support changing their price."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "A saved requirement cannot be reused twice."
+msgstr "A saved requirement cannot be reused twice."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a valid item and supported quantity."
+msgstr "Choose a valid item and supported quantity."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Only the Vault's final gold price can change."
+msgstr "Only the Vault's final gold price can change."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Keep the Vault's saved gold representation."
+msgstr "Keep the Vault's saved gold representation."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a known object or supported bundle category."
+msgstr "Choose a known object or supported bundle category."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "That item cannot satisfy the selected minimum quality."
+msgstr "That item cannot satisfy the selected minimum quality."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This change would finish or reopen the bundle. Change donations separately first."
+msgstr "This change would finish or reopen the bundle. Change donations separately first."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved bundle representation is unsupported."
+msgstr "The saved bundle representation is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved donation slots are unsupported."
+msgstr "The saved donation slots are unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved donation slot layout cannot be resized safely."
+msgstr "The saved donation slot layout cannot be resized safely."
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Community Center and Joja"
+msgstr "Community Center and Joja"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Farm"
+msgstr "Farm"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgctxt "No donations"
+msgid "None"
+msgstr "None"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Yes"
+msgstr "Yes"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "No"
+msgstr "No"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Not present"
+msgstr "Not present"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Route"
+msgstr "Route"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Restored"
+msgstr "Restored"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Completed"
+msgstr "Completed"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Donations needed"
+msgstr "Donations needed"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Requirements"
+msgstr "Requirements"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reward available"
+msgstr "Reward available"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Donations"
+msgstr "Donations"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Enable Joja membership"
+msgstr "Enable Joja membership"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Disable Joja membership"
+msgstr "Disable Joja membership"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Build Joja Movie Theater"
+msgstr "Build Joja Movie Theater"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen Joja Movie Theater project"
+msgstr "Reopen Joja Movie Theater project"
+
+#. 0: room
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Complete {0} room"
+msgstr "Complete {0} room"
+
+#. 0: room
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen {0} room"
+msgstr "Reopen {0} room"
+
+#. 0: project
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Complete Joja {0} project"
+msgstr "Complete Joja {0} project"
+
+#. 0: project
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen Joja {0} project"
+msgstr "Reopen Joja {0} project"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Donate to {0}"
+msgstr "Donate to {0}"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen donation in {0}"
+msgstr "Reopen donation in {0}"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Make reward available: {0}"
+msgstr "Make reward available: {0}"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Mark reward collected: {0}"
+msgstr "Mark reward collected: {0}"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Complete {0} bundle"
+msgstr "Complete {0} bundle"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen {0} bundle"
+msgstr "Reopen {0} bundle"
+
+#. 0: item.quantity; 1: name; 2: bundleQuality(item.quality)
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "{0} × {1} ({2} or better)"
+msgstr "{0} × {1} ({2} or better)"
+
+#. 0: item.quantity; 1: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "{0} × {1}"
+msgstr "{0} × {1}"
+
+#. 0: recordName(after); 1: caption
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "{0} · {1}"
+msgstr "{0} · {1}"
+
+#. 0: amount.toLocaleString(language.current)
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "{0}g"
+msgstr "{0}g"
+
+#. 0: value
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Custom quality {0}"
+msgstr "Custom quality {0}"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Gem"
+msgstr "Any Gem"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Vegetable"
+msgstr "Any Vegetable"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Fish"
+msgstr "Any Fish"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Egg"
+msgstr "Any Egg"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Milk"
+msgstr "Any Milk"
+
+#. 0: id
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any item in category {0}"
+msgstr "Any item in category {0}"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgctxt "Minimum bundle item quality"
+msgid "Any"
+msgstr "Any"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Silver+"
+msgstr "Silver+"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Gold+"
+msgstr "Gold+"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Iridium"
+msgstr "Iridium"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Crafts Room"
+msgstr "Crafts Room"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Repair the bridge to the Quarry"
+msgstr "Repair the bridge to the Quarry"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Bridge"
+msgstr "Bridge"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Pantry"
+msgstr "Pantry"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Restore the Greenhouse"
+msgstr "Restore the Greenhouse"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Greenhouse"
+msgstr "Greenhouse"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Fish Tank"
+msgstr "Fish Tank"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Remove the Glittering Boulder and unlock panning"
+msgstr "Remove the Glittering Boulder and unlock panning"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Panning"
+msgstr "Panning"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Boiler Room"
+msgstr "Boiler Room"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Repair the minecarts"
+msgstr "Repair the minecarts"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Minecarts"
+msgstr "Minecarts"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Bulletin Board"
+msgstr "Bulletin Board"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Mark the Bulletin Board restored"
+msgstr "Mark the Bulletin Board restored"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Friendship points are awarded when Lewis’s letter is read in game. This editor does not send that letter or award friendship."
+msgstr "Friendship points are awarded when Lewis’s letter is read in game. This editor does not send that letter or award friendship."
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Vault"
+msgstr "Vault"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Repair the bus to the Calico Desert"
+msgstr "Repair the bus to the Calico Desert"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Bus"
+msgstr "Bus"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Abandoned JojaMart"
+msgstr "Abandoned JojaMart"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Build the Movie Theater"
+msgstr "Build the Movie Theater"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Unknown bundle record"
+msgstr "Unknown bundle record"
+
+#. 0: id
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Unknown bundle {0}"
+msgstr "Unknown bundle {0}"
+
+#. 0: id
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Item {0}"
+msgstr "Item {0}"

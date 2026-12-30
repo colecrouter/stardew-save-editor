@@ -9,9 +9,18 @@ Never share a message solely because its English spelling matches. Check each
 caller and use distinct contexts for independent meanings. Preserve player text,
 game identifiers and typed command parameters.
 
-Keep one PO catalog per language. Revisit partitioning after several features
-using measured download size, loading costs and translator feedback. Record
-language-specific decisions in languages/ without duplicating the catalog.
+Each feature owns its PO files under `src/lib/i18n/catalogs/<feature>/`.
+Keep its UI, history, diagnostics and Review formatters together. Shared UI
+owns the messages it renders in `shared/`. Do not move matching English
+messages to shared code to deduplicate translations. Even within a feature,
+default to distinct contexts for independent controls or grammatical roles.
+
+When adding a feature, register its presentation files under one owner in
+`wuchale.config.ts`. Add `<feature>.loader.svelte.ts` beside the other loader
+entry points, re-exporting the shared runtime. When moving a file between
+features, transfer its translations by source and context before cleaning
+obsolete entries. Record language-specific decisions in languages/ without
+duplicating the catalog.
 
 ## Editorial content
 

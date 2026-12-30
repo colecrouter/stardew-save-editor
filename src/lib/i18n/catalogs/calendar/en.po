@@ -1,0 +1,384 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#. 0: yearLabel ?? date.year
+#: src/lib/editor/calendar/CalendarMonth.svelte
+msgid "Year {0}"
+msgstr "Year {0}"
+
+#: src/lib/editor/calendar/CalendarMonth.svelte
+msgid "Day of month"
+msgstr "Day of month"
+
+#: src/lib/editor/calendar/CalendarMonth.svelte
+msgid "Calendar events are unavailable until the year is valid."
+msgstr "Calendar events are unavailable until the year is valid."
+
+#. 0: event.label
+#: src/lib/editor/calendar/CalendarMonth.svelte
+msgid "{0} — unavailable"
+msgstr "{0} — unavailable"
+
+#: src/lib/editor/calendar/CalendarMonth.svelte
+msgid "No known calendar events."
+msgstr "No known calendar events."
+
+#: src/lib/editor/calendar/CalendarMonth.svelte
+msgid "Red corner: saved date. Outlined square: selected date."
+msgstr "Red corner: saved date. Outlined square: selected date."
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Date and weather"
+msgstr "Date and weather"
+
+#. 0: formatDate(view.current.calendar.date)
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Current save: {0}"
+msgstr "Current save: {0}"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Farm date"
+msgstr "Farm date"
+
+#. 0: formatDate(date)
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Farm date set to {0}."
+msgstr "Farm date set to {0}."
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Year"
+msgstr "Year"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Season"
+msgstr "Season"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Enter a year to show calendar events"
+msgstr "Enter a year to show calendar events"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "The date draft is kept while you finish entering the year."
+msgstr "The date draft is kept while you finish entering the year."
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Apply date"
+msgstr "Apply date"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Reload current date"
+msgstr "Reload current date"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Choose Year 1–9999, a season, and Day 1–28."
+msgstr "Choose Year 1–9999, a season, and Day 1–28."
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "The save changed. Your date draft is kept; reload the current date before applying."
+msgstr "The save changed. Your date draft is kept; reload the current date before applying."
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Applying date…"
+msgstr "Applying date…"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Unapplied date draft."
+msgstr "Unapplied date draft."
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Date matches the save."
+msgstr "Date matches the save."
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Weather"
+msgstr "Weather"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Today"
+msgstr "Today"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Tomorrow"
+msgstr "Tomorrow"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Weather could not be changed"
+msgstr "Weather could not be changed"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Changing the date"
+msgstr "Changing the date"
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "Apply date to update the farm and player date records and the host’s days-played statistic, whether moving forward or backward. The new date determines festival and forecast rules, including the next season’s rules on its first day."
+msgstr "Apply date to update the farm and player date records and the host’s days-played statistic, whether moving forward or backward. The new date determines festival and forecast rules, including the next season’s rules on its first day."
+
+#: src/lib/editor/calendar/CalendarPanel.svelte
+msgid "If today’s weather changes to rain, the editor updates watering in recognized outdoor locations for that weather context. Crops retain their growth stage, and quest, animal, and construction timers keep their saved values. Tomorrow’s weather changes the forecast."
+msgstr "If today’s weather changes to rain, the editor updates watering in recognized outdoor locations for that weather context. Crops retain their growth stage, and quest, animal, and construction timers keep their saved values. Tomorrow’s weather changes the forecast."
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Spring"
+msgstr "Spring"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Summer"
+msgstr "Summer"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Fall"
+msgstr "Fall"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Winter"
+msgstr "Winter"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Monday"
+msgstr "Monday"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Tuesday"
+msgstr "Tuesday"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Wednesday"
+msgstr "Wednesday"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Thursday"
+msgstr "Thursday"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Friday"
+msgstr "Friday"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Saturday"
+msgstr "Saturday"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Sunday"
+msgstr "Sunday"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Mon"
+msgstr "Mon"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Tue"
+msgstr "Tue"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Wed"
+msgstr "Wed"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Thu"
+msgstr "Thu"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Fri"
+msgstr "Fri"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Sat"
+msgstr "Sat"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Sun"
+msgstr "Sun"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Sunny"
+msgstr "Sunny"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Rain"
+msgstr "Rain"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Green rain"
+msgstr "Green rain"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Windy"
+msgstr "Windy"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Storm"
+msgstr "Storm"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Festival (sunny)"
+msgstr "Festival (sunny)"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Snow"
+msgstr "Snow"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Wedding (sunny)"
+msgstr "Wedding (sunny)"
+
+#. 0: labels.days[(date.day - 1) % 7]; 1: seasonName(date.season); 2: date.day; 3: date.year
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "{0}, {1} {2}, Year {3}"
+msgstr "{0}, {1} {2}, Year {3}"
+
+#. 0: seasonName(date.season); 1: date.day
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Egg Festival"
+msgstr "Egg Festival"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Flower Dance"
+msgstr "Flower Dance"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Luau"
+msgstr "Luau"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Trout Derby"
+msgstr "Trout Derby"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Dance of the Moonlight Jellies"
+msgstr "Dance of the Moonlight Jellies"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Stardew Valley Fair"
+msgstr "Stardew Valley Fair"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Spirit's Eve"
+msgstr "Spirit's Eve"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Festival of Ice"
+msgstr "Festival of Ice"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "SquidFest"
+msgstr "SquidFest"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Night Market"
+msgstr "Night Market"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Feast of the Winter Star"
+msgstr "Feast of the Winter Star"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Desert Festival"
+msgstr "Desert Festival"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Bookseller dates are unavailable because the saved random seed or randomization mode is unsupported."
+msgstr "Bookseller dates are unavailable because the saved random seed or randomization mode is unsupported."
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Desert Festival availability is unknown because saved mail is unsupported."
+msgstr "Desert Festival availability is unknown because saved mail is unsupported."
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "No supported saved resident birthdays are available."
+msgstr "No supported saved resident birthdays are available."
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Birthdays follow the saved residents. Future arrivals, custom villagers and weddings are not predicted."
+msgstr "Birthdays follow the saved residents. Future arrivals, custom villagers and weddings are not predicted."
+
+#. 0: note.resident
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "{0}'s birthday is unavailable because saved resident records disagree."
+msgstr "{0}'s birthday is unavailable because saved resident records disagree."
+
+#. 0: event.resident
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "{0}'s birthday"
+msgstr "{0}'s birthday"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Bookseller visiting"
+msgstr "Bookseller visiting"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "??? — Desert access unavailable"
+msgstr "??? — Desert access unavailable"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "??? — Desert access required"
+msgstr "??? — Desert access required"
+
+#. 0: festivalName(festival.name)
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "It's always sunny for the {0}"
+msgstr "It's always sunny for the {0}"
+
+#. 0: festivalName(festival.name)
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "The {0} always has festival weather"
+msgstr "The {0} always has festival weather"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "There's always a storm on Summer 13 and 26"
+msgstr "There's always a storm on Summer 13 and 26"
+
+#. 0: date.day; 1: date.year
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "Green rain falls on Summer {0} in Year {1}"
+msgstr "Green rain falls on Summer {0} in Year {1}"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "The third day of a new farm rains"
+msgstr "The third day of a new farm rains"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "The first day of every season is sunny"
+msgstr "The first day of every season is sunny"
+
+#: src/lib/editor/calendar/i18n/calendar.svelte.ts
+msgid "The first days of a new farm are sunny, apart from the third"
+msgstr "The first days of a new farm are sunny, apart from the third"
+
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Date"
+msgstr "Date"
+
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Farm"
+msgstr "Farm"
+
+#. 0: formatDate(description.date)
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Set date to {0}"
+msgstr "Set date to {0}"
+
+#. 0: weather
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Set today's weather to {0}"
+msgstr "Set today's weather to {0}"
+
+#. 0: weather
+#: src/lib/editor/calendar/i18n/history.svelte.ts
+msgid "Set tomorrow's weather to {0}"
+msgstr "Set tomorrow's weather to {0}"

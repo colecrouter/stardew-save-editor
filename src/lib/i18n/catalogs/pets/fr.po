@@ -1,0 +1,204 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#. 0: label
+#: src/lib/editor/pets/PetAppearanceIcon.svelte
+msgid "Vanilla appearance: {0}"
+msgstr "Apparence du jeu de base : {0}"
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "No readable pet records were found in this farm's locations."
+msgstr "Aucune donnée lisible sur les animaux de compagnie n’a été trouvée dans les lieux de cette ferme."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Choose a type and breed together. Changing type also changes sounds, behavior and possible gifts. The preview shows vanilla game art."
+msgstr "Choisissez à la fois l’espèce et la race. Changer d’espèce modifie aussi les sons, le comportement et les cadeaux possibles. L’aperçu utilise les illustrations du jeu de base."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Loading pet appearances…"
+msgstr "Chargement des apparences des animaux…"
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Pet appearances could not be loaded."
+msgstr "Impossible de charger les apparences des animaux."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Pets"
+msgstr "Animaux de compagnie"
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Edit existing pets' names, friendship and appearance. These changes are shared across farmers."
+msgstr "Modifiez le nom, le niveau d’amitié et l’apparence des animaux de compagnie existants. Ces changements s’appliquent à tous les fermiers."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Friendship ranges from 0 to 1,000. The game handles love messages and adoption unlocks when it processes friendship. These edits do not grant rewards or change daily petting records."
+msgstr "Le niveau d’amitié va de 0 à 1 000. Le jeu gère les messages d’affection et débloque les adoptions lorsqu’il calcule l’amitié. Ces modifications n’accordent aucune récompense et ne changent pas le suivi des caresses quotidiennes."
+
+#: src/lib/editor/pets/PetsPanel.svelte
+msgid "Custom appearances stay unchanged unless you choose a supported replacement."
+msgstr "Les apparences personnalisées restent intactes tant que vous ne choisissez pas de les remplacer par une apparence prise en charge."
+
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Pet"
+msgstr "Animal de compagnie"
+
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgctxt "Animal species"
+msgid "Species"
+msgstr "Espèce"
+
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgctxt "Pet breed"
+msgid "Breed"
+msgstr "Race"
+
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Not present"
+msgstr "Absent"
+
+#. 0: pet; 1: edit.value
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Rename {0} to {1}"
+msgstr "Changement de nom de {0} en {1}"
+
+#. 0: pet; 1: edit.value
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Set friendship with {0} to {1}"
+msgstr "Amitié avec {0} définie sur {1}"
+
+#. 0: pet; 1: appearanceCaption(edit.value)
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "Change appearance of {0} to {1}"
+msgstr "Nouvelle apparence de {0} : {1}"
+
+#. 0: name; 1: caption
+#: src/lib/editor/pets/i18n/history.svelte.ts
+msgid "{0} · {1}"
+msgstr "{0} · {1}"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgctxt "Pet name"
+msgid "Name"
+msgstr "Nom"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgctxt "Friendship with a pet"
+msgid "Friendship"
+msgstr "Amitié"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgctxt "Pet type and breed"
+msgid "Appearance"
+msgstr "Apparence"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Unnamed pet"
+msgstr "Animal sans nom"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Unknown pet type"
+msgstr "Espèce inconnue"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgctxt "Missing pet breed"
+msgid "Unknown"
+msgstr "inconnue"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Unknown location"
+msgstr "Lieu inconnu"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Unreadable saved appearance"
+msgstr "Apparence enregistrée illisible"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "The saved appearance is unreadable."
+msgstr "L’apparence enregistrée est illisible."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "The saved name is unsupported."
+msgstr "Le nom enregistré n’est pas pris en charge."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "The saved friendship is unsupported."
+msgstr "Le niveau d’amitié enregistré n’est pas pris en charge."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "A saved location or character collection is unreadable."
+msgstr "Un lieu ou une liste de personnages de la sauvegarde est illisible."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This pet has a missing or duplicated saved identity."
+msgstr "L’identifiant de cet animal est manquant ou apparaît plusieurs fois dans la sauvegarde."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This pet class is read-only."
+msgstr "Cette classe d’animaux est en lecture seule."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Choose a valid pet field value."
+msgstr "Choisissez une valeur valide pour cet animal."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "The pet needs a name."
+msgstr "Donnez un nom à cet animal."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This pet no longer has an unambiguous supported saved record."
+msgstr "Impossible d’identifier avec certitude un enregistrement pris en charge pour cet animal."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Pet appearance data could not be loaded."
+msgstr "Impossible de charger les données d’apparence des animaux."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Choose a supported pet appearance."
+msgstr "Choisissez une apparence prise en charge."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This saved pet appearance is unreadable."
+msgstr "L’apparence enregistrée de cet animal est illisible."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This saved pet name is missing."
+msgstr "Le nom de cet animal est absent de la sauvegarde."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "This saved pet friendship is unsupported."
+msgstr "Le niveau d’amitié enregistré pour cet animal n’est pas pris en charge."
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Cat"
+msgstr "Chat"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Dog"
+msgstr "Chien"
+
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Turtle"
+msgstr "Tortue"
+
+#. 0: species(pet.type); 1: pet.breed ?? labels.unknownBreed; 2: location
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "{0} · Breed {1} · {2}"
+msgstr "{0} · Race {1} · {2}"
+
+#. 0: species(appearance.petType); 1: appearance.breedId
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "{0} — breed {1}"
+msgstr "{0} — race {1}"
+
+#. 0: species(pet.type); 1: pet.breed ?? labels.unknownBreed
+#: src/lib/editor/pets/i18n/pets.svelte.ts
+msgid "Custom ({0} — breed {1})"
+msgstr "Personnalisée ({0} — race {1})"

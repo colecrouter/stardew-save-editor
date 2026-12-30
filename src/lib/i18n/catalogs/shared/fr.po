@@ -1,0 +1,56 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#: src/lib/i18n/LanguagePicker.svelte
+msgid "Language"
+msgstr "Langue"
+
+#: src/lib/i18n/LanguagePicker.svelte
+msgid "Could not load the selected language."
+msgstr "Impossible de charger la langue sélectionnée."
+
+#: src/routes/editor/+layout.svelte
+msgid "Leave this panel and discard its unapplied changes?"
+msgstr "Quitter cette section et abandonner les modifications non appliquées ?"
+
+#: src/routes/editor/+layout.svelte
+msgid "Stardew Save Editor"
+msgstr "Stardew Save Editor"
+
+#. 0: field.label
+#: src/lib/editor/fields/StepperField.svelte
+msgid "Previous {0}"
+msgstr "Valeur précédente pour « {0} »"
+
+#. 0: field.label
+#: src/lib/editor/fields/StepperField.svelte
+msgid "Next {0}"
+msgstr "Valeur suivante pour « {0} »"
+
+#: src/lib/editor/fields/FarmerSelector.svelte
+msgid "Farmer"
+msgstr "Agriculteur"
+
+#: src/lib/editor/fields/FarmerSelector.svelte
+msgid "Farmers with missing or ambiguous identities cannot be selected."
+msgstr "Les agriculteurs dont l’identifiant est absent ou ambigu ne peuvent pas être sélectionnés."
+
+#: src/lib/ui/art/BuildingSprite.svelte
+#: src/lib/ui/art/BuildingSprite.svelte
+msgid "Preview unavailable"
+msgstr "Aperçu indisponible"
+
+#: src/lib/ui/frame/EditorShell.svelte
+msgid "Exit"
+msgstr "Quitter"
+
+#: src/lib/ui/kit/StudyDialog.svelte
+msgid "Close dialog"
+msgstr "Fermer la boîte de dialogue"

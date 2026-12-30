@@ -1,0 +1,1102 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Shipping collection"
+msgstr "Collection des objets expédiés"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Fishing collection"
+msgstr "Collection de pêche"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "This item has duplicate shipment records."
+msgstr "Cet objet possède plusieurs entrées d’expédition."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "This fish has duplicate catch records."
+msgstr "Ce poisson possède plusieurs entrées de capture."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "This fish has an unsupported catch record."
+msgstr "L’entrée de capture de ce poisson n’est pas prise en charge."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Produce, forage and other collection items"
+msgstr "Produits, objets de cueillette et autres objets de collection"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Your fishing collection"
+msgstr "Votre collection de pêche"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Choose a farmer"
+msgstr "Choisir un fermier"
+
+#. 0: title
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} summary"
+msgstr "Résumé : {0}"
+
+#. 0: readOnly
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid " · {0} read-only"
+msgstr " · En lecture seule : {0}"
+
+#. 0: recorded; 1: entries.length
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} / {1} recorded"
+msgstr "{0} / {1} enregistrés"
+
+#. 0: entries.length - recorded; 1: readOnly ? /* @wc-include */ ` · ${readOnly} read-only` \\: ""
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} missing{1}"
+msgstr "Objets manquants : {0}{1}"
+
+#. 0: title
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} recorded items"
+msgstr "Objets enregistrés : {0}"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "How shipping progress works"
+msgstr "Comment suivre les expéditions ?"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "How fishing progress works"
+msgstr "Comment suivre les prises ?"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "This list covers the vanilla shipping collection, not every item you can sell. Other saved shipments appear separately below and do not count toward this total."
+msgstr "Cette liste comprend les objets de la collection d’expédition du jeu de base. Certains objets vendables n’en font pas partie. Les autres expéditions enregistrées figurent séparément ci-dessous et ne comptent pas dans ce total."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Positive count edits preserve the saved largest size. A new record starts at size 0. Removing a record also removes its size; Undo restores both."
+msgstr "Une quantité positive conserve la taille maximale enregistrée. Une nouvelle entrée commence à la taille 0. Supprimer une entrée supprime aussi sa taille. Annuler rétablit les deux."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "They do not sell items or add income."
+msgstr "Elles ne vendent aucun objet et ne rapportent pas d’argent."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "They do not update the separate lifetime fish stat or complete quests."
+msgstr "Elles ne modifient pas le total des prises depuis le début de la partie et ne terminent aucune quête."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Recorded means a collection entry exists, even if its imported count is zero. Checking Recorded starts a missing entry at 1; unchecking it or entering 0 removes the entry. Duplicate or unsupported records stay read-only. This summary counts saved records, not verified achievement requirements."
+msgstr "« Enregistré » indique qu’une entrée existe dans la collection, même si la quantité importée est nulle. Cochez cette case pour créer une entrée avec une quantité de 1. Décochez-la ou saisissez 0 pour supprimer l’entrée. Les doublons et les entrées non prises en charge restent en lecture seule. Ce résumé compte les entrées enregistrées sans vérifier les conditions des succès."
+
+#. 0: kind === "shipping" ? "They do not sell items or add income." \\: "They do not update the separate lifetime fish stat or complete quests."
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Edits do not replay gameplay, grant awards or deliver rewards. {0} The game may check awards and rewards during later gameplay."
+msgstr "Les modifications ne rejouent aucune action et n’accordent ni succès ni récompenses. {0} Le jeu pourra vérifier les succès et les récompenses lors d’une prochaine partie."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Find a shipping item"
+msgstr "Rechercher un objet à expédier"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Find a fish"
+msgstr "Rechercher un poisson"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Item name or ID"
+msgstr "Nom ou identifiant de l’objet"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Show collection items"
+msgstr "Afficher les objets de la collection"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "All items"
+msgstr "Tous les objets"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Missing"
+msgstr "Manquants"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+#: src/lib/editor/progress/CollectionRow.svelte
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Recorded"
+msgstr "Enregistré"
+
+#. 0: rows.length
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} matching items"
+msgstr "Objets correspondants : {0}"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "No collection items match. Try another name or filter."
+msgstr "Aucun objet ne correspond. Essayez un autre nom ou filtre."
+
+#. 0: rows.length - shown.length
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Show more items ({0} remaining)"
+msgstr "Afficher plus d’objets (reste : {0})"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Choose a farmer with a readable shipment collection."
+msgstr "Choisissez un fermier dont la collection d’expéditions est lisible."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Choose a farmer with a readable fishing collection."
+msgstr "Choisissez un fermier dont la collection de pêche est lisible."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Unknown item"
+msgstr "Objet inconnu"
+
+#. 0: row.id
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Item ID: {0}"
+msgstr "Identifiant de l’objet : {0}"
+
+#. 0: row.count
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} shipped"
+msgstr "Quantité expédiée : {0}"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "No other recorded shipments match this search."
+msgstr "Aucune autre expédition ne correspond à cette recherche."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Show more other shipments"
+msgstr "Afficher d’autres expéditions"
+
+#. 0: farmer?.otherShipments.length
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Other recorded shipments ({0})"
+msgstr "Autres expéditions enregistrées ({0})"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Saved entries outside the vanilla collection. Preserved as imported and read-only; search applies here too."
+msgstr "Ces entrées enregistrées hors de la collection du jeu de base sont conservées telles quelles en lecture seule. La recherche s’applique aussi à ces entrées."
+
+#. 0: name; 1: row.id
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "{0} ({1}) shipping record"
+msgstr "Expéditions de {0} ({1})"
+
+#. 0: name; 1: row.id
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "{0} ({1}) fishing record"
+msgstr "Prises de {0} ({1})"
+
+#: src/lib/editor/progress/CollectionRow.svelte
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Not recorded"
+msgstr "Non enregistré"
+
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "· Read-only"
+msgstr "· Lecture seule"
+
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Item ID"
+msgstr "Identifiant de l’objet"
+
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Shipped"
+msgstr "Quantité expédiée"
+
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Caught"
+msgstr "Prises"
+
+#. 0: name
+#. 0: item
+#: src/lib/editor/progress/CollectionRow.svelte
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+msgid "{0} shipped count"
+msgstr "Quantité expédiée : {0}"
+
+#. 0: name
+#. 0: item
+#: src/lib/editor/progress/CollectionRow.svelte
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+msgid "{0} catch count"
+msgstr "Nombre de prises : {0}"
+
+#. 0: name
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "{0} collection credit"
+msgstr "Présence dans la collection : {0}"
+
+#. 0: row.size ?? 0
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Saved largest size: {0}"
+msgstr "Taille maximale enregistrée : {0}"
+
+#. 0: verified; 1: max
+#: src/lib/editor/progress/ProgressMeter.svelte
+msgid "{0} of {1}"
+msgstr "{0} sur {1}"
+
+#. 0: verified; 1: upper; 2: max
+#: src/lib/editor/progress/ProgressMeter.svelte
+msgid "{0} to {1} of {2}; some progress is uncertain"
+msgstr "De {0} à {1} sur {2} ; une partie de la progression est incertaine"
+
+#. 0: Math.round(category.lower * 25)
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} / 25 farmer level"
+msgstr "Niveau du fermier : {0} / 25"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Farmer level uncertain"
+msgstr "Niveau du fermier incertain"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Unknown"
+msgstr "Inconnu"
+
+#. 0: category.requirements[0]?.value ?? "Unknown"
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} / 130 found"
+msgstr "Noix trouvées : {0} / 130"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Completion recorded"
+msgstr "Achèvement enregistré"
+
+#. 0: category.completed; 1: category.total
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} / {1} complete"
+msgstr "Objectifs atteints : {0} / {1}"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+msgid "Progress"
+msgstr "Progression"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Progress views"
+msgstr "Vues de la progression"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Perfection"
+msgstr "Perfection"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Achievements"
+msgstr "Succès"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Fishing"
+msgstr "Pêche"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Hide spoilers"
+msgstr "Masquer les révélations"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Loading Perfection requirements…"
+msgstr "Chargement des conditions de la perfection…"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Perfection requirements could not be loaded."
+msgstr "Impossible de charger les conditions de la perfection."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Farm Perfection score"
+msgstr "Score de perfection de la ferme"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Farm Perfection"
+msgstr "Perfection de la ferme"
+
+#. 0: percent(progress.lower)
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0}% complete"
+msgstr "Progression : {0} %"
+
+#. 0: percent(progress.lower); 1: percent(progress.upper)
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0}% to {1}%; some progress is uncertain"
+msgstr "De {0} % à {1} % ; une partie de la progression est incertaine"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Additional score credit"
+msgstr "Points supplémentaires"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Perfection waivers"
+msgstr "Exemptions de perfection"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Unable to determine"
+msgstr "Impossible à déterminer"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "100% goal"
+msgstr "Objectif : 100 %"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Hatched progress is uncertain"
+msgstr "Les hachures indiquent une progression incertaine"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgctxt "Progress shared by all farmers"
+msgid "Shared"
+msgstr "En commun"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid " (uncertain)"
+msgstr " (incertain)"
+
+#. 0: percent(leader.category.lower * leader.category.weight); 1: leader .category.weight; 2: leader.category.lower !== leader.category.upper ? /* @wc-include */ " (uncertain)" \\: ""
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} / {1} points{2}"
+msgstr "{0} / {1} points{2}"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "How the farm score is calculated"
+msgstr "Calcul du score de la ferme"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Each category uses the best result from one customized farmer. Partial lists are not combined across players. Some categories are shared. Additional score credit contributes percentage points, up to 100%."
+msgstr "Chaque catégorie retient le meilleur résultat individuel parmi les fermiers personnalisés. Les listes partielles des joueurs ne se cumulent pas. Certaines catégories sont communes. Les points supplémentaires augmentent le pourcentage, dans la limite de 100 %."
+
+#. 0: farmer?.name ?? "the selected farmer"
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Requirements for {0}"
+msgstr "Conditions pour {0}"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Open a category to see what remains."
+msgstr "Ouvrez une catégorie pour voir les objectifs restants."
+
+#. 0: categoryLabel(category)
+#. 0: text.name
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} requirements"
+msgstr "Conditions : {0}"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid " · Shared"
+msgstr " · En commun"
+
+#. 0: categoryLabel(category)
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} progress"
+msgstr "Progression : {0}"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "<0/> Complete"
+msgstr "<0/> Terminé"
+
+#. 0: category.weight
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0}% of Perfection"
+msgstr "{0} % de la perfection"
+
+#. 0: category.unknown
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} requirements cannot be determined from this saved data."
+msgstr "Conditions impossibles à vérifier dans cette sauvegarde : {0}"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Not learned"
+msgstr "Non apprise"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Learned; not yet made"
+msgstr "Recette apprise, jamais réalisée"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "All requirements complete."
+msgstr "Toutes les conditions sont remplies."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Missing or uncertain requirements"
+msgstr "Conditions non remplies ou incertaines"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "About completion credit"
+msgstr "Calcul de la progression"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Cooking requires a learned recipe and a recorded cooking entry, even when its count is zero. Crafting requires a positive count; the Wedding Ring is excluded. Friendship uses eight hearts for romanceable villagers and ten for other required villagers, excluding children. Stardrops and Monster Slayer Hero award their Perfection contribution only when the full category is complete."
+msgstr "En cuisine, il faut connaître la recette et avoir une entrée de préparation enregistrée, même si la quantité est nulle. Pour l’artisanat, la quantité doit être positive. L’alliance est exclue. Il faut huit cœurs d’amitié avec les célibataires et dix avec les autres villageois concernés, hors enfants. Les catégories des fruits étoilés et du tueur de monstres héroïque ne contribuent à la perfection qu’une fois entièrement terminées."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "These diagnostics use vanilla game requirements. Mod-added requirements and runtime conditions are not evaluated. Reading progress does not grant rewards or trigger endgame events."
+msgstr "Ces vérifications reposent sur les conditions du jeu de base. Elles ignorent les conditions ajoutées par les mods et celles qui dépendent de la partie en cours. Consulter la progression n’accorde aucune récompense et ne déclenche aucun événement de fin de partie."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Loading achievement requirements…"
+msgstr "Chargement des conditions des succès…"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Achievement requirements could not be loaded."
+msgstr "Impossible de charger les conditions des succès."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Hidden achievement"
+msgstr "Succès caché"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Recorded achievements"
+msgstr "Succès enregistrés"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "<0/> recorded in this save"
+msgstr "<0/> enregistrés dans cette sauvegarde"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Saved award status unavailable"
+msgstr "État du succès indisponible dans la sauvegarde"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "About achievement status"
+msgstr "À propos de l’état des succès"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Recorded awards stay earned even if their current requirements change. Requirement progress below is evaluated separately; platform unlock status is not stored in this save."
+msgstr "Les succès enregistrés restent acquis même si leurs conditions changent. La progression actuelle est évaluée séparément ci-dessous. La sauvegarde ne contient pas l’état des succès sur la plateforme."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Search achievements"
+msgstr "Rechercher un succès"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Name or requirement"
+msgstr "Nom ou condition"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Show achievements"
+msgstr "Afficher les succès"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "All achievements"
+msgstr "Tous les succès"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Recorded in save"
+msgstr "Enregistré dans la sauvegarde"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Not recorded or uncertain"
+msgstr "Non enregistré ou incertain"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "One achievement"
+msgstr "Un succès"
+
+#. 0: awards.length
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} achievements"
+msgstr "{0} succès"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Not recorded in save"
+msgstr "Non enregistré dans la sauvegarde"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Record this award in the save, or turn off Hide spoilers to reveal its details."
+msgstr "Enregistrez ce succès dans la sauvegarde ou désactivez « Masquer les révélations » pour afficher les détails."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "How this is checked"
+msgstr "Méthode de vérification"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "No achievements match these filters."
+msgstr "Aucun succès ne correspond à ces filtres."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Try another name or show all achievements."
+msgstr "Essayez un autre nom ou affichez tous les succès."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Choose a farmer with available progress data."
+msgstr "Choisissez un fermier dont la progression est disponible."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Cooking and crafting progress can be changed in Recipes."
+msgstr "Vous pouvez modifier la progression en cuisine et en artisanat dans Recettes."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Edit recipes"
+msgstr "Modifier les recettes"
+
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Learned {0}."
+msgstr "Recette apprise : {0}."
+
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Forgot {0}."
+msgstr "Recette oubliée : {0}."
+
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Reset count for {0}."
+msgstr "Compteur réinitialisé pour « {0} »."
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Learn or forget recipes separately from the number of dishes cooked. Forgetting a recipe keeps its cooking history, but completion credit also requires learning it. A zero count still counts as cooked until you reset its recorded entry."
+msgstr "Vous pouvez apprendre ou oublier une recette indépendamment du nombre de plats préparés. Si vous oubliez une recette, le jeu conserve son historique, mais vous devez aussi la connaître pour qu’elle compte dans votre progression. Même si le compteur est à zéro, le jeu considère que vous avez déjà préparé le plat tant que vous ne réinitialisez pas le compteur."
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Crafted counts record items produced. Forgetting a recipe also clears its crafted count; Undo restores both."
+msgstr "Les compteurs indiquent le nombre d’objets fabriqués. Oublier une recette efface aussi son compteur. La commande Annuler permet de rétablir les deux."
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "How recipe progress works"
+msgstr "Comment fonctionne la progression des recettes ?"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Search recipes"
+msgstr "Rechercher une recette"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Recipe name"
+msgstr "Nom de la recette"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Show recipes"
+msgstr "Afficher les recettes"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "All recipes"
+msgstr "Toutes les recettes"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Learned recipes"
+msgstr "Recettes apprises"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Not learned recipes"
+msgstr "Recettes non apprises"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "1 recipe"
+msgstr "1 recette"
+
+#. 0: rows.length
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "{0} recipes"
+msgstr "{0} recettes"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Recipe change unavailable"
+msgstr "Impossible de modifier la recette"
+
+#. 0: row.displayName
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "{0} recipe"
+msgstr "Recette : {0}"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Learned"
+msgstr "Apprise"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Recorded as cooked"
+msgstr "Plat déjà préparé"
+
+#. 0: row.displayName
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "{0} description"
+msgstr "Description de {0}"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "No description available."
+msgstr "Aucune description disponible."
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Loading description…"
+msgstr "Chargement de la description…"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Cooked"
+msgstr "Plats préparés"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Crafted items"
+msgstr "Objets fabriqués"
+
+#. 0: row.displayName
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Forget {0}?"
+msgstr "Oublier « {0} » ?"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "This also clears the crafted count. Undo can restore the recipe and its count."
+msgstr "Le compteur de fabrication sera également effacé. La commande Annuler permet de rétablir la recette et son compteur."
+
+#. 0: row.displayName
+#. 0: row.displayName
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Forget {0}"
+msgstr "Oublier « {0} »"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Forget"
+msgstr "Oublier"
+
+#. 0: row.displayName
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Learn {0}"
+msgstr "Apprendre « {0} »"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Learn"
+msgstr "Apprendre"
+
+#. 0: row.displayName
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Reset {0} cooking progress?"
+msgstr "Réinitialiser la progression en cuisine pour « {0} » ?"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Clear the recorded cooking entry. The game counts an existing entry as cooked even when its count is zero. Undo can restore it."
+msgstr "L’enregistrement de ce plat sera supprimé. Le jeu considère qu’un plat enregistré a déjà été préparé, même si son compteur est à zéro. La commande Annuler permet de rétablir cet enregistrement."
+
+#. 0: row.displayName
+#. 0: row.displayName
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Reset {0} count"
+msgstr "Réinitialiser le compteur de « {0} »"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "No recipes match your search"
+msgstr "Aucune recette ne correspond à votre recherche"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Try another name or recipe filter."
+msgstr "Essayez un autre nom ou un autre filtre."
+
+#. 0: rows.length - shown.length
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Show more recipes ({0} remaining)"
+msgstr "Afficher plus de recettes ({0} restantes)"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Recipes unavailable"
+msgstr "Recettes indisponibles"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "No supported farmer is available."
+msgstr "Aucun agriculteur pris en charge n’est disponible."
+
+#: src/lib/editor/progress/RecipesPanel.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Recipes"
+msgstr "Recettes"
+
+#: src/lib/editor/progress/RecipesPanel.svelte
+msgid "Your cookbook & crafting collection"
+msgstr "Votre livre de cuisine et vos recettes de fabrication"
+
+#: src/lib/editor/progress/RecipesPanel.svelte
+msgid "Recipe category"
+msgstr "Catégorie de recettes"
+
+#: src/lib/editor/progress/RecipesPanel.svelte
+msgid "Cooking"
+msgstr "Cuisine"
+
+#: src/lib/editor/progress/RecipesPanel.svelte
+msgid "Crafting"
+msgstr "Fabrication"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+msgid "Update {0} shipped count"
+msgstr "Modifier la quantité expédiée : {0}"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+msgid "Update {0} catch count"
+msgstr "Modifier le nombre de prises : {0}"
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a whole catch count between 0 and 2147483647."
+msgstr "Saisissez un nombre entier de prises entre 0 et 2147483647."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a supported collection fish."
+msgstr "Choisissez un poisson de collection pris en charge."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a named farmer with an unambiguous saved identifier."
+msgstr "Choisissez un fermier nommé dont l’identifiant est unique dans la sauvegarde."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "This farmer has no readable fishing collection."
+msgstr "La collection de pêche de ce fermier est illisible."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "This fish has duplicate or unsupported catch records."
+msgstr "Les entrées de capture de ce poisson sont en double ou ne sont pas prises en charge."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a valid shipment count."
+msgstr "Saisissez une quantité expédiée valide."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a supported shipping item."
+msgstr "Choisissez un objet à expédier pris en charge."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "This farmer has no readable shipment collection."
+msgstr "La collection d’expéditions de ce fermier est illisible."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Number of required crops shipped at least 15 times."
+msgstr "Nombre de cultures requises dont au moins 15 unités ont été expédiées."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Highest shipment count among eligible crops."
+msgstr "Quantité maximale expédiée pour une même culture admissible."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Power books read; excludes the Queen of Sauce cookbook and skill XP books."
+msgstr "Livres de pouvoir lus, hors livre de cuisine de la Reine des sauces et livres d’expérience."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Ginger Island visit flag, including pending mail."
+msgstr "Indicateur de visite de l’Île Gingembre, courrier en attente compris."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Dangerous-mine completion flag; ordinary mine depth is not equivalent."
+msgstr "Indicateur de fin des mines dangereuses. La profondeur atteinte dans les mines ordinaires ne suffit pas."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Summit visit event; a 100% score alone does not establish that this visit happened."
+msgstr "Événement de visite du sommet. Un score de 100 % ne prouve pas à lui seul que cette visite a eu lieu."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "A nonnegative last movie week records a completed movie visit."
+msgstr "Un numéro de semaine positif ou nul pour la dernière séance de cinéma confirme une visite."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Raccoon babies after the latest family's seven-day growth delay."
+msgstr "Petits ratons laveurs après les sept jours de croissance de la dernière portée."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "The raccoon family finale is recorded in this farmer's mail flags."
+msgstr "Le courrier de ce fermier confirme la fin de l’histoire de la famille de ratons laveurs."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "An Infinity weapon is present in this farmer's inventory."
+msgstr "Une arme de l’infini se trouve dans l’inventaire de ce fermier."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Past weapon ownership cannot be reconstructed from the current inventory."
+msgstr "L’inventaire actuel ne permet pas de savoir si ce fermier a déjà possédé cette arme."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "This festival result has no independent saved score; the recorded award is its durable evidence."
+msgstr "Le score de ce festival n’est pas sauvegardé séparément. Le succès enregistré en atteste le résultat."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Completion is evidenced by this farmer's recorded award; the original event is not replayed."
+msgstr "Le succès enregistré de ce fermier confirme la réussite. L’événement d’origine n’est pas rejoué."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Produce & forage shipped"
+msgstr "Produits et objets de cueillette expédiés"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Fish caught"
+msgstr "Poissons attrapés"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Great friends"
+msgstr "Très bons amis"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Farmer level"
+msgstr "Niveau du fermier"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Monster Slayer Hero"
+msgstr "Tueur de monstres héroïque"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Found all Stardrops"
+msgstr "Tous les fruits étoilés trouvés"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Cooking recipes made"
+msgstr "Recettes de cuisine réalisées"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Crafting recipes made"
+msgstr "Recettes artisanales réalisées"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Obelisks"
+msgstr "Obélisques"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Golden Clock"
+msgstr "Horloge dorée"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Golden Walnuts found"
+msgstr "Noix dorées trouvées"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Open recipes"
+msgstr "Ouvrir les recettes"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Open character"
+msgstr "Ouvrir le personnage"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Open buildings"
+msgstr "Ouvrir les bâtiments"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Open relationships"
+msgstr "Ouvrir les relations"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Requirements satisfied"
+msgstr "Conditions remplies"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "In progress"
+msgstr "En cours"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Stardew Valley Fair"
+msgstr "Foire de Stardew Valley"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Master Angler"
+msgstr "Maître pêcheur"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "The Mines, floor 100"
+msgstr "Les mines, étage 100"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Krobus"
+msgstr "Krobus"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Museum collection"
+msgstr "Collection du musée"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Spouse"
+msgstr "Partenaire de mariage"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Old Master Cannoli"
+msgstr "Vieux maître Cannoli"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Slimes"
+msgstr "Slimes"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Shadows"
+msgstr "Ombres"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Bats"
+msgstr "Chauves-souris"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Skeletons"
+msgstr "Squelettes"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Insects"
+msgstr "Insectes"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Duggies"
+msgstr "Fouisseurs"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Dust Sprites"
+msgstr "Esprits de poussière"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Rock Crabs"
+msgstr "Crabes de roche"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Mummies"
+msgstr "Momies"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Pepper Rex"
+msgstr "Piment Rex"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Serpents"
+msgstr "Serpents"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Magma Sprites"
+msgstr "Esprits de magma"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Earth Obelisk"
+msgstr "Obélisque de terre"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Water Obelisk"
+msgstr "Obélisque d’eau"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Desert Obelisk"
+msgstr "Obélisque du désert"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Island Obelisk"
+msgstr "Obélisque de l’île"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Undiscovered milestone"
+msgstr "Étape à découvrir"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Turn off Hide spoilers to see this milestone's requirements."
+msgstr "Désactivez « Masquer les révélations » pour afficher les conditions de cette étape."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "The game's all-Stardrops completion marker is present, independently of the individual source flags."
+msgstr "La sauvegarde indique que tous les fruits étoilés ont été trouvés, indépendamment des indicateurs de chaque source."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Undiscovered Stardrop source"
+msgstr "Source de fruit étoilé à découvrir"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Undiscovered requirement"
+msgstr "Condition à découvrir"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Reset {0} cooked count"
+msgstr "Réinitialiser le nombre de plats préparés pour « {0} »"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Reset {0} crafted count"
+msgstr "Réinitialiser le nombre d’objets fabriqués pour « {0} »"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Update {0} cooked count"
+msgstr "Modifier le nombre de plats préparés pour « {0} »"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Update {0} crafted count"
+msgstr "Modifier le nombre d’objets fabriqués pour « {0} »"
+
+#. 0: item
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "{0} cooking recipe"
+msgstr "Recette de cuisine : {0}"
+
+#. 0: item
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "{0} crafting recipe"
+msgstr "Recette de fabrication : {0}"
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "This saved recipe knowledge is unsupported or ambiguous."
+msgstr "Les données d’apprentissage de cette recette sont ambiguës ou non prises en charge."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Learn this recipe before changing its crafted count."
+msgstr "Apprenez cette recette avant de modifier le nombre d’objets fabriqués."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "The output of this imported recipe is unknown; its cooked count cannot be edited safely."
+msgstr "Le plat associé à cette recette importée est inconnu. Impossible de modifier son compteur sans risque."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "This saved production counter is unsupported or ambiguous."
+msgstr "Les données de ce compteur sont ambiguës ou non prises en charge."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Choose a farmer with an unambiguous saved identifier."
+msgstr "Choisissez un agriculteur dont l’identifiant est unique dans la sauvegarde."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Choose a valid recipe change."
+msgstr "Choisissez une modification de recette valide."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "This recipe is not available."
+msgstr "Cette recette est indisponible."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Unknown recipes cannot be created."
+msgstr "Impossible de créer une recette inconnue."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Could not check pending recipe rewards. Retry loading item data."
+msgstr "Impossible de vérifier les recettes en attente de récupération. Réessayez de charger les données des objets."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Mark the pending Community Center recipe reward collected before learning this recipe."
+msgstr "Indiquez d’abord que vous avez récupéré cette recette en récompense au centre communautaire."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "This recipe's output is unknown."
+msgstr "Le produit de cette recette est inconnu."
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "{0} cooked"
+msgstr "Plats préparés : {0}"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "{0} crafted items"
+msgstr "Objets fabriqués : {0}"

@@ -10,16 +10,30 @@ import {
 	setGreenhouseRepaired,
 	upgradeBuilding,
 } from "./building-operations.ts";
+import {
+	buildingError,
+	buildingReason,
+} from "./i18n/building-errors.svelte.ts";
+import {
+	animalLabel,
+	genderLabel,
+	nameUnavailable,
+	repairLabel,
+	residentName,
+} from "./i18n/building-labels.svelte.ts";
 
 /** Project editable animal fields from intuitive values; saved property names stay in the adapter. */
 export function createAnimalDomain(
 	view: ImmutableView<AnimalView>,
 	model: DomainEditPort,
 ) {
-	const base = { available: view.supported, reason: view.reason };
+	const base = {
+		available: view.supported,
+		reason: buildingReason(view.reason),
+		formatError: buildingError,
+	};
 	const numeric = (
 		kind: "daysOwned" | "friendship" | "happiness" | "fullness",
-		label: string,
 		max: number,
 	) =>
 		bindImmediateField(
@@ -27,7 +41,7 @@ export function createAnimalDomain(
 			{
 				...base,
 				key: `animal:${JSON.stringify([view.id, kind])}`,
-				label,
+				label: animalLabel(kind),
 				value: view[kind],
 				available: view.supported && view[kind] !== undefined,
 				constraints: { min: 0, max, step: 1 },
@@ -43,30 +57,29 @@ export function createAnimalDomain(
 					...base,
 					available: view.supported && view.nameEditable,
 					reason:
-						view.reason ??
-						(!view.nameEditable ? "The saved name is unsupported." : undefined),
+						base.reason ?? (!view.nameEditable ? nameUnavailable() : undefined),
 					key: `animal:${view.id}:name`,
-					label: "Name",
-					value: view.name,
+					label: animalLabel("name"),
+					value: residentName(view),
 				},
 				(value: string) =>
 					setAnimal({ animalId: view.id, kind: "name", value }),
 			),
-			daysOwned: numeric("daysOwned", "Days owned", 2147483647),
-			friendship: numeric("friendship", "Friendship", 1000),
-			happiness: numeric("happiness", "Happiness", 255),
-			fullness: numeric("fullness", "Fullness", 255),
+			daysOwned: numeric("daysOwned", 2147483647),
+			friendship: numeric("friendship", 1000),
+			happiness: numeric("happiness", 255),
+			fullness: numeric("fullness", 255),
 			gender: bindImmediateField(
 				model,
 				{
 					...base,
 					key: `animal:${view.id}:gender`,
-					label: "Gender",
+					label: animalLabel("gender"),
 					value: view.gender,
 					available: view.supported && view.gender !== undefined,
 					options: ["Undefined", "Female", "Male"].map((value) => ({
 						value,
-						label: value === "Undefined" ? "Unspecified" : value,
+						label: genderLabel(value),
 					})),
 				},
 				(value: string) =>
@@ -77,7 +90,7 @@ export function createAnimalDomain(
 				{
 					...base,
 					key: `animal:${view.id}:reproduction`,
-					label: "Allow pregnancy",
+					label: animalLabel("reproduction"),
 					value: view.reproduction,
 					available: view.supported && view.reproduction !== undefined,
 				},
@@ -89,7 +102,7 @@ export function createAnimalDomain(
 				{
 					...base,
 					key: `animal:${view.id}:cracker`,
-					label: "Golden Animal Cracker",
+					label: animalLabel("cracker"),
 					value: view.cracker,
 					available: view.supported && view.cracker !== undefined,
 				},
@@ -111,7 +124,8 @@ export function createBuildingDomain(
 			model,
 			{
 				key: `building:${view.id}:repair`,
-				label: "Greenhouse repaired",
+				label: repairLabel(),
+				formatError: buildingError,
 				value: view.repaired,
 				available: view.supported && view.repaired !== undefined,
 			},

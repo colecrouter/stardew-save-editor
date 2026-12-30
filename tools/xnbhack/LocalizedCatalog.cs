@@ -68,6 +68,33 @@ internal sealed partial class CatalogGenerator
         }
     }
 
+    internal void WriteBuildingText(JObject buildings, JObject animals)
+    {
+        foreach (var (language, load) in LanguageTables("StringsFromCSFiles"))
+        {
+            if (language == "en") continue;
+            // Names and guidance can be missing independently. Resolve only
+            // localized tokens and leave unsupported text to the UI fallback.
+            JObject Labels(JObject definitions, string field)
+            {
+                var labels = new JObject();
+                foreach (var entry in Entries(definitions))
+                {
+                    var value = Text(LocalizedText(Text(entry.Value?[field]), load)).Trim();
+                    if (value.Length > 0 && !value.Contains('{') && !value.Contains('['))
+                        labels[entry.Key] = value;
+                }
+                return labels;
+            }
+            Write("building-text-" + language, new JObject
+            {
+                ["buildings"] = Labels(buildings, "Name"),
+                ["descriptions"] = Labels(buildings, "Description"),
+                ["animals"] = Labels(animals, "DisplayName")
+            });
+        }
+    }
+
     internal void WriteLocationNames(JObject locations)
     {
         foreach (var (language, load) in LanguageTables("StringsFromCSFiles"))

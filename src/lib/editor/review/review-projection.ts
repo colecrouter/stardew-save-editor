@@ -22,6 +22,7 @@ import {
 	pregnancyState,
 } from "../family/pregnancy-review.ts";
 import { readBuildings } from "../farm/building-data.ts";
+import type { BuildingComparison } from "../farm/building-review.ts";
 import {
 	type FarmSettings,
 	readFarmSettings,
@@ -59,6 +60,7 @@ import { projectInventoryReview } from "./review-inventory.ts";
 interface ReviewRecord {
 	readonly qi?: QiRecord;
 	readonly quest?: QuestComparison;
+	readonly building?: BuildingComparison;
 	readonly children?: ChildrenComparison;
 	readonly pregnancy?: PregnancyComparison;
 	readonly relationships?: RelationshipsComparison;
@@ -95,6 +97,35 @@ interface FeatureDefinition {
 		document: SaveDocument,
 		catalog?: ItemMetadata,
 	) => readonly ReviewRecord[];
+}
+// Match technical field captions to stable identifiers while the record
+// kind is known. Both animals and buildings can have a name change.
+function buildingField(
+	row: BuildingComparison,
+	label: string,
+): BuildingComparison {
+	if (row.kind === "building") {
+		const fields: Readonly<Record<string, typeof row.field>> = {
+			Building: "name",
+			Capacity: "capacity",
+			Repaired: "repaired",
+		};
+		const field = fields[label];
+		return field === undefined ? row : { ...row, field };
+	}
+	const fields: Readonly<Record<string, typeof row.field>> = {
+		Name: "name",
+		Type: "type",
+		"Days owned": "daysOwned",
+		Friendship: "friendship",
+		Happiness: "happiness",
+		Fullness: "fullness",
+		Gender: "gender",
+		Reproduction: "reproduction",
+		"Golden Animal Cracker": "cracker",
+	};
+	const field = fields[label];
+	return field === undefined ? row : { ...row, field };
 }
 const farmLabels = {
 	name: "Farm name",
@@ -550,6 +581,12 @@ const definitions = {
 					key: building.id,
 					subject: building.location,
 					label: building.name,
+					building: {
+						kind: "building" as const,
+						name: building.name,
+						nameMissing: building.nameMissing,
+						location: building.location,
+					},
 					fields: {
 						Building: building.name,
 						Capacity: building.capacity,
@@ -563,6 +600,14 @@ const definitions = {
 					key: `animal:${animal.id}`,
 					subject: animal.location,
 					label: animal.name,
+					building: {
+						kind: "animal" as const,
+						name: animal.name,
+						nameFallback: animal.nameFallback,
+						type: animal.type,
+						typeMissing: animal.typeMissing,
+						location: animal.location,
+					},
 					fields: {
 						Name: animal.name,
 						Type: animal.type,
@@ -781,6 +826,7 @@ function compareRecords(
 				...(target.appearanceFields && { appearance: true as const }),
 				...(target.quest && { quest: target.quest }),
 				...(target.qi && { qi: { before: a?.qi, after: b?.qi } }),
+				...(target.building && { building: target.building }),
 				...(target.children && { children: target.children }),
 				...(target.relationships && { relationships: target.relationships }),
 				// A removed couple contributes the original state only.
@@ -828,8 +874,6 @@ function compareRecords(
 			changes.push({
 				_tag: "FieldChanged",
 				...calendarPair(a, b, label),
-				// Pair display facts from both revisions so hat and due-date
-				// comparisons never depend on the latest selected family.
 				// Status, offers and deadlines come from the two compared saves.
 				// Presentation must not depend on which notice is currently open.
 				...(a.qi &&
@@ -838,6 +882,9 @@ function compareRecords(
 					(label === "Status" ||
 						label === "Gold reward" ||
 						label === "Days left") && { quest: { ...b.quest, field: label } }),
+				...(b.building && { building: buildingField(b.building, label) }),
+				// Pair display facts from both revisions so hat and due-date
+				// comparisons never depend on the latest selected family.
 				...(a.children &&
 					b.children && {
 						children: {

@@ -9,6 +9,7 @@ internal static class CatalogTests
     {
         CheckLocalizedItemText();
         CheckLocationNames();
+        CheckBuildingText();
         CheckProgressText();
         CheckQuestText();
         // These small input/output cases were captured from the original focused
@@ -145,6 +146,32 @@ internal static class CatalogTests
             if (!JToken.DeepEquals(Read("achievement-text"), Object(("5", Object(("name", "Titre"), ("description", "Description"))))) ||
                 !JToken.DeepEquals(Read("bundle-names"), Object(("Spring", "Printemps"), ("Rare", "Rarement"))))
                 throw new Exception("Progress text must preserve game keys and omit incomplete translations.");
+        }
+        finally { root.Delete(true); }
+    }
+
+    private static void CheckBuildingText()
+    {
+        var root = Directory.CreateTempSubdirectory("building-text-");
+        try
+        {
+            var strings = root.CreateSubdirectory("Strings");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.fr-FR.json"), "{}");
+            File.WriteAllText(Path.Combine(strings.FullName, "Buildings.fr-FR.json"),
+                """{"Name":"Grange","Detail":"Capacité : {0}","Cow":"Vache blanche"}""");
+            // Missing labels and unbound parameters fall back independently.
+            var buildings = Object(
+                ("Barn", Object(("Name", @"[LocalizedText Strings\Buildings:Name]"),
+                    ("Description", @"[LocalizedText Strings\Buildings:Detail 4]"))),
+                ("Custom", Object(("Name", @"[LocalizedText Strings\Buildings:Missing]"),
+                    ("Description", @"[LocalizedText Strings\Buildings:Detail]"))));
+            var animals = Object(("White Cow", Object(("DisplayName", @"[LocalizedText Strings\Buildings:Cow]"))));
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteBuildingText(buildings, animals);
+            var actual = JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, "building-text-fr.json")));
+            var expected = Object(("buildings", Object(("Barn", "Grange"))),
+                ("descriptions", Object(("Barn", "Capacité : 4"))), ("animals", Object(("White Cow", "Vache blanche"))));
+            if (!JToken.DeepEquals(actual, expected))
+                throw new Exception("Building text must preserve type keys and omit unresolved tokens.");
         }
         finally { root.Delete(true); }
     }

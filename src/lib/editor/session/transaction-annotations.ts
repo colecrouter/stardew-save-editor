@@ -7,6 +7,7 @@ import { communityReviewSchema } from "../community/community-review.ts";
 import { eventReviewSchema } from "../events/event-review.ts";
 import { childrenReviewSchema } from "../family/children-review.ts";
 import { pregnancyReviewSchema } from "../family/pregnancy-review.ts";
+import { buildingReviewSchema } from "../farm/building-review.ts";
 import { farmReviewSchema } from "../farm/farm-review.ts";
 import { farmerReviewSchema } from "../farmers/farmer-review.ts";
 import { inventoryReviewSchema } from "../inventory/inventory-review.ts";
@@ -25,6 +26,7 @@ const descriptionSchema = Schema.Union([
 	relationshipsReviewSchema,
 	questReviewSchema,
 	qiReviewSchema,
+	buildingReviewSchema,
 	progressReviewSchema,
 	communityReviewSchema,
 	recipeReviewSchema,

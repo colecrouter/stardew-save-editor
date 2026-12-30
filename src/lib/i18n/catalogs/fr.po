@@ -1445,6 +1445,7 @@ msgstr "Sauvegarde non téléchargée : {0}"
 msgid "Pets"
 msgstr "Animaux de compagnie"
 
+#: src/lib/editor/farm/BuildingsPanel.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Buildings & animals"
 msgstr "Bâtiments et animaux"
@@ -2049,6 +2050,7 @@ msgstr "Ferme"
 #: src/lib/editor/appearance/i18n/history.svelte.ts
 #: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/family/i18n/children-history.svelte.ts
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
 #: src/lib/editor/farmers/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
@@ -2069,6 +2071,7 @@ msgstr "Emplacement"
 #: src/lib/editor/character/i18n/history.svelte.ts
 #: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/quests/i18n/qi-history.svelte.ts
 msgid "Yes"
@@ -2077,6 +2080,7 @@ msgstr "Oui"
 #: src/lib/editor/character/i18n/history.svelte.ts
 #: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/quests/i18n/qi-history.svelte.ts
 msgid "No"
@@ -2088,6 +2092,7 @@ msgstr "Quantité indisponible"
 
 #. 0: recordName(after); 1: caption
 #. 0: change.farmer; 1: label
+#. 0: name; 1: caption
 #. 0: owner; 1: equipmentLabel(slot)
 #. 0: label; 1: caption(change.field)
 #. 0: name; 1: caption
@@ -2095,6 +2100,7 @@ msgstr "Quantité indisponible"
 #. 0: name; 1: field
 #: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
@@ -2391,6 +2397,8 @@ msgid "Exchange with {0}"
 msgstr "Échanger avec {0}"
 
 #: src/lib/editor/farmers/FarmerRosterPanel.svelte
+#: src/lib/ui/art/BuildingSprite.svelte
+#: src/lib/ui/art/BuildingSprite.svelte
 msgid "Preview unavailable"
 msgstr "Aperçu indisponible"
 
@@ -2441,8 +2449,10 @@ msgid "Lifetime earnings"
 msgstr "Gains totaux"
 
 #. 0: amount.toLocaleString(language.current)
+#. 0: cost.gold.toLocaleString($activeLanguage)
 #. 0: farmer.moneyEarned.toLocaleString($activeLanguage)
 #: src/lib/editor/community/i18n/labels.svelte.ts
+#: src/lib/editor/farm/BuildingDetails.svelte
 #: src/lib/editor/farmers/FarmerRosterPanel.svelte
 msgid "{0}g"
 msgstr "{0} po"
@@ -2825,6 +2835,7 @@ msgstr "Apparence enregistrée illisible"
 msgid "The saved appearance is unreadable."
 msgstr "L’apparence enregistrée est illisible."
 
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
 #: src/lib/editor/pets/i18n/pets.svelte.ts
 msgid "The saved name is unsupported."
 msgstr "Le nom enregistré n’est pas pris en charge."
@@ -2889,6 +2900,7 @@ msgstr "Chien"
 msgid "Turtle"
 msgstr "Tortue"
 
+#: src/lib/editor/farm/i18n/game-text.svelte.ts
 #: src/lib/editor/locations/i18n/labels.svelte.ts
 msgid "Farmhouse"
 msgstr "Maison de ferme"
@@ -2925,6 +2937,7 @@ msgstr "Les titres et descriptions des événements sont adaptés et traduits de
 msgid "Pet"
 msgstr "Animal de compagnie"
 
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
 msgctxt "Animal species"
 msgid "Species"
@@ -2935,12 +2948,16 @@ msgctxt "Pet breed"
 msgid "Breed"
 msgstr "Race"
 
+#. 0: name; 1: change.value
 #. 0: pet; 1: edit.value
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
 msgid "Rename {0} to {1}"
 msgstr "Changement de nom de {0} en {1}"
 
+#. 0: name; 1: change.value
 #. 0: pet; 1: edit.value
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
 msgid "Set friendship with {0} to {1}"
 msgstr "Amitié avec {0} définie sur {1}"
@@ -7439,3 +7456,559 @@ msgstr "Activer « {0} »"
 #: src/lib/editor/quests/QiOrdersPanel.svelte
 msgid "Making a challenge active bypasses the weekly acceptance limit. Progress and rewards are earned in-game."
 msgstr "Activer un défi permet de dépasser la limite hebdomadaire de commandes acceptées. Vous devez progresser et gagner les récompenses en jeu."
+
+#: src/lib/editor/farm/AnimalCard.svelte
+msgid "0–1,000 · 200 per heart"
+msgstr "0–1 000 · 200 par cœur"
+
+#. 0: name
+#: src/lib/editor/farm/AnimalCard.svelte
+msgid "{0} animal"
+msgstr "Animal : {0}"
+
+#: src/lib/editor/farm/AnimalCard.svelte
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Unknown type"
+msgstr "Type inconnu"
+
+#: src/lib/editor/farm/AnimalCard.svelte
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Not found in the save"
+msgstr "Introuvable dans la sauvegarde"
+
+#. 0: animal.nameFallback === "missing" ? "Not found in the save" \\: locationName(animal.location, $locationNames)
+#: src/lib/editor/farm/AnimalCard.svelte
+msgid "Outside · {0}"
+msgstr "Dehors · {0}"
+
+#. 0: animal.friendship
+#: src/lib/editor/farm/AnimalCard.svelte
+msgid "Friendship: {0} of 1,000 points"
+msgstr "Amitié : {0} points sur 1 000"
+
+#: src/lib/editor/farm/AnimalCard.svelte
+msgid "Animal unavailable"
+msgstr "Animal indisponible"
+
+#. 0: buildingName(upgradeTier)
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Upgraded to {0}."
+msgstr "Nouveau niveau : {0}."
+
+#. 0: proposedName.trim()
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Adopted {0}."
+msgstr "Adoption de {0} réussie."
+
+#. 0: title
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "{0} details"
+msgstr "Détails du bâtiment : {0}"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Building occupancy"
+msgstr "Occupation du bâtiment"
+
+#. 0: building.outside
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "{0} outside · included in capacity"
+msgstr "Dehors : {0} · inclus dans le décompte"
+
+#. 0: building.residents; 1: building.capacity ?? "?"
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "{0} / {1} residents"
+msgstr "Résidents : {0} / {1}"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "In-game construction cost"
+msgstr "Coût de construction en jeu"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Loading material illustrations…"
+msgstr "Chargement des illustrations des matériaux…"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Material illustrations could not be loaded."
+msgstr "Impossible de charger les illustrations des matériaux."
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Reference only. Editing does not spend gold or materials."
+msgstr "À titre indicatif. Les modifications ne coûtent ni or ni matériaux."
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Loading building guidance…"
+msgstr "Chargement des informations sur le bâtiment…"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Building guidance could not be loaded."
+msgstr "Impossible de charger les informations sur le bâtiment."
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Read-only building"
+msgstr "Bâtiment en lecture seule"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Under construction"
+msgstr "En construction"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Upgrade in progress"
+msgstr "Amélioration en cours"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Some building actions are unavailable until construction finishes."
+msgstr "Certaines actions seront disponibles à la fin des travaux."
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Change unavailable"
+msgstr "Modification impossible"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Interior change needs attention"
+msgstr "Vérifiez les changements à l’intérieur du bâtiment"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Apply tier"
+msgstr "Appliquer le niveau"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Loading building item defaults…"
+msgstr "Chargement des objets par défaut du bâtiment…"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Could not load building item defaults."
+msgstr "Impossible de charger les valeurs par défaut des objets du bâtiment."
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Changing tiers"
+msgstr "Changement de niveau"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "What changes with a tier?"
+msgstr "Que change le niveau du bâtiment ?"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Tier changes update the interior, capacity and progression together. Items that cannot move back during a downgrade are retained."
+msgstr "Le changement de niveau modifie à la fois l’intérieur, la capacité et la progression. Si vous revenez à un niveau inférieur, les objets qui ne peuvent pas retrouver leur place sont conservés."
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Building tier <0/>"
+msgstr "Niveau du bâtiment <0/>"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Residents"
+msgstr "Résidents"
+
+#. 0: building.animals.length
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "{0} listed here"
+msgstr "Nombre d’animaux répertoriés : {0}"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "No animals live here yet."
+msgstr "Aucun animal ne vit ici pour le moment."
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Animal"
+msgstr "Animal"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Adopt an animal"
+msgstr "Adopter un animal"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Animal type <0/>"
+msgstr "Type d’animal <0/>"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "New animal name <0/>"
+msgstr "Nom du nouvel animal <0/>"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "This building has no known compatible animal types."
+msgstr "Aucun type d’animal connu ne peut vivre dans ce bâtiment."
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Choose a resident to move into this home. New animals start inside, happy and fed; no gold is deducted."
+msgstr "Choisissez un animal à accueillir dans ce bâtiment. À leur arrivée, les animaux sont à l’intérieur, heureux et rassasiés. L’adoption est gratuite."
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Adopt animal"
+msgstr "Adopter"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Loading animal types…"
+msgstr "Chargement des types d’animaux…"
+
+#: src/lib/editor/farm/BuildingDetails.svelte
+msgid "Animal types could not be loaded."
+msgstr "Impossible de charger les types d’animaux."
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "Buildings"
+msgstr "Bâtiments"
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "Building"
+msgstr "Bâtiment"
+
+#. 0: row.residents; 1: row.capacity ?? "?"
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "{0} / {1} animals"
+msgstr "Animaux : {0} / {1}"
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "Read-only"
+msgstr "Lecture seule"
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "Your buildings <0/>"
+msgstr "Vos bâtiments <0/>"
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "Building details"
+msgstr "Détails du bâtiment"
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "No buildings found"
+msgstr "Aucun bâtiment trouvé"
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "This save has no discovered buildings to edit."
+msgstr "Aucun bâtiment à modifier n’a été trouvé dans cette sauvegarde."
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "Animals without a listed home"
+msgstr "Animaux sans bâtiment attitré"
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "These animals are not listed as residents of a discovered building. Editing their fields does not reassign a home."
+msgstr "Ces animaux ne figurent dans la liste des résidents d’aucun bâtiment trouvé. Modifier leurs caractéristiques ne leur attribue pas de bâtiment."
+
+#: src/lib/editor/farm/BuildingsPanel.svelte
+msgid "Find a home, care for its residents, or welcome a new animal."
+msgstr "Choisissez un bâtiment, prenez soin de ses résidents ou accueillez un nouvel animal."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Choose a valid animal field value."
+msgstr "Choisissez une valeur valide pour ce champ de l’animal."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This animal no longer has an unambiguous saved record."
+msgstr "Impossible d’identifier cet animal avec certitude dans la sauvegarde."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This saved field is unsupported."
+msgstr "Ce champ de la sauvegarde n’est pas pris en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This animal cannot reproduce."
+msgstr "Cet animal ne peut pas se reproduire."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This animal cannot eat Golden Animal Crackers."
+msgstr "Cet animal ne peut pas manger de biscuits dorés en forme d’animal."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This saved name is unsupported."
+msgstr "Ce nom enregistré n’est pas pris en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "The animal needs a name."
+msgstr "Donnez un nom à l’animal."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "A progression mail/building list is unsupported."
+msgstr "Une liste de courriers ou de bâtiments liée à la progression n’est pas prise en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Choose a supported building tier."
+msgstr "Choisissez un niveau de bâtiment pris en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This interior has unsupported object or furniture data."
+msgstr "Les données de certains objets ou meubles de cet intérieur ne sont pas prises en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This building tier is no longer available."
+msgstr "Ce niveau de bâtiment n’est plus disponible."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Choose a building, animal, name and owner."
+msgstr "Choisissez un bâtiment, un animal, un nom et un propriétaire."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This animal cannot be adopted here."
+msgstr "Impossible d’adopter cet animal ici."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Another animal already has this name."
+msgstr "Un autre animal porte déjà ce nom."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Choose an owner with a unique saved player ID."
+msgstr "Choisissez un propriétaire dont l’identifiant de joueur est unique dans la sauvegarde."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "The saved animal ID sequence is unsupported."
+msgstr "La séquence d’identifiants des animaux dans la sauvegarde n’est pas prise en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "The saved Greenhouse flag is unsupported."
+msgstr "L’état de la serre dans la sauvegarde n’est pas pris en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Could not load farm animal data."
+msgstr "Impossible de charger les données des animaux de la ferme."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This animal is missing or has ambiguous saved records."
+msgstr "Cet animal est absent ou ses données sont ambiguës dans la sauvegarde."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This building uses an unsupported saved class."
+msgstr "La classe de ce bâtiment dans la sauvegarde n’est pas prise en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Animals cannot be assigned to an unsupported building."
+msgstr "Impossible d’affecter des animaux à un bâtiment non pris en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "The saved animal or resident lists are unsupported."
+msgstr "Les listes d’animaux ou de résidents de la sauvegarde ne sont pas prises en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Animals cannot live in this building."
+msgstr "Les animaux ne peuvent pas vivre dans ce bâtiment."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "The saved capacity is unsupported."
+msgstr "La capacité enregistrée n’est pas prise en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This building is still under construction."
+msgstr "Ce bâtiment est encore en construction."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This building is full, including residents outside."
+msgstr "Ce bâtiment est complet en comptant les animaux à l’extérieur."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This building has missing/ambiguous IDs or unsupported residents."
+msgstr "Les identifiants de ce bâtiment sont absents ou ambigus, ou ses résidents ne sont pas pris en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This saved building is unsupported."
+msgstr "Ce bâtiment de la sauvegarde n’est pas pris en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Inventory changed outside a supported operation."
+msgstr "L’inventaire a été modifié en dehors d’une opération prise en charge."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Shared storage references cannot be moved by a building upgrade."
+msgstr "Une amélioration de bâtiment ne peut pas déplacer les références à un stockage partagé."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "This upgrade cannot preserve the placed storage handles."
+msgstr "Cette amélioration ne permet pas de conserver les identifiants des rangements placés."
+
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "A saved player name is unsupported for all-player progression."
+msgstr "Un nom de joueur dans la sauvegarde empêche de mettre à jour la progression de tous les joueurs."
+
+#. 0: buildingName(reason.target)
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Requires {0}"
+msgstr "Nécessite : {0}"
+
+#. 0: buildingName(reason.source); 1: buildingName(reason.target)
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Cannot change {0} to {1}."
+msgstr "Impossible de transformer {0} en {1}."
+
+#. 0: buildingName(reason.source)
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "{0} is still under construction."
+msgstr "{0} est encore en construction."
+
+#. 0: buildingName(reason.source)
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Robin is already upgrading {0}."
+msgstr "Robine travaille déjà sur l’amélioration de {0}."
+
+#. 0: reason.residents; 1: buildingName(reason.target); 2: reason.limit
+#: src/lib/editor/farm/i18n/building-errors.svelte.ts
+msgid "Residents: {0}. Capacity of {1}: {2}."
+msgstr "Résidents : {0}. Capacité de {1} : {2}."
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgctxt "Farm animal name"
+msgid "Name"
+msgstr "Nom"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "Days owned"
+msgstr "Jours depuis l’arrivée"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgctxt "Friendship with a farm animal"
+msgid "Friendship"
+msgstr "Amitié"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "Happiness"
+msgstr "Bonheur"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "Fullness"
+msgstr "Satiété"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgctxt "Farm animal gender"
+msgid "Gender"
+msgstr "Sexe"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "Allow pregnancy"
+msgstr "Autoriser la gestation"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "Golden Animal Cracker"
+msgstr "Biscuit doré en forme d’animal"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "Greenhouse repaired"
+msgstr "Serre réparée"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgctxt "Farm animal gender"
+msgid "Unspecified"
+msgstr "Non précisé"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgctxt "Farm animal gender"
+msgid "Female"
+msgstr "Femelle"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgctxt "Farm animal gender"
+msgid "Male"
+msgstr "Mâle"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "Missing animal"
+msgstr "Animal introuvable"
+
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "Unnamed animal"
+msgstr "Animal sans nom"
+
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "Unknown building"
+msgstr "Bâtiment inconnu"
+
+#. 0: item; 1: tile.X; 2: tile.Y
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "{0} at {1}, {2}: its old spot is taken"
+msgstr "{0} en {1}, {2} : l’emplacement d’origine est occupé."
+
+#. 0: item; 1: tile.X; 2: tile.Y
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "{0} at {1}, {2}: the editor can't create it"
+msgstr "{0} en {1}, {2} : l’éditeur ne peut pas créer cet objet."
+
+#. 0: item; 1: tile.X; 2: tile.Y
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "{0} at {1}, {2}: something else is in the way"
+msgstr "{0} en {1}, {2} : un obstacle empêche le placement."
+
+#. 0: item; 1: tile.X; 2: tile.Y
+#: src/lib/editor/farm/i18n/building-labels.svelte.ts
+msgid "{0} at {1}, {2}: it has something in it"
+msgstr "{0} en {1}, {2} : cet objet contient quelque chose."
+
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Buildings and animals"
+msgstr "Bâtiments et animaux"
+
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgctxt "Farm structure"
+msgid "Building"
+msgstr "Bâtiment"
+
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Capacity"
+msgstr "Capacité"
+
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Farm animal"
+msgstr "Animal de ferme"
+
+#. 0: buildingName(edit.target)
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Change building to {0}"
+msgstr "Transformation du bâtiment en {0}"
+
+#. 0: edit.name; 1: animalType(edit.type)
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Adopt {0} ({1})"
+msgstr "Adoption de {0} ({1})"
+
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Repair Greenhouse"
+msgstr "Réparation de la serre"
+
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Undo Greenhouse repairs"
+msgstr "Annulation des réparations de la serre"
+
+#. 0: name; 1: change.value.toLocaleString(language.current)
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Set days owned for {0} to {1}"
+msgstr "Nombre de jours de possession de {0} défini sur {1}"
+
+#. 0: name; 1: genderLabel(change.value)
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Set gender of {0} to {1}"
+msgstr "Sexe de {0} défini sur {1}"
+
+#. 0: name; 1: change.value
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Set happiness of {0} to {1}"
+msgstr "Bonheur de {0} défini sur {1}"
+
+#. 0: name; 1: change.value
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Set fullness of {0} to {1}"
+msgstr "Satiété de {0} définie sur {1}"
+
+#. 0: name
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Allow pregnancy for {0}"
+msgstr "Gestation autorisée pour {0}"
+
+#. 0: name
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Prevent pregnancy for {0}"
+msgstr "Gestation interdite pour {0}"
+
+#. 0: name
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Give {0} a Golden Animal Cracker"
+msgstr "Biscuit doré en forme d’animal donné à {0}"
+
+#. 0: name
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "Remove the Golden Animal Cracker effect from {0}"
+msgstr "Suppression de l’effet du biscuit doré en forme d’animal pour {0}"
+
+#. 0: name; 1: row.typeMissing ? labels.unknown \\: animalType(row.type)
+#: src/lib/editor/farm/i18n/building-history.svelte.ts
+msgid "{0} ({1})"
+msgstr "{0} ({1})"

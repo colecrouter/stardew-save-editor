@@ -9,6 +9,7 @@ import type {
 } from "../community/community-review.ts";
 import type { ChildrenComparison } from "../family/children-review.ts";
 import type { PregnancyComparison } from "../family/pregnancy-review.ts";
+import type { BuildingComparison } from "../farm/building-review.ts";
 import type { FarmSettings } from "../farm/farm-operations.ts";
 import type { PetComparison } from "../pets/pet-review.ts";
 import type { ProgressComparison } from "../progress/progress-review.ts";
@@ -55,6 +56,7 @@ export interface RecipeComparison {
 export interface FieldReviewChange {
 	readonly qi?: QiComparison;
 	readonly quest?: QuestComparison;
+	readonly building?: BuildingComparison;
 	readonly children?: ChildrenComparison;
 	readonly pregnancy?: PregnancyComparison;
 	readonly relationships?: RelationshipsComparison;
@@ -79,6 +81,7 @@ export interface FieldReviewChange {
 export interface EntityReviewChange {
 	readonly qi?: QiComparison;
 	readonly quest?: QuestComparison;
+	readonly building?: BuildingComparison;
 	readonly children?: ChildrenComparison;
 	readonly pregnancy?: PregnancyComparison;
 	readonly relationships?: RelationshipsComparison;

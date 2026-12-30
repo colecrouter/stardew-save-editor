@@ -5,13 +5,16 @@
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
+	import { locationNames } from "../locations/location-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
+	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import AnimalCard from "./AnimalCard.svelte";
 	import {
 		createAnimalDomain,
 		createBuildingDomain,
 	} from "./building-domain.ts";
 	import BuildingDetails from "./BuildingDetails.svelte";
+	import { buildingLabel } from "./i18n/building-labels.svelte.ts";
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -68,7 +71,10 @@
 						>
 							{#each buildings.buildings as row, index (row.id)}
 								<option value={row.id}>
-									{row.name} · {row.location} · {index + 1}
+									{buildingLabel(row)} · {locationName(
+										row.location,
+										$locationNames,
+									)} · {index + 1}
 								</option>
 							{/each}
 						</select>
@@ -92,8 +98,8 @@
 						/>
 
 						<span class="building-label">
-							<strong>{row.name}</strong>
-							<span>{row.location}</span>
+							<strong>{buildingLabel(row)}</strong>
+							<span>{locationName(row.location, $locationNames)}</span>
 							{#if row.animalHouse}
 								<small>{row.residents} / {row.capacity ?? "?"} animals</small>
 							{/if}

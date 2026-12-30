@@ -15,6 +15,10 @@ import {
 import { eventRow, eventTitle } from "../events/i18n/history.svelte.ts";
 import { childrenRow } from "../family/i18n/children-history.svelte.ts";
 import { pregnancyRow } from "../family/i18n/pregnancy-history.svelte.ts";
+import {
+	buildingRow,
+	buildingTitle,
+} from "../farm/i18n/building-history.svelte.ts";
 import { farmRow, farmTitle } from "../farm/i18n/history.svelte.ts";
 import { farmerRow, farmerTitle } from "../farmers/i18n/history.svelte.ts";
 import { inventoryRow, type Names } from "../inventory/i18n/history.svelte.ts";
@@ -48,6 +52,7 @@ const titles: Partial<Record<ReviewFeature, () => string>> = {
 	community: communityTitle,
 	progress: progressTitle,
 	relationships: relationshipsTitle,
+	buildings: buildingTitle,
 	quests: questTitle,
 	qi: qiTitle,
 	calendar: calendarTitle,
@@ -73,6 +78,7 @@ export function comparisonRow(
 	if (change.community) return communityRow(change);
 	if (change.quest) return questRow(change);
 	if (change.qi) return qiRow(change, templates);
+	if (change.building) return buildingRow(change);
 	if (change.children) return childrenRow(change);
 	if (change.pregnancy) return pregnancyRow(change.pregnancy);
 	if (change.relationships) return relationshipsRow(change);

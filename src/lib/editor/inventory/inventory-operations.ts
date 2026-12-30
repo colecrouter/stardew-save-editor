@@ -825,9 +825,7 @@ export function makeInventoryEdits(
 				) ||
 				!contextMatches(snapshot.state.document)
 			)
-				return yield* new operations.BuildingInvalid({
-					message: "Inventory changed outside a supported operation.",
-				});
+				return yield* new operations.BuildingInvalid("inventory");
 			// Discover before mutation on the same private snapshot: raw chest identity
 			// survives tile movement and object-array compaction even when its path changes.
 			const before = discoverPlacedChests(snapshot.state.document);
@@ -840,10 +838,7 @@ export function makeInventoryEdits(
 			// Distinct owner paths need distinct lifetime arrays. A shared raw
 			// chest would collapse this reassociation; preserve the save by rejecting it.
 			if (handles.size !== before.length)
-				return yield* new operations.BuildingInvalid({
-					message:
-						"Shared storage references cannot be moved by a building upgrade.",
-				});
+				return yield* new operations.BuildingInvalid("shared");
 
 			const { warnings, construction } =
 				yield* operations.prepareBuildingUpgrade(
@@ -871,9 +866,7 @@ export function makeInventoryEdits(
 						),
 				)
 			)
-				return yield* new operations.BuildingInvalid({
-					message: "This upgrade cannot preserve the placed storage handles.",
-				});
+				return yield* new operations.BuildingInvalid("storage");
 			yield* draft.replace(snapshot);
 			identities = nextIds;
 			preparedInventory = { ...preparedInventory, identities: nextIds };

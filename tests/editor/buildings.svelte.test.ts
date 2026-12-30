@@ -1,11 +1,13 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
+import { page as browser } from "vitest/browser";
 
 import { inspectBuildings } from "../../src/lib/editor/farm/building-data";
 import { buildingGuidanceResource } from "../../src/lib/editor/farm/building-guidance.ts";
 import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.ts";
 import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
-import { COOP_ANIMALS, COOP_ID } from "../helpers/animalBuildings";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { BARN_ID, COOP_ANIMALS, COOP_ID } from "../helpers/animalBuildings";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { animalBuildingSaveXml } from "../integration/helpers/animal-building-save.ts";
@@ -201,5 +203,138 @@ it("keeps resident and tier controls available while the adoption catalog loads"
 		pendingAnimals.resolve(animals);
 		page.unmount();
 		await opened.close();
+	}
+});
+
+it("keeps a rejected animal edit and tier draft on the same controls across languages", async () => {
+	const opened = await openTestEditor(parser.parse(animalBuildingSaveXml()));
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		await fireEvent.click(
+			page.getByRole("link", { name: "Buildings & animals" }),
+		);
+		const nav = await page.findByRole("navigation", { name: "Buildings" });
+		await fireEvent.click(within(nav).getByRole("button", { name: /^Coop / }));
+		const tier = requireInstance(
+			page.getByRole("combobox", { name: "Building tier" }),
+			HTMLSelectElement,
+		);
+		await fireEvent.change(tier, { target: { value: "Big Coop" } });
+		const card = within(page.getByRole("article", { name: "Clucky animal" }));
+		const name = requireInstance(
+			card.getByRole("textbox", { name: "Name" }),
+			HTMLInputElement,
+		);
+		name.focus();
+		await fireEvent.input(name, { target: { value: " " } });
+		await card.findByText("The animal needs a name.");
+
+		// Neither the rejected name nor the pending tier is a committed edit.
+		activeLanguage.set("fr");
+		await card.findByText("Donnez un nom à l’animal.");
+		expect(card.getByRole("textbox", { name: "Nom" })).toBe(name);
+		expect(name.getAttribute("aria-invalid")).toBe("true");
+		expect(page.getByRole("combobox", { name: "Niveau du bâtiment" })).toBe(
+			tier,
+		);
+		expect(tier.value).toBe("Big Coop");
+		await page.findByRole("heading", { name: "Poulailler" });
+		await card.findByText("Poulet blanc");
+		await page.findByText("Abrite quatre poules.");
+		await waitFor(() =>
+			expect(
+				page.container.querySelector('[aria-label="300 Bois"]'),
+			).toBeTruthy(),
+		);
+		expect((await opened.model.snapshot()).entries).toHaveLength(0);
+
+		// Correcting the name clears feedback. Gender choices still send the
+		// original game enum and only the two committed edits enter history.
+		await fireEvent.input(name, { target: { value: "Pivoine" } });
+		name.blur();
+		await waitFor(() => expect(name.hasAttribute("aria-invalid")).toBe(false));
+		const gender = card.getByRole("combobox", { name: "Sexe" });
+		const female = requireInstance(
+			within(gender).getByRole("option", { name: "Femelle" }),
+			HTMLOptionElement,
+		);
+		await fireEvent.change(gender, { target: { value: female.value } });
+		await waitFor(async () => {
+			const snapshot = await opened.model.snapshot();
+			expect(snapshot.entries).toHaveLength(2);
+			expect(
+				inspectBuildings(snapshot.document).animals.find(
+					(row) => row.id === COOP_ANIMALS.clucky,
+				)?.raw,
+			).toMatchObject({
+				name: "Pivoine",
+				Gender: "Female",
+				type: "White Chicken",
+			});
+		});
+	} finally {
+		page.unmount();
+		activeLanguage.set("en");
+		await opened.close();
+	}
+});
+
+it("keeps a mobile adoption draft attached to the same building and species", async () => {
+	const size = [window.innerWidth, window.innerHeight] as const;
+	const opened = await openTestEditor(parser.parse(animalBuildingSaveXml()));
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		await fireEvent.click(
+			page.getByRole("link", { name: "Buildings & animals" }),
+		);
+		await page.findByRole("navigation", { name: "Buildings" });
+		await browser.viewport(600, 900);
+		const picker = requireInstance(
+			await page.findByRole("combobox", { name: "Building" }),
+			HTMLSelectElement,
+		);
+		await fireEvent.change(picker, { target: { value: BARN_ID } });
+		await fireEvent.click(page.getByText("Adopt an animal", { exact: true }));
+		const form = within(
+			await page.findByRole("form", { name: "Adopt an animal" }),
+		);
+		const species = requireInstance(
+			form.getByRole("combobox", { name: "Animal type" }),
+			HTMLSelectElement,
+		);
+		await fireEvent.change(species, { target: { value: "Brown Cow" } });
+		const draft = requireInstance(
+			form.getByRole("textbox", { name: "New animal name" }),
+			HTMLInputElement,
+		);
+		await fireEvent.input(draft, { target: { value: "Coop" } });
+
+		// Even a typed name matching a vanilla building key stays verbatim.
+		activeLanguage.set("fr");
+		await page.findByRole("heading", { name: "Grange" });
+		expect(page.getByRole("combobox", { name: "Bâtiment" })).toBe(picker);
+		expect(picker.value).toBe(BARN_ID);
+		expect(form.getByRole("combobox", { name: "Type d’animal" })).toBe(species);
+		expect(species.value).toBe("Brown Cow");
+		expect(form.getByRole("textbox", { name: "Nom du nouvel animal" })).toBe(
+			draft,
+		);
+		expect(draft.value).toBe("Coop");
+		await fireEvent.click(form.getByRole("button", { name: "Adopter" }));
+		await page.findByRole("article", { name: "Animal : Coop" });
+		activeLanguage.set("en");
+		await page.findByRole("article", { name: "Coop animal" });
+		const snapshot = await opened.model.snapshot();
+		expect(snapshot.entries).toHaveLength(1);
+		expect(
+			inspectBuildings(snapshot.document).animals.find(
+				(row) => row.raw?.name === "Coop",
+			)?.raw?.type,
+		).toBe("Brown Cow");
+	} finally {
+		page.unmount();
+		activeLanguage.set("en");
+		await opened.close();
+		await browser.viewport(...size);
 	}
 });

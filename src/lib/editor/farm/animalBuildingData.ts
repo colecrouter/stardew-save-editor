@@ -2,6 +2,7 @@
 import buildings from "$resources/buildings";
 import type { BuildingUpgradeData } from "$types/building-upgrade";
 
+import type { BuildingReason } from "./building-reasons.ts";
 import type { FarmAnimals } from "./farm-animals.ts";
 
 export type BuildingInfo = (typeof buildings)[number] & BuildingUpgradeData;
@@ -46,7 +47,7 @@ export interface AnimalOption {
 	/** Whether this tier of building can house it */
 	allowed: boolean;
 	/** Why not, when it can't */
-	reason?: string;
+	reason?: BuildingReason;
 }
 
 /**
@@ -69,7 +70,11 @@ export function animalOptions(
 			const index = tiers.findIndex((t) => t.name === required);
 			return index !== -1 && index <= tier
 				? { type: animal.name, allowed: true }
-				: { type: animal.name, allowed: false, reason: `needs a ${required}` };
+				: {
+						type: animal.name,
+						allowed: false,
+						reason: { kind: "requires", target: required ?? "" },
+					};
 		});
 }
 
@@ -99,18 +104,22 @@ export function buildingTierBlocker(
 	},
 	target: BuildingInfo,
 	residents: number,
-): string | undefined {
+): BuildingReason | undefined {
 	const tiers = upgradeTiers(raw.buildingType);
 	const from = tiers.findIndex((t) => t.name === raw.buildingType);
 	const to = tiers.findIndex((t) => t.name === target.name);
 	if (from === -1 || to === -1)
-		return `A ${raw.buildingType} can't become a ${target.name}`;
+		return {
+			kind: "transition",
+			source: raw.buildingType,
+			target: target.name,
+		};
 	if ((raw.daysOfConstructionLeft ?? 0) > 0)
-		return `The ${raw.buildingType} is still being built`;
+		return { kind: "building", source: raw.buildingType };
 	if ((raw.daysUntilUpgrade ?? 0) > 0)
-		return `Robin is already upgrading the ${raw.buildingType}`;
+		return { kind: "upgrading", source: raw.buildingType };
 	const limit = target.maxOccupants;
 	if (to < from && residents > limit)
-		return `${residents} animals live here; a ${target.name} holds ${limit}`;
+		return { kind: "limit", residents, target: target.name, limit };
 	return undefined;
 }

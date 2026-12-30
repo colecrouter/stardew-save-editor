@@ -4,20 +4,33 @@
 	import NumberField from "../fields/NumberField.svelte";
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
+	import { locationNames } from "../locations/location-names.ts";
+	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import type { AnimalDomain } from "./building-domain.ts";
 	import { farmAnimalsResource } from "./farm-animals.ts";
+	import { buildingReason } from "./i18n/building-errors.svelte.ts";
+	import { animalLabel, residentName } from "./i18n/building-labels.svelte.ts";
+	import { animalType } from "./i18n/game-text.svelte.ts";
 
 	let { animal }: { animal: AnimalDomain } = $props();
+	const name = $derived(residentName(animal));
+	const friendshipHint = $derived(/* @wc-include */ "0–1,000 · 200 per heart");
 </script>
 
-<article aria-label={`${animal.name} animal`}>
+<article aria-label={`${name} animal`}>
 	<header>
 		<div>
-			<h3 data-sentry-mask="">{animal.name}</h3>
-			<span>{animal.type}</span>
+			<h3 data-sentry-mask="">{name}</h3>
+			<span>
+				{animal.typeMissing ? "Unknown type" : animalType(animal.type)}
+			</span>
 		</div>
 		{#if animal.outside}
-			<small class="badge">Outside · {animal.location}</small>
+			<small class="badge">
+				Outside · {animal.nameFallback === "missing"
+					? "Not found in the save"
+					: locationName(animal.location, $locationNames)}
+			</small>
 		{/if}
 	</header>
 
@@ -51,7 +64,7 @@
 					</svg>
 				{/each}
 			</div>
-			<span>Friendship</span>
+			<span>{animalLabel("friendship")}</span>
 		</div>
 	{/if}
 
@@ -60,7 +73,7 @@
 			title="Animal unavailable"
 			tone="warning"
 		>
-			<p>{animal.reason}</p>
+			<p>{buildingReason(animal.reason)}</p>
 		</StudyAlert>
 	{/if}
 	<div class="fields">
@@ -72,7 +85,7 @@
 		<SelectField field={animal.fields.gender} />
 		<NumberField
 			field={animal.fields.friendship}
-			description="0–1,000 · 200 per heart"
+			description={friendshipHint}
 		/>
 		<NumberField
 			field={animal.fields.happiness}

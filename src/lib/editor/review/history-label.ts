@@ -5,6 +5,7 @@ import { communityHistory } from "../community/i18n/history.svelte.ts";
 import { eventHistory } from "../events/i18n/history.svelte.ts";
 import { childrenHistory } from "../family/i18n/children-history.svelte.ts";
 import { pregnancyHistory } from "../family/i18n/pregnancy-history.svelte.ts";
+import { buildingHistory } from "../farm/i18n/building-history.svelte.ts";
 import { farmHistory } from "../farm/i18n/history.svelte.ts";
 import { farmerHistory } from "../farmers/i18n/history.svelte.ts";
 import {
@@ -27,6 +28,7 @@ import {
 export function operationLabel(operation: ReviewMetadata, names: Names) {
 	const detail = operation.description;
 	if (!detail) return operation.label;
+	if (detail.kind === "building-edit") return buildingHistory(detail);
 	if (detail.kind === "quest-edit") return questHistory(detail);
 	if (detail.kind === "qi-edit") return qiHistory(detail);
 	if (detail.kind === "relationships-edit") return relationshipsHistory(detail);

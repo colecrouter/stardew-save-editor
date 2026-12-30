@@ -111,14 +111,17 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         CopyAssets(appearance);
         // Pet selection uses the same staged publication as its preview sheets.
         Write("pets", PetAppearances(Read("Data/Pets"), sheet => PngSize(Path.Combine(assets, sheet))));
-        Write("farmanimals", Entries(Read("Data/FarmAnimals")).Select(p => Object(
-            // The save and editor use the animal type key. DisplayName can be an
-            // unresolved localization token and has no resource consumer.
+        var animalData = Read("Data/FarmAnimals");
+        Write("farmanimals", Entries(animalData).Select(p => Object(
+            // Keep the type key for commands. Resolve its DisplayName only in
+            // the optional text catalog, never in the rules table.
             ("name", p.Key), ("requiredBuilding", p.Value!["RequiredBuilding"]),
             ("house", p.Value["House"]), ("canReproduce", p.Value["CanGetPregnant"]),
             ("canEatGoldenCrackers", p.Value["CanEatGoldenCrackers"]?.Type is not (null or JTokenType.Null) ? p.Value["CanEatGoldenCrackers"] : true))));
         var names = objects.ToDictionary(o => Text(o["_key"]), o => Text(o["name"]));
-        var buildings = Entries(Read("Data/Buildings")).ToArray();
+        var buildingData = Read("Data/Buildings");
+        WriteBuildingText(buildingData, animalData);
+        var buildings = Entries(buildingData).ToArray();
         // Placement and mutations share the small rules table. Keep texture
         // coordinates separate so the viewport can add art after its footprint.
         Write("buildings", buildings.Select(p => BuildingRules(p.Key, (JObject)p.Value!)));

@@ -209,6 +209,14 @@ const inputs: ResourceInput[] = [
 			optional: true,
 		},
 	],
+	[
+		"building-text-fr",
+		{
+			owner: "src/lib/editor/farm/i18n/game-text.svelte.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
 	["quests", { owner: "src/lib/editor/quests/story-quests.ts", fixture: true }],
 ];
 

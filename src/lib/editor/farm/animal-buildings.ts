@@ -141,7 +141,7 @@ export interface UnplacedItem {
 	/** Qualified item ID, like `(BC)101` */
 	itemId: string;
 	tile: Tile;
-	reason: string;
+	reason: "occupied" | "unavailable" | "blocked" | "inUse";
 }
 
 /**
@@ -231,7 +231,7 @@ export function applyIndoorItemMoves(
 				name: item.name ?? qualifiedItemId(item, isFurniture),
 				itemId: qualifiedItemId(item, isFurniture),
 				tile: isFurniture ? (item.tileLocation ?? tile) : tile,
-				reason: "its old spot is taken",
+				reason: "occupied" as const,
 			};
 		});
 }
@@ -299,7 +299,7 @@ function placedBigCraftable(
 /** One of a building's own items, as a problem with it. */
 const unplaced = (
 	item: IndoorItem,
-	reason: string,
+	reason: UnplacedItem["reason"],
 	name?: string | null,
 ): UnplacedItem => ({
 	name: name ?? item.itemId,
@@ -332,11 +332,11 @@ export function placeIndoorItems(
 		const data =
 			id === undefined ? undefined : construction?.bigCraftables.get(id);
 		if (!data || !construction) {
-			problems.push(unplaced(item, "the editor can't create it"));
+			problems.push(unplaced(item, "unavailable"));
 			continue;
 		}
 		if (isTileBlocked(location, item.tile)) {
-			problems.push(unplaced(item, "something else is in the way", data.name));
+			problems.push(unplaced(item, "blocked", data.name));
 			continue;
 		}
 		location.objects ??= [];
@@ -370,7 +370,7 @@ export function removeIndoorItems(
 		// A non-nil held object means this machine is in use, including opaque
 		// modded contents. Downgrades must preserve it rather than discard it.
 		if (existing.value.heldObject != null) {
-			kept.push(unplaced(item, "it has something in it", existing.value.name));
+			kept.push(unplaced(item, "inUse", existing.value.name));
 			continue;
 		}
 		const objects = objectsOf(location);
@@ -378,10 +378,6 @@ export function removeIndoorItems(
 	}
 	return kept;
 }
-
-/** "Incubator at 2, 3: something else is in the way" */
-export const describeUnplaced = ({ name, tile, reason }: UnplacedItem) =>
-	`${name} at ${tile.X}, ${tile.Y}: ${reason}`;
 
 /** A tier jump can install items from an intermediate upgrade as well. */
 export function tierNeedsItemConstruction(

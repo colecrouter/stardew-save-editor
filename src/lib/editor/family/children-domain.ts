@@ -33,7 +33,8 @@ export function createChildEditField(
 		parse: (text) =>
 			Effect.gen(function* () {
 				const raw: unknown = yield* Effect.try({
-					try: () => JSON.parse(text),
+					// The decoder below owns validation of the parsed JSON.
+					try: (): unknown => JSON.parse(text),
 					catch: () =>
 						new FieldValidationError({
 							message: "Choose valid child details.",

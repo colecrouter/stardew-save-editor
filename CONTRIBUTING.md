@@ -450,9 +450,11 @@ tests that use the Effect test adapter and real Node worker threads.
 
 ### Svelte checker compatibility
 
-The editor and Effect’s tsrs use the same Svelte content mapper. Only app and
-test checks pass `--runExternalCode` to launch it. Its file patterns limit
-checking to our components so dependencies keep their own compiler settings.
+The editor and Effect’s tsrs use the same Svelte content mapper. App and test
+type checks pass `--runExternalCode`, and the Oxlint task sets
+`TSRS_LINT_RUN_EXTERNAL_CODE=1` for the tsrs lint backend. The mapper's file
+patterns limit it to our components so dependencies keep their own compiler
+settings.
 rsvelte handles template linting and treats compiler warnings as errors.
 
 TypeScript 6 supplies SvelteKit's JavaScript API for route type generation.

@@ -3,9 +3,10 @@ import type { ViteUserConfig } from "vite-plus";
 // Reuse the same commands in the aggregate check and standalone tasks. The
 // aggregate runs them directly to avoid reloading Kit's config after sync.
 const lintCommands = {
-	// Vite+ also ships an unpatched tsrs. Select Effect's type-aware linter
-	// explicitly so the configured Effect rules are available on every install.
-	"lint:oxlint": "effect-tsgo vp lint",
+	// Use Effect's type-aware linter and allow its tsrs backend to load the
+	// Svelte content mapper configured by the app and test projects.
+	"lint:oxlint":
+		"TSRS_LINT_RUN_EXTERNAL_CODE=1 effect-tsgo --tsrs-lint vp lint",
 	"lint:svelte":
 		"rsvelte lint -c config/rsvelte/lint.json --deny-warnings --ignore-pattern '**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,vue}' src tests",
 };

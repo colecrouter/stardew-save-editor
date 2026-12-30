@@ -310,7 +310,10 @@ export const parseDateDraft = Effect.fn("Draft.parseDate")(function* (
 	text: string,
 ) {
 	// Malformed JSON is invalid input; unrelated parser defects retain their cause.
-	const input: unknown = yield* Effect.sync(() => JSON.parse(text)).pipe(
+	// Keep parsed input unknown until the checks below validate its fields.
+	const input: unknown = yield* Effect.sync((): unknown =>
+		JSON.parse(text),
+	).pipe(
 		Effect.catchDefect((cause) =>
 			cause instanceof SyntaxError
 				? Effect.fail(

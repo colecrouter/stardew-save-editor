@@ -187,12 +187,12 @@ msgstr "Save exported."
 msgid "Download started."
 msgstr "Download started."
 
-#. 0: historyLabel(result.success, itemNames)
+#. 0: label
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Undid: {0}"
 msgstr "Undid: {0}"
 
-#. 0: historyLabel(result.success, itemNames)
+#. 0: label
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Redid: {0}"
 msgstr "Redid: {0}"

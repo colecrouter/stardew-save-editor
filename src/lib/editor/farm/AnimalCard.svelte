@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -6,17 +7,17 @@
 	import NumberField from "../fields/NumberField.svelte";
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
-	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import type { AnimalDomain } from "./building-domain.ts";
 	import { farmAnimalsResource } from "./farm-animals.ts";
 	import { buildingReason } from "./i18n/building-errors.svelte.ts";
 	import { animalLabel, residentName } from "./i18n/building-labels.svelte.ts";
-	import { useBuildingText } from "./i18n/game-text.svelte.ts";
 
-	const { animalType } = useBuildingText();
+	const resources = getResources();
 
-	const locationNames = locationNamesResource.use();
+	const { animalType, buildingName } = $derived(await resources.buildingLabels);
+
+	const locationNames = $derived(await resources.locationNames);
 
 	let { animal }: { animal: AnimalDomain } = $props();
 	const name = $derived(residentName(animal));
@@ -35,7 +36,7 @@
 			<small class="badge">
 				Outside · {animal.nameFallback === "missing"
 					? "Not found in the save"
-					: locationName(animal.location, $locationNames)}
+					: locationName(animal.location, locationNames)}
 			</small>
 		{/if}
 	</header>
@@ -79,7 +80,7 @@
 			title="Animal unavailable"
 			tone="warning"
 		>
-			<p>{buildingReason(animal.reason)}</p>
+			<p>{buildingReason(animal.reason, buildingName)}</p>
 		</StudyAlert>
 	{/if}
 	<div class="fields">

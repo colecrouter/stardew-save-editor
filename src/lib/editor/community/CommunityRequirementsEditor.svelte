@@ -3,6 +3,8 @@
 	import { tick } from "svelte";
 	import { SvelteMap } from "svelte/reactivity";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
@@ -22,6 +24,9 @@
 	} from "./community-ingredients.ts";
 	import { communityFeedback } from "./i18n/errors.svelte.ts";
 	import { ingredientLabel, minimumQuality } from "./i18n/labels.svelte.ts";
+
+	const resources = getResources();
+	const itemNames = $derived(await resources.itemNames);
 
 	interface Props {
 		bundle: CommunityBundleDomain;
@@ -74,7 +79,7 @@
 		() => {
 			const choices = ingredientChoices(catalog.objects).map((row) => ({
 				...row,
-				label: ingredientLabel(row.id, catalog.objects),
+				label: ingredientLabel(itemNames, row.id, catalog.objects),
 			}));
 			const counts = new SvelteMap<string, number>();
 			for (const { label } of choices)
@@ -139,7 +144,7 @@
 		const reordered = rows.filter((row) => row.id !== id);
 		reordered.splice(target, 0, moving);
 		rows = reordered;
-		announcement = `${ingredientLabel(moving.itemId, catalog.objects)} moved to requirement ${target + 1} of ${rows.length}.`;
+		announcement = `${ingredientLabel(itemNames, moving.itemId, catalog.objects)} moved to requirement ${target + 1} of ${rows.length}.`;
 	}
 	function reorderKey(
 		event: KeyboardEvent & { currentTarget: HTMLButtonElement },
@@ -292,14 +297,14 @@
 							dropTarget = undefined;
 							dragBlocked = false;
 						}}
-						aria-label={`Requirement ${index + 1}: ${ingredientLabel(row.itemId, catalog.objects)}`}
+						aria-label={`Requirement ${index + 1}: ${ingredientLabel(itemNames, row.itemId, catalog.objects)}`}
 						ondragover={(event) => dragOver(event, row.id)}
 						ondrop={(event) => drop(event, index)}
 					>
 						<button
 							type="button"
 							class="handle"
-							aria-label={`Reorder requirement ${index + 1}: ${ingredientLabel(row.itemId, catalog.objects)}`}
+							aria-label={`Reorder requirement ${index + 1}: ${ingredientLabel(itemNames, row.itemId, catalog.objects)}`}
 							aria-describedby={reorderHelpId}
 							aria-keyshortcuts={reorderKeys}
 							onkeydown={(event) => reorderKey(event, row, index)}
@@ -323,7 +328,9 @@
 									? guidanceItem(object.name, catalog).visual
 									: undefined}
 							/>
-							<span>{ingredientLabel(row.itemId, catalog.objects)}</span>
+							<span>
+								{ingredientLabel(itemNames, row.itemId, catalog.objects)}
+							</span>
 						</div>
 
 						<label class="amount">

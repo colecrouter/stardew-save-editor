@@ -3,10 +3,11 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { onDestroy } from "svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
-	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { storageOwner } from "../storage/i18n/labels.svelte.ts";
 	import { createStorageDomain } from "../storage/storage-domain.ts";
@@ -23,14 +24,10 @@
 	import InventoryGrid from "./InventoryGrid.svelte";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
 	import InventorySlotDetails from "./InventorySlotDetails.svelte";
-	import {
-		displayItemName,
-		itemNames as itemNamesResource,
-	} from "./item-names.ts";
+	import { displayItemName } from "./item-names.ts";
 	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
 
-	const itemNames = itemNamesResource.use();
-	const locationNames = locationNamesResource.use();
+	const resources = getResources();
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -52,7 +49,7 @@
 	// custom chest names and coordinates. Search and selection use this same view.
 	const chests = $derived(
 		(view.current?.chests ?? []).map((owner) =>
-			storageOwner(owner, $itemNames, $locationNames),
+			storageOwner(owner, names.items, names.places),
 		),
 	);
 	const owners = $derived([...backpacks, ...chests]);
@@ -149,6 +146,7 @@
 			(a, b) => equipmentOrder.indexOf(a.key) - equipmentOrder.indexOf(b.key),
 		),
 	);
+	const names = $derived(await resources.inventoryNames);
 </script>
 
 <div class="inventory-workbench">
@@ -197,7 +195,7 @@
 									</span>
 									<InventorySlotButton
 										{item}
-										label={`${equipmentLabel(item.key)}: ${item.empty ? emptySlotLabel() : displayItemName(item, $itemNames)}`}
+										label={`${equipmentLabel(item.key)}: ${item.empty ? emptySlotLabel() : displayItemName(item, names.items)}`}
 										active={selected?.entityId === item.entityId}
 										disabled={organizing || moving}
 										{drag}

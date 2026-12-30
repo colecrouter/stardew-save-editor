@@ -37,7 +37,7 @@ it("follows the reconstruction guide to edit a crop shipment in the public edito
 		expect((await model.snapshot()).entries).toHaveLength(0);
 		await fireEvent.click(page.getByRole("button", { name: "Progress" }));
 		await fireEvent.click(
-			page.getByRole("tab", { name: "Shipping collection" }),
+			await page.findByRole("tab", { name: "Shipping collection" }),
 		);
 		await fireEvent.input(
 			page.getByRole("searchbox", { name: "Find a shipping item" }),

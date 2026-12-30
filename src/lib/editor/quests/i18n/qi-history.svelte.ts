@@ -1,3 +1,4 @@
+import type { Resources } from "../../resources.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -28,8 +29,11 @@ const labels = $derived({
 export function qiTitle() {
 	return labels.title;
 }
-export function qiHistory(detail: QiReview) {
-	const name = qiName(detail.key, detail.name);
+export function qiHistory(
+	detail: QiReview,
+	text: Awaited<Resources["qiText"]>,
+) {
+	const name = qiName(detail.key, detail.name, text);
 	switch (detail.action) {
 		case "offer":
 			return qiOffer(name);
@@ -62,13 +66,14 @@ function status(record: QiRecord) {
 }
 export function qiRow(
 	change: FieldReviewChange | EntityReviewChange,
+	text: Awaited<Resources["qiText"]>,
 	templates?: QiOrderTemplates,
 ): ReviewRow {
 	const comparison = change.qi;
 	const record = comparison?.after ?? comparison?.before;
 	if (!record || !comparison) return presentReviewChange(change, templates);
 	const template = templates?.get(record.key);
-	const name = template ? qiName(record.key, template.name) : record.name;
+	const name = template ? qiName(record.key, template.name, text) : record.name;
 	const { field, before, after } = comparison;
 	function value(row: QiRecord | undefined) {
 		if (!row) return labels.absent;

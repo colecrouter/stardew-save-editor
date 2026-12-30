@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import BuildingSprite from "../../ui/art/BuildingSprite.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
-	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import AnimalCard from "./AnimalCard.svelte";
@@ -14,11 +15,14 @@
 		createBuildingDomain,
 	} from "./building-domain.ts";
 	import BuildingDetails from "./BuildingDetails.svelte";
-	import { useBuildingLabels } from "./i18n/building-labels.svelte.ts";
 
-	const { buildingLabel } = useBuildingLabels();
+	const resources = getResources();
 
-	const locationNames = locationNamesResource.use();
+	const { buildingLabel, buildingName } = $derived(
+		await resources.buildingLabels,
+	);
+
+	const locationNames = $derived(await resources.locationNames);
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -30,7 +34,7 @@
 			buildings?.buildings[0],
 	);
 	const domain = $derived(
-		selected ? createBuildingDomain(selected, model) : undefined,
+		selected ? createBuildingDomain(selected, model, buildingName) : undefined,
 	);
 	const ownerField = $derived(
 		createFarmerSelectionField(
@@ -77,7 +81,7 @@
 								<option value={row.id}>
 									{buildingLabel(row)} · {locationName(
 										row.location,
-										$locationNames,
+										locationNames,
 									)} · {index + 1}
 								</option>
 							{/each}
@@ -103,7 +107,7 @@
 
 						<span class="building-label">
 							<strong>{buildingLabel(row)}</strong>
-							<span>{locationName(row.location, $locationNames)}</span>
+							<span>{locationName(row.location, locationNames)}</span>
 							{#if row.animalHouse}
 								<small>{row.residents} / {row.capacity ?? "?"} animals</small>
 							{/if}
@@ -159,7 +163,7 @@
 
 		<div class="animals">
 			{#each buildings.unhoused as row (row.id)}
-				<AnimalCard animal={createAnimalDomain(row, model)} />
+				<AnimalCard animal={createAnimalDomain(row, model, buildingName)} />
 			{/each}
 		</div>
 	</section>

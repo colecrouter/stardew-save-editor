@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
-	import { qiText as qiTextResource } from "./game-text.ts";
 	import {
 		qiActivation,
 		qiDeadline,
@@ -24,7 +24,9 @@
 	import { qiOrderTemplatesResource } from "./qi-order-templates.ts";
 	import QuestNoticeBoard from "./QuestNoticeBoard.svelte";
 
-	const qiText = qiTextResource.use();
+	const resources = getResources();
+
+	const qiText = $derived(await resources.qiText);
 
 	interface Props {
 		model: EditorModel;
@@ -35,9 +37,9 @@
 	let search = $state("");
 	// Preserve the language in which the current query was typed. Switching
 	// back to English must not hide the selected notice or close its dialog.
-	let searchAliases = $state.raw<typeof $qiText>({});
+	let searchAliases = $state.raw<typeof qiText>({});
 	function updateSearch(value: string) {
-		searchAliases = $qiText;
+		searchAliases = qiText;
 		search = value;
 	}
 	// Keep the selected saved notice across the transition to catalog labels.
@@ -139,7 +141,7 @@
 {/if}
 
 {#snippet orderBoard(board: ReturnType<typeof presentQiOrders>, empty: string)}
-	{const domain = $derived(createQiOrderDomain(board, model, $qiText))}
+	{const domain = $derived(createQiOrderDomain(board, model, qiText))}
 	{const query = $derived(search.trim().toLowerCase())}
 	{const rows = $derived(
 		domain.rows.filter((row) => {
@@ -227,7 +229,7 @@
 						{:else if row.state === undefined && row.known}
 							<ConfirmAction
 								title={`Start ${row.name}?`}
-								description={qiActivation(row.eviction, $qiText)}
+								description={qiActivation(row.eviction, qiText)}
 								formatError={qiError}
 								label={`Make ${row.name} active`}
 								disabled={!row.acceptAvailable}

@@ -72,6 +72,7 @@ describe("inventory drag and equipment controls", () => {
 		const fixture = movementFixture();
 		const opened = await openTestEditor(fixture);
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			const before = await opened.model.snapshot();
 			expect(
@@ -137,6 +138,7 @@ describe("inventory drag and equipment controls", () => {
 		document.SaveGame.player.items[3] = boots;
 		const opened = await openTestEditor(document);
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			const before = await opened.model.snapshot();
 			await drag(
@@ -215,6 +217,7 @@ describe("inventory drag and equipment controls", () => {
 	it("uses touch pointer dragging without Move mode and cancels interrupted gestures without writes", async () => {
 		const opened = await openTestEditor(movementFixture());
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		const hit = vi.spyOn(document, "elementFromPoint");
 		try {
 			const source = page.getByRole("button", { name: "Slot 5: Parsnip" });
@@ -284,6 +287,7 @@ describe("inventory drag and equipment controls", () => {
 	it("ignores outside drops and preserves add/remove selection lineage through drag Undo", async () => {
 		const opened = await openTestEditor(movementFixture());
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			const before = (await opened.model.snapshot()).document;
 			await fireEvent(

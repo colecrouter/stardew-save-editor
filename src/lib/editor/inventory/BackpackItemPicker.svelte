@@ -1,22 +1,15 @@
 <script lang="ts">
 	import { untrack } from "svelte";
 
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import { searchCatalogChoices } from "./catalog-search.ts";
 	import type { CatalogChoice } from "./item-construction.svelte.ts";
-	import { useItemDescriptions } from "./item-descriptions.svelte.ts";
-	import {
-		displayItemName,
-		englishItemNames,
-		itemNames as itemNamesResource,
-	} from "./item-names.ts";
+	import { displayItemName, englishItemNames } from "./item-names.ts";
 
-	const itemNames = itemNamesResource.use();
-
-	const descriptions = useItemDescriptions();
+	const resources = getResources();
 
 	interface Props {
 		disabled?: boolean;
@@ -65,6 +58,7 @@
 			(kindLabels[a] ?? a).localeCompare(kindLabels[b] ?? b),
 		),
 	);
+	const names = $derived(await resources.itemNames);
 	// Share name/ID matching and ranking with catalog callers, while pagination
 	// keeps every match reachable without rendering the entire catalog at once.
 	const results = $derived(
@@ -72,8 +66,8 @@
 			query,
 			kind,
 			entries,
-			$itemNames,
-			$activeLanguage,
+			names,
+			resources.language,
 			englishItemNames.ready,
 		),
 	);
@@ -196,7 +190,7 @@
 						1–1 of 1 item
 					{:else}
 						{start + 1}–{start + visible.length} of {results.length.toLocaleString(
-							$activeLanguage,
+							resources.language,
 						)} items
 					{/if}
 				{:else}
@@ -214,7 +208,7 @@
 						<button
 							type="button"
 							class="item"
-							aria-label={`Preview ${displayItemName(entry, $itemNames)} (${entry.qualifiedId})`}
+							aria-label={`Preview ${displayItemName(entry, names)} (${entry.qualifiedId})`}
 							aria-pressed={selected?.id === entry.id}
 							onclick={() => {
 								selectedId = entry.id;
@@ -225,7 +219,7 @@
 							</span>
 							<span class="item-identity">
 								<span class="item-name">
-									{displayItemName(entry, $itemNames)}
+									{displayItemName(entry, names)}
 								</span>
 								<span class="item-id">{entry.qualifiedId}</span>
 							</span>
@@ -285,7 +279,7 @@
 						</div>
 						<div>
 							<!-- svelte-ignore a11y_no_noninteractive_tabindex (Long catalog names remain keyboard-readable within the reserved header.) -->
-							<h3 tabindex="0">{displayItemName(selected, $itemNames)}</h3>
+							<h3 tabindex="0">{displayItemName(selected, names)}</h3>
 							<p class="preview-id">{selected.qualifiedId}</p>
 						</div>
 					</div>
@@ -298,14 +292,14 @@
 						<div
 							class="description"
 							role="region"
-							aria-label={`${selected ? displayItemName(selected, $itemNames) : ""} description`}
+							aria-label={`${selected ? displayItemName(selected, names) : ""} description`}
 							tabindex={text ? 0 : undefined}
 						>
 							{text ?? ""}
 						</div>
 					{/snippet}
 
-					<ResourceView request={descriptions.promise}>
+					<ResourceView request={resources.itemDescriptions}>
 						{#snippet loading()}
 							{@render description(undefined)}
 						{/snippet}

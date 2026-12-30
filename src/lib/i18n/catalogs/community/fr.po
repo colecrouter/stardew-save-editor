@@ -239,7 +239,7 @@ msgstr "Aucun paquet enregistré pour cette salle."
 msgid "Unsupported saved bundles"
 msgstr "Paquets enregistrés non pris en charge"
 
-#. 0: ingredientLabel(moving.itemId, catalog.objects); 1: target + 1; 2: rows.length
+#. 0: ingredientLabel(itemNames, moving.itemId, catalog.objects); 1: target + 1; 2: rows.length
 #: src/lib/editor/community/CommunityRequirementsEditor.svelte
 msgid "{0} moved to requirement {1} of {2}."
 msgstr "{0} occupe désormais la position {1} sur {2}."
@@ -272,12 +272,12 @@ msgstr "Prix en or <0/>"
 msgid "Vault bundles are bought with gold. Only the price can change."
 msgstr "Les paquets du coffre-fort s’achètent avec de l’or. Seul le prix peut être modifié."
 
-#. 0: index + 1; 1: ingredientLabel(row.itemId, catalog.objects)
+#. 0: index + 1; 1: ingredientLabel(itemNames, row.itemId, catalog.objects)
 #: src/lib/editor/community/CommunityRequirementsEditor.svelte
 msgid "Requirement {0}: {1}"
 msgstr "Objet requis nº {0} : {1}"
 
-#. 0: index + 1; 1: ingredientLabel(row.itemId, catalog.objects)
+#. 0: index + 1; 1: ingredientLabel(itemNames, row.itemId, catalog.objects)
 #: src/lib/editor/community/CommunityRequirementsEditor.svelte
 msgid "Reorder requirement {0}: {1}"
 msgstr "Déplacer l’objet requis nº {0} : {1}"
@@ -717,7 +717,7 @@ msgstr "{0} × {1} ({2} ou mieux)"
 msgid "{0} × {1}"
 msgstr "{0} × {1}"
 
-#. 0: recordName(after); 1: caption
+#. 0: recordName(after, bundles); 1: caption
 #: src/lib/editor/community/i18n/history.svelte.ts
 msgid "{0} · {1}"
 msgstr "{0} · {1}"

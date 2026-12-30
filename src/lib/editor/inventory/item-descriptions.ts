@@ -1,5 +1,6 @@
-import { Data, Effect } from "effect";
+import { Data } from "effect";
 
+import { CommandResource } from "$lib/shared/command-resource.ts";
 import { ResourceRequest } from "$lib/shared/resource-request.ts";
 
 class ItemDescriptionsLoadError extends Data.TaggedError(
@@ -9,20 +10,27 @@ class ItemDescriptionsLoadError extends Data.TaggedError(
 }> {}
 
 /** Own the optional localized descriptions for every editor view that needs them. */
-class ItemDescriptions {
-	// Demand starts when a description region first awaits the text. Every
-	// consumer shares the same import and decoded lookup for this build.
-	// Keep the request cached even where Svelte does not memoize derived reads.
-	#request = new ResourceRequest<ReadonlyMap<string, string>>(() =>
-		import("$resources/item-descriptions").then(
-			({ default: descriptions }) => new Map(Object.entries(descriptions)),
-		),
-	);
+class ItemDescriptions extends CommandResource<
+	ReadonlyMap<string, string>,
+	ItemDescriptionsLoadError
+> {
+	constructor() {
+		// Demand starts when a description region first awaits the text. Every
+		// consumer shares the same import and decoded lookup for this build.
+		// Keep the request cached even where Svelte does not memoize derived reads.
+		super(
+			() =>
+				import("$resources/item-descriptions").then(
+					({ default: descriptions }) => new Map(Object.entries(descriptions)),
+				),
+			(cause) => new ItemDescriptionsLoadError({ cause }),
+		);
+	}
 
 	// Merge per key so incomplete French catalogs retain English coverage.
 	#french = new ResourceRequest<ReadonlyMap<string, string>>(async () => {
 		const [english, translated] = await Promise.all([
-			this.#request.promise,
+			this.promise,
 			import("$resources/item-descriptions-fr"),
 		]);
 		return new Map([...english, ...Object.entries(translated.default)]);
@@ -33,16 +41,6 @@ class ItemDescriptions {
 			? this.#french.promise.catch(() => this.promise)
 			: this.promise;
 	}
-
-	get promise() {
-		return this.#request.promise;
-	}
-
-	// A later command can await the same optional data at its own boundary.
-	readonly load = Effect.tryPromise({
-		try: () => this.promise,
-		catch: (cause) => new ItemDescriptionsLoadError({ cause }),
-	});
 }
 
 export const itemDescriptionsResource = new ItemDescriptions();

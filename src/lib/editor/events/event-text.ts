@@ -1,4 +1,4 @@
-import { frenchTable } from "$lib/i18n/resources.svelte.ts";
+import { localizedTable } from "$lib/i18n/resources.svelte.ts";
 import { ResourceRequest } from "$lib/shared/resource-request.ts";
 
 import { frenchLocationNames } from "../locations/location-names.ts";
@@ -22,18 +22,23 @@ const original: EventCopy = {
 
 // Venue fallbacks belong to the editorial catalog. Missing game keys must
 // not substitute English map labels for translated wiki captions.
-export const eventCopy = frenchTable<EventCopy>(async () => {
-	const [summaries, venues, names] = await Promise.all([
-		import("./translations/fr.json"),
-		import("./event-locations.ts"),
-		frenchLocationNames.promise.catch(() => ({})),
-	]);
-	return {
-		summaries: summaries.default,
-		venues: venues.frenchEventVenues(names),
-		characters: frenchCharacters,
-	};
-}, original);
+export const eventCopy = localizedTable<EventCopy>(
+	{
+		fr: async () => {
+			const [summaries, venues, names] = await Promise.all([
+				import("./translations/fr.json"),
+				import("./event-locations.ts"),
+				frenchLocationNames.promise.catch(() => ({})),
+			]);
+			return {
+				summaries: summaries.default,
+				venues: venues.frenchEventVenues(names),
+				characters: frenchCharacters,
+			};
+		},
+	},
+	original,
+);
 
 export function eventLocation(venue: string, copy: EventCopy) {
 	return copy.venues.get(venue) ?? venue;

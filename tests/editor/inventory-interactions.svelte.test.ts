@@ -50,6 +50,7 @@ it.each(["success", "failure"] as const)(
 				return result;
 			});
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			await startAdd(page.container);
 			await ready.promise;
@@ -93,6 +94,7 @@ it.each(["hidden", "unmounted"] as const)(
 				return result;
 			});
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			await startAdd(page.container);
 			await ready.promise;
@@ -120,7 +122,7 @@ it.each(["hidden", "unmounted"] as const)(
 it("accepts a keyboard click after touch drag while suppressing the synthetic pointer click", async () => {
 	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
-	const source = page.getByRole("button", { name: "Slot 5: Parsnip" });
+	const source = await page.findByRole("button", { name: "Slot 5: Parsnip" });
 	const destination = page.getByRole("button", { name: "Slot 4: Empty" });
 	const hit = vi
 		.spyOn(document, "elementFromPoint")
@@ -173,6 +175,7 @@ it("accepts a keyboard click after touch drag while suppressing the synthetic po
 it("releases a held touch drag's animation loop on unmount", async () => {
 	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
+	await page.findAllByRole("button", { name: /^Slot \d+:/ });
 	const frames = new Map<number, FrameRequestCallback>();
 	let next = 1;
 	const request = vi
@@ -223,15 +226,14 @@ it("keeps the selected slot and search when changing inventory language", async 
 	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
 	try {
-		const slot = page.getByRole("button", { name: "Slot 4: Empty" });
+		const slot = await page.findByRole("button", { name: "Slot 4: Empty" });
 		await fireEvent.click(slot);
 		const search = await page.findByRole("searchbox", { name: "Search items" });
 		await fireEvent.input(search, { target: { value: "(O)388" } });
 		activeLanguage.set("fr");
-		await tick();
-		expect(page.getByRole("button", { name: "Emplacement 4: Vide" })).toBe(
-			slot,
-		);
+		expect(
+			await page.findByRole("button", { name: "Emplacement 4: Vide" }),
+		).toBe(slot);
 		expect(page.getByRole("searchbox", { name: "Rechercher des objets" })).toBe(
 			search,
 		);
@@ -245,8 +247,9 @@ it("keeps the selected slot and search when changing inventory language", async 
 		const quantity = page.getByRole("spinbutton", { name: "Quantité" });
 		expect(page.getByRole("radio", { name: "Normale" })).toBeTruthy();
 		activeLanguage.set("en");
-		await tick();
-		expect(page.getByRole("spinbutton", { name: "Quantity" })).toBe(quantity);
+		expect(await page.findByRole("spinbutton", { name: "Quantity" })).toBe(
+			quantity,
+		);
 	} finally {
 		activeLanguage.set("en");
 		page.unmount();
@@ -259,7 +262,7 @@ it("retranslates a rejected quantity without replacing the input or resubmitting
 	const page = render(BackpackHarness, { model: opened.model });
 	try {
 		await fireEvent.click(
-			page.getByRole("button", { name: "Slot 5: Parsnip" }),
+			await page.findByRole("button", { name: "Slot 5: Parsnip" }),
 		);
 		const input = page.getByRole("spinbutton", { name: "Quantity" });
 		await fireEvent.input(input, { target: { value: "0" } });

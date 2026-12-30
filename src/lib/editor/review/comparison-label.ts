@@ -21,7 +21,7 @@ import {
 } from "../farm/i18n/building-history.svelte.ts";
 import { farmRow, farmTitle } from "../farm/i18n/history.svelte.ts";
 import { farmerRow, farmerTitle } from "../farmers/i18n/history.svelte.ts";
-import { inventoryRow, type Names } from "../inventory/i18n/history.svelte.ts";
+import { inventoryRow } from "../inventory/i18n/history.svelte.ts";
 import { inventoryTitle } from "../inventory/i18n/index.ts";
 import { mapRow, mapTitle } from "../locations/i18n/map-comparison.svelte.ts";
 import { petRow, petTitle } from "../pets/i18n/history.svelte.ts";
@@ -40,6 +40,7 @@ import {
 	relationshipsRow,
 	relationshipsTitle,
 } from "../relationships/i18n/history.svelte.ts";
+import type { Resources } from "../resources.svelte.ts";
 import type { ReviewChange, ReviewFeature } from "./review-contract.ts";
 import { presentReviewChange } from "./review-presentation.ts";
 
@@ -67,34 +68,59 @@ export function comparisonTitle(feature: ReviewFeature, fallback: string) {
 	return titles[feature]?.() ?? fallback;
 }
 
-// Dispatch on captured facts, never the English labels used by the report.
-// Unconverted features retain their existing presentation.
-export function comparisonRow(
-	change: ReviewChange,
-	names: Names,
-	templates?: QiOrderTemplates,
-) {
-	if ("item" in change) return inventoryRow(change, names);
-	if (change.appearance !== undefined) return appearanceRow(change);
-	if (change.recipe) return recipeRow(change);
-	if (change.community) return communityRow(change);
-	if (change.quest) return questRow(change);
-	if (change.qi) return qiRow(change, templates);
-	if (change.building) return buildingRow(change);
-	if (change.children) return childrenRow(change);
-	if (change.pregnancy) return pregnancyRow(change.pregnancy);
-	if (change.relationships) return relationshipsRow(change);
-	if (change.progress) return progressRow(change);
-	if (change.pet) return petRow(change);
-	if (change._tag === "FieldChanged") {
-		if (change.map) return mapRow(change.map, names);
-		if (change.character) return characterRow(change);
-		if (change.farmField !== undefined) return farmRow(change);
-		if (change.calendar) return calendarRow(change.calendar);
-		if (change.farmerField !== undefined) return farmerRow(change);
-	} else {
-		if (change.eventId !== undefined) return eventRow(change);
-		if (change.farmerHost !== undefined) return farmerRow(change);
+// Start related reads together so a row always uses one language snapshot.
+export class ComparisonLabels {
+	constructor(private readonly resources: Resources) {}
+	// Dispatch on captured facts, never the English labels used by the report.
+	// Unconverted features retain their existing presentation.
+	async row(change: ReviewChange, templates?: QiOrderTemplates) {
+		if ("item" in change)
+			return inventoryRow(change, await this.resources.inventoryNames);
+		if (change.appearance !== undefined) return appearanceRow(change);
+		if (change.recipe)
+			return recipeRow(await this.resources.recipeNames, change);
+		if (change.community) {
+			const [bundleNames, itemNames] = await Promise.all([
+				this.resources.bundleNames,
+				this.resources.itemNames,
+			]);
+			return communityRow(change, bundleNames, itemNames);
+		}
+		if (change.quest) return questRow(change, await this.resources.questLabels);
+		if (change.qi) return qiRow(change, await this.resources.qiText, templates);
+		if (change.building) {
+			const [buildingLabels, locationNames] = await Promise.all([
+				this.resources.buildingLabels,
+				this.resources.locationNames,
+			]);
+			return buildingRow(change, buildingLabels, locationNames);
+		}
+		if (change.children)
+			return childrenRow(change, await this.resources.inventoryNames);
+		if (change.pregnancy) return pregnancyRow(change.pregnancy);
+		if (change.relationships) return relationshipsRow(change);
+		if (change.progress)
+			return progressRow(change, await this.resources.itemNames);
+		if (change.pet) return petRow(change);
+		if (change._tag === "FieldChanged") {
+			if (change.map) {
+				const [itemNames, buildingLabels] = await Promise.all([
+					this.resources.itemNames,
+					this.resources.buildingLabels,
+				]);
+				return mapRow(change.map, itemNames, buildingLabels.buildingName);
+			}
+			if (change.character) return characterRow(change);
+			if (change.farmField !== undefined) return farmRow(change);
+			if (change.calendar) return calendarRow(change.calendar);
+			if (change.farmerField !== undefined)
+				return farmerRow(change, await this.resources.locationNames);
+		} else {
+			if (change.eventId !== undefined)
+				return eventRow(change, await this.resources.eventCopy);
+			if (change.farmerHost !== undefined)
+				return farmerRow(change, await this.resources.locationNames);
+		}
+		return presentReviewChange(change, templates);
 	}
-	return presentReviewChange(change, templates);
 }

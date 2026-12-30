@@ -26,11 +26,12 @@ import {
 export function createAnimalDomain(
 	view: ImmutableView<AnimalView>,
 	model: DomainEditPort,
+	buildingName: (key: string) => string,
 ) {
 	const base = {
 		available: view.supported,
-		reason: buildingReason(view.reason),
-		formatError: buildingError,
+		reason: buildingReason(view.reason, buildingName),
+		formatError: (error: unknown) => buildingError(error, buildingName),
 	};
 	const numeric = (
 		kind: "daysOwned" | "friendship" | "happiness" | "fullness",
@@ -116,16 +117,19 @@ export function createAnimalDomain(
 export function createBuildingDomain(
 	view: ImmutableView<BuildingView>,
 	model: DomainEditPort,
+	buildingName: (key: string) => string,
 ) {
 	return {
 		...view,
-		animals: view.animals.map((animal) => createAnimalDomain(animal, model)),
+		animals: view.animals.map((animal) =>
+			createAnimalDomain(animal, model, buildingName),
+		),
 		repair: bindImmediateField(
 			model,
 			{
 				key: `building:${view.id}:repair`,
 				label: repairLabel(),
-				formatError: buildingError,
+				formatError: (error: unknown) => buildingError(error, buildingName),
 				value: view.repaired,
 				available: view.supported && view.repaired !== undefined,
 			},

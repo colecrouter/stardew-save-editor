@@ -114,6 +114,7 @@ export function categoryNote(category: ImmutableView<ProgressCategory>) {
 		: category.note;
 }
 export function requirementLabel(
+	recipes: ReadonlyMap<string, string>,
 	category: string,
 	row: ImmutableView<ProgressRequirement>,
 	names: Readonly<Record<string, string>>,
@@ -129,7 +130,7 @@ export function requirementLabel(
 			return id !== undefined ? collectionName(id, name, names) : name;
 		case "cooking":
 		case "crafting":
-			return recipeName(category, name);
+			return recipeName(recipes, category, name);
 		case "skills": {
 			const skill = skillDefinitions.find((def) => def.label === name);
 			return skill ? skillLabel(skill.key) : name;

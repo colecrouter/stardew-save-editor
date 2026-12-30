@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -8,7 +9,6 @@
 	import NumberField from "../fields/NumberField.svelte";
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
-	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import {
 		appearanceCaption,
@@ -19,7 +19,9 @@
 	import { createPetAppearanceField, createPetFields } from "./pet-domain.ts";
 	import PetAppearanceIcon from "./PetAppearanceIcon.svelte";
 
-	const locationNames = locationNamesResource.use();
+	const resources = getResources();
+
+	const locationNames = $derived(await resources.locationNames);
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -78,7 +80,7 @@
 						</ResourceView>
 					{/if}
 
-					<p>{petSummary(pet, $locationNames)}</p>
+					<p>{petSummary(pet, locationNames)}</p>
 				</div>
 
 				<div class="fields">

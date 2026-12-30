@@ -4,11 +4,11 @@ export class ResourceRequest<T> {
 	#request: Promise<T> | undefined;
 	#value: T | undefined;
 
-	constructor(private readonly load: () => Promise<T>) {}
+	constructor(private readonly fetch: () => Promise<T>) {}
 
 	get promise(): Promise<T> {
 		if (this.#request) return this.#request;
-		const request = this.load().then(
+		const request = this.fetch().then(
 			(value) => {
 				// An earlier request may finish after the UI has explicitly retried.
 				if (this.#request === request) this.#value = value;

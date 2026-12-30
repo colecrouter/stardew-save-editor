@@ -1,6 +1,5 @@
 import { BuildingInvalid } from "../building-operations.ts";
 import type { BuildingReason } from "../building-reasons.ts";
-import { buildingName } from "./game-text.svelte.ts";
 
 const labels = $derived({
 	field: "Choose a valid animal field value.",
@@ -40,7 +39,10 @@ const labels = $derived({
 
 // Keep tier identifiers separate until display so open choices and
 // rejections follow language changes without changing their targets.
-export function buildingReason(reason: BuildingReason | undefined) {
+export function buildingReason(
+	reason: BuildingReason | undefined,
+	buildingName: (key: string) => string,
+) {
 	if (reason === undefined) return undefined;
 	if (typeof reason === "string") return labels[reason];
 	switch (reason.kind) {
@@ -59,9 +61,12 @@ export function buildingReason(reason: BuildingReason | undefined) {
 
 // Only translate a known rejection. Matching diagnostic text on a different
 // failure does not imply it came from a building command.
-export function buildingError(error: unknown): string {
+export function buildingError(
+	error: unknown,
+	buildingName: (key: string) => string,
+): string {
 	if (error instanceof BuildingInvalid)
-		return buildingReason(error.problem) ?? error.message;
+		return buildingReason(error.problem, buildingName) ?? error.message;
 	return typeof error === "object" && error !== null && "message" in error
 		? String(error.message)
 		: String(error);

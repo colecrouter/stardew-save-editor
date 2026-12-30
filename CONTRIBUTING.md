@@ -123,6 +123,21 @@ Resource declarations in `src/types` describe the JSON shape. In TypeScript,
 derive resource types from those declarations and keep decoded or UI types with
 their consumers.
 
+Use `ResourceRequest` for lazy imports and decoded indexes. When an Effect
+command also needs the data, use `CommandResource` with a domain error mapper.
+Its `.load` effect reads the same `.promise` as the UI at execution time, so a
+retry can start fresh after a failed import. Cache immutable game data across
+saves. Keep the selected language and mutable save state out of that cache.
+
+Only use `.required` inside synchronous code whose caller has already awaited
+the request. For tables needed by every editor snapshot, that boundary is
+`prepareProjectionResources` at file open. For localized labels, declare a
+`localizedTable` in its owner and expose a lazy derived promise on `Resources`
+in `src/lib/editor/resources.svelte.ts`. Capture `const resources = getResources()`
+during component initialization and read the promise reactively, for example
+`const names = $derived(await resources.itemNames)`. Keep the owner reference
+so language switches select a new promise without remounting the editor.
+
 Use the shared resource promise even when the UI can skip a loading indicator.
 For optional details such as icons, await the resource in the smallest part of
 the view that needs it and render that detail when it is ready. This keeps the

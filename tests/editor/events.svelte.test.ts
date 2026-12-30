@@ -27,6 +27,7 @@ async function openEvents() {
 	const opened = await openTestEditor(document);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	await fireEvent.click(page.getByRole("link", { name: "Events" }));
+	await page.findByRole("heading", { level: 1, name: "Events" });
 	return {
 		...opened,
 		page,

@@ -1,7 +1,7 @@
-import { Data, Effect } from "effect";
+import { Data } from "effect";
 import { readonly, writable } from "svelte/store";
 
-import { ResourceRequest } from "$lib/shared/resource-request.ts";
+import { CommandResource } from "$lib/shared/command-resource.ts";
 import type itemEntries from "$resources/iteminfo";
 import type { BigCraftable, Pants, RegularObject, Shirt } from "$types/items";
 
@@ -44,12 +44,21 @@ export class ItemMetadataLoadError extends Data.TaggedError(
 	}
 }
 
-class ItemMetadataResource {
-	#request = new ResourceRequest(() =>
-		Promise.all([import("$resources/iteminfo"), spriteDimensions.promise]).then(
-			([{ default: entries }]) => indexItemMetadata(entries),
-		),
-	);
+class ItemMetadataResource extends CommandResource<
+	ItemMetadata,
+	ItemMetadataLoadError
+> {
+	constructor() {
+		// Both presentation and commands need the same indexed entries and sprite geometry.
+		super(
+			() =>
+				Promise.all([
+					import("$resources/iteminfo"),
+					spriteDimensions.promise,
+				]).then(([{ default: entries }]) => indexItemMetadata(entries)),
+			(cause) => new ItemMetadataLoadError({ cause }),
+		);
+	}
 
 	// Consumers with a failed view can observe an explicit retry without
 	// invalidating a successful catalog or restarting an in-flight request.
@@ -59,18 +68,6 @@ class ItemMetadataResource {
 	retry() {
 		this.#retryVersion.update((version) => version + 1);
 	}
-
-	get promise() {
-		// The first UI region or command that needs metadata starts the request.
-		// Later consumers share the same indexes, including across save sessions.
-		return this.#request.promise;
-	}
-
-	// Capture the same request that a Svelte consumer awaits, when the Effect runs.
-	readonly load = Effect.tryPromise({
-		try: () => this.promise,
-		catch: (cause) => new ItemMetadataLoadError({ cause }),
-	});
 }
 
 export const itemMetadataResource = new ItemMetadataResource();

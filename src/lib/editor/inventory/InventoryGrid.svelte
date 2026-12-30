@@ -1,14 +1,13 @@
 <script lang="ts">
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import { emptySlotLabel } from "./i18n/index.ts";
 	import type { createInventoryDrag } from "./inventory-drag.svelte.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
-	import {
-		displayItemName,
-		itemNames as itemNamesResource,
-	} from "./item-names.ts";
+	import { displayItemName } from "./item-names.ts";
 
-	const itemNames = itemNamesResource.use();
+	const resources = getResources();
 
 	interface Props {
 		/** Numbered slots in display order, including empty slots that can receive a drop. */
@@ -39,6 +38,7 @@
 		drag,
 		onclick,
 	}: Props = $props();
+	const names = $derived(await resources.itemNames);
 </script>
 
 <div
@@ -51,7 +51,7 @@
 	{#each slots as item (item.entityId)}
 		<InventorySlotButton
 			{item}
-			label={`${slotPrefix ?? "Slot"} ${item.slot + 1}: ${item.empty ? emptySlotLabel() : displayItemName(item, $itemNames)}`}
+			label={`${slotPrefix ?? "Slot"} ${item.slot + 1}: ${item.empty ? emptySlotLabel() : displayItemName(item, names)}`}
 			active={activeId === item.entityId}
 			picked={pickedIds.includes(item.entityId)}
 			dimmed={isDimmed(item)}

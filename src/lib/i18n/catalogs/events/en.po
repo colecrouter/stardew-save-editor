@@ -185,7 +185,7 @@ msgctxt "Status of one event"
 msgid "Not seen"
 msgstr "Not seen"
 
-#. 0: eventText(event, copy.current).name; 1: id
+#. 0: eventText(event, copy).name; 1: id
 #: src/lib/editor/events/i18n/history.svelte.ts
 msgid "{0} (#{1})"
 msgstr "{0} (#{1})"

@@ -1,3 +1,4 @@
+import type { Resources } from "../../resources.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -8,7 +9,6 @@ import {
 	type ReviewRow,
 } from "../../review/review-presentation.ts";
 import type { QuestReview } from "../quest-review.ts";
-import { journalName } from "./quest-labels.svelte.ts";
 
 const labels = $derived({
 	title: "Quest journal",
@@ -21,7 +21,10 @@ const labels = $derived({
 export function questTitle() {
 	return labels.title;
 }
-export function questHistory(detail: QuestReview) {
+export function questHistory(
+	detail: QuestReview,
+	{ journalName }: Awaited<Resources["questLabels"]>,
+) {
 	const name = journalName(detail);
 	if (detail.action === "complete") return `Complete ${name}`;
 	if (detail.action === "remove") return `Remove ${name}`;
@@ -29,6 +32,7 @@ export function questHistory(detail: QuestReview) {
 }
 export function questRow(
 	change: FieldReviewChange | EntityReviewChange,
+	{ journalName }: Awaited<Resources["questLabels"]>,
 ): ReviewRow {
 	const quest = change.quest;
 	if (!quest) return presentReviewChange(change);

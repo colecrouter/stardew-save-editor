@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import { createImmediateFieldController } from "../fields/immediate-field.svelte.ts";
@@ -10,17 +11,11 @@
 	import { createInventoryQuantityFields } from "./inventory-domain.ts";
 	import { inventoryQualities } from "./inventory-policy.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
-	import { useItemDescriptions } from "./item-descriptions.svelte.ts";
-	import {
-		displayItemName,
-		itemNames as itemNamesResource,
-	} from "./item-names.ts";
+	import { displayItemName } from "./item-names.ts";
 	import ItemPropertyControls from "./ItemPropertyControls.svelte";
 	import QualityBadge from "./QualityBadge.svelte";
 
-	const itemNames = itemNamesResource.use();
-
-	const descriptions = useItemDescriptions();
+	const resources = getResources();
 
 	interface Props {
 		disabled?: boolean;
@@ -63,6 +58,7 @@
 	// inspector never decodes save records or guesses at missing property defaults.
 	const itemFields = $derived(item.properties);
 	const qualities = inventoryQualities;
+	const names = $derived(await resources.itemNames);
 </script>
 
 <section
@@ -76,7 +72,7 @@
 	<header>
 		<div class="large-icon"><BackpackItemVisual visual={item.visual} /></div>
 		<div>
-			<h2>{displayItemName(item, $itemNames)}</h2>
+			<h2>{displayItemName(item, names)}</h2>
 			<!-- Chest location labels can include a name from the save. -->
 			<p
 				class="slot-label"
@@ -91,7 +87,7 @@
 	<!-- Optional text only loads for known items with a description key. -->
 	{const descriptionKey = $derived(item.descriptionKey)}
 	{#if descriptionKey}
-		<ResourceView request={descriptions.promise}>
+		<ResourceView request={resources.itemDescriptions}>
 			{#snippet ready(catalog)}
 				{const description = $derived(catalog.get(descriptionKey))}
 

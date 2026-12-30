@@ -3,6 +3,7 @@
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
 	import {
 		type BuildingSprites,
@@ -12,9 +13,7 @@
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 	import TileViewport from "$lib/ui/viewport/TileViewport.svelte";
 
-	import { useBuildingLabels } from "../farm/i18n/building-labels.svelte.ts";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import type { FlooringPlacementTile } from "./flooring.ts";
 	import {
 		type FarmGroupOperation,
@@ -38,9 +37,7 @@
 	import type { TerrainMarker } from "./terrain.ts";
 	import { clumpFrame, type WorldFrame } from "./world-art.ts";
 
-	const { buildingLabel } = useBuildingLabels();
-
-	const itemNames = itemNamesResource.use();
+	const resources = getResources();
 
 	let {
 		map,
@@ -91,8 +88,15 @@
 		toolbar?: Snippet;
 	} = $props();
 
-	let viewport: ReturnType<typeof TileViewport>;
-	let background: HTMLCanvasElement;
+	const { buildingLabel, buildingName } = $derived(
+		await resources.buildingLabels,
+	);
+
+	const itemNames = $derived(await resources.itemNames);
+
+	// Canvas bindings can arrive after the localized scene resolves.
+	let viewport = $state<ReturnType<typeof TileViewport>>();
+	let background = $state<HTMLCanvasElement>();
 	const keyboardHintId = $props.id();
 	let mapFocused = $state(false);
 	let cursor = $state.raw<MapTile>();
@@ -304,21 +308,21 @@
 	);
 
 	$effect(() => {
-		background.getContext("2d")?.drawImage(map.canvas, 0, 0);
+		background?.getContext("2d")?.drawImage(map.canvas, 0, 0);
 	});
 
 	$effect(() => {
 		// Tracking the selection itself allows reselecting a list row to reveal
 		// it again. Camera movement and republished marker data stay untracked.
-		if (!selection) return;
+		if (!selection || !viewport) return;
 		untrack(() => {
-			if (selectedTile) viewport.revealTile(selectedTile);
+			if (selectedTile) viewport?.revealTile(selectedTile);
 		});
 	});
 
 	/** Focus the map after an inspector action starts keyboard picking. */
 	export function focusMap() {
-		viewport.focus();
+		viewport?.focus();
 	}
 
 	function tapTile(tile: MapTile) {
@@ -399,7 +403,7 @@
 		const item =
 			markers.find(({ x, y }) => x === tile.x && y === tile.y)?.object ??
 			furnitureAtTile(location.furniture ?? [], tile)[0];
-		if (item) return inspectionItemLabel(item, $itemNames);
+		if (item) return inspectionItemLabel(item, itemNames);
 
 		// Footprints can span multiple tiles. Give buildings precedence over
 		// the terrain beneath them, just as for the visible map.
@@ -420,7 +424,7 @@
 		mapFocused = focused;
 		// Start at the current selection when possible, or at the visible
 		// center. The cursor can then move independently of the selection.
-		if (focused) cursor ??= selectedTile ?? viewport.centerTile();
+		if (focused && viewport) cursor ??= selectedTile ?? viewport.centerTile();
 	}
 
 	function mapEditKey(event: KeyboardEvent) {
@@ -430,13 +434,14 @@
 		} else if (event.key === /* @wc-ignore */ "Enter") {
 			event.preventDefault();
 			// Holding Enter must not pick both corners or repeat an activation.
-			if (!event.repeat) tapTile(cursor ?? viewport.centerTile());
+			if (!event.repeat && viewport) tapTile(cursor ?? viewport.centerTile());
 		}
 	}
 
 	function stepTile(direction: MapTile) {
 		// Reveal newly focused tiles without changing the selection or
 		// destination preview. Enter shares the same dispatch as a pointer tap.
+		if (!viewport) return false;
 		const current = cursor ?? viewport.centerTile();
 		const tile = {
 			x: Math.min(map.width - 1, Math.max(0, current.x + direction.x)),
@@ -610,7 +615,7 @@
 						style:height={`${item.height * map.tileSize}px`}
 					>
 						<span class="footprint-label">
-							{inspectionItemLabel(item, $itemNames)}
+							{inspectionItemLabel(item, itemNames)}
 						</span>
 					</div>
 				{/if}
@@ -889,7 +894,12 @@
 			<strong>
 				{#if placement.members.length === 1 && placement.members[0]}
 					{const name = $derived(
-						memberLabel(placement.members[0], location, $itemNames),
+						memberLabel(
+							placement.members[0],
+							location,
+							itemNames,
+							buildingName,
+						),
 					)}
 					{placement.operation === "move" ? `Move ${name}` : `Copy ${name}`}
 				{:else}
@@ -936,7 +946,7 @@
 		<button
 			class="study-kit study-button"
 			type="button"
-			onclick={() => viewport.zoomFromCenter(0.8)}
+			onclick={() => viewport?.zoomFromCenter(0.8)}
 			aria-label="Zoom out"
 			title="Zoom out"
 		>
@@ -945,7 +955,7 @@
 		<button
 			class="study-kit study-button"
 			type="button"
-			onclick={() => viewport.fit()}
+			onclick={() => viewport?.fit()}
 			aria-label="Fit map"
 			title="Fit map"
 		>
@@ -954,7 +964,7 @@
 		<button
 			class="study-kit study-button"
 			type="button"
-			onclick={() => viewport.zoomFromCenter(1.25)}
+			onclick={() => viewport?.zoomFromCenter(1.25)}
 			aria-label="Zoom in"
 			title="Zoom in"
 		>

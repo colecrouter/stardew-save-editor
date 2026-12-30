@@ -42,6 +42,7 @@ const itemTypes: Record<
 	W: "MeleeWeapon",
 };
 function presentItem(
+	items: Readonly<Record<string, string>>,
 	catalog: ItemMetadata | undefined,
 	itemId: string,
 	quantity: number,
@@ -83,7 +84,7 @@ function presentItem(
 		name:
 			presentation.name === "Unknown item"
 				? unknownItem(itemId)
-				: bundleItemName(presentation),
+				: bundleItemName(items, presentation),
 		visual: presentation.visual,
 		quantity,
 		quality,
@@ -128,6 +129,7 @@ function bundleSeal(
 	};
 }
 export function createCommunityBundle(
+	items: Readonly<Record<string, string>>,
 	port: DomainEditPort,
 	bundle: ImmutableView<CommunityBundleView>,
 	catalog: ItemMetadata | undefined,
@@ -163,6 +165,7 @@ export function createCommunityBundle(
 			...requirement,
 			qualityLabel: bundleQuality(requirement.quality),
 			...presentItem(
+				items,
 				catalog,
 				requirement.itemId,
 				requirement.quantity,
@@ -174,6 +177,7 @@ export function createCommunityBundle(
 		})),
 		rewardItem: bundle.reward
 			? presentItem(
+					items,
 					catalog,
 					bundle.reward.itemId,
 					bundle.reward.quantity,
@@ -192,6 +196,7 @@ export function createCommunityBundle(
 }
 /** Membership and project commands are whole transactions; donations consume no inventory items or gold. */
 export function createCommunityDomain(
+	items: Readonly<Record<string, string>>,
 	port: DomainEditPort,
 	view: ImmutableView<CommunityView>,
 	catalog: ItemMetadata | undefined,
@@ -229,7 +234,7 @@ export function createCommunityDomain(
 			port.commands.transact(setCommunityProgress({ type: "theater", value })),
 		// Resolve only visible bundle presentation in the panel, not every global revision.
 		bundle: (bundle: ImmutableView<CommunityBundleView>) =>
-			createCommunityBundle(port, bundle, catalog),
+			createCommunityBundle(items, port, bundle, catalog),
 	};
 }
 export type CommunityBundleDomain = ReturnType<typeof createCommunityBundle>;

@@ -27,7 +27,7 @@ msgstr "Type inconnu"
 msgid "Not found in the save"
 msgstr "Introuvable dans la sauvegarde"
 
-#. 0: animal.nameFallback === "missing" ? "Not found in the save" \\: locationName(animal.location, $locationNames)
+#. 0: animal.nameFallback === "missing" ? "Not found in the save" \\: locationName(animal.location, locationNames)
 #: src/lib/editor/farm/AnimalCard.svelte
 msgid "Outside · {0}"
 msgstr "Dehors · {0}"
@@ -198,7 +198,7 @@ msgstr "Chargement des types d’animaux…"
 msgid "Animal types could not be loaded."
 msgstr "Impossible de charger les types d’animaux."
 
-#. 0: cost.gold.toLocaleString($activeLanguage)
+#. 0: cost.gold.toLocaleString(resources.language)
 #: src/lib/editor/farm/BuildingDetails.svelte
 msgid "{0}g"
 msgstr "{0} po"

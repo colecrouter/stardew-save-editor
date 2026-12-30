@@ -17,9 +17,13 @@ export function mapTitle() {
 	return captions.title;
 }
 
-function occupant(value: MapComparison["before"], names: Names) {
+function occupant(
+	value: MapComparison["before"],
+	names: Names,
+	buildingName: (key: string) => string,
+) {
 	if (!value) return "—";
-	if (value.kind === "building") return buildingLabel(value);
+	if (value.kind === "building") return buildingLabel(value, buildingName);
 	if (value.kind === "item") return displayItemName(value, names);
 	const name = terrainLabel(value.marker);
 	if (value.moisture === undefined) return name;
@@ -28,7 +32,11 @@ function occupant(value: MapComparison["before"], names: Names) {
 	return `${name} · Moisture state ${value.moisture}`;
 }
 
-export function mapRow(map: MapComparison, names: Names) {
+export function mapRow(
+	map: MapComparison,
+	names: Names,
+	buildingName: (key: string) => string,
+) {
 	// Keep large area edits compact without inventing a rectangular selection.
 	const first = map.tiles[0];
 	const count = map.tiles.length;
@@ -45,7 +53,7 @@ export function mapRow(map: MapComparison, names: Names) {
 	return {
 		label: captions[map.layer],
 		context,
-		before: occupant(map.before, names),
-		after: occupant(map.after, names),
+		before: occupant(map.before, names, buildingName),
+		after: occupant(map.after, names, buildingName),
 	};
 }

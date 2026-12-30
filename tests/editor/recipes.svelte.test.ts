@@ -47,7 +47,9 @@ it("groups cooked counts and preserves the edited farmer through selection", asy
 	try {
 		opened = await openRecipes();
 		const { page, model, hostId } = opened;
-		const count = page.getByRole("spinbutton", { name: "Fried Egg cooked" });
+		const count = await page.findByRole("spinbutton", {
+			name: "Fried Egg cooked",
+		});
 		expect(requireInstance(count, HTMLInputElement).value).toBe("5");
 		await fireEvent.focus(count);
 		const description = page.getByRole("region", {

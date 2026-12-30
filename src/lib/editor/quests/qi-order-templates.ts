@@ -1,6 +1,6 @@
-import { Data, Effect } from "effect";
+import { Data } from "effect";
 
-import { ResourceRequest } from "$lib/shared/resource-request.ts";
+import { CommandResource } from "$lib/shared/command-resource.ts";
 import type templates from "$resources/qiquests";
 
 export type QiOrderTemplate = (typeof templates)[number];
@@ -12,24 +12,16 @@ class QiOrderTemplatesLoadError extends Data.TaggedError(
 	cause: unknown;
 }> {}
 
-class QiOrderTemplatesResource {
-	// The board and its commands share one ordered index. The first consumer
-	// starts the request, independently of opening a save.
-	#request = new ResourceRequest<QiOrderTemplates>(() =>
+// The board and its commands share one ordered index. The first consumer
+// starts the request, independently of opening a save.
+export const qiOrderTemplatesResource = new CommandResource<
+	QiOrderTemplates,
+	QiOrderTemplatesLoadError
+>(
+	() =>
 		import("$resources/qiquests").then(
 			({ default: entries }) =>
 				new Map(entries.map((entry) => [entry.questKey, entry])),
 		),
-	);
-
-	get promise() {
-		return this.#request.promise;
-	}
-
-	readonly load = Effect.tryPromise({
-		try: () => this.promise,
-		catch: (cause) => new QiOrderTemplatesLoadError({ cause }),
-	});
-}
-
-export const qiOrderTemplatesResource = new QiOrderTemplatesResource();
+	(cause) => new QiOrderTemplatesLoadError({ cause }),
+);

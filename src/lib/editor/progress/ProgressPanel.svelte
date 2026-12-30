@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
-	import { activeLanguage } from "../../i18n/active-language.ts";
 	import { hasOwnKey } from "../../shared/unknown.ts";
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
@@ -14,13 +14,11 @@
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import { readItemVisual } from "../inventory/item-presentation.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import EditorPanelLink from "../workspace/EditorPanelLink.svelte";
-	import { achievementText as achievementTextResource } from "./achievement-text.ts";
 	import AchievementIcon from "./AchievementIcon.svelte";
 	import CollectionPanel from "./CollectionPanel.svelte";
 	import {
@@ -38,8 +36,11 @@
 	} from "./progress-spoilers.ts";
 	import ProgressMeter from "./ProgressMeter.svelte";
 
-	const itemNames = itemNamesResource.use();
-	const achievementText = achievementTextResource.use();
+	const resources = getResources();
+	const recipes = $derived(await resources.recipeNames);
+
+	const itemNames = $derived(await resources.itemNames);
+	const achievementText = $derived(await resources.achievementText);
 
 	let {
 		model,
@@ -84,7 +85,7 @@
 	let tab = $state("perfection");
 	// Retain the names used when the search was entered, but always recheck
 	// concealment before consulting either language's achievement text.
-	let searchText = $state.raw<typeof $achievementText>({});
+	let searchText = $state.raw<typeof achievementText>({});
 	let search = $state("");
 	let filter = $state("all");
 	// Progress opens on Perfection, so the diagnostic request starts here.
@@ -164,7 +165,7 @@
 	// Round downward so a near-complete score cannot display as 100%. Bounds
 	// remain distinct when uncertainty exists even if their formatted text matches.
 	const percent = (value: number) =>
-		(Math.floor(value * 100) / 100).toLocaleString($activeLanguage, {
+		(Math.floor(value * 100) / 100).toLocaleString(resources.language, {
 			maximumFractionDigits: 2,
 		});
 </script>
@@ -434,7 +435,9 @@
 						<ul class="requirements">
 							{#each category.requirements.filter((row) => row.status !== "complete") as row (row.id ?? row.name)}
 								<li>
-									<span>{requirementLabel(category.id, row, $itemNames)}</span>
+									<span>
+										{requirementLabel(recipes, category.id, row, itemNames)}
+									</span>
 
 									<span class="muted">
 										{row.status === "unknown"
@@ -519,7 +522,7 @@
 			(award) =>
 				(concealedAchievement(award, hideSpoilers)
 					? "Hidden achievement"
-					: `${award.name} ${award.description} ${$achievementText[award.id]?.name ?? ""} ${$achievementText[award.id]?.description ?? ""} ${searchText[award.id]?.name ?? ""} ${searchText[award.id]?.description ?? ""}`
+					: `${award.name} ${award.description} ${achievementText[award.id]?.name ?? ""} ${achievementText[award.id]?.description ?? ""} ${searchText[award.id]?.name ?? ""} ${searchText[award.id]?.description ?? ""}`
 				)
 					.toLowerCase()
 					.includes(search.trim().toLowerCase()) &&
@@ -579,7 +582,7 @@
 					placeholder="Name or requirement"
 					bind:value={search}
 					oninput={() => {
-						searchText = $achievementText;
+						searchText = achievementText;
 					}}
 				/>
 			{/snippet}
@@ -617,7 +620,7 @@
 		{#each awards as award (award.id)}
 			{const concealed = $derived(concealedAchievement(award, hideSpoilers))}
 			{const text = $derived(
-				concealed ? award : ($achievementText[award.id] ?? award),
+				concealed ? award : (achievementText[award.id] ?? award),
 			)}
 			<li class={{ earned: award.recorded === true }}>
 				<span
@@ -674,7 +677,7 @@
 							]}
 						>
 							{award.value !== undefined && award.target !== undefined
-								? `${Math.min(award.value, award.target).toLocaleString($activeLanguage)} / ${award.target.toLocaleString($activeLanguage)} — `
+								? `${Math.min(award.value, award.target).toLocaleString(resources.language)} / ${award.target.toLocaleString(resources.language)} — `
 								: ""}{awardStatus(award.status)}
 						</p>
 

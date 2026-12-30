@@ -1,4 +1,4 @@
-import { fromStore } from "svelte/store";
+import type { EditorLocale } from "$lib/i18n/languages.ts";
 
 import { questSources, questText } from "../game-text.ts";
 import type { QuestReference } from "../quest-data.ts";
@@ -48,48 +48,43 @@ export interface JournalTitle {
 	readonly untitled: boolean;
 	readonly unknown?: boolean;
 }
-// Compare source and translation in the same scope, even if only one
-// of the two optional catalogs has arrived yet.
-export function useQuestLabels() {
-	return questLabels(questSources.use(), questText.use());
-}
-function questLabels(
-	original: typeof questSources.app,
-	localized: typeof questText.app,
-) {
-	const sources = fromStore(original);
-	const translated = fromStore(localized);
-	// A mod may replace just one field of a vanilla quest. Translate only
-	// unchanged game text and keep generated objectives and custom names intact.
-	function questCopy(
-		id: string | null | undefined,
-		field: "title" | "description" | "objective" | "rewardDescription",
-		saved: string,
-	) {
-		if (
-			id == null ||
-			id === "" ||
-			saved === "" ||
-			sources.current[id]?.[field] !== saved
-		)
-			return saved;
-		const text = translated.current[id]?.[field];
-		return text === undefined || text === "" ? saved : text;
-	}
-	function journalName(row: JournalTitle) {
-		if (row.untitled)
-			return row.unknown === true ? missing.unknown : missing.untitled;
-		return questCopy(row.id, "title", row.title);
-	}
-	function followUps(refs: readonly QuestReference[]) {
-		return refs
-			.map(({ id, title }) =>
-				title === undefined ? `Quest #${id}` : questCopy(id, "title", title),
+// Match original and translated fields against one language snapshot.
+export const questLabels = {
+	async forLanguage(language: EditorLocale) {
+		const [sources, translated] = await Promise.all([
+			questSources.forLanguage(language),
+			questText.forLanguage(language),
+		]);
+		// A mod may replace just one field of a vanilla quest. Translate only
+		// unchanged game text and keep generated objectives and custom names intact.
+		function questCopy(
+			id: string | null | undefined,
+			field: "title" | "description" | "objective" | "rewardDescription",
+			saved: string,
+		) {
+			if (
+				id == null ||
+				id === "" ||
+				saved === "" ||
+				sources[id]?.[field] !== saved
 			)
-			.join(", ");
-	}
+				return saved;
+			const text = translated[id]?.[field];
+			return text === undefined || text === "" ? saved : text;
+		}
+		function journalName(row: JournalTitle) {
+			if (row.untitled)
+				return row.unknown === true ? missing.unknown : missing.untitled;
+			return questCopy(row.id, "title", row.title);
+		}
+		function followUps(refs: readonly QuestReference[]) {
+			return refs
+				.map(({ id, title }) =>
+					title === undefined ? `Quest #${id}` : questCopy(id, "title", title),
+				)
+				.join(", ");
+		}
 
-	return { questCopy, journalName, followUps };
-}
-
-export const { journalName } = questLabels(questSources.app, questText.app);
+		return { questCopy, journalName, followUps };
+	},
+};

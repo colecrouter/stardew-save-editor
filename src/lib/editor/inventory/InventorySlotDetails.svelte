@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -15,12 +16,9 @@
 	} from "./inventory-slot.ts";
 	import type { InventoryView } from "./inventory-views.ts";
 	import { itemConstructionResource } from "./item-construction.svelte.ts";
-	import {
-		displayItemName,
-		itemNames as itemNamesResource,
-	} from "./item-names.ts";
+	import { displayItemName } from "./item-names.ts";
 
-	const itemNames = itemNamesResource.use();
+	const resources = getResources();
 
 	interface Props {
 		model: EditorModel;
@@ -47,6 +45,7 @@
 			selected?.entityId
 		);
 	}
+	const names = $derived(await resources.itemNames);
 </script>
 
 {#if selectedOwner && selected && !selected.empty}
@@ -95,7 +94,7 @@
 				canFocusSearch={canFocusPicker}
 				onadd={(id) => {
 					const entry = catalog.catalogChoices.find((item) => item.id === id);
-					return actions.add(id, entry && displayItemName(entry, $itemNames));
+					return actions.add(id, entry && displayItemName(entry, names));
 				}}
 				disabled={actions.blocked}
 			/>

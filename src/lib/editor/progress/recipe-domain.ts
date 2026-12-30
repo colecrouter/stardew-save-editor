@@ -14,6 +14,7 @@ import { type RecipeFarmerView, setRecipe } from "./recipe-operations.ts";
 
 /** Capture recipe/farmer identity before queued work can outlive page selection. */
 export function createRecipeDomain(
+	recipes: ReadonlyMap<string, string>,
 	view: ImmutableView<RecipeFarmerView>,
 	kind: RecipeKind,
 	model: DomainEditPort,
@@ -22,7 +23,7 @@ export function createRecipeDomain(
 		...view,
 		reason: recipeIssue(view.issue),
 		rows: view[kind].map((row) => {
-			const displayName = recipeName(kind, row.name);
+			const displayName = recipeName(recipes, kind, row.name);
 			const countKey = `recipes:${JSON.stringify([view.farmerId, kind, row.outputId ?? row.name, "count"])}`;
 			const count = bindImmediateField(
 				model,

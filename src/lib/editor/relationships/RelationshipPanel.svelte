@@ -3,6 +3,7 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { SvelteMap } from "svelte/reactivity";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -21,7 +22,7 @@
 	import GiftRecommendationRows, {
 		type GiftGuidance,
 	} from "./GiftRecommendationRows.svelte";
-	import { giftName, giftNames } from "./i18n/gifts.svelte.ts";
+	import { giftName } from "./i18n/gifts.svelte.ts";
 	import {
 		relationshipError,
 		relationshipRestrictions,
@@ -31,12 +32,14 @@
 	import { relationshipMatches } from "./relationship-gifts.ts";
 	import RelationshipGifts from "./RelationshipGifts.svelte";
 	import RelationshipHearts from "./RelationshipHearts.svelte";
-	import { villagerDescriptions } from "./villager-descriptions.ts";
 	import VillagerPortrait from "./VillagerPortrait.svelte";
 	import { Villagers } from "./Villagers.ts";
 
+	const resources = getResources();
+	const giftNames = $derived(await resources.giftNames);
+
 	// French descriptions adapt the same wiki introductions as the English dataset.
-	const descriptions = villagerDescriptions.use();
+	const descriptions = $derived(await resources.villagerDescriptions);
 
 	interface Props {
 		model: EditorModel;
@@ -102,9 +105,9 @@
 				.filter((row) => villagerName(row.name).toLowerCase().includes(needle))
 				.map((row) => row.name),
 		);
-		const labels = new SvelteMap($giftNames);
+		const labels = new SvelteMap(giftNames);
 		const group = /* @wc-ignore */ "Any book";
-		labels.set(group, giftName(group, $giftNames));
+		labels.set(group, giftName(group, giftNames));
 		searchGifts = labels;
 	}
 	function matchingRows(tastes?: GiftTastes) {
@@ -118,7 +121,7 @@
 					search,
 					tastes,
 					(item) =>
-						giftName(item, $giftNames).toLowerCase().includes(needle) ||
+						giftName(item, giftNames).toLowerCase().includes(needle) ||
 						searchGifts.get(item)?.toLowerCase().includes(needle) === true,
 				),
 		);
@@ -395,7 +398,7 @@
 					<details class="about">
 						<summary>About {name}</summary>
 						<p>
-							{$descriptions.get(row.name) ??
+							{descriptions.get(row.name) ??
 								Villagers.get(row.name)?.description}
 						</p>
 					</details>

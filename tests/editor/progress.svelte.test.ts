@@ -363,7 +363,7 @@ it("keeps localized achievement and collection searches open and translates the 
 	try {
 		activeLanguage.set("fr");
 		await page.findByRole("heading", { name: "Recettes de cuisine réalisées" });
-		await fireEvent.click(page.getByRole("tab", { name: "Succès" }));
+		await fireEvent.click(await page.findByRole("tab", { name: "Succès" }));
 		await page.findByText("Débutant");
 		const search = page.getByRole("searchbox", {
 			name: "Rechercher un succès",

@@ -1,5 +1,4 @@
-import { fromStore } from "svelte/store";
-
+import type { Resources } from "../../resources.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -9,10 +8,9 @@ import {
 	type ReviewRow,
 } from "../../review/review-presentation.ts";
 import type { EventReview } from "../event-review.ts";
-import { eventCopy, eventText } from "../event-text.ts";
+import { eventText } from "../event-text.ts";
 import { VanillaEventsById } from "../Events.ts";
 
-const copy = fromStore(eventCopy.app);
 const labels = $derived({
 	title: "Events",
 	// Each side describes one event. The Events filter describes several.
@@ -26,20 +24,24 @@ export function eventTitle() {
 
 // Use the same catalog as the editor, retaining the ID to distinguish
 // similarly named scenes and to identify events missing from the wiki.
-function eventLabel(id: string) {
+function eventLabel(id: string, copy: Awaited<Resources["eventCopy"]>) {
 	const event = VanillaEventsById.get(id);
 	return event
-		? /* @wc-include */ `${eventText(event, copy.current).name} (#${id})`
+		? /* @wc-include */ `${eventText(event, copy).name} (#${id})`
 		: `Event ${id}`;
 }
 
-export function eventHistory(detail: EventReview) {
-	const title = eventLabel(detail.id);
+export function eventHistory(
+	detail: EventReview,
+	copy: Awaited<Resources["eventCopy"]>,
+) {
+	const title = eventLabel(detail.id, copy);
 	return detail.seen ? `Mark ${title} as seen` : `Mark ${title} as not seen`;
 }
 
 export function eventRow(
 	change: EntityReviewChange | FieldReviewChange,
+	copy: Awaited<Resources["eventCopy"]>,
 ): ReviewRow {
 	// The seen list models membership, not whether a cutscene was played.
 	// Leave any unrelated field changes to the generic renderer.
@@ -50,7 +52,7 @@ export function eventRow(
 		return presentReviewChange(change);
 	const added = change._tag === /* @wc-ignore */ "EntityAdded";
 	return {
-		label: eventLabel(change.eventId),
+		label: eventLabel(change.eventId, copy),
 		context: change.subject,
 		before: added ? labels.unseen : labels.seen,
 		after: added ? labels.seen : labels.unseen,

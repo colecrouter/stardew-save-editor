@@ -1,3 +1,4 @@
+import type { Resources } from "../../resources.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -25,10 +26,11 @@ export function childrenHistory({ name, newName }: ChildrenReview) {
 
 export function childrenRow(
 	change: FieldReviewChange | EntityReviewChange,
+	{ items, places }: Awaited<Resources["inventoryNames"]>,
 ): ReviewRow {
 	const child = change.children;
 	if (!child) return presentReviewChange(change);
-	const context = childHome(child.home);
+	const context = childHome(child.home, places);
 	if (change._tag !== /* @wc-ignore */ "FieldChanged") {
 		const added = change._tag === /* @wc-ignore */ "EntityAdded";
 		const name = child.name === "" ? labels.child : child.name;
@@ -66,7 +68,7 @@ export function childrenRow(
 			case /* @wc-ignore */ "Development stage":
 				return l.stages[Number(v)] ?? String(v);
 			case /* @wc-ignore */ "Hat":
-				if (hat) return savedHat(hat);
+				if (hat) return savedHat(hat, items);
 		}
 		return String(v);
 	}

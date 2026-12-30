@@ -3,6 +3,8 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { untrack } from "svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -13,10 +15,12 @@
 	import { createCommunityDomain } from "./community-domain.ts";
 	import CommunityBundleCard from "./CommunityBundleCard.svelte";
 	import { communityFeedback } from "./i18n/errors.svelte.ts";
-	import { bundleNames } from "./i18n/labels.svelte.ts";
 	import JojaProjectBoard from "./JojaProjectBoard.svelte";
 
-	const names = bundleNames.use();
+	const resources = getResources();
+	const itemNames = $derived(await resources.itemNames);
+
+	const names = $derived(await resources.bundleNames);
 
 	let { model }: { model: EditorModel } = $props();
 	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
@@ -24,10 +28,11 @@
 	const domain = $derived(
 		view.current
 			? createCommunityDomain(
+					itemNames,
 					model,
 					view.current.community,
 					itemMetadata.current,
-					$names,
+					names,
 				)
 			: undefined,
 	);

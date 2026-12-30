@@ -38,6 +38,7 @@ it("groups relationship typing and shares selection with Character without retar
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Relationships" }));
+		await page.findByRole("heading", { level: 1, name: "Relationships" });
 		const points = requireInstance(
 			page.getByRole("spinbutton", {
 				name: "Abigail points",
@@ -92,6 +93,7 @@ it("groups relationship typing and shares selection with Character without retar
 		).toBe("2");
 		await opened.model.commands.undo();
 		await fireEvent.click(page.getByRole("link", { name: "Relationships" }));
+		await page.findByRole("heading", { level: 1, name: "Relationships" });
 		await fireEvent.change(
 			requireInstance(
 				page.getByRole("combobox", { name: "Farmer" }),
@@ -171,6 +173,7 @@ it("keeps absent villagers disabled until added and confirms individual removal"
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Relationships" }));
+		await page.findByRole("heading", { level: 1, name: "Relationships" });
 		const points = () =>
 			requireInstance(
 				page.getByRole("spinbutton", {
@@ -227,6 +230,7 @@ it("retains the active gift search and rejected friendship across a language cha
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Relationships" }));
+		await page.findByRole("heading", { level: 1, name: "Relationships" });
 		const search = page.getByRole("searchbox", {
 			name: "Search villagers or gifts",
 		});

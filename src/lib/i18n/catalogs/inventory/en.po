@@ -254,7 +254,7 @@ msgstr "Item type"
 msgid "1–1 of 1 item"
 msgstr "1–1 of 1 item"
 
-#. 0: start + 1; 1: start + visible.length; 2: results.length.toLocaleString( $activeLanguage, )
+#. 0: start + 1; 1: start + visible.length; 2: results.length.toLocaleString( resources.language, )
 #: src/lib/editor/inventory/BackpackItemPicker.svelte
 msgid "{0}–{1} of {2} items"
 msgstr "{0}–{1} of {2} items"
@@ -263,7 +263,7 @@ msgstr "{0}–{1} of {2} items"
 msgid "No items found"
 msgstr "No items found"
 
-#. 0: displayItemName(entry, $itemNames); 1: entry.qualifiedId
+#. 0: displayItemName(entry, names); 1: entry.qualifiedId
 #: src/lib/editor/inventory/BackpackItemPicker.svelte
 msgid "Preview {0} ({1})"
 msgstr "Preview {0} ({1})"
@@ -293,7 +293,7 @@ msgstr "Try another name or ID, or choose a different item type. Specialized ite
 msgid "Item preview"
 msgstr "Item preview"
 
-#. 0: selected ? displayItemName(selected, $itemNames) \\: ""
+#. 0: selected ? displayItemName(selected, names) \\: ""
 #: src/lib/editor/inventory/BackpackItemPicker.svelte
 msgid "{0} description"
 msgstr "{0} description"
@@ -638,7 +638,7 @@ msgstr "Transfer one item to {0}"
 msgid "Transfer {0} items to {1}"
 msgstr "Transfer {0} items to {1}"
 
-#. 0: displayItemName(edit, names)
+#. 0: displayItemName(edit, names.items)
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Change container to {0}"
 msgstr "Change container to {0}"

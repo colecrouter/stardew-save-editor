@@ -1,14 +1,9 @@
-import { fromStore } from "svelte/store";
-
 import { FieldValidationError } from "../../fields/field.ts";
-import { displayItemName, itemNames } from "../../inventory/item-names.ts";
+import { displayItemName } from "../../inventory/item-names.ts";
 import { locationLabel } from "../../locations/i18n/labels.svelte.ts";
-import { locationNames } from "../../locations/location-names.ts";
+import type { Resources } from "../../resources.svelte.ts";
 import type { ChildView } from "../children-data.ts";
 import { ChildRenameInvalid } from "../children-operations.ts";
-
-const places = fromStore(locationNames.app);
-const items = fromStore(itemNames.app);
 
 const labels = $derived({
 	unknownHome: "Unknown home",
@@ -55,18 +50,20 @@ export function childLabels() {
 	return labels;
 }
 
-export function childHome(id: string | undefined) {
-	return id === undefined
-		? labels.unknownHome
-		: locationLabel(id, places.current);
+export function childHome(
+	id: string | undefined,
+	places: Awaited<Resources["locationNames"]>,
+) {
+	return id === undefined ? labels.unknownHome : locationLabel(id, places);
 }
 
 // Only names known to come from game data may change with the locale.
-export function savedHat(hat: ChildView["hat"]) {
+export function savedHat(
+	hat: ChildView["hat"],
+	items: Awaited<Resources["itemNames"]>,
+) {
 	if (!hat.present) return labels.noHat;
-	return hat.unknown === true
-		? labels.unknownHat
-		: displayItemName(hat, items.current);
+	return hat.unknown === true ? labels.unknownHat : displayItemName(hat, items);
 }
 
 // A failed command can outlive a language switch. Keep unknown diagnostics intact.

@@ -3,6 +3,8 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { onDestroy } from "svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -24,13 +26,9 @@
 	import type { InventorySlotView } from "../inventory/inventory-views.ts";
 	import InventoryGrid from "../inventory/InventoryGrid.svelte";
 	import InventorySlotDetails from "../inventory/InventorySlotDetails.svelte";
-	import {
-		displayItemName,
-		itemNames as itemNamesResource,
-	} from "../inventory/item-names.ts";
+	import { displayItemName } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import QualityBadge from "../inventory/QualityBadge.svelte";
-	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import {
@@ -42,8 +40,10 @@
 	import { createStorageDomain, searchStorage } from "./storage-domain.ts";
 	import { storageTypes } from "./storage-policy.ts";
 
-	const itemNames = itemNamesResource.use();
-	const locationNames = locationNamesResource.use();
+	const resources = getResources();
+
+	const itemNames = $derived(await resources.itemNames);
+	const locationNames = $derived(await resources.locationNames);
 
 	interface Props {
 		model: EditorModel;
@@ -59,7 +59,7 @@
 			.filter(
 				(owner) => onlyOwnerId === undefined || owner.ownerId === onlyOwnerId,
 			)
-			.map((owner) => storageOwner(owner, $itemNames, $locationNames)),
+			.map((owner) => storageOwner(owner, itemNames, locationNames)),
 	);
 	let search = $state("");
 	let location = $state("");
@@ -76,10 +76,10 @@
 	const containersId = `${token}-containers`;
 	// Keep the names available when the query was typed as aliases. Otherwise
 	// switching away from French could silently discard the current batch.
-	let searchNames = $state.raw<typeof $itemNames>({});
+	let searchNames = $state.raw<typeof itemNames>({});
 	const matches = $derived(
 		searchStorage(owners, search, (item) => [
-			displayItemName(item, $itemNames),
+			displayItemName(item, itemNames),
 			displayItemName(item, searchNames),
 		]),
 	);
@@ -371,7 +371,7 @@
 					type="search"
 					bind:value={search}
 					oninput={() => {
-						searchNames = $itemNames;
+						searchNames = itemNames;
 					}}
 					placeholder="Item name or ID"
 					onkeydown={(event) => {
@@ -394,7 +394,7 @@
 					>
 						<option value="">All locations</option>
 						{#each locations as name (name)}
-							<option value={name}>{locationName(name, $locationNames)}</option>
+							<option value={name}>{locationName(name, locationNames)}</option>
 						{/each}
 					</select>
 				{/snippet}
@@ -516,7 +516,7 @@
 							<div>
 								<h2 data-sentry-mask="">{owner.name}</h2>
 								<small>
-									{locationName(owner.location, $locationNames)} · {owner.slots.filter(
+									{locationName(owner.location, locationNames)} · {owner.slots.filter(
 										(item) => !item.empty,
 									).length}/{owner.capacity ?? owner.slots.length} occupied
 								</small>
@@ -549,7 +549,7 @@
 										disabled={owner.slots.filter((item) => !item.empty).length >
 											type.capacity}
 									>
-										{storageTypeName(type, $itemNames)} · {type.capacity} slots
+										{storageTypeName(type, itemNames)} · {type.capacity} slots
 									</option>
 								{/each}
 							</select>

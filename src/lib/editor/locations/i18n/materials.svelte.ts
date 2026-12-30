@@ -1,24 +1,14 @@
-import { derived, fromStore } from "svelte/store";
-
 import { seasonName } from "../../calendar/i18n/calendar.svelte.ts";
-import { itemNames } from "../../inventory/item-names.ts";
 import type { RemovalGroup } from "../removal.ts";
 import type { soilActions } from "../soil.ts";
 
 // Only palette entries use this index. Saved records require an exact
 // description key and the custom-name checks in displayItemName.
-const materials = fromStore(
-	derived(itemNames.app, (names) => {
-		const index = new Map<string, string>();
-		for (const [key, value] of Object.entries(names)) {
-			const name = key.split("\t")[2];
-			if (name !== undefined) index.set(name, value);
-		}
-		return index;
-	}),
-);
-export function materialName(name: string) {
-	return materials.current.get(name) ?? name;
+export function materialName(
+	materials: ReadonlyMap<string, string>,
+	name: string,
+) {
+	return materials.get(name) ?? name;
 }
 export function seedSeason(value: string) {
 	const key = value.toLowerCase();
@@ -59,7 +49,10 @@ export function removalLabel(id: RemovalGroup) {
 	return groups[id];
 }
 // Species are tree choices, even where a fruit item shares the name.
-export function vegetationName(name: string) {
+export function vegetationName(
+	materials: ReadonlyMap<string, string>,
+	name: string,
+) {
 	switch (name) {
 		case /* @wc-ignore */ "Oak":
 			return "Oak";
@@ -90,7 +83,7 @@ export function vegetationName(name: string) {
 		case /* @wc-ignore */ "Mango":
 			return "Mango";
 		default:
-			return materialName(name);
+			return materialName(materials, name);
 	}
 }
 // Flooring IDs are terrain materials, distinct from inventory IDs.

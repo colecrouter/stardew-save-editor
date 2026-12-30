@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
@@ -17,7 +18,9 @@
 	import type { ProgressCollectionsFarmer } from "./progress-collections.ts";
 	import ProgressMeter from "./ProgressMeter.svelte";
 
-	const itemNames = itemNamesResource.use();
+	const resources = getResources();
+
+	const itemNames = $derived(await resources.itemNames);
 
 	let {
 		model,
@@ -30,7 +33,7 @@
 	} = $props();
 	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
 	// Keep results for a localized query mounted when the active language changes.
-	let searchNames = $state.raw<typeof $itemNames>({});
+	let searchNames = $state.raw<typeof itemNames>({});
 	let search = $state("");
 	let filter = $state("all");
 	let limit = $state(24);
@@ -78,7 +81,7 @@
 	const rows = $derived(
 		entries.filter(
 			(row) =>
-				`${row.name} ${row.id} ${collectionName(row.id, row.name, $itemNames)} ${collectionName(row.id, row.name, searchNames)}`
+				`${row.name} ${row.id} ${collectionName(row.id, row.name, itemNames)} ${collectionName(row.id, row.name, searchNames)}`
 					.toLowerCase()
 					.includes(search.trim().toLowerCase()) &&
 				(filter === "all" ||
@@ -96,7 +99,7 @@
 				presentation: collectionPresentation(row.id, itemMetadata.current),
 			}))
 			.filter((row) =>
-				`${row.presentation.name ?? ""} ${row.id} ${collectionName(row.id, row.presentation.name ?? "", $itemNames)} ${collectionName(row.id, row.presentation.name ?? "", searchNames)}`
+				`${row.presentation.name ?? ""} ${row.id} ${collectionName(row.id, row.presentation.name ?? "", itemNames)} ${collectionName(row.id, row.presentation.name ?? "", searchNames)}`
 					.toLowerCase()
 					.includes(search.trim().toLowerCase()),
 			),
@@ -191,7 +194,7 @@
 						placeholder="Item name or ID"
 						value={search}
 						oninput={(event) => {
-							searchNames = $itemNames;
+							searchNames = itemNames;
 							search = event.currentTarget.value;
 							limit = 24;
 							otherLimit = 24;
@@ -276,7 +279,7 @@
 						<div>
 							<strong>
 								{row.presentation.name
-									? collectionName(row.id, row.presentation.name, $itemNames)
+									? collectionName(row.id, row.presentation.name, itemNames)
 									: "Unknown item"}
 							</strong>
 							<small>Item ID: {row.id}</small>

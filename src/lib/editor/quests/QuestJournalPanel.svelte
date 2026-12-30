@@ -2,6 +2,7 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -14,7 +15,6 @@
 		type JournalTitle,
 		questFeedback,
 		questReason,
-		useQuestLabels,
 	} from "./i18n/quest-labels.svelte.ts";
 	import { previewQuestFollowUps } from "./quest-data.ts";
 	import { createQuestDomain } from "./quest-domain.ts";
@@ -22,7 +22,11 @@
 	import QuestNoticeBoard from "./QuestNoticeBoard.svelte";
 	import { storyQuestsResource } from "./story-quests.ts";
 
-	const { followUps, journalName, questCopy } = useQuestLabels();
+	const resources = getResources();
+
+	const { followUps, journalName, questCopy } = $derived(
+		await resources.questLabels,
+	);
 
 	interface Props {
 		model: EditorModel;

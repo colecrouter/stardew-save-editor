@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Combobox } from "bits-ui";
 
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -16,12 +16,13 @@
 	import {
 		displayItemName,
 		englishItemNames,
-		itemNames as itemNamesResource,
 	} from "../inventory/item-names.ts";
 	import type { ChildView } from "./children-data.ts";
 	import { childLabels, savedHat } from "./i18n/children.svelte.ts";
 
-	const itemNames = itemNamesResource.use();
+	const resources = getResources();
+
+	const itemNames = $derived(await resources.itemNames);
 
 	let {
 		hat,
@@ -82,7 +83,7 @@
 
 	// Saved/empty choices participate in text filtering too, so keyboard search
 	// lands on the first matching hat rather than an unrelated preservation action.
-	const saved = $derived(savedHat(hat));
+	const saved = $derived(savedHat(hat, itemNames));
 	const keepLabel = $derived(`Keep saved hat · ${saved}`);
 	const labels = $derived(childLabels());
 	const showKeep = $derived(
@@ -95,7 +96,7 @@
 		value === "remove"
 			? labels.noHat
 			: selected
-				? displayItemName(selected, $itemNames)
+				? displayItemName(selected, itemNames)
 				: saved,
 	);
 	const visual = $derived(
@@ -191,21 +192,21 @@
 												query,
 												/* @wc-ignore */ "Hat",
 												choices,
-												$itemNames,
-												$activeLanguage,
+												itemNames,
+												resources.language,
 												englishItemNames.ready,
 											),
 										)}
 										{#each shown as choice (choice.id)}
 											<Combobox.Item
 												value={`catalog:${choice.id}`}
-												label={displayItemName(choice, $itemNames)}
+												label={displayItemName(choice, itemNames)}
 												class="hat-option"
 											>
 												<BackpackItemVisual visual={choice.visual} />
 
 												<span>
-													{displayItemName(choice, $itemNames)}
+													{displayItemName(choice, itemNames)}
 													<small>{choice.qualifiedId}</small>
 												</span>
 											</Combobox.Item>

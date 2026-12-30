@@ -2,29 +2,37 @@ import { fromStore } from "svelte/store";
 
 import { ObjectCategory } from "$lib/game/item-constants.ts";
 import { activeLanguage } from "$lib/i18n/active-language.ts";
-import { frenchTable } from "$lib/i18n/resources.svelte.ts";
+import { localizedTable } from "$lib/i18n/resources.svelte.ts";
 
 import { qualityLabel } from "../../inventory/i18n/labels.svelte.ts";
 import { itemDescriptionKey } from "../../inventory/item-description-key.ts";
 import type { ItemMetadata } from "../../inventory/item-metadata.ts";
-import { displayItemName, itemNames } from "../../inventory/item-names.ts";
+import { displayItemName } from "../../inventory/item-names.ts";
 import { objectKey } from "../community-ingredients.ts";
 import { CCRoom } from "../communityCenterData.ts";
 
 // Bundle definitions store internal names. Keep custom names and unavailable
 // translations visible verbatim, even while a French resource is loading.
 const language = fromStore(activeLanguage);
-const names = fromStore(itemNames.app);
-export const bundleNames = frenchTable(
-	async () => (await import("$resources/bundle-names-fr")).default,
+
+export const bundleNames = localizedTable(
+	{
+		fr: async () => (await import("$resources/bundle-names-fr")).default,
+	},
 	{},
 );
-const bundles = fromStore(bundleNames.app);
-export function bundleName(name: string, table = bundles.current) {
+
+export function bundleName(
+	name: string,
+	table: Readonly<Record<string, string>>,
+) {
 	return Object.hasOwn(table, name) ? (table[name] ?? name) : name;
 }
-export function bundleItemName(item: Parameters<typeof displayItemName>[0]) {
-	return displayItemName(item, names.current);
+export function bundleItemName(
+	names: Readonly<Record<string, string>>,
+	item: Parameters<typeof displayItemName>[0],
+) {
+	return displayItemName(item, names);
 }
 export function goldPrice(amount: number) {
 	return /* @wc-include */ `${amount.toLocaleString(language.current)}g`;
@@ -51,10 +59,14 @@ export function categoryName(id: string) {
 }
 // Review retains the object's original name alongside its saved ID. Use
 // the same key as the picker without keeping the full catalog in history.
-export function reviewItemName(id: string, name: string | undefined) {
+export function reviewItemName(
+	names: Readonly<Record<string, string>>,
+	id: string,
+	name: string | undefined,
+) {
 	if (/^-\d+$/.test(id)) return categoryName(id);
 	if (name === undefined) return unknownItem(id);
-	return bundleItemName({
+	return bundleItemName(names, {
 		name,
 		descriptionKey: itemDescriptionKey({
 			_type: /* @wc-ignore */ "Object",
@@ -64,6 +76,7 @@ export function reviewItemName(id: string, name: string | undefined) {
 	});
 }
 export function ingredientLabel(
+	names: Readonly<Record<string, string>>,
 	id: string,
 	objects: ItemMetadata["objects"] | undefined,
 ) {
@@ -71,7 +84,7 @@ export function ingredientLabel(
 	const key = objectKey(id);
 	const object = objects?.get(key);
 	return object
-		? bundleItemName({
+		? bundleItemName(names, {
 				name: object.name,
 				descriptionKey: itemDescriptionKey(object),
 			})

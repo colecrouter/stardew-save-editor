@@ -1,4 +1,4 @@
-import { buildingName } from "../../farm/i18n/game-text.svelte.ts";
+import type { Resources } from "../../resources.svelte.ts";
 import type { MapReview } from "../map-review.ts";
 import { materialName } from "./materials.svelte.ts";
 
@@ -6,12 +6,16 @@ const labels = $derived({ mixed: "Remove farm obstacles and flooring" });
 
 // Resolve names at display time so the same receipt works in history and
 // in Undo and Redo notices after a language switch.
-export function mapHistory({ edit }: MapReview) {
+export function mapHistory(
+	materials: ReadonlyMap<string, string>,
+	{ edit }: MapReview,
+	{ buildingName }: Awaited<Resources["buildingLabels"]>,
+) {
 	if ("name" in edit) {
 		const name =
 			edit.action === "building"
 				? buildingName(edit.name)
-				: materialName(edit.name);
+				: materialName(materials, edit.name);
 		return `Place ${name}`;
 	}
 	// Each action owns its full phrase, including the noun the count modifies.

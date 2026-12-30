@@ -92,11 +92,12 @@ export function memberLabel(
 	member: FarmMoveMember,
 	location: LocationInspection,
 	names: Names,
+	buildingName: (key: string) => string = (key) => key,
 ) {
 	const { index, kind } = member;
 	if (kind === "building") {
 		const building = location.buildings?.find((row) => row.index === index);
-		return building ? buildingLabel(building) : member.name;
+		return building ? buildingLabel(building, buildingName) : member.name;
 	}
 	if (kind === "object" || kind === "furniture") {
 		const item =

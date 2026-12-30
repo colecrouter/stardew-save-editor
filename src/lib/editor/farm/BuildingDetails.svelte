@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Result } from "effect";
 
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import BuildingSprite from "../../ui/art/BuildingSprite.svelte";
@@ -20,8 +20,6 @@
 		type ItemMetadata,
 		itemMetadataResource,
 	} from "../inventory/item-metadata.ts";
-	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
-	import { locationNames as locationNamesResource } from "../locations/location-names.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import type { UnplacedItem } from "./animal-buildings.ts";
@@ -42,20 +40,19 @@
 		buildingError,
 		buildingReason,
 	} from "./i18n/building-errors.svelte.ts";
-	import {
-		describeUnplaced,
-		useBuildingLabels,
-	} from "./i18n/building-labels.svelte.ts";
+	import { describeUnplaced } from "./i18n/building-labels.svelte.ts";
+
+	const resources = getResources();
 
 	const {
 		buildingLabel,
 		buildingName,
 		buildingDescription,
 		animalType: typeLabel,
-	} = useBuildingLabels();
+	} = $derived(await resources.buildingLabels);
 
-	const itemNames = itemNamesResource.use();
-	const locationNames = locationNamesResource.use();
+	const itemNames = $derived(await resources.itemNames);
+	const locationNames = $derived(await resources.locationNames);
 
 	let {
 		building,
@@ -152,7 +149,7 @@
 			<div>
 				<h2>{title}</h2>
 				<p class="location">
-					{locationName(building.location, $locationNames)}
+					{locationName(building.location, locationNames)}
 				</p>
 				{#if building.animalHouse}
 					<p class="capacity">
@@ -244,7 +241,7 @@
 			title="Read-only building"
 			tone="warning"
 		>
-			<p>{buildingReason(building.reason)}</p>
+			<p>{buildingReason(building.reason, buildingName)}</p>
 		</StudyAlert>
 	{/if}
 	{#if building.construction || building.upgrading}
@@ -262,7 +259,7 @@
 			tone="danger"
 			live="assertive"
 		>
-			<p>{buildingError(error)}</p>
+			<p>{buildingError(error, buildingName)}</p>
 		</StudyAlert>
 	{/if}
 	<!-- Report positions identify occurrences: separate failures may have identical text. -->
@@ -272,7 +269,7 @@
 			tone="warning"
 			live="polite"
 		>
-			<p>{describeUnplaced(notice, $itemNames)}</p>
+			<p>{describeUnplaced(notice, itemNames)}</p>
 		</StudyAlert>
 	{/each}
 	{#if building.repaired !== undefined}
@@ -297,7 +294,7 @@
 						<option
 							value={buildingName(row.name)}
 							disabled={!!row.reason}
-							title={buildingReason(row.reason)}
+							title={buildingReason(row.reason, buildingName)}
 						>
 							{buildingName(row.name)}
 						</option>
@@ -351,7 +348,7 @@
 				</StudyAlert>
 			</details>
 			{#if selectedTier?.reason}
-				<p role="status">{buildingReason(selectedTier.reason)}</p>
+				<p role="status">{buildingReason(selectedTier.reason, buildingName)}</p>
 			{/if}
 		</form>
 	{/if}
@@ -407,7 +404,9 @@
 								inside, happy and fed; no gold is deducted.
 							</p>
 							{#if building.adoptionReason}
-								<p role="status">{buildingReason(building.adoptionReason)}</p>
+								<p role="status">
+									{buildingReason(building.adoptionReason, buildingName)}
+								</p>
 							{/if}
 							<div class="adoption-fields">
 								<label>
@@ -427,7 +426,7 @@
 												disabled={!row.allowed}
 											>
 												{row.reason
-													? `${typeLabel(row.type)} · ${buildingReason(row.reason)}`
+													? `${typeLabel(row.type)} · ${buildingReason(row.reason, buildingName)}`
 													: typeLabel(row.type)}
 											</option>
 										{/each}
@@ -491,7 +490,7 @@
 	{const cost = $derived(buildingConstructionCost(guidance, catalog))}
 	<div class="materials">
 		{#if cost.gold}
-			<span>{cost.gold.toLocaleString($activeLanguage)}g</span>
+			<span>{cost.gold.toLocaleString(resources.language)}g</span>
 		{/if}
 
 		{#each cost.materials as material (material.name)}
@@ -499,13 +498,13 @@
 			     The item ID distinguishes materials sharing a display name. -->
 			{const data = $derived(catalog?.byName.get(material.name))}
 			{const label = $derived(
-				(data && $itemNames[itemDescriptionKey(data)]) ?? material.name,
+				(data && itemNames[itemDescriptionKey(data)]) ?? material.name,
 			)}
 
 			<StudyTooltip
 				informative
 				text={label}
-				aria-label={`${material.amount.toLocaleString($activeLanguage)} ${label}`}
+				aria-label={`${material.amount.toLocaleString(resources.language)} ${label}`}
 				class="material"
 			>
 				{#if material.visual}
@@ -514,7 +513,7 @@
 					<span>{label}</span>
 				{/if}
 
-				<span>{material.amount.toLocaleString($activeLanguage)}</span>
+				<span>{material.amount.toLocaleString(resources.language)}</span>
 			</StudyTooltip>
 		{/each}
 	</div>

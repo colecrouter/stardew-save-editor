@@ -1,32 +1,25 @@
 import { expect, it, vi } from "vitest";
 
-import { activeLanguage } from "$lib/i18n/active-language.ts";
-import { frenchTable, localizedNames } from "$lib/i18n/resources.svelte.ts";
+import { localizedNames, localizedTable } from "$lib/i18n/resources.svelte.ts";
 import { ResourceRequest } from "$lib/shared/resource-request.ts";
 
-it("shares pending translations and ignores late formatter results after a switch", async () => {
+it("shares pending translations without changing a separate language request", async () => {
 	const pending = Promise.withResolvers<string>();
 	const load = vi.fn<() => Promise<string>>(() => pending.promise);
-	const table = frenchTable(load, "source");
-	const values: string[] = [];
-	const unsubscribe = table.app.subscribe((value) => values.push(value));
-	try {
-		expect(load).not.toHaveBeenCalled();
-		activeLanguage.set("fr");
-		const request = table.forLanguage("fr");
-		expect(load).toHaveBeenCalledTimes(1);
-		activeLanguage.set("en");
-		pending.resolve("traduit");
-		await request;
-		expect(values).toEqual(["source"]);
-		// Revisiting French can publish the cached translation synchronously.
-		activeLanguage.set("fr");
-		expect(values).toEqual(["source", "traduit"]);
-		expect(load).toHaveBeenCalledTimes(1);
-	} finally {
-		unsubscribe();
-		activeLanguage.set("en");
-	}
+	const table = localizedTable({ fr: load }, "source");
+	expect(load).not.toHaveBeenCalled();
+	const first = table.forLanguage("fr");
+	const second = table.forLanguage("fr");
+	expect(load).toHaveBeenCalledTimes(1);
+	const english = table.forLanguage("en");
+	pending.resolve("traduit");
+	expect(await Promise.all([first, second, english])).toEqual([
+		"traduit",
+		"traduit",
+		"source",
+	]);
+	expect(await table.forLanguage("fr")).toBe("traduit");
+	expect(load).toHaveBeenCalledTimes(1);
 });
 
 it("retries a missing name table without downloading its English base again", async () => {

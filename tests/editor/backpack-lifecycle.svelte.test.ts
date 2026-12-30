@@ -16,6 +16,7 @@ describe("backpack catalog workflow", () => {
 		const loading = Promise.withResolvers<typeof catalog>();
 		const opened = await openTestEditor(backpackFixture());
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		const request = vi
 			.spyOn(itemConstructionResource, "catalogPromise", "get")
 			.mockReturnValue(loading.promise);
@@ -104,6 +105,7 @@ describe("backpack catalog workflow", () => {
 		});
 		const opened = await openTestEditor(original);
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			const before = (await opened.model.snapshot()).document;
 			await fireEvent.click(

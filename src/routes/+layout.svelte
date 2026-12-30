@@ -4,8 +4,8 @@
 	import { beforeNavigate } from "$app/navigation";
 	import { asset, resolve } from "$app/paths";
 	import { page, updated } from "$app/state";
+	import { provideResources } from "$lib/editor/resources.svelte.ts";
 	import { activeLanguage } from "$lib/i18n/active-language.ts";
-	import { provideResources } from "$lib/i18n/resources.svelte.ts";
 
 	let { children } = $props();
 	// The editor's section routes share the root workspace layout and styling.

@@ -1,7 +1,7 @@
 import { fromStore } from "svelte/store";
 
 import { activeLanguage } from "../../../i18n/active-language.ts";
-import { locationNames } from "../../locations/location-names.ts";
+import type { Resources } from "../../resources.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -15,15 +15,13 @@ import { locationName } from "../../storage/i18n/labels.svelte.ts";
 import type { BuildingReview } from "../building-review.ts";
 import {
 	animalLabel,
-	buildingLabel,
 	genderLabel,
 	repairLabel,
 	residentName,
 } from "./building-labels.svelte.ts";
-import { animalType, buildingName } from "./game-text.svelte.ts";
 
 const language = fromStore(activeLanguage);
-const places = fromStore(locationNames.app);
+
 const labels = $derived({
 	title: "Buildings and animals",
 	building: /* @wc-context: Farm structure */ "Building",
@@ -44,7 +42,10 @@ export function buildingTitle() {
 
 // Each entry uses its original name and destination. The game identifiers
 // follow the active language, while the player's chosen name stays literal.
-export function buildingHistory({ edit }: BuildingReview) {
+export function buildingHistory(
+	{ edit }: BuildingReview,
+	{ buildingName, animalType }: Awaited<Resources["buildingLabels"]>,
+) {
 	switch (edit.kind) {
 		case "upgrade":
 			return `Change building to ${buildingName(edit.target)}`;
@@ -83,6 +84,12 @@ export function buildingHistory({ edit }: BuildingReview) {
 
 export function buildingRow(
 	change: FieldReviewChange | EntityReviewChange,
+	{
+		buildingLabel,
+		buildingName,
+		animalType,
+	}: Awaited<Resources["buildingLabels"]>,
+	places: Awaited<Resources["locationNames"]>,
 ): ReviewRow {
 	const row = change.building;
 	if (!row) return presentReviewChange(change);
@@ -90,7 +97,7 @@ export function buildingRow(
 	const context =
 		row.kind === "animal" && row.nameFallback === "missing"
 			? labels.missing
-			: locationName(row.location, places.current);
+			: locationName(row.location, places);
 	// Adoption and removal each occupy one row. Include the species alongside
 	// the saved name so a player can distinguish the two kinds of text.
 	if (change._tag !== /* @wc-ignore */ "FieldChanged") {

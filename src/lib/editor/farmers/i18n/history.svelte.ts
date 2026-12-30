@@ -1,7 +1,5 @@
-import { fromStore } from "svelte/store";
-
 import { locationLabel } from "../../locations/i18n/labels.svelte.ts";
-import { locationNames } from "../../locations/location-names.ts";
+import type { Resources } from "../../resources.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -13,7 +11,6 @@ import {
 } from "../../review/review-presentation.ts";
 import type { FarmerReview } from "../farmer-review.ts";
 
-const places = fromStore(locationNames.app);
 const labels = $derived({
 	title: "Farmhands",
 	role: "Farm role",
@@ -34,8 +31,11 @@ export function farmerHistory(_detail: FarmerReview) {
 
 // A home is a location ID. Only known home names have translations, and
 // the exact cabin identifier is useful when distinguishing multiple cabins.
-function homeName(value: ReviewValue) {
-	return typeof value === "string" ? locationLabel(value, places.current) : "—";
+function homeName(
+	value: ReviewValue,
+	places: Awaited<Resources["locationNames"]>,
+) {
+	return typeof value === "string" ? locationLabel(value, places) : "—";
 }
 
 function role(host: boolean) {
@@ -44,6 +44,7 @@ function role(host: boolean) {
 
 export function farmerRow(
 	change: EntityReviewChange | FieldReviewChange,
+	places: Awaited<Resources["locationNames"]>,
 ): ReviewRow {
 	const context = change.subject;
 	if (change._tag === /* @wc-ignore */ "FieldChanged") {
@@ -58,8 +59,8 @@ export function farmerRow(
 			return {
 				context,
 				label: labels.home,
-				before: homeName(change.before),
-				after: homeName(change.after),
+				before: homeName(change.before, places),
+				after: homeName(change.after, places),
 			};
 	} else if (change.farmerHost !== undefined) {
 		// A missing farmer has no role on that side of the comparison.

@@ -1,11 +1,8 @@
-import { fromStore } from "svelte/store";
-
 import { SEASONS } from "../../calendar/calendar.ts";
 import { formatDate } from "../../calendar/i18n/calendar.svelte.ts";
-import { qiText } from "../game-text.ts";
+import type { QiText } from "../game-text.ts";
 import { type QiIssue, QiOrderInvalid } from "../qi-order-operations.ts";
 
-const translations = fromStore(qiText.app);
 const messages = $derived({
 	templates: "Qi order templates are required to edit this order.",
 	imported: "Imported orders without a supported template remain unchanged.",
@@ -36,11 +33,7 @@ export function qiError(failure: { readonly message: string }) {
 
 // Only templates have game translations. Plain imported text and custom IDs
 // remain searchable and visible, even when the catalog fails to load.
-export function qiName(
-	key: string,
-	fallback: string,
-	text = translations.current,
-) {
+export function qiName(key: string, fallback: string, text: QiText) {
 	const translated = key === "" ? undefined : text[key]?.name;
 	return translated === undefined || translated.trim() === ""
 		? fallback
@@ -50,7 +43,7 @@ export function qiDescription(
 	key: string,
 	fallback: string | undefined,
 	known: boolean,
-	text: typeof translations.current,
+	text: QiText,
 ) {
 	const translated = known && key !== "" ? text[key]?.description : undefined;
 	if (translated !== undefined && translated.trim() !== "") return translated;
@@ -61,7 +54,7 @@ export function qiOffer(name: string) {
 }
 export function qiActivation(
 	eviction: { key: string; name: string } | undefined,
-	text: typeof translations.current,
+	text: QiText,
 ) {
 	if (!eviction)
 		return "Start this challenge immediately, bypassing the weekly board acceptance limit. Rewards must be earned in-game.";

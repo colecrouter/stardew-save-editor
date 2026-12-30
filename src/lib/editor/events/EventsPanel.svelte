@@ -3,6 +3,7 @@
 	import { useAtomValue } from "effect-atom-svelte";
 
 	import { asset } from "$app/paths";
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
@@ -15,7 +16,6 @@
 	import { createEventDomain } from "./event-domain.ts";
 	import {
 		eventCharacter,
-		eventCopy,
 		eventLocation,
 		eventSearchIndex,
 		eventSearchTerms,
@@ -29,6 +29,8 @@
 		VanillaEventsById,
 	} from "./Events.ts";
 	import { eventFeedback, eventIssue } from "./i18n/errors.svelte.ts";
+
+	const resources = getResources();
 
 	interface Props {
 		model: EditorModel;
@@ -92,7 +94,7 @@
 		unseen: "Not seen",
 		example: /* @wc-include */ "1 or Mod.Id_Event",
 	});
-	const copy = eventCopy.use();
+	const copy = $derived(await resources.eventCopy);
 	// A mod ID outside this catalog keeps its original literal search behavior.
 	const term = $derived(search.trim().toLowerCase());
 	const query = $derived(searchText(term));
@@ -129,7 +131,7 @@
 	const matches = (event: EventInfo) =>
 		(filter === "all" || seen.has(event.id) === (filter === "seen")) &&
 		(!query ||
-			(terms?.get(event.id) ?? eventSearchTerms(event, $copy)).some((text) =>
+			(terms?.get(event.id) ?? eventSearchTerms(event, copy)).some((text) =>
 				text.includes(query),
 			));
 	const filteredGroups = $derived(
@@ -340,10 +342,10 @@
 			{#each shown.groups as group (group.name)}
 				{const title = $derived(
 					grouping === "location"
-						? eventLocation(group.name, $copy)
+						? eventLocation(group.name, copy)
 						: group.name === "other"
 							? captions.other
-							: eventCharacter(group.name, $copy),
+							: eventCharacter(group.name, copy),
 				)}
 				<section aria-label={`${title} events`}>
 					<h2>
@@ -363,8 +365,8 @@
 						<small>{group.seenCount}/{group.total} seen</small>
 					</h2>
 					{#each group.events as event (event.id)}
-						{const text = $derived(eventText(event, $copy))}
-						{const venue = $derived(eventLocation(event.location, $copy))}
+						{const text = $derived(eventText(event, copy))}
+						{const venue = $derived(eventLocation(event.location, copy))}
 
 						<div class="event">
 							<CheckboxField
@@ -374,7 +376,7 @@
 							<p class="meta">
 								#{event.id} · {venue}{#if event.npcs.length}
 									· {event.npcs
-										.map((name) => eventCharacter(name, $copy))
+										.map((name) => eventCharacter(name, copy))
 										.join(", ")}{/if}
 							</p>
 						</div>

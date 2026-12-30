@@ -99,7 +99,7 @@ msgstr "Drag between containers; selected groups move together. Organize keeps s
 msgid "Organize keeps stacks separate."
 msgstr "Organize keeps stacks separate."
 
-#. 0: locationName(owner.location, $locationNames); 1: owner.slots.filter( (item) => !item.empty, ).length; 2: owner.capacity ?? owner.slots.length
+#. 0: locationName(owner.location, locationNames); 1: owner.slots.filter( (item) => !item.empty, ).length; 2: owner.capacity ?? owner.slots.length
 #: src/lib/editor/storage/StoragePanel.svelte
 msgid "{0} · {1}/{2} occupied"
 msgstr "{0} · {1}/{2} occupied"
@@ -113,7 +113,7 @@ msgstr "Organized {0}."
 msgid "Organize"
 msgstr "Organize"
 
-#. 0: storageTypeName(type, $itemNames); 1: type.capacity
+#. 0: storageTypeName(type, itemNames); 1: type.capacity
 #: src/lib/editor/storage/StoragePanel.svelte
 msgid "{0} · {1} slots"
 msgstr "{0} · {1} slots"

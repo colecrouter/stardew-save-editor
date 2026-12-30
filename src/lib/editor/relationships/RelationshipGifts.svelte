@@ -2,11 +2,14 @@
 	import StudyTooltip from "../../ui/kit/StudyTooltip.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import type { ItemMetadata } from "../inventory/item-metadata.ts";
+	import { getResources } from "../resources.svelte.ts";
 	import type { GiftTastes } from "./gift-tastes.ts";
-	import { giftNames, giftTooltip } from "./i18n/gifts.svelte.ts";
+	import { giftTooltip } from "./i18n/gifts.svelte.ts";
 	import { villagerName } from "./i18n/relationships.svelte.ts";
 	import { relationshipGifts } from "./relationship-gifts.ts";
 
+	const resources = getResources();
+	const giftNames = $derived(await resources.giftNames);
 	let {
 		name,
 		catalog,
@@ -34,7 +37,7 @@
 
 					<div class="icons">
 						{#each group.items as gift (gift.name)}
-							{const tooltip = $derived(giftTooltip(gift, $giftNames))}
+							{const tooltip = $derived(giftTooltip(gift, giftNames))}
 
 							<StudyTooltip
 								informative

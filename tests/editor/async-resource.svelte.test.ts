@@ -10,6 +10,7 @@ it("updates mounted names and descriptions from its own resource context", async
 	const language = writable<EditorLocale>("en");
 	const view = render(AsyncResourceHarness, { language });
 	const output = await view.findByText("Fixture wood description.");
+	expect(output.dataset["shared"]).toBe("true");
 	const other = render(AsyncResourceHarness, {
 		language: writable<EditorLocale>("en"),
 	});
@@ -17,6 +18,16 @@ it("updates mounted names and descriptions from its own resource context", async
 
 	// A switch and a return to the cached catalog preserve the same DOM node.
 	language.set("fr");
+	expect(await within(view.container).findByText("Palette: Bois")).toBeTruthy();
+	expect(
+		await within(other.container).findByText("Palette: Wood"),
+	).toBeTruthy();
+	const heading = await within(view.container).findByText(
+		/Plage de Pélican - Supplies/,
+	);
+	expect(
+		await within(other.container).findByText(/Pelican Beach - Supplies/),
+	).toBeTruthy();
 	expect(await within(view.container).findByText("Bois")).toBeTruthy();
 	expect(
 		await within(view.container).findByText("Plage de Pélican"),
@@ -25,10 +36,14 @@ it("updates mounted names and descriptions from its own resource context", async
 		await within(other.container).findByText("Pelican Beach"),
 	).toBeTruthy();
 	expect(await view.findByText("Description du bois de test.")).toBe(output);
+	expect(output.dataset["shared"]).toBe("true");
 	expect(
 		await within(other.container).findByText("Fixture wood description."),
 	).not.toBe(output);
 	language.set("en");
+	expect(
+		await within(view.container).findByText(/Pelican Beach - Supplies/),
+	).toBe(heading);
 	expect(await within(view.container).findByText("Pelican Beach")).toBeTruthy();
 	expect(
 		await within(view.container).findByText("Fixture wood description."),

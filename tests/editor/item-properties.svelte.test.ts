@@ -34,6 +34,7 @@ async function open(mutate: (document: SaveDocument) => void) {
 	mutate(document);
 	const opened = await openTestEditor(document);
 	const page = render(BackpackHarness, { model: opened.model });
+	await page.findAllByRole("button", { name: /^Slot \d+:/ });
 	return {
 		...opened,
 		page,

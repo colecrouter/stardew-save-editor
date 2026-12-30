@@ -1,0 +1,45 @@
+<script lang="ts">
+	import {
+		getResources,
+		type Resources,
+	} from "$lib/editor/resources.svelte.ts";
+	import { getHistoryLabels } from "$lib/editor/review/history-label.ts";
+
+	// Compare the inherited owner and request with the parent's actual references.
+	let { parent }: { parent: Resources } = $props();
+	const resources = getResources();
+	const history = getHistoryLabels();
+	// The saved prefix is a game ID. Only its translated location should change.
+	const entry = {
+		label: "Organize",
+		annotations: [
+			{
+				description: {
+					kind: "inventory-organize",
+					owner: {
+						name: "Beach - Supplies",
+						location: "Beach",
+						tile: "",
+						storage: { source: "chest" },
+					},
+				},
+			},
+		],
+	} as const;
+
+	const names = $derived(await resources.inventoryNames);
+	const materials = $derived(await resources.materials);
+	const catalog = $derived(await resources.itemDescriptions);
+</script>
+
+<output
+	data-shared={resources === parent && resources.itemNames === parent.itemNames}
+	>{catalog.get("Object\t388\tWood")}</output
+>
+
+<span>{names.items["Object\t388\tWood"]}</span>
+<span>{names.places["Beach"]}</span>
+
+<span>Palette: {materials.get("Wood")}</span>
+
+<strong>{await history.historyLabel(entry)}</strong>

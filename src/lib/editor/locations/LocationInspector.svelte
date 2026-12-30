@@ -5,17 +5,15 @@
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
 	import { buildingSpritesResource } from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
-	import { useBuildingLabels } from "../farm/i18n/building-labels.svelte.ts";
 	import { restrictionLabel } from "../inventory/i18n/index.ts";
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
-	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { storageOwnerName } from "../storage/i18n/labels.svelte.ts";
@@ -68,7 +66,6 @@
 	} from "./i18n/problems.svelte.ts";
 	import { furnitureAtTile, objectMapTile } from "./inspection.ts";
 	import type { LocationPanel, MapSelection, MapTile } from "./interaction.ts";
-	import { locationNames as locationNamesResource } from "./location-names.ts";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
 	import { MapLoadError } from "./map-load-error.ts";
@@ -107,10 +104,15 @@
 		type WorldFrame,
 	} from "./world-art.ts";
 
-	const { buildingLabel, buildingName } = useBuildingLabels();
+	const resources = getResources();
+	const materials = $derived(await resources.materials);
 
-	const itemNames = itemNamesResource.use();
-	const locationNames = locationNamesResource.use();
+	const { buildingLabel, buildingName } = $derived(
+		await resources.buildingLabels,
+	);
+
+	const itemNames = $derived(await resources.itemNames);
+	const locationNames = $derived(await resources.locationNames);
 
 	// Optional atlas corners must not delay map interaction. Both previews
 	// and the viewport keep their named fallbacks if artwork is unavailable.
@@ -155,10 +157,10 @@
 		return "Could not load the map.";
 	}
 	function locationProblem(reason: LocationProblem) {
-		return formatProblem(reason, location, $itemNames);
+		return formatProblem(reason, location, itemNames, buildingName);
 	}
 	function locationFailure(failure: { message: string }) {
-		return formatFailure(failure, location, $itemNames);
+		return formatFailure(failure, location, itemNames, buildingName);
 	}
 	let viewport = $state<ReturnType<typeof LocationMapViewport>>();
 	let panel = $state.raw<LocationPanel>({ kind: "inspector" });
@@ -380,14 +382,14 @@
 			case "flooring":
 				return floorLabel(entry.id, entry.name);
 			case "furniture":
-				return materialName(entry.name);
+				return materialName(materials, entry.name);
 			case "ground": {
 				const name =
 					entry.action === "place-clump"
 						? clumpLabel(entry.id)
 						: entry.seed
-							? materialName(entry.name)
-							: vegetationName(entry.name);
+							? materialName(materials, entry.name)
+							: vegetationName(materials, entry.name);
 				return `${name} · ${soilLabel(entry.action)}`;
 			}
 		}
@@ -590,7 +592,8 @@
 	);
 	const placementName = $derived(
 		placementChoice.kind === "object"
-			? selectedPlacementObject && materialName(selectedPlacementObject.name)
+			? selectedPlacementObject &&
+					materialName(materials, selectedPlacementObject.name)
 			: placementLabel(placementChoice),
 	);
 
@@ -1428,7 +1431,7 @@
 		).length;
 		const obstacles = count - floors - objects;
 		// Join only categories affected by this edit using the editor language.
-		const summary = new Intl.ListFormat($activeLanguage).format(
+		const summary = new Intl.ListFormat(resources.language).format(
 			[
 				obstacles
 					? obstacles === 1
@@ -1496,8 +1499,8 @@
 			success:
 				id === "plant" && seed
 					? count === 1
-						? `Planted ${materialName(seed.name)} on ${count} tile.`
-						: `Planted ${materialName(seed.name)} on ${count} tiles.`
+						? `Planted ${materialName(materials, seed.name)} on ${count} tile.`
+						: `Planted ${materialName(materials, seed.name)} on ${count} tiles.`
 					: id === "place-clump"
 						? count === 1
 							? `Placed ${count} large obstacle.`
@@ -1593,11 +1596,11 @@
 					},
 					success: replacingObjects
 						? tiles.length === 1
-							? `Replaced ${tiles.length} object with ${materialName(choice.name)}.`
-							: `Replaced ${tiles.length} objects with ${materialName(choice.name)}.`
+							? `Replaced ${tiles.length} object with ${materialName(materials, choice.name)}.`
+							: `Replaced ${tiles.length} objects with ${materialName(materials, choice.name)}.`
 						: tiles.length === 1
-							? `Placed ${materialName(choice.name)} on ${tiles.length} tile.`
-							: `Placed ${materialName(choice.name)} on ${tiles.length} tiles.`,
+							? `Placed ${materialName(materials, choice.name)} on ${tiles.length} tile.`
+							: `Placed ${materialName(materials, choice.name)} on ${tiles.length} tiles.`,
 				};
 			}
 		}
@@ -1793,7 +1796,7 @@
 	{const searchTerm = $derived(query.trim().toLowerCase())}
 	{const matches = $derived(
 		(name: string, id: string) =>
-			materialName(name).toLowerCase().includes(searchTerm) ||
+			materialName(materials, name).toLowerCase().includes(searchTerm) ||
 			name.toLowerCase().includes(searchTerm) ||
 			id.toLowerCase().includes(searchTerm),
 	)}
@@ -1852,7 +1855,7 @@
 				fenceFrame(fence.id, undefined, fence.id === "325"),
 			)}
 			<LocationSpriteButton
-				name={materialName(fence.name)}
+				name={materialName(materials, fence.name)}
 				pressed={fence.id === value}
 				sprite={frame && {
 					url: frame.url,
@@ -1868,7 +1871,7 @@
 		{#each craftables as craftable (craftable.id)}
 			{const frame = $derived(farmObjectFrame(craftable))}
 			<LocationSpriteButton
-				name={materialName(craftable.name)}
+				name={materialName(materials, craftable.name)}
 				pressed={craftable.id === value}
 				sprite={{
 					url: frame.url,
@@ -1877,7 +1880,7 @@
 					width: frame.width,
 					height: frame.height,
 				}}
-				fallback={materialName(craftable.name)}
+				fallback={materialName(materials, craftable.name)}
 				choose={() => choose(craftable.id)}
 			/>
 		{/each}
@@ -2142,7 +2145,7 @@
 				{#each locations as row (row.id)}
 					<!-- Keep the save identity selected as translated names arrive. -->
 					<option value={row.id}>
-						{inspectionLocationLabel(row, $locationNames)}
+						{inspectionLocationLabel(row, locationNames)}
 					</option>
 				{/each}
 			</select>
@@ -2267,7 +2270,7 @@
 						>
 							{#if selectedObject}
 								<strong id={tileDetailsId}>
-									{inspectionItemLabel(selectedObject, $itemNames)}
+									{inspectionItemLabel(selectedObject, itemNames)}
 								</strong>
 								{#if !singleTile}
 									<span>
@@ -2305,7 +2308,7 @@
 										onclick={() => void showContents(owner.ownerId)}
 									>
 										Open <span data-sentry-mask="">
-											{storageOwnerName(owner, $itemNames, $locationNames)}
+											{storageOwnerName(owner, itemNames, locationNames)}
 										</span>
 									</button>
 								{/each}
@@ -2341,7 +2344,7 @@
 											objectIndex: object.index,
 										})}
 								>
-									{inspectionItemLabel(object, $itemNames)}
+									{inspectionItemLabel(object, itemNames)}
 								</button>
 							{/each}
 							<!-- A placed-object selection can jump to a building on the same
@@ -2368,7 +2371,7 @@
 				     inspecting an object never adds a second navigation step. -->
 							{#each tileFurniture as item (item.index)}
 								<span>
-									{inspectionItemLabel(item, $itemNames)} · {item.width} × {item.height}
+									{inspectionItemLabel(item, itemNames)} · {item.width} × {item.height}
 									tiles
 								</span>
 							{/each}
@@ -2639,10 +2642,10 @@
 												<div class="sprite-palette">
 													{#each farmSeedsForSeason(catalog.choices, location.farmSeason) as seed (seed.id)}
 														<LocationSpriteButton
-															name={`${materialName(seed.name)} (${seed.seasons.map(seedSeason).join("/")})`}
+															name={`${materialName(materials, seed.name)} (${seed.seasons.map(seedSeason).join("/")})`}
 															pressed={seed.id === seedId}
 															sprite={seedSprite(seed)}
-															fallback={materialName(seed.name)}
+															fallback={materialName(materials, seed.name)}
 															choose={() => (groundSeed = seed)}
 														/>
 													{/each}
@@ -2664,7 +2667,7 @@
 
 										{#if selectedSeed}
 											<p class="palette-summary">
-												{materialName(selectedSeed.name)} · {selectedSeed.seasons
+												{materialName(materials, selectedSeed.name)} · {selectedSeed.seasons
 													.map(seedSeason)
 													.join("/")}
 											</p>
@@ -2710,7 +2713,7 @@
 
 											{#each vegetationOptions as option (option.id)}
 												<option value={option.id}>
-													{vegetationName(option.name)}
+													{vegetationName(materials, option.name)}
 												</option>
 											{/each}
 										</select>
@@ -3052,7 +3055,7 @@
 									objectIndex: object.index,
 								})}
 						>
-							{inspectionItemLabel(object, $itemNames)}
+							{inspectionItemLabel(object, itemNames)}
 						</button>
 					{/each}
 					{#each unmappedBuildings as building (building.index)}

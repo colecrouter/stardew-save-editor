@@ -96,7 +96,7 @@ it("searches across chests, picks eligible items and changes quality with one Un
 		page = render(StorageHarness, { model: opened.model });
 	try {
 		await fireEvent.input(
-			page.getByRole("searchbox", { name: "Search stored items" }),
+			await page.findByRole("searchbox", { name: "Search stored items" }),
 			{
 				target: { value: "Parsnip" },
 			},

@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
-	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import {
 		type CollectionEntry,
@@ -16,7 +17,9 @@
 	} from "./collection-presentation.ts";
 	import { collectionError } from "./i18n/collection-errors.svelte.ts";
 
-	const itemNames = itemNamesResource.use();
+	const resources = getResources();
+
+	const itemNames = $derived(await resources.itemNames);
 
 	let {
 		model,
@@ -32,7 +35,7 @@
 		onediting: (active: boolean) => void;
 	} = $props();
 	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
-	const name = $derived(collectionName(row.id, row.name, $itemNames));
+	const name = $derived(collectionName(row.id, row.name, itemNames));
 	const fields = $derived(collectionFields(model, farmerId, kind, row));
 	const presentation = $derived(
 		collectionPresentation(row.id, itemMetadata.current),

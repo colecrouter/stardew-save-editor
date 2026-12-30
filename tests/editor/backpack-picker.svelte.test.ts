@@ -29,7 +29,7 @@ it("searches name and both ID forms, previews without adding, and explicitly add
 	const onadd = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
 	const page = render(BackpackItemPicker, { slotIndex: 3, entries, onadd });
 	try {
-		const search = page.getByRole("searchbox", { name: "Search items" });
+		const search = await page.findByRole("searchbox", { name: "Search items" });
 		await fireEvent.input(search, { target: { value: "wood" } });
 		const results = page.getAllByRole("button", { name: /^Preview / });
 		expect(results[0]?.getAttribute("aria-label")).toBe(
@@ -83,7 +83,9 @@ it("keeps later results reachable with pagination and resets the page when filte
 		onadd: () => Promise.resolve(true),
 	});
 	try {
-		expect(page.getAllByRole("button", { name: /^Preview / })).toHaveLength(48);
+		expect(
+			await page.findAllByRole("button", { name: /^Preview / }),
+		).toHaveLength(48);
 		expect(page.getByText(/1–48 of 101 items/)).toBeTruthy();
 		// The next equally sized page must start at its first result, even after
 		// the user scrolled the prior page to the bottom.
@@ -121,7 +123,7 @@ it("filters by real item type, explains empty results, and preserves the preview
 	});
 	try {
 		const select = requireInstance(
-			page.getByRole("combobox", { name: "Item type" }),
+			await page.findByRole("combobox", { name: "Item type" }),
 			HTMLSelectElement,
 		);
 		// Native select binding resolves the selected option in the real browser.
@@ -155,7 +157,7 @@ it("starts a new preview's reading areas at the top while retaining the result l
 		onadd: () => Promise.resolve(true),
 	});
 	try {
-		const preview = page.getByRole("region", { name: "Item preview" });
+		const preview = await page.findByRole("region", { name: "Item preview" });
 		// The optional text can arrive after the preview shell mounts.
 		const firstDescription = await waitFor(() => {
 			const region = within(preview).getByRole("region", {

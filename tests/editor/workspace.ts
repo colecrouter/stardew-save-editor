@@ -25,6 +25,14 @@ export async function renderTestWorkspace(
 		unmount = () => page.unmount();
 		if (section != null && section.length > 0)
 			await fireEvent.click(page.getByRole("link", { name: section }));
+		// Localized panels can suspend before inserting any controls. Wait for
+		// their heading, leaving secondary data and pending states observable.
+		if (
+			section === "Progress" ||
+			section === "Quest journal" ||
+			section === "Pets"
+		)
+			await page.findByRole("heading", { level: 1, name: section });
 		return { ...opened, page, dispose };
 	} catch (cause) {
 		// Failed setup has no caller-owned fixture yet, so it must release itself.

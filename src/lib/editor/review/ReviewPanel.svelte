@@ -8,16 +8,16 @@
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
-	import { itemNames as itemNamesResource } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import {
 		type QiOrderTemplates,
 		qiOrderTemplatesResource,
 	} from "../quests/qi-order-templates.ts";
+	import { getResources } from "../resources.svelte.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
-	import { comparisonRow, comparisonTitle } from "./comparison-label.ts";
-	import { historyLabel, operationLabel } from "./history-label.ts";
+	import { ComparisonLabels, comparisonTitle } from "./comparison-label.ts";
+	import { getHistoryLabels } from "./history-label.ts";
 	import type {
 		ReviewChange,
 		ReviewFeature,
@@ -25,7 +25,8 @@
 	} from "./review-contract.ts";
 	import ReviewRawChange from "./ReviewRawChange.svelte";
 
-	const itemNames = itemNamesResource.use();
+	const labels = new ComparisonLabels(getResources());
+	const history = getHistoryLabels();
 
 	let {
 		model,
@@ -232,7 +233,7 @@
 			<ol>
 				{#each view.current.entries as entry (entry.id)}
 					<li class={{ undone: !entry.applied }}>
-						<strong>{historyLabel(entry, $itemNames)}</strong>
+						<strong>{await history.historyLabel(entry)}</strong>
 						{#if !entry.applied}
 							<span class="history-state">Undone</span>
 						{/if}
@@ -245,7 +246,7 @@
 									<!-- Completed edit annotations are immutable occurrences; repeated commands may share their descriptor. -->
 									{#each entry.annotations as annotation, index (index)}
 										<li>
-											{operationLabel(annotation, $itemNames) ||
+											{(await history.operationLabel(annotation)) ||
 												"Unlabelled change"}
 										</li>
 									{/each}
@@ -313,7 +314,7 @@
 
 		<tbody>
 			{#each changes as change, index (index)}
-				{const row = $derived(comparisonRow(change, $itemNames, templates))}
+				{const row = $derived(await labels.row(change, templates))}
 				<tr>
 					<th scope="row">
 						{row.label}

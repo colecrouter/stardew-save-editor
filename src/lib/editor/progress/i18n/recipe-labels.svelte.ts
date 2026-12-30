@@ -1,7 +1,3 @@
-import { derived, fromStore } from "svelte/store";
-
-import { activeLanguage } from "../../../i18n/active-language.ts";
-import { itemNames } from "../../inventory/item-names.ts";
 import { recipeDefinitions, type RecipeKind } from "../recipe-data.ts";
 import {
 	RecipeInvalid,
@@ -50,23 +46,13 @@ const outputs = $derived({
 		]),
 	),
 });
-const names = fromStore(
-	derived([activeLanguage, itemNames.app], ([language, items]) => {
-		const index = new Map<string, string>();
-		if (language === "fr") {
-			for (const [key, label] of Object.entries(items)) {
-				const [family, id] = key.split("\t");
-				if (family === /* @wc-ignore */ "Object") index.set(`(O)${id}`, label);
-				if (family === /* @wc-ignore */ "BigCraftable")
-					index.set(`(BC)${id}`, label);
-			}
-		}
-		return index;
-	}),
-);
-export function recipeName(kind: RecipeKind, name: string) {
+export function recipeName(
+	recipes: ReadonlyMap<string, string>,
+	kind: RecipeKind,
+	name: string,
+) {
 	const id = outputs[kind].get(name);
-	return id === undefined ? name : (names.current.get(id) ?? name);
+	return id === undefined ? name : (recipes.get(id) ?? name);
 }
 // Fold only for search. The captured save key remains case-sensitive.
 function fold(value: string) {
@@ -77,10 +63,16 @@ function fold(value: string) {
 		.replaceAll(/* @wc-ignore */ "œ", "oe")
 		.replaceAll("’", "'");
 }
-export function recipeMatches(kind: RecipeKind, name: string, query: string) {
+export function recipeMatches(
+	recipes: ReadonlyMap<string, string>,
+	kind: RecipeKind,
+	name: string,
+	query: string,
+) {
 	const term = fold(query.trim());
 	return (
-		fold(name).includes(term) || fold(recipeName(kind, name)).includes(term)
+		fold(name).includes(term) ||
+		fold(recipeName(recipes, kind, name)).includes(term)
 	);
 }
 export function countLabel(kind: RecipeKind, name: string) {

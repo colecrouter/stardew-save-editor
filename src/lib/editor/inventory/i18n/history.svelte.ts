@@ -1,6 +1,4 @@
-import { fromStore } from "svelte/store";
-
-import { locationNames } from "../../locations/location-names.ts";
+import type { Resources } from "../../resources.svelte.ts";
 import type {
 	InventoryReviewChange,
 	InventoryReviewFields,
@@ -21,6 +19,7 @@ import {
 } from "./labels.svelte.ts";
 import { propertyCaption, propertyOptions } from "./properties.svelte.ts";
 
+type InventoryNames = Awaited<Resources["inventoryNames"]>;
 export type Names = Parameters<typeof displayItemName>[1];
 const labels = $derived({
 	absent: "Not present",
@@ -33,18 +32,18 @@ const labels = $derived({
 
 // Resolve against the active language at display time, including when the
 // same receipt is used outside Review for an Undo or Redo notice.
-const places = fromStore(locationNames.app);
-function ownerLabel(owner: ReviewOwner, names: Names) {
+
+function ownerLabel(owner: ReviewOwner, names: InventoryNames) {
 	return typeof owner === "string"
 		? owner
-		: storageOwnerName(owner, names, places.current);
+		: storageOwnerName(owner, names.items, names.places);
 }
 
 // History records zero-based positions, including equipment keys that cannot
 // be inferred from the item's current location after a swap.
 function position(
 	{ owner: captured, slot }: InventoryPosition,
-	names: Names,
+	names: InventoryNames,
 	backpack = false,
 ) {
 	const owner = ownerLabel(captured, names);
@@ -79,11 +78,14 @@ function valueLabel(field: Field, value: string | number | boolean | null) {
 	return String(value);
 }
 
-export function inventoryHistory(edit: InventoryReview, names: Names): string {
+export function inventoryHistory(
+	edit: InventoryReview,
+	names: InventoryNames,
+): string {
 	switch (edit.kind) {
 		case "inventory-field": {
 			const field = edit.property === "stack" ? "quantity" : edit.property;
-			const name = displayItemName(edit, names);
+			const name = displayItemName(edit, names.items);
 			const item = name.length > 0 ? name : labels.unknown;
 			return /* @wc-include */ `${ownerLabel(edit.owner, names)}: ${item} · ${caption(field)}: ${valueLabel(field, edit.value)}`;
 		}
@@ -106,7 +108,7 @@ export function inventoryHistory(edit: InventoryReview, names: Names): string {
 				? `Transfer one item to ${ownerLabel(edit.owner, names)}`
 				: `Transfer ${edit.count} items to ${ownerLabel(edit.owner, names)}`;
 		case "chest-type":
-			return `Change container to ${displayItemName(edit, names)}`;
+			return `Change container to ${displayItemName(edit, names.items)}`;
 		case "storage-quality": {
 			const quality = valueLabel("quality", edit.quality);
 			return edit.count === 1
@@ -116,7 +118,7 @@ export function inventoryHistory(edit: InventoryReview, names: Names): string {
 	}
 }
 
-function locationLabel(place: ReviewPosition, names: Names) {
+function locationLabel(place: ReviewPosition, names: InventoryNames) {
 	return position(place, names, place.backpack);
 }
 function amount(quantity: number | null, quality: number | null) {
@@ -129,11 +131,11 @@ function amount(quantity: number | null, quality: number | null) {
 // Project the final comparison separately from the original command log.
 export function inventoryRow(
 	change: InventoryReviewChange,
-	names: Names,
+	names: InventoryNames,
 ): ReviewRow {
 	const label = displayItemName(
 		{ name: change.item.name, descriptionKey: change.descriptionKey },
-		names,
+		names.items,
 	);
 	const location = locationLabel(change.position, names);
 	switch (change._tag) {

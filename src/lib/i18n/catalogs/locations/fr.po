@@ -223,12 +223,12 @@ msgctxt "Summary of all categories removed from the map"
 msgid "Removed {0}."
 msgstr "Éléments retirés : {0}."
 
-#. 0: materialName(seed.name); 1: count
+#. 0: materialName(materials, seed.name); 1: count
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Planted {0} on {1} tile."
 msgstr "Plantation de {0} sur {1} case."
 
-#. 0: materialName(seed.name); 1: count
+#. 0: materialName(materials, seed.name); 1: count
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Planted {0} on {1} tiles."
 msgstr "Plantation de {0} sur {1} cases."
@@ -280,22 +280,22 @@ msgstr "Revêtement posé sur {0} case."
 msgid "Placed flooring on {0} tiles."
 msgstr "Revêtement posé sur {0} cases."
 
-#. 0: tiles.length; 1: materialName(choice.name)
+#. 0: tiles.length; 1: materialName(materials, choice.name)
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Replaced {0} object with {1}."
 msgstr "{0} objet remplacé par {1}."
 
-#. 0: tiles.length; 1: materialName(choice.name)
+#. 0: tiles.length; 1: materialName(materials, choice.name)
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Replaced {0} objects with {1}."
 msgstr "{0} objets remplacés par {1}."
 
-#. 0: materialName(choice.name); 1: tiles.length
+#. 0: materialName(materials, choice.name); 1: tiles.length
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Placed {0} on {1} tile."
 msgstr "Placement de {0} sur {1} case."
 
-#. 0: materialName(choice.name); 1: tiles.length
+#. 0: materialName(materials, choice.name); 1: tiles.length
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Placed {0} on {1} tiles."
 msgstr "Placement de {0} sur {1} cases."
@@ -481,7 +481,7 @@ msgstr "Laissez les deux accès aux portes dégagés."
 msgid "Some saved obstacles have unknown footprints."
 msgstr "La taille de certains obstacles de la sauvegarde est inconnue."
 
-#. 0: inspectionItemLabel(item, $itemNames); 1: item.width; 2: item.height
+#. 0: inspectionItemLabel(item, itemNames); 1: item.width; 2: item.height
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "{0} · {1} × {2} tiles"
 msgstr "{0} · {1} × {2} cases"
@@ -1886,7 +1886,7 @@ msgstr "Installation extérieure de {0}"
 msgid "The replacement chest holds {0} slots, but this chest uses {1}."
 msgstr "Le coffre de remplacement dispose de {0} emplacements, mais ce coffre en utilise {1}."
 
-#. 0: problem.x; 1: problem.y; 2: blockerLabel(problem.blocker, location, names)
+#. 0: problem.x; 1: problem.y; 2: blockerLabel(problem.blocker, location, names, buildingName)
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "Tile ({0}, {1}) is occupied by {2}."
 msgstr "La case ({0}, {1}) est occupée par {2}."
@@ -1906,52 +1906,52 @@ msgstr "L’arbre fruitier en ({0}, {1}) est trop près d’un autre arbre."
 msgid "Sprinklers are blocked at ({0}, {1})."
 msgstr "Impossible de placer un arroseur en ({0}, {1})."
 
-#. 0: subjectLabel(problem.subject, location, names); 1: locationProblem(problem.reason, location, names)
+#. 0: subjectLabel(problem.subject, location, names, buildingName); 1: locationProblem(problem.reason, location, names, buildingName)
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0}: {1}"
 msgstr "{0} : {1}"
 
-#. 0: subjectLabel(problem.subject, location, names)
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0}: Beds need separate removal rules."
 msgstr "{0} : le retrait des lits nécessite des règles particulières."
 
-#. 0: subjectLabel(problem.subject, location, names)
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0}: Contains custom or linked data."
 msgstr "{0} : contient des données personnalisées ou liées."
 
-#. 0: subjectLabel(problem.subject, location, names)
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0} is not supported by Copy."
 msgstr "Copie impossible pour cet élément : {0}."
 
-#. 0: subjectLabel(problem.subject, location, names)
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0} must travel with its tree."
 msgstr "{0} : déplacez cet élément avec son arbre."
 
-#. 0: subjectLabel(problem.subject, location, names)
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0} must travel with its tapper."
 msgstr "{0} : déplacez cet élément avec son saigneur."
 
-#. 0: subjectLabel(problem.subject, location, names)
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0} must fit on the farm."
 msgstr "{0} : cet élément doit se trouver entièrement dans la ferme."
 
-#. 0: subjectLabel(problem.subject, location, names)
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0}: Too close to a mature wild tree."
 msgstr "{0} : trop près d’un arbre sauvage adulte."
 
-#. 0: subjectLabel(problem.subject, location, names); 1: problem.x; 2: problem.y
+#. 0: subjectLabel(problem.subject, location, names, buildingName); 1: problem.x; 2: problem.y
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0} at ({1}, {2}) is blocked by the farm map."
 msgstr "{0} : la carte de la ferme interdit le placement en ({1}, {2})."
 
-#. 0: subjectLabel(problem.subject, location, names); 1: problem.x; 2: problem.y
+#. 0: subjectLabel(problem.subject, location, names, buildingName); 1: problem.x; 2: problem.y
 #: src/lib/editor/locations/i18n/problems.svelte.ts
 msgid "{0} overlaps the moving group at ({1}, {2})."
 msgstr "{0} chevauche le groupe en cours de déplacement en ({1}, {2})."

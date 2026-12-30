@@ -2,13 +2,13 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
-	import { useItemDescriptions } from "../inventory/item-descriptions.svelte.ts";
 	import { itemMetadataResource } from "../inventory/item-metadata.ts";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -24,7 +24,8 @@
 	} from "./recipe-presentation.ts";
 	import RecipeVisual from "./RecipeVisual.svelte";
 
-	const descriptions = useItemDescriptions();
+	const resources = getResources();
+	const recipes = $derived(await resources.recipeNames);
 
 	interface Props {
 		model: EditorModel;
@@ -44,14 +45,15 @@
 	let filter = $state("all");
 	let limit = $state(24);
 	const domain = $derived(
-		selected ? createRecipeDomain(selected, kind, model) : undefined,
+		selected ? createRecipeDomain(recipes, selected, kind, model) : undefined,
 	);
 	// Keep catalog order stable while editing counts. Sorting by progress would
 	// move the active input after every valid keystroke and lose its focus.
 	const rows = $derived(
 		(domain?.rows ?? []).filter(
 			(row) =>
-				(matches.has(row.name) || recipeMatches(kind, row.name, search)) &&
+				(matches.has(row.name) ||
+					recipeMatches(recipes, kind, row.name, search)) &&
 				(filter === "all" || (filter === "known" ? row.known : !row.known)),
 		),
 	);
@@ -121,7 +123,7 @@
 					const query = event.currentTarget.value;
 					matches = new Set(
 						(domain?.rows ?? [])
-							.filter((row) => recipeMatches(kind, row.name, query))
+							.filter((row) => recipeMatches(recipes, kind, row.name, query))
 							.map((row) => row.name),
 					);
 				}}
@@ -205,7 +207,7 @@
 
 								{const descriptionKey = $derived(presentation.descriptionKey)}
 								{#if descriptionKey}
-									<ResourceView request={descriptions.promise}>
+									<ResourceView request={resources.itemDescriptions}>
 										{#snippet loading()}
 											{@render description("Loading description…")}
 										{/snippet}

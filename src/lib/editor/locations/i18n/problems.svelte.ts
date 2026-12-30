@@ -113,10 +113,11 @@ function subjectLabel(
 	subject: Subject,
 	location: LocationInspection | undefined,
 	names: Names,
+	buildingName: (key: string) => string = (key) => key,
 ) {
 	if ("member" in subject) {
 		const name = location
-			? memberLabel(subject.member, location, names)
+			? memberLabel(subject.member, location, names, buildingName)
 			: subject.member.name;
 		return subject.door ? `${name} door approach` : name;
 	}
@@ -133,6 +134,7 @@ function blockerLabel(
 	blocker: Extract<LocationProblem, { kind: "occupied" }>["blocker"],
 	location: LocationInspection | undefined,
 	names: Names,
+	buildingName: (key: string) => string = (key) => key,
 ) {
 	if (!location) return blocker.label;
 	if (blocker.buildingIndex !== undefined) {
@@ -140,7 +142,7 @@ function blockerLabel(
 			(row) => row.index === blocker.buildingIndex,
 		);
 		if (!marker) return blocker.label;
-		const name = buildingLabel(marker);
+		const name = buildingLabel(marker, buildingName);
 		if (blocker.exterior === "entrance") return `${name} entrance approach`;
 		if (blocker.exterior === "fixture") return `${name} exterior fixture`;
 		return name;
@@ -173,6 +175,7 @@ export function locationProblem(
 	problem: LocationProblem,
 	location: LocationInspection | undefined,
 	names: Names,
+	buildingName: (key: string) => string = (key) => key,
 ): string {
 	if (isStaticProblem(problem)) return issues[problem.kind];
 	// Coordinates belong to the failed attempt, even if the cursor has moved.
@@ -180,7 +183,7 @@ export function locationProblem(
 		case "capacity":
 			return `The replacement chest holds ${problem.capacity} slots, but this chest uses ${problem.occupied}.`;
 		case "occupied":
-			return `Tile (${problem.x}, ${problem.y}) is occupied by ${blockerLabel(problem.blocker, location, names)}.`;
+			return `Tile (${problem.x}, ${problem.y}) is occupied by ${blockerLabel(problem.blocker, location, names, buildingName)}.`;
 		case "growth":
 			return `Fruit tree at (${problem.x}, ${problem.y}) needs clear ground around it to grow.`;
 		case "treeNeighbor":
@@ -188,25 +191,25 @@ export function locationProblem(
 		case "sprinkler":
 			return `Sprinklers are blocked at (${problem.x}, ${problem.y}).`;
 		case "named":
-			return /* @wc-include */ `${subjectLabel(problem.subject, location, names)}: ${locationProblem(problem.reason, location, names)}`;
+			return /* @wc-include */ `${subjectLabel(problem.subject, location, names, buildingName)}: ${locationProblem(problem.reason, location, names, buildingName)}`;
 		case "bed":
-			return `${subjectLabel(problem.subject, location, names)}: Beds need separate removal rules.`;
+			return `${subjectLabel(problem.subject, location, names, buildingName)}: Beds need separate removal rules.`;
 		case "linkedFurniture":
-			return `${subjectLabel(problem.subject, location, names)}: Contains custom or linked data.`;
+			return `${subjectLabel(problem.subject, location, names, buildingName)}: Contains custom or linked data.`;
 		case "unsupportedCopy":
-			return `${subjectLabel(problem.subject, location, names)} is not supported by Copy.`;
+			return `${subjectLabel(problem.subject, location, names, buildingName)} is not supported by Copy.`;
 		case "needsTree":
-			return `${subjectLabel(problem.subject, location, names)} must travel with its tree.`;
+			return `${subjectLabel(problem.subject, location, names, buildingName)} must travel with its tree.`;
 		case "needsTapper":
-			return `${subjectLabel(problem.subject, location, names)} must travel with its tapper.`;
+			return `${subjectLabel(problem.subject, location, names, buildingName)} must travel with its tapper.`;
 		case "bounds":
-			return `${subjectLabel(problem.subject, location, names)} must fit on the farm.`;
+			return `${subjectLabel(problem.subject, location, names, buildingName)} must fit on the farm.`;
 		case "matureSpacing":
-			return `${subjectLabel(problem.subject, location, names)}: Too close to a mature wild tree.`;
+			return `${subjectLabel(problem.subject, location, names, buildingName)}: Too close to a mature wild tree.`;
 		case "map":
-			return `${subjectLabel(problem.subject, location, names)} at (${problem.x}, ${problem.y}) is blocked by the farm map.`;
+			return `${subjectLabel(problem.subject, location, names, buildingName)} at (${problem.x}, ${problem.y}) is blocked by the farm map.`;
 		case "overlap":
-			return `${subjectLabel(problem.subject, location, names)} overlaps the moving group at (${problem.x}, ${problem.y}).`;
+			return `${subjectLabel(problem.subject, location, names, buildingName)} overlaps the moving group at (${problem.x}, ${problem.y}).`;
 	}
 }
 
@@ -214,10 +217,11 @@ export function locationFailure(
 	failure: { readonly message: string },
 	location: LocationInspection | undefined,
 	names: Names,
+	buildingName: (key: string) => string = (key) => key,
 ) {
 	// Other commands can fail with identical English text. Only the map's
 	// typed rejection gives us enough information to replace the diagnostic.
 	return failure instanceof LocationMutationError
-		? locationProblem(failure.problem, location, names)
+		? locationProblem(failure.problem, location, names, buildingName)
 		: failure.message;
 }

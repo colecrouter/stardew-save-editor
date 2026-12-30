@@ -30,6 +30,7 @@ it("edits a spouse pregnancy with exact Undo/Redo and leaves other farmers uncha
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		await fireEvent.click(page.getByRole("link", { name: "Relationships" }));
+		await page.findByRole("heading", { level: 1, name: "Relationships" });
 		// Family planning adds only a compact spouse-row summary until requested.
 		const summary = page.getByText("Family planning", { exact: true });
 		const disclosure = summary.closest("details");

@@ -26,16 +26,17 @@ duplicating the catalog.
 ## Localized game resources
 
 Keep imports in the registered resource owner. Use `localizedNames` for an
-English table with per-key overrides and `frenchTable` for optional French
+English table with per-key overrides and `localizedTable` for optional
 copy when the original label already exists in the save or domain data.
 Both share requests through `src/lib/i18n/resources.svelte.ts`.
 
-Capture `table.use()` during component initialization for optional labels.
-Read the resulting store reactively so controls remain usable during a download.
-For a region or action that needs a resolved table, capture `table.useRequest()`
-during initialization and await its `.promise` at the point of use. Standalone
-formatters such as History and Review can use `fromStore(table.app)` outside
-the component tree. Keep locale selection out of Effect commands.
+Expose the table as a lazy derived promise on the layout's `Resources` instance.
+Capture `const resources = getResources()` during component initialization.
+Read `$derived(await resources.itemNames)` or the corresponding promise where
+the data is displayed. Keep the owner reference instead of destructuring its
+promises. History and Review capture the owner once and resolve only the
+catalogs needed by each formatter. Read related promises together before
+awaiting so they use the same language. Keep locale selection out of Effect commands.
 
 Test a language switch with a selection or draft open. Check that an unavailable
 table preserves source labels and that a late response cannot change a newer

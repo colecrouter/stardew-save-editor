@@ -20,8 +20,11 @@ export function recipeTitle() {
 }
 
 // Resolve identity from the committed command so history follows the picker.
-export function recipeHistory({ change }: RecipeReview) {
-	const name = recipeName(change.recipeKind, change.name);
+export function recipeHistory(
+	recipes: ReadonlyMap<string, string>,
+	{ change }: RecipeReview,
+) {
+	const name = recipeName(recipes, change.recipeKind, change.name);
 	if (change.kind === "known")
 		return change.value ? `Learn ${name}` : `Forget ${name}`;
 	if (change.kind === "reset")
@@ -34,11 +37,12 @@ export function recipeHistory({ change }: RecipeReview) {
 }
 
 export function recipeRow(
+	recipes: ReadonlyMap<string, string>,
 	change: FieldReviewChange | EntityReviewChange,
 ): ReviewRow {
 	if (!change.recipe) return presentReviewChange(change);
 	const { kind, name, field } = change.recipe;
-	const item = recipeName(kind, name);
+	const item = recipeName(recipes, kind, name);
 	const context = change.subject;
 	const label = countLabel(kind, item);
 	// An explicit zero still counts as cooking the recipe. Only null is absent.

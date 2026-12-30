@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { tick, untrack } from "svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
@@ -24,6 +26,9 @@
 		childHome,
 		childLabels,
 	} from "./i18n/children.svelte.ts";
+
+	const resources = getResources();
+	const places = $derived(await resources.locationNames);
 
 	interface Props {
 		child: ChildView;
@@ -128,7 +133,7 @@
 
 				<div>
 					<dt>Home</dt>
-					<dd>{childHome(child.homeId)}</dd>
+					<dd>{childHome(child.homeId, places)}</dd>
 				</div>
 			</dl>
 		</div>

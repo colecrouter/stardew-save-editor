@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { activeLanguage } from "../../i18n/active-language.ts";
 	import { hasOwnKey } from "../../shared/unknown.ts";
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
@@ -11,13 +12,23 @@
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import { itemNames } from "../inventory/item-names.ts";
 	import { readItemVisual } from "../inventory/item-presentation.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import EditorPanelLink from "../workspace/EditorPanelLink.svelte";
+	import { achievementText } from "./achievement-text.ts";
 	import AchievementIcon from "./AchievementIcon.svelte";
 	import CollectionPanel from "./CollectionPanel.svelte";
+	import {
+		awardStatus,
+		categoryLabel,
+		categoryNote,
+		evidenceText,
+		progressLink,
+		requirementLabel,
+	} from "./i18n/progress.svelte.ts";
 	import type { ProgressCategory, ProgressView } from "./progress-data.ts";
 	import {
 		concealedAchievement,
@@ -61,11 +72,14 @@
 			localStorage.setItem(spoilerPreferenceKey, String(hideSpoilers));
 		} catch (e) {
 			// Persistence is optional; never interrupt inspection of the save.
-			console.warn("Failed to persist spoiler preference.", e);
+			console.warn(/* @wc-ignore */ "Failed to persist spoiler preference.", e);
 		}
 	});
 
 	let tab = $state("perfection");
+	// Retain the names used when the search was entered, but always recheck
+	// concealment before consulting either language's achievement text.
+	let searchText = $state.raw<typeof $achievementText>({});
 	let search = $state("");
 	let filter = $state("all");
 	// Progress opens on Perfection, so the diagnostic request starts here.
@@ -92,22 +106,22 @@
 	// section icon. These are drawing instructions, never saved item records.
 	const categoryVisuals = $derived({
 		fishing: readItemVisual(
-			{ $type: "StardewValley.Object", itemId: "145" },
+			{ $type: /* @wc-ignore */ "StardewValley.Object", itemId: "145" },
 			itemMetadata.current,
 		),
 		monsters: readItemVisual(
 			{
-				$type: "StardewValley.Tools.MeleeWeapon",
+				$type: /* @wc-ignore */ "StardewValley.Tools.MeleeWeapon",
 				itemId: "0",
 			},
 			itemMetadata.current,
 		),
 		stardrops: readItemVisual(
-			{ $type: "StardewValley.Object", itemId: "434" },
+			{ $type: /* @wc-ignore */ "StardewValley.Object", itemId: "434" },
 			itemMetadata.current,
 		),
 		walnuts: readItemVisual(
-			{ $type: "StardewValley.Object", itemId: "73" },
+			{ $type: /* @wc-ignore */ "StardewValley.Object", itemId: "73" },
 			itemMetadata.current,
 		),
 	} satisfies Partial<Record<string, ReturnType<typeof readItemVisual>>>);
@@ -145,7 +159,7 @@
 	// Round downward so a near-complete score cannot display as 100%. Bounds
 	// remain distinct when uncertainty exists even if their formatted text matches.
 	const percent = (value: number) =>
-		(Math.floor(value * 100) / 100).toLocaleString(undefined, {
+		(Math.floor(value * 100) / 100).toLocaleString($activeLanguage, {
 			maximumFractionDigits: 2,
 		});
 </script>
@@ -256,7 +270,7 @@
 
 			<span>
 				{progress.lower === progress.upper
-					? "100% goal"
+					? /* @wc-include */ "100% goal"
 					: "Hatched progress is uncertain"}
 			</span>
 		</div>
@@ -274,15 +288,17 @@
 				{#each progress.leaders as leader (leader.category.id)}
 					<li>
 						<span>
-							{presentProgressCategory(leader.category, hideSpoilers).label} · {leader.farmer ??
-								"Shared"}
+							{categoryLabel(
+								presentProgressCategory(leader.category, hideSpoilers),
+							)} · {leader.farmer ??
+								/* @wc-context: Progress shared by all farmers */ "Shared"}
 						</span>
 
 						<span>
 							{percent(leader.category.lower * leader.category.weight)} / {leader
 								.category.weight} points{leader.category.lower !==
 							leader.category.upper
-								? " (uncertain)"
+								? /* @wc-include */ " (uncertain)"
 								: ""}
 						</span>
 					</li>
@@ -308,7 +324,7 @@
 			)}
 			{@const measure = categoryMeasure(category)}
 			{@const complete = category.lower === 1 && category.upper === 1}
-			{@const concealed = category.label === "Undiscovered milestone"}
+			{@const concealed = category.concealed}
 			<!-- These maps intentionally cover different subsets of category IDs.
 			     Guard each lookup so unknown IDs and concealed milestones use fallbacks. -->
 			{@const visual =
@@ -320,7 +336,7 @@
 					? categoryIcons[category.id]
 					: "review"}
 			<section
-				aria-label={`${category.label} requirements`}
+				aria-label={`${categoryLabel(category)} requirements`}
 				class="category"
 				class:complete
 			>
@@ -346,19 +362,19 @@
 								role="heading"
 								aria-level="3"
 							>
-								{category.label}
+								{categoryLabel(category)}
 							</span>
 
 							<span class="category-count">
 								{measure.text}{["obelisks", "clock", "walnuts"].includes(
 									category.id,
 								)
-									? " · Shared"
+									? /* @wc-include */ " · Shared"
 									: ""}
 							</span>
 
 							<ProgressMeter
-								label={`${category.label} progress`}
+								label={`${categoryLabel(category)} progress`}
 								value={measure.value}
 								possible={measure.possible}
 								max={measure.max}
@@ -386,7 +402,7 @@
 
 					<div class="category-details">
 						{#if category.note}
-							<p>{category.note}</p>
+							<p>{categoryNote(category)}</p>
 						{/if}
 
 						{#if category.unknown}
@@ -406,7 +422,7 @@
 						<ul class="requirements">
 							{#each category.requirements.filter((row) => row.status !== "complete") as row (row.id ?? row.name)}
 								<li>
-									<span>{row.name}</span>
+									<span>{requirementLabel(category.id, row, $itemNames)}</span>
 
 									<span class="muted">
 										{row.status === "unknown"
@@ -428,7 +444,7 @@
 								section={category.section}
 								onselect={onsection}
 							>
-								Open {category.section}
+								{progressLink(category.section)}
 							</EditorPanelLink>
 						{/if}
 					</div>
@@ -486,7 +502,7 @@
 		(award) =>
 			(concealedAchievement(award, hideSpoilers)
 				? "Hidden achievement"
-				: `${award.name} ${award.description}`
+				: `${award.name} ${award.description} ${$achievementText[award.id]?.name ?? ""} ${$achievementText[award.id]?.description ?? ""} ${searchText[award.id]?.name ?? ""} ${searchText[award.id]?.description ?? ""}`
 			)
 				.toLowerCase()
 				.includes(search.trim().toLowerCase()) &&
@@ -544,6 +560,9 @@
 					type="search"
 					placeholder="Name or requirement"
 					bind:value={search}
+					oninput={() => {
+						searchText = $achievementText;
+					}}
 				/>
 			{/snippet}
 		</StudyField>
@@ -573,13 +592,13 @@
 		class="result-count"
 		role="status"
 	>
-		{awards.length}
-		{awards.length === 1 ? "achievement" : "achievements"}
+		{awards.length === 1 ? "One achievement" : `${awards.length} achievements`}
 	</p>
 
 	<ul class="awards">
 		{#each awards as award (award.id)}
 			{@const concealed = concealedAchievement(award, hideSpoilers)}
+			{@const text = concealed ? award : ($achievementText[award.id] ?? award)}
 			<li class:earned={award.recorded === true}>
 				<span
 					class="award-mark"
@@ -596,7 +615,7 @@
 				<div class="award-content">
 					<div class="award-heading">
 						<h3 class="study-display-font">
-							{concealed ? "Hidden achievement" : award.name}
+							{concealed ? "Hidden achievement" : text.name}
 						</h3>
 
 						<p class="award-record">
@@ -614,13 +633,13 @@
 							its details.
 						</p>
 					{:else}
-						<p class="award-description">{award.description}</p>
+						<p class="award-description">{text.description}</p>
 
 						<!-- Unknown requirements have no fabricated filled bar. The explicit
 					     status remains distinct from the saved award shown above. -->
-						{#if award.value !== undefined && award.target !== undefined && award.status !== "Unable to determine"}
+						{#if award.value !== undefined && award.target !== undefined && award.status !== /* @wc-ignore */ "Unable to determine"}
 							<ProgressMeter
-								label={`${award.name} requirements`}
+								label={`${text.name} requirements`}
 								value={award.value}
 								max={award.target}
 							/>
@@ -628,18 +647,19 @@
 
 						<p
 							class="award-progress"
-							class:uncertain={award.status === "Unable to determine"}
+							class:uncertain={award.status ===
+								/* @wc-ignore */ "Unable to determine"}
 						>
 							{award.value !== undefined && award.target !== undefined
-								? `${Math.min(award.value, award.target).toLocaleString()} / ${award.target.toLocaleString()} — `
-								: ""}{award.status}
+								? `${Math.min(award.value, award.target).toLocaleString($activeLanguage)} / ${award.target.toLocaleString($activeLanguage)} — `
+								: ""}{awardStatus(award.status)}
 						</p>
 
 						{#if award.evidence}
 							<details class="guide evidence">
 								<summary>How this is checked</summary>
 
-								<p>{award.evidence}</p>
+								<p>{evidenceText(award.evidence)}</p>
 							</details>
 						{/if}
 					{/if}

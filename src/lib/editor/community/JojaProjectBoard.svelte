@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { Result } from "effect";
 
+	import { activeLanguage } from "$lib/i18n/active-language.ts";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { CommunityDomain } from "./community-domain.ts";
 	import { CCRoom } from "./communityCenterData.ts";
+	import { communityFeedback } from "./i18n/errors.svelte.ts";
 
 	let { community }: { community: CommunityDomain } = $props();
 	// Keep the game's form order, including the signature in the sixth cell.
@@ -27,19 +30,20 @@
 		projects.filter((room) => room.restored || room.completed === true).length,
 	);
 	let pending = $state(false);
-	let error = $state("");
+	let failure = $state.raw<{ readonly message: string }>();
+	const error = $derived(communityFeedback(failure));
 	async function perform(
 		action: () => Promise<CommandResult<unknown, { message: string }>>,
 	) {
 		// Keep coordinated project changes serial while the session commits them.
 		if (pending) return false;
 		pending = true;
-		error = "";
+		failure = undefined;
 		try {
 			const result = await action();
 			if (!result) return false;
 			if (Result.isFailure(result)) {
-				error = result.failure.message;
+				failure = result.failure;
 				return false;
 			}
 			return true;
@@ -145,7 +149,9 @@
 						aria-hidden="true"
 					></span>
 
-					<span class="price">{project.price?.toLocaleString()} g</span>
+					<span class="price">
+						{project.price?.toLocaleString($activeLanguage)} g
+					</span>
 				</label>
 			{/each}
 
@@ -185,7 +191,7 @@
 				aria-hidden="true"
 			></span>
 
-			<span class="price">1,000,000 g</span>
+			<span class="price">{(1000000).toLocaleString($activeLanguage)} g</span>
 		</label>
 
 		{#if !community.theater && completed !== projects.length}

@@ -15,14 +15,19 @@ import {
 	readCommunity,
 	submissionFlags,
 } from "./community-data.ts";
+import { type CommunityIssue, communityIssues } from "./community-issues.ts";
+import type { CommunityReview } from "./community-review.ts";
 import { CCRoom, communityRooms } from "./communityCenterData.ts";
 
 export class CommunityInvalid extends Data.TaggedError("CommunityInvalid")<{
+	readonly problem: CommunityIssue;
 	readonly message: string;
 	readonly cause?: unknown;
 }> {}
-const invalid = (message: string) =>
-	Effect.fail(new CommunityInvalid({ message }));
+const invalid = (problem: CommunityIssue) =>
+	Effect.fail(
+		new CommunityInvalid({ problem, message: communityIssues[problem] }),
+	);
 const integer = Schema.Number.check(
 	Schema.isInt(),
 	Schema.isGreaterThanOrEqualTo(0),
@@ -66,8 +71,7 @@ const editMail = Effect.fn("Community.mail")(function* (
 	transform: (mail: string[]) => string[],
 ) {
 	const data = mailStrings(farmer.mailReceived);
-	if (!data.supported)
-		return yield* invalid("A farmer's received mail list is unsupported.");
+	if (!data.supported) return yield* invalid("receivedMail");
 	const next = transform([...data.entries]);
 	if (
 		next.length === data.entries.length &&
@@ -97,8 +101,7 @@ const editThankYouLetter = Effect.fn("Community.thankYouLetter")(function* (
 		field,
 		...mailStrings(farmer[field]),
 	}));
-	if (lists.some((row) => !row.supported))
-		return yield* invalid("A farmer's pending mail is unsupported.");
+	if (lists.some((row) => !row.supported)) return yield* invalid("pendingMail");
 	const isLetter = (value: string, id: string) =>
 		value === id || value === `${id}%&NL&%`;
 	const thankYou = "ccBulletinThankYou";
@@ -148,8 +151,7 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 		const decoded = decode(
 			input !== null && typeof input === "object" ? { ...input } : input,
 		);
-		if (Result.isFailure(decoded))
-			return yield* invalid("Choose a valid Community Center change.");
+		if (Result.isFailure(decoded)) return yield* invalid("change");
 		const change = decoded.success,
 			draft = yield* TransactionDraft,
 			snapshot = yield* draft.read,
@@ -158,14 +160,13 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			data = inspectCommunity(document),
 			center = data.center;
 		if (!before.supported || !center)
-			return yield* invalid(
-				before.reason ?? "The saved bundle data is unsupported.",
-			);
+			return yield* invalid(before.problem ?? "savedData");
 		const recipients = yield* progressionFarmers(document);
 		const roomBefore = new Map(
 			before.rooms.map((room) => [room.id, room.completed]),
 		);
 		let label: string;
+		let target: CommunityReview["target"];
 		// A room transition owns its flags and affected mail together. No unrelated
 		// room is recomputed merely because another donation changed.
 		const applyRoom = Effect.fn("Community.room")(function* (
@@ -173,8 +174,7 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			completed: boolean,
 		) {
 			const room = communityRooms.find((row) => row.id.valueOf() === roomId);
-			if (!room)
-				return yield* invalid("This room's progression is unsupported.");
+			if (!room) return yield* invalid("progress");
 			// Decoding establishes the boolean array; absence alone needs defaults.
 			const areas = center.areasComplete
 				? [...center.areasComplete]
@@ -224,7 +224,7 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 					? !bundle.supported || !bundle.rewardSupported
 					: bundle.rewardIdentified !== true)
 			)
-				return yield* invalid("This bundle's reward flags are unsupported.");
+				return yield* invalid("rewardFlags");
 			if (
 				value &&
 				(bundle.id === 36 ||
@@ -232,9 +232,7 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 					!bundle.completed ||
 					!bundle.reward)
 			)
-				return yield* invalid(
-					"This bundle has no safe reward to make available.",
-				);
+				return yield* invalid("unsafeReward");
 			const entry = data.rewards.entries.find(
 				(row) => progressId(row) === bundle.id,
 			);
@@ -255,14 +253,13 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 				(row) => row.key === key,
 			);
 			if (!(after?.supported === true) || after.id === undefined)
-				return yield* invalid("This bundle no longer has supported progress.");
+				return yield* invalid("unavailableProgress");
 			if (wasComplete === after.completed) return;
 			// Rewards are availability flags, never items inserted into a farmer's bag.
 			// The Missing Bundle must never acquire a claimable reward (it crashes the game).
 			const current = inspectCommunity(document).rewards;
 			const entry = current.entries.find((row) => progressId(row) === after.id);
-			if (!after.rewardSupported)
-				return yield* invalid("This bundle's reward flags are unsupported.");
+			if (!after.rewardSupported) return yield* invalid("rewardFlags");
 			const pending =
 				// Skip unsafe recipes and unreachable alias rewards while
 				// preserving ordinary rewards elsewhere in the room.
@@ -286,29 +283,25 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 				(row) => row.key === key,
 			);
 			if (!(bundle?.supported === true) || bundle.id === undefined)
-				return yield* invalid(
-					bundle?.reason ?? "This bundle is no longer available.",
-				);
+				return yield* invalid(bundle?.problem ?? "unavailableBundle");
 			const entry = data.progress.entries.find(
 					(row) => progressId(row) === bundle.id,
 				),
 				submitted = submissionFlags(entry);
-			if (!submitted)
-				return yield* invalid("This bundle's donation flags are unsupported.");
+			if (!submitted) return yield* invalid("donationFlags");
 			const indices =
 				index === undefined
 					? bundle.requirements.map((row) => row.index)
 					: [index];
 			for (const slot of indices) {
 				if (!bundle.requirements.some((row) => row.index === slot))
-					return yield* invalid("This requirement is no longer available.");
+					return yield* invalid("unavailableRequirement");
 				submitted[slot] = value;
 			}
 			yield* rewardTransition(key, bundle.completed);
 		});
 		if (change.type === "membership") {
-			if (before.membership === undefined)
-				return yield* invalid("The host's Joja membership is unsupported.");
+			if (before.membership === undefined) return yield* invalid("membership");
 			for (const farmer of recipients)
 				yield* editMail(farmer, (mail) =>
 					flags(
@@ -317,6 +310,7 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 						change.value ? [] : ["JojaMember"],
 					),
 				);
+			target = { action: change.type, value: change.value };
 			label = change.value
 				? "Enable Joja membership"
 				: "Disable Joja membership";
@@ -329,7 +323,7 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 					(!(before.membership === true) ||
 						!(room.project != null && room.project !== "")))
 			)
-				return yield* invalid("Choose a supported room or Joja project.");
+				return yield* invalid("room");
 			for (const bundle of before.bundles.filter(
 				(row) => row.room === change.room,
 			))
@@ -337,6 +331,7 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 			// Explicit room/project actions own restoration flags even when an import
 			// disagrees with its donations. The entire room still publishes atomically.
 			yield* applyRoom(change.room, change.value);
+			target = { action: change.type, room: change.room, value: change.value };
 			label =
 				change.type === "project"
 					? `${change.value ? "Complete" : "Reopen"} Joja ${room.project} project`
@@ -349,12 +344,11 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 						.filter((room) => room.project !== undefined)
 						.every((room) => room.restored || room.completed === true))
 			)
-				return yield* invalid(
-					"Complete the five Joja projects before building the Movie Theater.",
-				);
+				return yield* invalid("theater");
 			for (const bundle of before.bundles.filter((row) => row.room === 6))
 				yield* editBundle(bundle.key, change.value);
 			yield* applyRoom(6, change.value);
+			target = { action: change.type, value: change.value };
 			label = change.value
 				? "Build Joja Movie Theater"
 				: "Reopen Joja Movie Theater project";
@@ -364,7 +358,8 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 				!bundle ||
 				(!bundle.supported && !(change.type === "reward" && !change.value))
 			)
-				return yield* invalid(bundle?.reason ?? "Choose a supported bundle.");
+				return yield* invalid(bundle?.problem ?? "bundle");
+			target = { action: change.type, name: bundle.name, value: change.value };
 			if (change.type === "donation") {
 				const requirement = bundle.requirements.find(
 					(row) => row.index === change.index,
@@ -375,9 +370,7 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 					requirement.quantity !== change.quantity ||
 					requirement.quality !== change.quality
 				)
-					return yield* invalid(
-						"The saved requirement changed. Choose it again.",
-					);
+					return yield* invalid("staleRequirement");
 				yield* editBundle(bundle.key, change.value, change.index);
 				label = `${change.value ? "Donate to" : "Reopen donation in"} ${bundle.name}`;
 			} else if (change.type === "reward") {
@@ -435,14 +428,16 @@ export const setCommunityProgress = Effect.fn("Community.setProgress")(
 		const missing = inspectCommunity(document).rewards.entries.filter(
 			(row) => progressId(row) === 36,
 		);
-		if (missing.length > 1)
-			return yield* invalid(
-				"The Missing Bundle reward has duplicate saved keys.",
-			);
+		if (missing.length > 1) return yield* invalid("duplicateReward");
 		const unsafe = missing[0];
 		if (unsafe?.value === true) unsafe.value = false;
 		yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(
 			withReviewMetadata({
+				// Describe the original target before later changes can replace it.
+				description: {
+					kind: "community-edit",
+					target,
+				},
 				label,
 				tags: ["community-center", `community:${change.type}`],
 			}),

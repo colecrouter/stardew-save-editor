@@ -13,6 +13,10 @@
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
+	import {
+		recipeFeedback,
+		recipeMatches,
+	} from "./i18n/recipe-labels.svelte.ts";
 	import { createRecipeDomain } from "./recipe-domain.ts";
 	import {
 		type RecipePresentation,
@@ -32,6 +36,9 @@
 	);
 	// Each category keeps its own browsing state while its tab is hidden.
 	let search = $state("");
+	// Retain the original matches when switching languages, even while
+	// the translated item catalog is loading or has been released.
+	let matches = $state.raw(new Set<string>());
 	let filter = $state("all");
 	let limit = $state(24);
 	const domain = $derived(
@@ -42,7 +49,7 @@
 	const rows = $derived(
 		(domain?.rows ?? []).filter(
 			(row) =>
-				row.name.toLowerCase().includes(search.trim().toLowerCase()) &&
+				(matches.has(row.name) || recipeMatches(kind, row.name, search)) &&
 				(filter === "all" || (filter === "known" ? row.known : !row.known)),
 		),
 	);
@@ -51,10 +58,10 @@
 	const shown = $derived(rows.slice(0, limit));
 	const targetKey = $derived(`${selection.current}`);
 	let pending = $state<string>();
-	let feedback = $state<{ target: string; message: string }>();
+	let feedback = $state.raw<{ target: string; failure: { message: string } }>();
 	async function perform(
 		name: string,
-		verb: "Learned" | "Forgot" | "Reset",
+		verb: "learn" | "forget" | "reset",
 		action: () => Promise<CommandResult<unknown, { message: string }>>,
 	) {
 		const target = targetKey;
@@ -68,10 +75,17 @@
 			// Each tab owns its inline feedback for the selected farmer. Use
 			// a notice for committed changes or failures after selection moves.
 			if (Result.isSuccess(result))
-				model.showNotice(`${verb} ${name}.`, "success");
+				model.showNotice(
+					verb === "learn"
+						? `Learned ${name}.`
+						: verb === "forget"
+							? `Forgot ${name}.`
+							: `Reset count for ${name}.`,
+					"success",
+				);
 			else if (targetKey === target)
-				feedback = { target, message: result.failure.message };
-			else model.showNotice(result.failure.message, "error");
+				feedback = { target, failure: result.failure };
+			else model.showNotice(recipeFeedback(result.failure), "error");
 		} finally {
 			if (pending === key) pending = undefined;
 		}
@@ -101,6 +115,14 @@
 				placeholder="Recipe name"
 				class="study-input"
 				bind:value={search}
+				oninput={(event) => {
+					const query = event.currentTarget.value;
+					matches = new Set(
+						(domain?.rows ?? [])
+							.filter((row) => recipeMatches(kind, row.name, query))
+							.map((row) => row.name),
+					);
+				}}
 			/>
 		{/snippet}
 	</StudyField>
@@ -117,7 +139,9 @@
 			</select>
 		{/snippet}
 	</StudyField>
-	<span role="status">{rows.length} recipes</span>
+	<span role="status">
+		{#if rows.length === 1}1 recipe{:else}{rows.length} recipes{/if}
+	</span>
 </div>
 {#if feedback?.target === targetKey}
 	<StudyAlert
@@ -125,7 +149,7 @@
 		title="Recipe change unavailable"
 		live="assertive"
 	>
-		<p>{feedback.message}</p>
+		<p>{recipeFeedback(feedback.failure)}</p>
 	</StudyAlert>
 {/if}
 {#if domain?.supported}
@@ -134,13 +158,13 @@
 			{#each shown as row (row.name)}
 				<section
 					class:unlearned={!row.known}
-					aria-label={`${row.name} recipe`}
+					aria-label={`${row.displayName} recipe`}
 				>
 					{#snippet summary(sprite: RecipePresentation["sprite"])}
 						<div class="recipe-summary">
 							<RecipeVisual {sprite} />
 							<div>
-								<h2>{row.name}</h2>
+								<h2>{row.displayName}</h2>
 								<span class="known">
 									{row.known ? "Learned" : "Not learned"}
 								</span>
@@ -159,7 +183,7 @@
 							class="description"
 							role="region"
 							tabindex={scrollable ? 0 : undefined}
-							aria-label={`${row.name} description`}
+							aria-label={`${row.displayName} description`}
 						>
 							{text}
 						</div>
@@ -214,21 +238,24 @@
 						<div class="actions">
 							{#if row.known && kind === "crafting" && (row.count ?? 0) > 0}
 								<ConfirmAction
-									title={`Forget ${row.name}?`}
+									formatError={recipeFeedback}
+									title={`Forget ${row.displayName}?`}
 									description="This also clears the crafted count. Undo can restore the recipe and its count."
-									label={`Forget ${row.name}`}
+									label={`Forget ${row.displayName}`}
 									triggerLabel="Forget"
 									disabled={!row.supported || !!pending}
 									commit={() => row.setKnown(false)}
 								/>
 							{:else}
 								<StudyButton
-									aria-label={`${row.known ? "Forget" : "Learn"} ${row.name}`}
+									aria-label={row.known
+										? `Forget ${row.displayName}`
+										: `Learn ${row.displayName}`}
 									disabled={!row.supported || !!pending}
 									onclick={() =>
 										void perform(
-											row.name,
-											row.known ? "Forgot" : "Learned",
+											row.displayName,
+											row.known ? "forget" : "learn",
 											() => row.setKnown(!row.known),
 										)}
 								>
@@ -237,9 +264,10 @@
 							{/if}
 							{#if kind === "cooking"}
 								<ConfirmAction
-									title={`Reset ${row.name} cooking progress?`}
+									formatError={recipeFeedback}
+									title={`Reset ${row.displayName} cooking progress?`}
 									description="Clear the recorded cooking entry. The game counts an existing entry as cooked even when its count is zero. Undo can restore it."
-									label={`Reset ${row.name} count`}
+									label={`Reset ${row.displayName} count`}
 									triggerLabel="Reset"
 									disabled={!row.countSupported ||
 										!row.hasCookedEntry ||
@@ -248,9 +276,10 @@
 								/>
 							{:else}
 								<StudyButton
-									aria-label={`Reset ${row.name} count`}
+									aria-label={`Reset ${row.displayName} count`}
 									disabled={!row.countSupported || !row.count || !!pending}
-									onclick={() => void perform(row.name, "Reset", row.reset)}
+									onclick={() =>
+										void perform(row.displayName, "reset", row.reset)}
 								>
 									Reset
 								</StudyButton>

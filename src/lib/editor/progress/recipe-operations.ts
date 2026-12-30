@@ -10,32 +10,34 @@ import {
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
 import { recipeDefinitions, type RecipeKind } from "./recipe-data.ts";
+import { changeSchema, type RecipeChange } from "./recipe-review.ts";
 
+export type { RecipeChange } from "./recipe-review.ts";
+
+// Share stable causes with the UI while keeping technical diagnostics in English.
+export const recipeIssues = {
+	knowledge: "This saved recipe knowledge is unsupported or ambiguous.",
+	learn: "Learn this recipe before changing its crafted count.",
+	unknown:
+		"The output of this imported recipe is unknown; its cooked count cannot be edited safely.",
+	counter: "This saved production counter is unsupported or ambiguous.",
+	farmer: "Choose a farmer with an unambiguous saved identifier.",
+	change: "Choose a valid recipe change.",
+	missing: "This recipe is not available.",
+	create: "Unknown recipes cannot be created.",
+	catalog: "Could not check pending recipe rewards. Retry loading item data.",
+	reward:
+		"Mark the pending Community Center recipe reward collected before learning this recipe.",
+	output: "This recipe's output is unknown.",
+} as const;
+export type RecipeIssue = keyof typeof recipeIssues;
+function invalid(issue: RecipeIssue) {
+	return new RecipeInvalid({ issue, message: recipeIssues[issue] });
+}
 export class RecipeInvalid extends Data.TaggedError("RecipeInvalid")<{
 	readonly message: string;
+	readonly issue: RecipeIssue;
 }> {}
-const target = {
-	farmerId: Schema.String,
-	recipeKind: Schema.Literals(["cooking", "crafting"]),
-	name: Schema.String,
-};
-const changeSchema = Schema.Union([
-	Schema.Struct({
-		...target,
-		kind: Schema.Literal("known"),
-		value: Schema.Boolean,
-	}),
-	Schema.Struct({
-		...target,
-		kind: Schema.Literal("count"),
-		value: Schema.Number.check(
-			Schema.isInt(),
-			Schema.isBetween({ minimum: 0, maximum: 2147483647 }),
-		),
-	}),
-	Schema.Struct({ ...target, kind: Schema.Literal("reset") }),
-]);
-export type RecipeChange = typeof changeSchema.Type;
 const decode = Schema.decodeUnknownResult(changeSchema, {
 	onExcessProperty: "error",
 });
@@ -67,11 +69,11 @@ export interface RecipeRow {
 	name: string;
 	known: boolean;
 	supported: boolean;
-	reason?: string | undefined;
+	issue?: RecipeIssue | undefined;
 	count?: number | undefined;
 	hasCookedEntry: boolean;
 	countSupported: boolean;
-	countReason?: string | undefined;
+	countIssue?: RecipeIssue | undefined;
 	qualifiedOutputId?: string | undefined;
 	outputId?: string | undefined;
 }
@@ -79,7 +81,7 @@ export interface RecipeFarmerView {
 	farmerId: string;
 	name: string;
 	supported: boolean;
-	reason?: string | undefined;
+	issue?: RecipeIssue | undefined;
 	cooking: RecipeRow[];
 	crafting: RecipeRow[];
 }
@@ -101,7 +103,7 @@ function rows(owner: Farmer, kind: RecipeKind, unique: boolean): RecipeRow[] {
 				: [];
 		}),
 	];
-	return [...new Set(names)].map((name) => {
+	return [...new Set(names)].map((name): RecipeRow => {
 		const definition = definitions.find((row) => row.name === name);
 		const matches = knowledge.entries.filter((entry) => keyOf(entry) === name);
 		const known = matches.length > 0;
@@ -129,9 +131,7 @@ function rows(owner: Farmer, kind: RecipeKind, unique: boolean): RecipeRow[] {
 			name,
 			known,
 			supported,
-			reason: supported
-				? undefined
-				: "This saved recipe knowledge is unsupported or ambiguous.",
+			issue: supported ? undefined : "knowledge",
 			count: !counts.supported
 				? undefined
 				: counted.length === 0
@@ -139,13 +139,13 @@ function rows(owner: Farmer, kind: RecipeKind, unique: boolean): RecipeRow[] {
 					: savedCount(counted[0]),
 			hasCookedEntry: kind === "cooking" && counted.length > 0,
 			countSupported,
-			countReason: countSupported
+			countIssue: countSupported
 				? undefined
 				: kind === "crafting" && !known
-					? "Learn this recipe before changing its crafted count."
-					: !(outputId != null && outputId !== "") && kind === "cooking"
-						? "The output of this imported recipe is unknown; its cooked count cannot be edited safely."
-						: "This saved production counter is unsupported or ambiguous.",
+					? "learn"
+					: (outputId === undefined || outputId === "") && kind === "cooking"
+						? "unknown"
+						: "counter",
 			qualifiedOutputId: definition?.qualifiedOutputId,
 			outputId,
 		};
@@ -164,9 +164,7 @@ export function readRecipes(document: SaveDocument): RecipeFarmerView[] {
 			farmerId: farmerId ?? "",
 			name: owner.name ?? "Unnamed farmer",
 			supported,
-			reason: supported
-				? undefined
-				: "Choose a farmer with an unambiguous saved identifier.",
+			issue: supported ? undefined : "farmer",
 			cooking: rows(owner, "cooking", supported),
 			crafting: rows(owner, "crafting", supported),
 		};
@@ -177,10 +175,7 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 	input: RecipeChange,
 ) {
 	const decoded = decode({ ...input });
-	if (Result.isFailure(decoded))
-		return yield* new RecipeInvalid({
-			message: "Choose a valid recipe change.",
-		});
+	if (Result.isFailure(decoded)) return yield* invalid("change");
 	const request = decoded.success;
 	const transaction = yield* TransactionDraft;
 	const snapshot = yield* transaction.read;
@@ -188,25 +183,16 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 		(owner) => owner.UniqueMultiplayerID?.toString() === request.farmerId,
 	);
 	const owner = matches[0];
-	if (matches.length !== 1 || !owner)
-		return yield* new RecipeInvalid({
-			message: "Choose a farmer with an unambiguous saved identifier.",
-		});
+	if (matches.length !== 1 || !owner) return yield* invalid("farmer");
 	const row = rows(owner, request.recipeKind, true).find(
 		(candidateRow) => candidateRow.name === request.name,
 	);
-	if (!row)
-		return yield* new RecipeInvalid({
-			message: "This recipe is not available.",
-		});
+	if (!row) return yield* invalid("missing");
 	const property = propertyFor(request.recipeKind);
 	const data = dictionary(owner[property]);
 	let label: string;
 	if (request.kind === "known") {
-		if (!row.supported)
-			return yield* new RecipeInvalid({
-				message: row.reason ?? "This recipe cannot be edited.",
-			});
+		if (!row.supported) return yield* invalid("knowledge");
 		if (row.known === request.value) return;
 		if (request.value) {
 			if (
@@ -214,9 +200,7 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 					(def) => def.name === request.name,
 				)
 			)
-				return yield* new RecipeInvalid({
-					message: "Unknown recipes cannot be created.",
-				});
+				return yield* invalid("create");
 			// An imported blueprint can still be pending. Farmer.knowsRecipe
 			// checks the item's internal name, including alternate IDs for the
 			// same item. Fetch metadata only when a pending blueprint needs it.
@@ -225,13 +209,7 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 			);
 			if (pending.length > 0) {
 				const catalog = yield* itemMetadataResource.load.pipe(
-					Effect.mapError(
-						() =>
-							new RecipeInvalid({
-								message:
-									"Could not check pending recipe rewards. Retry loading item data.",
-							}),
-					),
+					Effect.mapError(() => invalid("catalog")),
 				);
 				for (const { reward } of pending) {
 					if (!reward) continue;
@@ -240,10 +218,7 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 					const item = items.get(reward.itemId);
 					// Unknown mod items have no reliable name until the game loads.
 					if (!item || item.name.replaceAll(" Recipe", "") === request.name)
-						return yield* new RecipeInvalid({
-							message:
-								"Mark the pending Community Center recipe reward collected before learning this recipe.",
-						});
+						return yield* invalid("reward");
 				}
 			}
 			replaceEntries(owner, property, data, [
@@ -261,10 +236,7 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 		// Crafting has one dictionary, so forgetting removes its counter as in the game.
 		label = `${request.value ? "Learn" : "Forget"} ${request.name}`;
 	} else {
-		if (!row.countSupported)
-			return yield* new RecipeInvalid({
-				message: row.countReason ?? "This production counter cannot be edited.",
-			});
+		if (!row.countSupported) return yield* invalid(row.countIssue ?? "counter");
 		const value = request.kind === "reset" ? 0 : request.value;
 		// The cooking achievement check counts existing keys even at zero. A reset
 		// deliberately removes that record; ordinary numeric zero retains its shape.
@@ -282,10 +254,7 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 		const counts = dictionary(owner[countProperty]);
 		const counterKey =
 			request.recipeKind === "cooking" ? row.outputId : request.name;
-		if (counterKey === undefined)
-			return yield* new RecipeInvalid({
-				message: "This recipe's output is unknown.",
-			});
+		if (counterKey === undefined) return yield* invalid("output");
 		const found = counts.entries.find((entry) => keyOf(entry) === counterKey);
 		// Update only the integer member of an existing entry, retaining original key
 		// spelling and opaque dictionary/entry/value members without rebuilding them.
@@ -306,6 +275,7 @@ export const setRecipe = Effect.fn("Recipes.set")(function* (
 	}
 	yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: { kind: "recipe-edit", change: request },
 			label,
 			emphasis: "standalone",
 			tags: [

@@ -8,6 +8,7 @@ import {
 } from "../../src/lib/editor/progress/progress-diagnostics.ts";
 import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
 import { setShipment } from "../../src/lib/editor/progress/shipment-operations.ts";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
@@ -351,5 +352,73 @@ it("keeps spoilers hidden and the session usable when browser storage is blocked
 		read.mockRestore();
 		write.mockRestore();
 		warning.mockRestore();
+	}
+});
+
+it("keeps localized achievement and collection searches open and translates the same shipment in Review", async () => {
+	const document = editorFixture();
+	document.SaveGame.player.basicShipped = [];
+	const opened = await renderTestWorkspace(document, "Progress");
+	const { page, model } = opened;
+	try {
+		activeLanguage.set("fr");
+		await page.findByRole("heading", { name: "Recettes de cuisine réalisées" });
+		await fireEvent.click(page.getByRole("tab", { name: "Succès" }));
+		await page.findByText("Débutant");
+		const search = page.getByRole("searchbox", {
+			name: "Rechercher un succès",
+		});
+		await fireEvent.input(search, { target: { value: "Débutant" } });
+		activeLanguage.set("en");
+		await page.findByText("Greenhorn");
+		expect(page.getByRole("searchbox", { name: "Search achievements" })).toBe(
+			search,
+		);
+
+		// A French item query still refers to the same object after switching back.
+		// Edit it and verify the resulting history and net comparison independently.
+		await fireEvent.click(
+			page.getByRole("tab", { name: "Shipping collection" }),
+		);
+		activeLanguage.set("fr");
+		const count = await page.findByRole("spinbutton", {
+			name: /Quantité expédiée.*Panais/,
+		});
+		await fireEvent.input(
+			page.getByRole("searchbox", { name: "Rechercher un objet à expédier" }),
+			{ target: { value: "Panais" } },
+		);
+		activeLanguage.set("en");
+		expect(
+			await page.findByRole("spinbutton", { name: "Parsnip shipped count" }),
+		).toBe(count);
+		await model.commands.transact(
+			setShipment({
+				farmerId: String(document.SaveGame.player.UniqueMultiplayerID),
+				itemId: "24",
+				count: 7,
+			}),
+		);
+		await fireEvent.click(page.getByRole("link", { name: "Review changes" }));
+		await fireEvent.click(
+			await page.findByText("Edit history", { selector: "summary" }),
+		);
+		const entry = await page.findByText("Update Parsnip shipped count", {
+			selector: "strong",
+		});
+		activeLanguage.set("fr");
+		await waitFor(() =>
+			expect(entry.textContent).toMatch(
+				/Modifier la quantité expédiée.*Panais/,
+			),
+		);
+		expect(
+			await page.findByRole("row", {
+				name: /Quantité expédiée.*Panais.*Non enregistré.*7/,
+			}),
+		).toBeTruthy();
+	} finally {
+		activeLanguage.set("en");
+		await opened.dispose();
 	}
 });

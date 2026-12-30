@@ -1,7 +1,4 @@
-import { objectCategoryName } from "$lib/game/item-constants.ts";
-
 import type { DomainEditPort } from "../fields/field-binding.ts";
-import { inventoryQualities } from "../inventory/inventory-policy.ts";
 import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
@@ -20,6 +17,17 @@ import {
 	type CommunityIngredientEdit,
 	setCommunityRequirements,
 } from "./community-requirements.ts";
+import { communityReason } from "./i18n/errors.svelte.ts";
+import {
+	bundleItemName,
+	bundleName,
+	bundleQuality,
+	categoryName,
+	goldPrice,
+	roomCaption,
+	unknownBundle,
+	unknownItem,
+} from "./i18n/labels.svelte.ts";
 
 /** The UI receives drawing instructions and game meaning, never a saved item/proxy. */
 const itemTypes: Record<
@@ -43,22 +51,13 @@ function presentItem(
 ) {
 	if (currency)
 		return {
-			name: `${quantity.toLocaleString()}g`,
+			name: goldPrice(quantity),
 			visual: undefined,
 			quantity,
 			quality,
 		};
 	if (/^-\d+$/.test(itemId)) {
-		const category = objectCategoryName(Number(itemId));
-		return {
-			name:
-				category != null && category !== ""
-					? `Any ${category.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()}`
-					: `Any item in category ${itemId}`,
-			visual: undefined,
-			quantity,
-			quality,
-		};
+		return { name: categoryName(itemId), visual: undefined, quantity, quality };
 	}
 
 	const item = {
@@ -83,8 +82,8 @@ function presentItem(
 	return {
 		name:
 			presentation.name === "Unknown item"
-				? `Item ${itemId}`
-				: presentation.name,
+				? unknownItem(itemId)
+				: bundleItemName(presentation),
 		visual: presentation.visual,
 		quantity,
 		quality,
@@ -162,9 +161,7 @@ export function createCommunityBundle(
 			),
 		requirements: bundle.requirements.map((requirement) => ({
 			...requirement,
-			qualityLabel:
-				inventoryQualities.find((row) => row.value === requirement.quality)
-					?.label ?? `Custom quality ${requirement.quality}`,
+			qualityLabel: bundleQuality(requirement.quality),
 			...presentItem(
 				catalog,
 				requirement.itemId,
@@ -201,6 +198,19 @@ export function createCommunityDomain(
 ) {
 	return {
 		...view,
+		// Project only display values. The commands still use numeric rooms and
+		// saved bundle keys, including when the language changes during an edit.
+		reason: communityReason(view.problem),
+		rooms: view.rooms.map((room) => ({ ...room, ...roomCaption(room.id) })),
+		bundles: view.bundles.map((bundle) => ({
+			...bundle,
+			name:
+				bundle.problem === "missing" || bundle.unnamed === true
+					? unknownBundle(bundle.id)
+					: bundleName(bundle.name),
+			reason: communityReason(bundle.problem),
+			rewardBlockReason: communityReason(bundle.rewardIssue),
+		})),
 		membershipChange: (value: boolean, revision?: number) =>
 			port.commands.transact(
 				setCommunityProgress({ type: "membership", value }),

@@ -9,6 +9,12 @@ import { TransactionDraft } from "../session/transaction-draft.ts";
 import { collectionsCatalog as catalog } from "./collection-catalog.ts";
 
 export class ShipmentInvalid extends Data.TaggedError("ShipmentInvalid")<{
+	readonly issue:
+		| "shippingCount"
+		| "shippingItem"
+		| "farmer"
+		| "shippingUnreadable"
+		| "shippingRecord";
 	readonly message: string;
 }> {}
 
@@ -57,12 +63,14 @@ export const setShipment = Effect.fn("Shipments.setCount")(function* (
 	const decoded = decode({ ...input });
 	if (Result.isFailure(decoded))
 		return yield* new ShipmentInvalid({
+			issue: "shippingCount",
 			message: "Choose a valid shipment count.",
 		});
 	const { farmerId, itemId, count } = decoded.success;
 	const item = catalog.shipping.find((candidate) => candidate.id === itemId);
 	if (!item)
 		return yield* new ShipmentInvalid({
+			issue: "shippingItem",
 			message: "Choose a supported shipping item.",
 		});
 
@@ -77,15 +85,18 @@ export const setShipment = Effect.fn("Shipments.setCount")(function* (
 	const shipments = owner?.basicShipped;
 	if (matches.length !== 1 || (owner?.name?.trim() ?? "") === "")
 		return yield* new ShipmentInvalid({
+			issue: "farmer",
 			message: "Choose a named farmer with an unambiguous saved identifier.",
 		});
 	if (shipments === undefined)
 		return yield* new ShipmentInvalid({
+			issue: "shippingUnreadable",
 			message: "This farmer has no readable shipment collection.",
 		});
 	const entries = shipments.filter((entry) => entry.key === itemId);
 	if (entries.length > 1)
 		return yield* new ShipmentInvalid({
+			issue: "shippingRecord",
 			message: "This item has duplicate shipment records.",
 		});
 
@@ -107,6 +118,12 @@ export const setShipment = Effect.fn("Shipments.setCount")(function* (
 	yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 		withReviewMetadata({
 			label: `Update ${item.name} shipped count`,
+			description: {
+				kind: "progress-edit",
+				collection: "shipping",
+				id: itemId,
+				name: item.name,
+			},
 			emphasis: "standalone",
 			tags: ["progress", "progress:shipping", `farmer:${farmerId}`],
 		}),

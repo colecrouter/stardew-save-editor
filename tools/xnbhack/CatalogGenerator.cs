@@ -124,6 +124,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         Write("building-guidance", buildings.Select(p => BuildingGuidance(p.Key, (JObject)p.Value!, names, ResolveDescription)));
         var locations = Read("Data/Locations");
         WriteLocationNames(locations);
+        WriteProgressText();
         Write("location-weather", LocationWeather(locations, Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
     }
 

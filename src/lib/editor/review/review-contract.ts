@@ -3,8 +3,13 @@ import type { JsonPatch } from "effect";
 import type { AppearanceChange } from "../appearance/appearance-operations.ts";
 import type { GameDate } from "../calendar/calendar.ts";
 import type { CharacterComparison } from "../character/character-review.ts";
+import type {
+	CommunityComparison,
+	CommunityRecord,
+} from "../community/community-review.ts";
 import type { FarmSettings } from "../farm/farm-operations.ts";
 import type { PetComparison } from "../pets/pet-review.ts";
+import type { ProgressComparison } from "../progress/progress-review.ts";
 import type { InventoryReviewChange } from "./review-inventory.ts";
 
 /** A feature registry is closed on purpose: a new section needs a projector and label. */
@@ -21,6 +26,7 @@ export const reviewFeatures = [
 	"pets",
 	"farmhands",
 	"recipes",
+	"progress",
 	"events",
 	"appearance",
 ] as const;
@@ -35,7 +41,16 @@ interface QiOrderReviewLabel {
 export type CalendarComparison =
 	| { field: "date"; before: GameDate; after: GameDate }
 	| { field: "today" | "tomorrow"; before: string; after: string };
+// Knowledge and production counts have independent storage in cooking saves.
+export interface RecipeComparison {
+	readonly kind: "cooking" | "crafting";
+	readonly name: string;
+	readonly field: "knowledge" | "count";
+}
 export interface FieldReviewChange {
+	readonly progress?: ProgressComparison;
+	readonly recipe?: RecipeComparison;
+	readonly community?: CommunityComparison;
 	// Preserve display facts independently of the English technical report.
 	readonly pet?: PetComparison;
 	readonly farmerField?: "Role" | "Home";
@@ -52,6 +67,9 @@ export interface FieldReviewChange {
 	readonly after: ReviewValue;
 }
 export interface EntityReviewChange {
+	readonly progress?: ProgressComparison;
+	readonly recipe?: RecipeComparison;
+	readonly community?: CommunityRecord;
 	readonly appearance?: true;
 	readonly pet?: PetComparison;
 	readonly eventId?: string;

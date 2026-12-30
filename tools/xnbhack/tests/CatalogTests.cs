@@ -9,6 +9,7 @@ internal static class CatalogTests
     {
         CheckLocalizedItemText();
         CheckLocationNames();
+        CheckProgressText();
         // These small input/output cases were captured from the original focused
         // TypeScript tests before removing that implementation. They exercise the
         // C# code directly, without requiring copyrighted game data or a display.
@@ -89,6 +90,31 @@ internal static class CatalogTests
             if (Lookup("item-names-en") != "Apple wine" || Lookup("item-names-fr") != "Vin d’abricot"
                 || Lookup("item-descriptions-fr") != "Avec abricot." || Lookup("item-descriptions") != "Made with apple.")
                 throw new Exception("Localized artisan text must retain the same lookup identity in each language.");
+        }
+        finally { root.Delete(true); }
+    }
+
+    private static void CheckProgressText()
+    {
+        var root = Directory.CreateTempSubdirectory("progress-text-");
+        try
+        {
+            // A partial installation should still yield both kinds of bundle
+            // title and leave malformed records to the English fallback.
+            var strings = root.CreateSubdirectory("Strings");
+            var data = root.CreateSubdirectory("Data");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.fr-FR.json"), "{}");
+            File.WriteAllText(Path.Combine(strings.FullName, "BundleNames.fr-FR.json"),
+                """{"Rare":"Rarement"}""");
+            File.WriteAllText(Path.Combine(data.FullName, "Bundles.fr-FR.json"),
+                """{"Room/0":"Spring//////Printemps","Room/1":"Unknown///"}""");
+            File.WriteAllText(Path.Combine(data.FullName, "Achievements.fr-FR.json"),
+                """{"5":"Titre (10)^Description^false","6":"Incomplete"}""");
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteProgressText();
+            JObject Read(string key) => JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, key + "-fr.json")));
+            if (!JToken.DeepEquals(Read("achievement-text"), Object(("5", Object(("name", "Titre"), ("description", "Description"))))) ||
+                !JToken.DeepEquals(Read("bundle-names"), Object(("Spring", "Printemps"), ("Rare", "Rarement"))))
+                throw new Exception("Progress text must preserve game keys and omit incomplete translations.");
         }
         finally { root.Delete(true); }
     }

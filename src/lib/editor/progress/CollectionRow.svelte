@@ -4,12 +4,17 @@
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import { itemNames } from "../inventory/item-names.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import {
 		type CollectionEntry,
 		collectionFields,
 	} from "./collection-fields.ts";
-	import { collectionPresentation } from "./collection-presentation.ts";
+	import {
+		collectionName,
+		collectionPresentation,
+	} from "./collection-presentation.ts";
+	import { collectionError } from "./i18n/collection-errors.svelte.ts";
 
 	let {
 		model,
@@ -25,6 +30,7 @@
 		onediting: (active: boolean) => void;
 	} = $props();
 	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
+	const name = $derived(collectionName(row.id, row.name, $itemNames));
 	const fields = $derived(collectionFields(model, farmerId, kind, row));
 	const presentation = $derived(
 		collectionPresentation(row.id, itemMetadata.current),
@@ -33,13 +39,15 @@
 
 <section
 	class:missing={!row.recorded}
-	aria-label={`${row.name} (${row.id}) ${kind} record`}
+	aria-label={kind === "shipping"
+		? `${name} (${row.id}) shipping record`
+		: `${name} (${row.id}) fishing record`}
 >
 	<div class="summary">
 		<BackpackItemVisual visual={presentation.visual} />
 
 		<div class="identity">
-			<h3>{row.name}</h3>
+			<h3>{name}</h3>
 
 			<span class:recorded={row.recorded}>
 				{row.recorded ? "Recorded" : "Not recorded"}
@@ -58,16 +66,23 @@
 		<NumberField
 			field={{
 				...fields.count,
+				formatError: collectionError,
 				label: kind === "shipping" ? "Shipped" : "Caught",
 			}}
-			aria-label={fields.count.label}
+			aria-label={kind === "shipping"
+				? `${name} shipped count`
+				: `${name} catch count`}
 			onfocus={() => onediting(true)}
 			onblur={() => onediting(false)}
 		/>
 
 		<CheckboxField
-			field={{ ...fields.recorded, label: "Recorded" }}
-			aria-label={fields.recorded.label}
+			field={{
+				...fields.recorded,
+				formatError: collectionError,
+				label: "Recorded",
+			}}
+			aria-label={`${name} collection credit`}
 			onfocus={() => onediting(true)}
 			onblur={() => onediting(false)}
 		/>

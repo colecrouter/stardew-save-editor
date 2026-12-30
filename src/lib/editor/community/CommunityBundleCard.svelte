@@ -10,6 +10,7 @@
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { CommunityBundleDomain } from "./community-domain.ts";
 	import CommunityRequirementsEditor from "./CommunityRequirementsEditor.svelte";
+	import { communityFeedback } from "./i18n/errors.svelte.ts";
 
 	let {
 		bundle,
@@ -20,15 +21,16 @@
 		onnotice: (message: string) => void;
 		disabled?: boolean;
 	} = $props();
-	let error = $state("");
+	let failure = $state.raw<{ readonly message: string }>();
+	const error = $derived(communityFeedback(failure));
 	async function perform(
 		action: () => Promise<CommandResult<unknown, { message: string }>>,
 	) {
-		error = "";
+		failure = undefined;
 		const result = await action();
 		if (!result) return false;
 		if (Result.isFailure(result)) {
-			error = result.failure.message;
+			failure = result.failure;
 			return false;
 		}
 		return true;

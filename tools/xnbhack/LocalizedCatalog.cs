@@ -34,6 +34,40 @@ internal sealed partial class CatalogGenerator
         }
     }
 
+    internal void WriteProgressText()
+    {
+        foreach (var (language, load) in LanguageTables("StringsFromCSFiles"))
+        {
+            // The base catalogs already contain English. Translated tables
+            // supply display text only, never visibility or completion rules.
+            if (language == "en") continue;
+            var awards = new JObject();
+            foreach (var entry in (load("Data/Achievements") ?? new JObject()).Properties())
+            {
+                // Match the base catalog's handling of parenthesized thresholds.
+                var fields = entry.Value.ToString().Split('^');
+                var name = fields[0].Split(" (")[0].Trim();
+                if (fields.Length < 2 || name.Length == 0 || string.IsNullOrWhiteSpace(fields[1])) continue;
+                awards[entry.Name] = new JObject { ["name"] = name, ["description"] = fields[1].Trim() };
+            }
+            Write("achievement-text-" + language, awards);
+
+            // Standard bundles store their internal key first and localized
+            // title seventh. Remixed bundles have a separate keyed string table.
+            var names = new JObject();
+            foreach (var entry in (load("Data/Bundles") ?? new JObject()).Properties())
+            {
+                var fields = entry.Value.ToString().Split('/');
+                if (fields.Length >= 7 && fields[0].Length > 0 && !string.IsNullOrWhiteSpace(fields[6]))
+                    names[fields[0]] = fields[6].Trim();
+            }
+            foreach (var entry in (load("Strings/BundleNames") ?? new JObject()).Properties())
+                if (!string.IsNullOrWhiteSpace(entry.Value.ToString()))
+                    names[entry.Name] = entry.Value.ToString().Trim();
+            Write("bundle-names-" + language, names);
+        }
+    }
+
     internal void WriteLocationNames(JObject locations)
     {
         foreach (var (language, load) in LanguageTables("StringsFromCSFiles"))

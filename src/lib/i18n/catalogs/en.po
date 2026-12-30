@@ -179,7 +179,9 @@ msgid "Item preview"
 msgstr "Item preview"
 
 #. 0: selected ? displayItemName(selected, $itemNames) \\: ""
+#. 0: row.displayName
 #: src/lib/editor/inventory/BackpackItemPicker.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
 msgid "{0} description"
 msgstr "{0} description"
 
@@ -368,6 +370,7 @@ msgstr "Silver"
 msgid "Gold"
 msgstr "Gold"
 
+#: src/lib/editor/community/i18n/labels.svelte.ts
 #: src/lib/editor/inventory/i18n/labels.svelte.ts
 msgid "Iridium"
 msgstr "Iridium"
@@ -381,6 +384,7 @@ msgid "Search items"
 msgstr "Search items"
 
 #: src/lib/editor/inventory/BackpackItemPicker.svelte
+#: src/lib/editor/progress/CollectionPanel.svelte
 msgid "All items"
 msgstr "All items"
 
@@ -1002,6 +1006,7 @@ msgid "Dance of the Moonlight Jellies"
 msgstr "Dance of the Moonlight Jellies"
 
 #: src/lib/editor/calendar/i18n/calendar.svelte.ts
+#: src/lib/editor/progress/i18n/progress.svelte.ts
 msgid "Stardew Valley Fair"
 msgstr "Stardew Valley Fair"
 
@@ -1333,6 +1338,8 @@ msgstr "Original save backups <0>Reopen or download an imported original</0>"
 msgid "Applying..."
 msgstr "Applying..."
 
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
 #: src/lib/editor/workspace/ConfirmAction.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Cancel"
@@ -1482,11 +1489,15 @@ msgstr "Qi orders"
 msgid "Events"
 msgstr "Events"
 
+#: src/lib/editor/progress/RecipesPanel.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
 #: src/lib/editor/review/ReconstructionPanel.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Recipes"
 msgstr "Recipes"
 
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
 #: src/lib/editor/review/ReconstructionPanel.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Progress"
@@ -2018,12 +2029,14 @@ msgid "Date"
 msgstr "Date"
 
 #: src/lib/editor/calendar/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/farm/i18n/history.svelte.ts
 #: src/lib/editor/locations/i18n/labels.svelte.ts
 msgid "Farm"
 msgstr "Farm"
 
 #: src/lib/editor/appearance/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/farmers/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
@@ -2031,6 +2044,7 @@ msgid "Not present"
 msgstr "Not present"
 
 #: src/lib/editor/inventory/i18n/history.svelte.ts
+#: src/lib/editor/progress/CollectionPanel.svelte
 msgid "Unknown item"
 msgstr "Unknown item"
 
@@ -2039,11 +2053,13 @@ msgid "Location"
 msgstr "Location"
 
 #: src/lib/editor/character/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Yes"
 msgstr "Yes"
 
 #: src/lib/editor/character/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "No"
 msgstr "No"
@@ -2052,9 +2068,11 @@ msgstr "No"
 msgid "Quantity unavailable"
 msgstr "Quantity unavailable"
 
+#. 0: recordName(after); 1: caption
 #. 0: owner; 1: equipmentLabel(slot)
 #. 0: label; 1: caption(change.field)
 #. 0: name; 1: caption
+#: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
@@ -2067,6 +2085,8 @@ msgid "{0} · Backpack · Slot {1}"
 msgstr "{0} · Backpack · Slot {1}"
 
 #. 0: value
+#. 0: value
+#: src/lib/editor/community/i18n/labels.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Custom quality {0}"
 msgstr "Custom quality {0}"
@@ -2306,6 +2326,7 @@ msgstr "No events match the current filters."
 #: src/lib/editor/appearance/AppearancePanel.svelte
 #: src/lib/editor/character/CharacterProgression.svelte
 #: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
 msgid "No supported farmer is available."
 msgstr "No supported farmer is available."
 
@@ -2385,7 +2406,9 @@ msgstr "Time played"
 msgid "Lifetime earnings"
 msgstr "Lifetime earnings"
 
+#. 0: amount.toLocaleString(language.current)
 #. 0: farmer.moneyEarned.toLocaleString($activeLanguage)
+#: src/lib/editor/community/i18n/labels.svelte.ts
 #: src/lib/editor/farmers/FarmerRosterPanel.svelte
 msgid "{0}g"
 msgstr "{0}g"
@@ -2486,6 +2509,7 @@ msgstr "Organize all storage"
 msgid "Search stored items"
 msgstr "Search stored items"
 
+#: src/lib/editor/progress/CollectionPanel.svelte
 #: src/lib/editor/storage/StoragePanel.svelte
 msgid "Item name or ID"
 msgstr "Item name or ID"
@@ -2610,6 +2634,7 @@ msgstr "Select an item to edit it or an empty slot to add an item. <0/>"
 #: src/lib/editor/appearance/i18n/labels.svelte.ts
 #: src/lib/editor/character/i18n/errors.svelte.ts
 #: src/lib/editor/events/i18n/errors.svelte.ts
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
 msgid "Choose a farmer with an unambiguous saved identifier."
 msgstr "Choose a farmer with an unambiguous saved identifier."
 
@@ -3470,6 +3495,9 @@ msgstr "Community Center bundles"
 
 #: src/lib/editor/farm/i18n/creation.svelte.ts
 #: src/lib/editor/farm/i18n/creation.svelte.ts
+#: src/lib/editor/progress/CollectionRow.svelte
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
 msgid "Not recorded"
 msgstr "Not recorded"
 
@@ -4078,3 +4106,1879 @@ msgstr "Choose a supported backpack with matching saved capacity and slots."
 #: src/lib/editor/inventory/i18n/errors.svelte.ts
 msgid "Empty the backpack's last slots before shrinking it; slots with extra saved data must be preserved."
 msgstr "Empty the backpack's last slots before shrinking it; slots with extra saved data must be preserved."
+
+#. 0: name
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Completed {0} bundle."
+msgstr "Completed {0} bundle."
+
+#. 0: name
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Reset {0} bundle."
+msgstr "Reset {0} bundle."
+
+#. 0: bundle.name
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "{0} bundle"
+msgstr "{0} bundle"
+
+#. 0: bundle.submitted; 1: bundle.needed
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "{0} / {1} donations required"
+msgstr "{0} / {1} donations required"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Reopen bundle"
+msgstr "Reopen bundle"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Complete bundle"
+msgstr "Complete bundle"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Loading bundle items…"
+msgstr "Loading bundle items…"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Bundle items could not be loaded."
+msgstr "Bundle items could not be loaded."
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Bundle could not be changed"
+msgstr "Bundle could not be changed"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Gold donation"
+msgstr "Gold donation"
+
+#. 0: item.qualityLabel
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "<0/> {0} or better"
+msgstr "<0/> {0} or better"
+
+#. 0: item.quantity
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "{0} required <0/>"
+msgstr "{0} required <0/>"
+
+#. 0: item.name
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "{0} donated"
+msgstr "{0} donated"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Bundle reward"
+msgstr "Bundle reward"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "Unrecognized reward"
+msgstr "Unrecognized reward"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "No claimable item reward"
+msgstr "No claimable item reward"
+
+#: src/lib/editor/community/CommunityBundleCard.svelte
+msgid "<0/> Reward available in game"
+msgstr "<0/> Reward available in game"
+
+#. 0: targetRoom.name
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Completed {0}."
+msgstr "Completed {0}."
+
+#. 0: targetRoom.name
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Reset {0}."
+msgstr "Reset {0}."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Added Joja membership."
+msgstr "Added Joja membership."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Removed Joja membership."
+msgstr "Removed Joja membership."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Restoration route"
+msgstr "Restoration route"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Joja membership"
+msgstr "Joja membership"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Community Center"
+msgstr "Community Center"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Membership unavailable"
+msgstr "Membership unavailable"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Change route"
+msgstr "Change route"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Change restoration route"
+msgstr "Change restoration route"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Choose how Pelican Town is restored. This changes membership for all farmers and updates the route-specific restoration progress. Existing donations and unclaimed rewards are retained."
+msgstr "Choose how Pelican Town is restored. This changes membership for all farmers and updates the route-specific restoration progress. Existing donations and unclaimed rewards are retained."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "<0/> Community Center"
+msgstr "<0/> Community Center"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "<0/> Joja membership"
+msgstr "<0/> Joja membership"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "A change of route"
+msgstr "A change of route"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Completed rooms keep their restoration benefits. This edit does not spend gold or remove items."
+msgstr "Completed rooms keep their restoration benefits. This edit does not spend gold or remove items."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Membership could not be changed"
+msgstr "Membership could not be changed"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Switch to Joja"
+msgstr "Switch to Joja"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Switch to Community Center"
+msgstr "Switch to Community Center"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Community development"
+msgstr "Community development"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Community Center unavailable"
+msgstr "Community Center unavailable"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Community Center data is unavailable."
+msgstr "Community Center data is unavailable."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Retained Community Center donations"
+msgstr "Retained Community Center donations"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Saved Community Center donations"
+msgstr "Saved Community Center donations"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Joja membership is active. These saved donations share restoration progress with Joja projects, so editing them can change those projects too. Membership stays unchanged, and no items are spent."
+msgstr "Joja membership is active. These saved donations share restoration progress with Joja projects, so editing them can change those projects too. Membership stays unchanged, and no items are spent."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Membership could not be read"
+msgstr "Membership could not be read"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Saved donations are shown below. Membership changes and Joja projects are unavailable."
+msgstr "Saved donations are shown below. Membership changes and Joja projects are unavailable."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Community Center rooms"
+msgstr "Community Center rooms"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Donations complete"
+msgstr "Donations complete"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "No supported bundles"
+msgstr "No supported bundles"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Donations in progress"
+msgstr "Donations in progress"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Complete room"
+msgstr "Complete room"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Reopen room"
+msgstr "Reopen room"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Room could not be changed"
+msgstr "Room could not be changed"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "No saved bundles"
+msgstr "No saved bundles"
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "No saved bundles were found for this room."
+msgstr "No saved bundles were found for this room."
+
+#: src/lib/editor/community/CommunityPanel.svelte
+msgid "Unsupported saved bundles"
+msgstr "Unsupported saved bundles"
+
+#. 0: ingredientLabel(moving.itemId, catalog.objects); 1: target + 1; 2: rows.length
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "{0} moved to requirement {1} of {2}."
+msgstr "{0} moved to requirement {1} of {2}."
+
+#. 0: name
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Updated {0} bundle requirements."
+msgstr "Updated {0} bundle requirements."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Edit requirements"
+msgstr "Edit requirements"
+
+#. 0: bundle.name
+#. 0: name
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Edit {0} requirements"
+msgstr "Edit {0} requirements"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Change what this bundle asks for. Donations stay with their existing rows; this does not spend items or gold."
+msgstr "Change what this bundle asks for. Donations stay with their existing rows; this does not spend items or gold."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Price in gold <0/>"
+msgstr "Price in gold <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Vault bundles are bought with gold. Only the price can change."
+msgstr "Vault bundles are bought with gold. Only the price can change."
+
+#. 0: index + 1; 1: ingredientLabel(row.itemId, catalog.objects)
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Requirement {0}: {1}"
+msgstr "Requirement {0}: {1}"
+
+#. 0: index + 1; 1: ingredientLabel(row.itemId, catalog.objects)
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Reorder requirement {0}: {1}"
+msgstr "Reorder requirement {0}: {1}"
+
+#. 0: index + 1
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Quantity for requirement {0}"
+msgstr "Quantity for requirement {0}"
+
+#. 0: index + 1
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Minimum quality for requirement {0}"
+msgstr "Minimum quality for requirement {0}"
+
+#. 0: row.quality
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Imported quality {0}"
+msgstr "Imported quality {0}"
+
+#. 0: index + 1
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Remove requirement {0}"
+msgstr "Remove requirement {0}"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Quantity <0/>"
+msgstr "Quantity <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Minimum quality <0/>"
+msgstr "Minimum quality <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Remove"
+msgstr "Remove"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Add a bundle requirement"
+msgstr "Add a bundle requirement"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Item name, ID or category"
+msgstr "Item name, ID or category"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "No matching items."
+msgstr "No matching items."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Search items or categories <0/>"
+msgstr "Search items or categories <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Showing up to 40 matches. Search to narrow the list."
+msgstr "Showing up to 40 matches. Search to narrow the list."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Add requirement"
+msgstr "Add requirement"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Donations needed <0/>"
+msgstr "Donations needed <0/>"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Drag a row to reorder, or focus its handle and press Arrow Up or Arrow Down."
+msgstr "Drag a row to reorder, or focus its handle and press Arrow Up or Arrow Down."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Bundle requirements"
+msgstr "Bundle requirements"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "An edit cannot finish or reopen the bundle. Change its donations separately first."
+msgstr "An edit cannot finish or reopen the bundle. Change its donations separately first."
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Requirements could not be changed"
+msgstr "Requirements could not be changed"
+
+#: src/lib/editor/community/CommunityRequirementsEditor.svelte
+msgid "Apply requirements"
+msgstr "Apply requirements"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Project could not be changed"
+msgstr "Project could not be changed"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Some project progress is unavailable"
+msgstr "Some project progress is unavailable"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Projects with unsupported saved donation progress cannot be edited."
+msgstr "Projects with unsupported saved donation progress cannot be edited."
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Joja development plan"
+msgstr "Joja development plan"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Community Development Projects"
+msgstr "Community Development Projects"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Pelican Town"
+msgstr "Pelican Town"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Joja *"
+msgstr "Joja *"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Status unavailable"
+msgstr "Status unavailable"
+
+#. 0: project.project
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "{0} project complete"
+msgstr "{0} project complete"
+
+#. 0: project.price?.toLocaleString($activeLanguage)
+#. 0: (1000000).toLocaleString($activeLanguage)
+#: src/lib/editor/community/JojaProjectBoard.svelte
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "{0} g"
+msgstr "{0} g"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Prepared by: <0>Morris</0>"
+msgstr "Prepared by: <0>Morris</0>"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Joja Movie Theater"
+msgstr "Joja Movie Theater"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Movie Theater project complete"
+msgstr "Movie Theater project complete"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+#: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Movie Theater"
+msgstr "Movie Theater"
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "Available after all five development projects are complete."
+msgstr "Available after all five development projects are complete."
+
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "A separate project after the five town improvements."
+msgstr "A separate project after the five town improvements."
+
+#. 0: completed
+#: src/lib/editor/community/JojaProjectBoard.svelte
+msgid "{0} of 5 projects complete. Prices are for reference; editor changes do not spend gold."
+msgstr "{0} of 5 projects complete. Prices are for reference; editor changes do not spend gold."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Shipping collection"
+msgstr "Shipping collection"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Fishing collection"
+msgstr "Fishing collection"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "This item has duplicate shipment records."
+msgstr "This item has duplicate shipment records."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "This fish has duplicate catch records."
+msgstr "This fish has duplicate catch records."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "This fish has an unsupported catch record."
+msgstr "This fish has an unsupported catch record."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Produce, forage and other collection items"
+msgstr "Produce, forage and other collection items"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Your fishing collection"
+msgstr "Your fishing collection"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Choose a farmer"
+msgstr "Choose a farmer"
+
+#. 0: title
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} summary"
+msgstr "{0} summary"
+
+#. 0: readOnly
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid " · {0} read-only"
+msgstr " · {0} read-only"
+
+#. 0: recorded; 1: entries.length
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} / {1} recorded"
+msgstr "{0} / {1} recorded"
+
+#. 0: entries.length - recorded; 1: readOnly ? /* @wc-include */ ` · ${readOnly} read-only` \\: ""
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} missing{1}"
+msgstr "{0} missing{1}"
+
+#. 0: title
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} recorded items"
+msgstr "{0} recorded items"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "How shipping progress works"
+msgstr "How shipping progress works"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "How fishing progress works"
+msgstr "How fishing progress works"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "This list covers the vanilla shipping collection, not every item you can sell. Other saved shipments appear separately below and do not count toward this total."
+msgstr "This list covers the vanilla shipping collection, not every item you can sell. Other saved shipments appear separately below and do not count toward this total."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Positive count edits preserve the saved largest size. A new record starts at size 0. Removing a record also removes its size; Undo restores both."
+msgstr "Positive count edits preserve the saved largest size. A new record starts at size 0. Removing a record also removes its size; Undo restores both."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "They do not sell items or add income."
+msgstr "They do not sell items or add income."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "They do not update the separate lifetime fish stat or complete quests."
+msgstr "They do not update the separate lifetime fish stat or complete quests."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Recorded means a collection entry exists, even if its imported count is zero. Checking Recorded starts a missing entry at 1; unchecking it or entering 0 removes the entry. Duplicate or unsupported records stay read-only. This summary counts saved records, not verified achievement requirements."
+msgstr "Recorded means a collection entry exists, even if its imported count is zero. Checking Recorded starts a missing entry at 1; unchecking it or entering 0 removes the entry. Duplicate or unsupported records stay read-only. This summary counts saved records, not verified achievement requirements."
+
+#. 0: kind === "shipping" ? "They do not sell items or add income." \\: "They do not update the separate lifetime fish stat or complete quests."
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Edits do not replay gameplay, grant awards or deliver rewards. {0} The game may check awards and rewards during later gameplay."
+msgstr "Edits do not replay gameplay, grant awards or deliver rewards. {0} The game may check awards and rewards during later gameplay."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Find a shipping item"
+msgstr "Find a shipping item"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Find a fish"
+msgstr "Find a fish"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Show collection items"
+msgstr "Show collection items"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Missing"
+msgstr "Missing"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+#: src/lib/editor/progress/CollectionRow.svelte
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Recorded"
+msgstr "Recorded"
+
+#. 0: rows.length
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} matching items"
+msgstr "{0} matching items"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "No collection items match. Try another name or filter."
+msgstr "No collection items match. Try another name or filter."
+
+#. 0: rows.length - shown.length
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Show more items ({0} remaining)"
+msgstr "Show more items ({0} remaining)"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Choose a farmer with a readable shipment collection."
+msgstr "Choose a farmer with a readable shipment collection."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Choose a farmer with a readable fishing collection."
+msgstr "Choose a farmer with a readable fishing collection."
+
+#. 0: row.id
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Item ID: {0}"
+msgstr "Item ID: {0}"
+
+#. 0: row.count
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "{0} shipped"
+msgstr "{0} shipped"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "No other recorded shipments match this search."
+msgstr "No other recorded shipments match this search."
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Show more other shipments"
+msgstr "Show more other shipments"
+
+#. 0: farmer?.otherShipments.length
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Other recorded shipments ({0})"
+msgstr "Other recorded shipments ({0})"
+
+#: src/lib/editor/progress/CollectionPanel.svelte
+msgid "Saved entries outside the vanilla collection. Preserved as imported and read-only; search applies here too."
+msgstr "Saved entries outside the vanilla collection. Preserved as imported and read-only; search applies here too."
+
+#. 0: name; 1: row.id
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "{0} ({1}) shipping record"
+msgstr "{0} ({1}) shipping record"
+
+#. 0: name; 1: row.id
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "{0} ({1}) fishing record"
+msgstr "{0} ({1}) fishing record"
+
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "· Read-only"
+msgstr "· Read-only"
+
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Item ID"
+msgstr "Item ID"
+
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Shipped"
+msgstr "Shipped"
+
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Caught"
+msgstr "Caught"
+
+#. 0: name
+#. 0: item
+#: src/lib/editor/progress/CollectionRow.svelte
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+msgid "{0} shipped count"
+msgstr "{0} shipped count"
+
+#. 0: name
+#. 0: item
+#: src/lib/editor/progress/CollectionRow.svelte
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+msgid "{0} catch count"
+msgstr "{0} catch count"
+
+#. 0: name
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "{0} collection credit"
+msgstr "{0} collection credit"
+
+#. 0: row.size ?? 0
+#: src/lib/editor/progress/CollectionRow.svelte
+msgid "Saved largest size: {0}"
+msgstr "Saved largest size: {0}"
+
+#. 0: verified; 1: max
+#: src/lib/editor/progress/ProgressMeter.svelte
+msgid "{0} of {1}"
+msgstr "{0} of {1}"
+
+#. 0: verified; 1: upper; 2: max
+#: src/lib/editor/progress/ProgressMeter.svelte
+msgid "{0} to {1} of {2}; some progress is uncertain"
+msgstr "{0} to {1} of {2}; some progress is uncertain"
+
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Learned {0}."
+msgstr "Learned {0}."
+
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Forgot {0}."
+msgstr "Forgot {0}."
+
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Reset count for {0}."
+msgstr "Reset count for {0}."
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Learn or forget recipes separately from the number of dishes cooked. Forgetting a recipe keeps its cooking history, but completion credit also requires learning it. A zero count still counts as cooked until you reset its recorded entry."
+msgstr "Learn or forget recipes separately from the number of dishes cooked. Forgetting a recipe keeps its cooking history, but completion credit also requires learning it. A zero count still counts as cooked until you reset its recorded entry."
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Crafted counts record items produced. Forgetting a recipe also clears its crafted count; Undo restores both."
+msgstr "Crafted counts record items produced. Forgetting a recipe also clears its crafted count; Undo restores both."
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "How recipe progress works"
+msgstr "How recipe progress works"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Search recipes"
+msgstr "Search recipes"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Recipe name"
+msgstr "Recipe name"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Show recipes"
+msgstr "Show recipes"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "All recipes"
+msgstr "All recipes"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Learned recipes"
+msgstr "Learned recipes"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Not learned recipes"
+msgstr "Not learned recipes"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "1 recipe"
+msgstr "1 recipe"
+
+#. 0: rows.length
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "{0} recipes"
+msgstr "{0} recipes"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Recipe change unavailable"
+msgstr "Recipe change unavailable"
+
+#. 0: row.displayName
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "{0} recipe"
+msgstr "{0} recipe"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Learned"
+msgstr "Learned"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Not learned"
+msgstr "Not learned"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Recorded as cooked"
+msgstr "Recorded as cooked"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "No description available."
+msgstr "No description available."
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Loading description…"
+msgstr "Loading description…"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Cooked"
+msgstr "Cooked"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Crafted items"
+msgstr "Crafted items"
+
+#. 0: row.displayName
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Forget {0}?"
+msgstr "Forget {0}?"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "This also clears the crafted count. Undo can restore the recipe and its count."
+msgstr "This also clears the crafted count. Undo can restore the recipe and its count."
+
+#. 0: row.displayName
+#. 0: row.displayName
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Forget {0}"
+msgstr "Forget {0}"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Forget"
+msgstr "Forget"
+
+#. 0: row.displayName
+#. 0: name
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Learn {0}"
+msgstr "Learn {0}"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Learn"
+msgstr "Learn"
+
+#. 0: row.displayName
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Reset {0} cooking progress?"
+msgstr "Reset {0} cooking progress?"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Clear the recorded cooking entry. The game counts an existing entry as cooked even when its count is zero. Undo can restore it."
+msgstr "Clear the recorded cooking entry. The game counts an existing entry as cooked even when its count is zero. Undo can restore it."
+
+#. 0: row.displayName
+#. 0: row.displayName
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Reset {0} count"
+msgstr "Reset {0} count"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Reset"
+msgstr "Reset"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "No recipes match your search"
+msgstr "No recipes match your search"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Try another name or recipe filter."
+msgstr "Try another name or recipe filter."
+
+#. 0: rows.length - shown.length
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Show more recipes ({0} remaining)"
+msgstr "Show more recipes ({0} remaining)"
+
+#: src/lib/editor/progress/RecipeCategoryEditor.svelte
+msgid "Recipes unavailable"
+msgstr "Recipes unavailable"
+
+#. 0: Math.round(category.lower * 25)
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} / 25 farmer level"
+msgstr "{0} / 25 farmer level"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Farmer level uncertain"
+msgstr "Farmer level uncertain"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Unknown"
+msgstr "Unknown"
+
+#. 0: category.requirements[0]?.value ?? "Unknown"
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} / 130 found"
+msgstr "{0} / 130 found"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Completion recorded"
+msgstr "Completion recorded"
+
+#. 0: category.completed; 1: category.total
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} / {1} complete"
+msgstr "{0} / {1} complete"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Progress views"
+msgstr "Progress views"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Perfection"
+msgstr "Perfection"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Achievements"
+msgstr "Achievements"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Fishing"
+msgstr "Fishing"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Hide spoilers"
+msgstr "Hide spoilers"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Loading Perfection requirements…"
+msgstr "Loading Perfection requirements…"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Perfection requirements could not be loaded."
+msgstr "Perfection requirements could not be loaded."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Farm Perfection score"
+msgstr "Farm Perfection score"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Farm Perfection"
+msgstr "Farm Perfection"
+
+#. 0: percent(progress.lower)
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0}% complete"
+msgstr "{0}% complete"
+
+#. 0: percent(progress.lower); 1: percent(progress.upper)
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0}% to {1}%; some progress is uncertain"
+msgstr "{0}% to {1}%; some progress is uncertain"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Additional score credit"
+msgstr "Additional score credit"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Perfection waivers"
+msgstr "Perfection waivers"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Unable to determine"
+msgstr "Unable to determine"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "100% goal"
+msgstr "100% goal"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Hatched progress is uncertain"
+msgstr "Hatched progress is uncertain"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgctxt "Progress shared by all farmers"
+msgid "Shared"
+msgstr "Shared"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid " (uncertain)"
+msgstr " (uncertain)"
+
+#. 0: percent(leader.category.lower * leader.category.weight); 1: leader .category.weight; 2: leader.category.lower !== leader.category.upper ? /* @wc-include */ " (uncertain)" \\: ""
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} / {1} points{2}"
+msgstr "{0} / {1} points{2}"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "How the farm score is calculated"
+msgstr "How the farm score is calculated"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Each category uses the best result from one customized farmer. Partial lists are not combined across players. Some categories are shared. Additional score credit contributes percentage points, up to 100%."
+msgstr "Each category uses the best result from one customized farmer. Partial lists are not combined across players. Some categories are shared. Additional score credit contributes percentage points, up to 100%."
+
+#. 0: farmer?.name ?? "the selected farmer"
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Requirements for {0}"
+msgstr "Requirements for {0}"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Open a category to see what remains."
+msgstr "Open a category to see what remains."
+
+#. 0: categoryLabel(category)
+#. 0: text.name
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} requirements"
+msgstr "{0} requirements"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid " · Shared"
+msgstr " · Shared"
+
+#. 0: categoryLabel(category)
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} progress"
+msgstr "{0} progress"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "<0/> Complete"
+msgstr "<0/> Complete"
+
+#. 0: category.weight
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0}% of Perfection"
+msgstr "{0}% of Perfection"
+
+#. 0: category.unknown
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} requirements cannot be determined from this saved data."
+msgstr "{0} requirements cannot be determined from this saved data."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Learned; not yet made"
+msgstr "Learned; not yet made"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "All requirements complete."
+msgstr "All requirements complete."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Missing or uncertain requirements"
+msgstr "Missing or uncertain requirements"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "About completion credit"
+msgstr "About completion credit"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Cooking requires a learned recipe and a recorded cooking entry, even when its count is zero. Crafting requires a positive count; the Wedding Ring is excluded. Friendship uses eight hearts for romanceable villagers and ten for other required villagers, excluding children. Stardrops and Monster Slayer Hero award their Perfection contribution only when the full category is complete."
+msgstr "Cooking requires a learned recipe and a recorded cooking entry, even when its count is zero. Crafting requires a positive count; the Wedding Ring is excluded. Friendship uses eight hearts for romanceable villagers and ten for other required villagers, excluding children. Stardrops and Monster Slayer Hero award their Perfection contribution only when the full category is complete."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "These diagnostics use vanilla game requirements. Mod-added requirements and runtime conditions are not evaluated. Reading progress does not grant rewards or trigger endgame events."
+msgstr "These diagnostics use vanilla game requirements. Mod-added requirements and runtime conditions are not evaluated. Reading progress does not grant rewards or trigger endgame events."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Loading achievement requirements…"
+msgstr "Loading achievement requirements…"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Achievement requirements could not be loaded."
+msgstr "Achievement requirements could not be loaded."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Hidden achievement"
+msgstr "Hidden achievement"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Recorded achievements"
+msgstr "Recorded achievements"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "<0/> recorded in this save"
+msgstr "<0/> recorded in this save"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Saved award status unavailable"
+msgstr "Saved award status unavailable"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "About achievement status"
+msgstr "About achievement status"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Recorded awards stay earned even if their current requirements change. Requirement progress below is evaluated separately; platform unlock status is not stored in this save."
+msgstr "Recorded awards stay earned even if their current requirements change. Requirement progress below is evaluated separately; platform unlock status is not stored in this save."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Search achievements"
+msgstr "Search achievements"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Name or requirement"
+msgstr "Name or requirement"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Show achievements"
+msgstr "Show achievements"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "All achievements"
+msgstr "All achievements"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Recorded in save"
+msgstr "Recorded in save"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Not recorded or uncertain"
+msgstr "Not recorded or uncertain"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "One achievement"
+msgstr "One achievement"
+
+#. 0: awards.length
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "{0} achievements"
+msgstr "{0} achievements"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Not recorded in save"
+msgstr "Not recorded in save"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Record this award in the save, or turn off Hide spoilers to reveal its details."
+msgstr "Record this award in the save, or turn off Hide spoilers to reveal its details."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "How this is checked"
+msgstr "How this is checked"
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "No achievements match these filters."
+msgstr "No achievements match these filters."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Try another name or show all achievements."
+msgstr "Try another name or show all achievements."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Choose a farmer with available progress data."
+msgstr "Choose a farmer with available progress data."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Cooking and crafting progress can be changed in Recipes."
+msgstr "Cooking and crafting progress can be changed in Recipes."
+
+#: src/lib/editor/progress/ProgressPanel.svelte
+msgid "Edit recipes"
+msgstr "Edit recipes"
+
+#: src/lib/editor/progress/RecipesPanel.svelte
+msgid "Your cookbook & crafting collection"
+msgstr "Your cookbook & crafting collection"
+
+#: src/lib/editor/progress/RecipesPanel.svelte
+msgid "Recipe category"
+msgstr "Recipe category"
+
+#: src/lib/editor/progress/RecipesPanel.svelte
+msgid "Cooking"
+msgstr "Cooking"
+
+#: src/lib/editor/progress/RecipesPanel.svelte
+msgid "Crafting"
+msgstr "Crafting"
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The game skips rewards under this room alias"
+msgstr "The game skips rewards under this room alias"
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Recipe rewards can crash the game"
+msgstr "Recipe rewards can crash the game"
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved definition, identity or donation flags are unsupported or ambiguous."
+msgstr "The saved definition, identity or donation flags are unsupported or ambiguous."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "No supported saved definition was found."
+msgstr "No supported saved definition was found."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "A unique supported Community Center location is required."
+msgstr "A unique supported Community Center location is required."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Could not load bundle item data."
+msgstr "Could not load bundle item data."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "A farmer's received mail list is unsupported."
+msgstr "A farmer's received mail list is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "A farmer's pending mail is unsupported."
+msgstr "A farmer's pending mail is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a valid Community Center change."
+msgstr "Choose a valid Community Center change."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved bundle data is unsupported."
+msgstr "The saved bundle data is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This room's progression is unsupported."
+msgstr "This room's progression is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle's reward flags are unsupported."
+msgstr "This bundle's reward flags are unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle has no safe reward to make available."
+msgstr "This bundle has no safe reward to make available."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle no longer has supported progress."
+msgstr "This bundle no longer has supported progress."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle is no longer available."
+msgstr "This bundle is no longer available."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This bundle's donation flags are unsupported."
+msgstr "This bundle's donation flags are unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This requirement is no longer available."
+msgstr "This requirement is no longer available."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The host's Joja membership is unsupported."
+msgstr "The host's Joja membership is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a supported room or Joja project."
+msgstr "Choose a supported room or Joja project."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Complete the five Joja projects before building the Movie Theater."
+msgstr "Complete the five Joja projects before building the Movie Theater."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a supported bundle."
+msgstr "Choose a supported bundle."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved requirement changed. Choose it again."
+msgstr "The saved requirement changed. Choose it again."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The Missing Bundle reward has duplicate saved keys."
+msgstr "The Missing Bundle reward has duplicate saved keys."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose valid bundle requirements."
+msgstr "Choose valid bundle requirements."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The bundle changed while you were editing. Reopen its requirements."
+msgstr "The bundle changed while you were editing. Reopen its requirements."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose 1–12 requirements and a donation count within that range."
+msgstr "Choose 1–12 requirements and a donation count within that range."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Vault bundles only support changing their price."
+msgstr "Vault bundles only support changing their price."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "A saved requirement cannot be reused twice."
+msgstr "A saved requirement cannot be reused twice."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a valid item and supported quantity."
+msgstr "Choose a valid item and supported quantity."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Only the Vault's final gold price can change."
+msgstr "Only the Vault's final gold price can change."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Keep the Vault's saved gold representation."
+msgstr "Keep the Vault's saved gold representation."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "Choose a known object or supported bundle category."
+msgstr "Choose a known object or supported bundle category."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "That item cannot satisfy the selected minimum quality."
+msgstr "That item cannot satisfy the selected minimum quality."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "This change would finish or reopen the bundle. Change donations separately first."
+msgstr "This change would finish or reopen the bundle. Change donations separately first."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved bundle representation is unsupported."
+msgstr "The saved bundle representation is unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved donation slots are unsupported."
+msgstr "The saved donation slots are unsupported."
+
+#: src/lib/editor/community/i18n/errors.svelte.ts
+msgid "The saved donation slot layout cannot be resized safely."
+msgstr "The saved donation slot layout cannot be resized safely."
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Community Center and Joja"
+msgstr "Community Center and Joja"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgctxt "No donations"
+msgid "None"
+msgstr "None"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Route"
+msgstr "Route"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Restored"
+msgstr "Restored"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Completed"
+msgstr "Completed"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Donations needed"
+msgstr "Donations needed"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Requirements"
+msgstr "Requirements"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reward available"
+msgstr "Reward available"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Donations"
+msgstr "Donations"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Enable Joja membership"
+msgstr "Enable Joja membership"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Disable Joja membership"
+msgstr "Disable Joja membership"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Build Joja Movie Theater"
+msgstr "Build Joja Movie Theater"
+
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen Joja Movie Theater project"
+msgstr "Reopen Joja Movie Theater project"
+
+#. 0: room
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Complete {0} room"
+msgstr "Complete {0} room"
+
+#. 0: room
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen {0} room"
+msgstr "Reopen {0} room"
+
+#. 0: project
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Complete Joja {0} project"
+msgstr "Complete Joja {0} project"
+
+#. 0: project
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen Joja {0} project"
+msgstr "Reopen Joja {0} project"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Donate to {0}"
+msgstr "Donate to {0}"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen donation in {0}"
+msgstr "Reopen donation in {0}"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Make reward available: {0}"
+msgstr "Make reward available: {0}"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Mark reward collected: {0}"
+msgstr "Mark reward collected: {0}"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Complete {0} bundle"
+msgstr "Complete {0} bundle"
+
+#. 0: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "Reopen {0} bundle"
+msgstr "Reopen {0} bundle"
+
+#. 0: item.quantity; 1: name; 2: bundleQuality(item.quality)
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "{0} × {1} ({2} or better)"
+msgstr "{0} × {1} ({2} or better)"
+
+#. 0: item.quantity; 1: name
+#: src/lib/editor/community/i18n/history.svelte.ts
+msgid "{0} × {1}"
+msgstr "{0} × {1}"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Gem"
+msgstr "Any Gem"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Vegetable"
+msgstr "Any Vegetable"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Fish"
+msgstr "Any Fish"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Egg"
+msgstr "Any Egg"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any Milk"
+msgstr "Any Milk"
+
+#. 0: id
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Any item in category {0}"
+msgstr "Any item in category {0}"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgctxt "Minimum bundle item quality"
+msgid "Any"
+msgstr "Any"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Silver+"
+msgstr "Silver+"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Gold+"
+msgstr "Gold+"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Crafts Room"
+msgstr "Crafts Room"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Repair the bridge to the Quarry"
+msgstr "Repair the bridge to the Quarry"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Bridge"
+msgstr "Bridge"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Pantry"
+msgstr "Pantry"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Restore the Greenhouse"
+msgstr "Restore the Greenhouse"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Greenhouse"
+msgstr "Greenhouse"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Fish Tank"
+msgstr "Fish Tank"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Remove the Glittering Boulder and unlock panning"
+msgstr "Remove the Glittering Boulder and unlock panning"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Panning"
+msgstr "Panning"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Boiler Room"
+msgstr "Boiler Room"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Repair the minecarts"
+msgstr "Repair the minecarts"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Minecarts"
+msgstr "Minecarts"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Bulletin Board"
+msgstr "Bulletin Board"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Mark the Bulletin Board restored"
+msgstr "Mark the Bulletin Board restored"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Friendship points are awarded when Lewis’s letter is read in game. This editor does not send that letter or award friendship."
+msgstr "Friendship points are awarded when Lewis’s letter is read in game. This editor does not send that letter or award friendship."
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Vault"
+msgstr "Vault"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Repair the bus to the Calico Desert"
+msgstr "Repair the bus to the Calico Desert"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Bus"
+msgstr "Bus"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Abandoned JojaMart"
+msgstr "Abandoned JojaMart"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Build the Movie Theater"
+msgstr "Build the Movie Theater"
+
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Unknown bundle record"
+msgstr "Unknown bundle record"
+
+#. 0: id
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Unknown bundle {0}"
+msgstr "Unknown bundle {0}"
+
+#. 0: id
+#: src/lib/editor/community/i18n/labels.svelte.ts
+msgid "Item {0}"
+msgstr "Item {0}"
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a whole catch count between 0 and 2147483647."
+msgstr "Choose a whole catch count between 0 and 2147483647."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a supported collection fish."
+msgstr "Choose a supported collection fish."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a named farmer with an unambiguous saved identifier."
+msgstr "Choose a named farmer with an unambiguous saved identifier."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "This farmer has no readable fishing collection."
+msgstr "This farmer has no readable fishing collection."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "This fish has duplicate or unsupported catch records."
+msgstr "This fish has duplicate or unsupported catch records."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a valid shipment count."
+msgstr "Choose a valid shipment count."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "Choose a supported shipping item."
+msgstr "Choose a supported shipping item."
+
+#: src/lib/editor/progress/i18n/collection-errors.svelte.ts
+msgid "This farmer has no readable shipment collection."
+msgstr "This farmer has no readable shipment collection."
+
+#. 0: name
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+msgid "Update {0} shipped count"
+msgstr "Update {0} shipped count"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/progress-history.svelte.ts
+msgid "Update {0} catch count"
+msgstr "Update {0} catch count"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Number of required crops shipped at least 15 times."
+msgstr "Number of required crops shipped at least 15 times."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Highest shipment count among eligible crops."
+msgstr "Highest shipment count among eligible crops."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Power books read; excludes the Queen of Sauce cookbook and skill XP books."
+msgstr "Power books read; excludes the Queen of Sauce cookbook and skill XP books."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Ginger Island visit flag, including pending mail."
+msgstr "Ginger Island visit flag, including pending mail."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Dangerous-mine completion flag; ordinary mine depth is not equivalent."
+msgstr "Dangerous-mine completion flag; ordinary mine depth is not equivalent."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Summit visit event; a 100% score alone does not establish that this visit happened."
+msgstr "Summit visit event; a 100% score alone does not establish that this visit happened."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "A nonnegative last movie week records a completed movie visit."
+msgstr "A nonnegative last movie week records a completed movie visit."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Raccoon babies after the latest family's seven-day growth delay."
+msgstr "Raccoon babies after the latest family's seven-day growth delay."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "The raccoon family finale is recorded in this farmer's mail flags."
+msgstr "The raccoon family finale is recorded in this farmer's mail flags."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "An Infinity weapon is present in this farmer's inventory."
+msgstr "An Infinity weapon is present in this farmer's inventory."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Past weapon ownership cannot be reconstructed from the current inventory."
+msgstr "Past weapon ownership cannot be reconstructed from the current inventory."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "This festival result has no independent saved score; the recorded award is its durable evidence."
+msgstr "This festival result has no independent saved score; the recorded award is its durable evidence."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Completion is evidenced by this farmer's recorded award; the original event is not replayed."
+msgstr "Completion is evidenced by this farmer's recorded award; the original event is not replayed."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Produce & forage shipped"
+msgstr "Produce & forage shipped"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Fish caught"
+msgstr "Fish caught"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Great friends"
+msgstr "Great friends"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Farmer level"
+msgstr "Farmer level"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Monster Slayer Hero"
+msgstr "Monster Slayer Hero"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Found all Stardrops"
+msgstr "Found all Stardrops"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Cooking recipes made"
+msgstr "Cooking recipes made"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Crafting recipes made"
+msgstr "Crafting recipes made"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Obelisks"
+msgstr "Obelisks"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Golden Clock"
+msgstr "Golden Clock"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Golden Walnuts found"
+msgstr "Golden Walnuts found"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Open recipes"
+msgstr "Open recipes"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Open character"
+msgstr "Open character"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Open buildings"
+msgstr "Open buildings"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Open relationships"
+msgstr "Open relationships"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Requirements satisfied"
+msgstr "Requirements satisfied"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "In progress"
+msgstr "In progress"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Master Angler"
+msgstr "Master Angler"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "The Mines, floor 100"
+msgstr "The Mines, floor 100"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Krobus"
+msgstr "Krobus"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Museum collection"
+msgstr "Museum collection"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Spouse"
+msgstr "Spouse"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Old Master Cannoli"
+msgstr "Old Master Cannoli"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Slimes"
+msgstr "Slimes"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Shadows"
+msgstr "Shadows"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Bats"
+msgstr "Bats"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Skeletons"
+msgstr "Skeletons"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Insects"
+msgstr "Insects"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Duggies"
+msgstr "Duggies"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Dust Sprites"
+msgstr "Dust Sprites"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Rock Crabs"
+msgstr "Rock Crabs"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Mummies"
+msgstr "Mummies"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Pepper Rex"
+msgstr "Pepper Rex"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Serpents"
+msgstr "Serpents"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Magma Sprites"
+msgstr "Magma Sprites"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Earth Obelisk"
+msgstr "Earth Obelisk"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Water Obelisk"
+msgstr "Water Obelisk"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Desert Obelisk"
+msgstr "Desert Obelisk"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Island Obelisk"
+msgstr "Island Obelisk"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Wizard"
+msgstr "Wizard"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Dwarf"
+msgstr "Dwarf"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Undiscovered milestone"
+msgstr "Undiscovered milestone"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Turn off Hide spoilers to see this milestone's requirements."
+msgstr "Turn off Hide spoilers to see this milestone's requirements."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "The game's all-Stardrops completion marker is present, independently of the individual source flags."
+msgstr "The game's all-Stardrops completion marker is present, independently of the individual source flags."
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Undiscovered Stardrop source"
+msgstr "Undiscovered Stardrop source"
+
+#: src/lib/editor/progress/i18n/progress.svelte.ts
+msgid "Undiscovered requirement"
+msgstr "Undiscovered requirement"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Reset {0} cooked count"
+msgstr "Reset {0} cooked count"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Reset {0} crafted count"
+msgstr "Reset {0} crafted count"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Update {0} cooked count"
+msgstr "Update {0} cooked count"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "Update {0} crafted count"
+msgstr "Update {0} crafted count"
+
+#. 0: item
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "{0} cooking recipe"
+msgstr "{0} cooking recipe"
+
+#. 0: item
+#: src/lib/editor/progress/i18n/recipe-history.svelte.ts
+msgid "{0} crafting recipe"
+msgstr "{0} crafting recipe"
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "This saved recipe knowledge is unsupported or ambiguous."
+msgstr "This saved recipe knowledge is unsupported or ambiguous."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Learn this recipe before changing its crafted count."
+msgstr "Learn this recipe before changing its crafted count."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "The output of this imported recipe is unknown; its cooked count cannot be edited safely."
+msgstr "The output of this imported recipe is unknown; its cooked count cannot be edited safely."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "This saved production counter is unsupported or ambiguous."
+msgstr "This saved production counter is unsupported or ambiguous."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Choose a valid recipe change."
+msgstr "Choose a valid recipe change."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "This recipe is not available."
+msgstr "This recipe is not available."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Unknown recipes cannot be created."
+msgstr "Unknown recipes cannot be created."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Could not check pending recipe rewards. Retry loading item data."
+msgstr "Could not check pending recipe rewards. Retry loading item data."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "Mark the pending Community Center recipe reward collected before learning this recipe."
+msgstr "Mark the pending Community Center recipe reward collected before learning this recipe."
+
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "This recipe's output is unknown."
+msgstr "This recipe's output is unknown."
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "{0} cooked"
+msgstr "{0} cooked"
+
+#. 0: name
+#: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+msgid "{0} crafted items"
+msgstr "{0} crafted items"

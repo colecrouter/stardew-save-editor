@@ -11,6 +11,24 @@ type ResourceInput = readonly [
 ];
 
 const inputs: ResourceInput[] = [
+	// The older game bundle only has English progress and saved bundle text.
+	// A missing French table must leave those fallbacks usable.
+	[
+		"achievement-text-fr",
+		{
+			owner: "src/lib/editor/progress/achievement-text.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
+	[
+		"bundle-names-fr",
+		{
+			owner: "src/lib/editor/community/i18n/labels.svelte.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
 	// Older pinned bundles predate localized item text. Allow the UI to
 	// fall back to the lookup name and the original English descriptions.
 	[

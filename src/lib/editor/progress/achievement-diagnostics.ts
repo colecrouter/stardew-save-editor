@@ -3,11 +3,25 @@ import type { ProgressDiagnosticData } from "./progress-diagnostics.ts";
 
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
+export type AchievementEvidence =
+	| "poly"
+	| "mono"
+	| "books"
+	| "island"
+	| "mines"
+	| "summit"
+	| "movie"
+	| "babies"
+	| "finale"
+	| "infinity"
+	| "missingWeapon"
+	| "festival"
+	| "recorded";
 export interface AchievementDiagnostic {
 	value?: number | undefined;
 	target: number;
 	unknown?: number | undefined;
-	evidence?: string | undefined;
+	evidence?: AchievementEvidence | undefined;
 }
 
 // Utility.checkForBooksReadAchievement names these power-book stats explicitly.
@@ -66,7 +80,7 @@ export function extraAchievementDiagnostics(
 		id: number,
 		value: number | undefined,
 		target: number,
-		evidence?: string,
+		evidence?: AchievementEvidence,
 		unknown = 0,
 	) => result.set(id, { value, target, evidence, unknown });
 	const recorded = (id: number) => farmer.achievements?.includes(id) === true;
@@ -127,7 +141,7 @@ export function extraAchievementDiagnostics(
 		31,
 		poly.filter((value) => value !== undefined && value >= 15).length,
 		poly.length,
-		"Number of required crops shipped at least 15 times.",
+		"poly",
 		poly.filter((value) => value === undefined).length,
 	);
 	const mono = requirements.monoculture.map((key) =>
@@ -137,47 +151,26 @@ export function extraAchievementDiagnostics(
 		0,
 		...mono.filter((value): value is number => value !== undefined),
 	);
-	add(
-		32,
-		best,
-		300,
-		"Highest shipment count among eligible crops.",
-		mono.includes(undefined) ? 300 : 0,
-	);
+	add(32, best, 300, "mono", mono.includes(undefined) ? 300 : 0);
 
 	const books = powerBooks.map((key) => count(farmer.stats?.Values, key, true));
 	add(
 		35,
 		books.filter((value) => value !== undefined && value !== 0).length,
 		powerBooks.length,
-		"Power books read; excludes the Queen of Sauce cookbook and skill XP books.",
+		"books",
 		books.filter((value) => value === undefined).length,
 	);
-	add(
-		40,
-		flag("Visited_Island"),
-		1,
-		"Ginger Island visit flag, including pending mail.",
-	);
-	add(
-		41,
-		flag("reachedBottomOfHardMines"),
-		1,
-		"Dangerous-mine completion flag; ordinary mine depth is not equivalent.",
-	);
-	add(
-		44,
-		flag("Summit_event"),
-		1,
-		"Summit visit event; a 100% score alone does not establish that this visit happened.",
-	);
+	add(40, flag("Visited_Island"), 1, "island");
+	add(41, flag("reachedBottomOfHardMines"), 1, "mines");
+	add(44, flag("Summit_event"), 1, "summit");
 	add(
 		36,
 		farmer.lastSeenMovieWeek !== undefined && farmer.lastSeenMovieWeek >= -1
 			? Number(farmer.lastSeenMovieWeek >= 0)
 			: undefined,
 		1,
-		"A nonnegative last movie week records a completed movie visit.",
+		"movie",
 	);
 
 	// Forest.resetLocalState counts babies after the latest family's seven-day
@@ -204,19 +197,8 @@ export function extraAchievementDiagnostics(
 		totalDays !== undefined
 			? Math.max(0, fed - 1 - Number(totalDays - last < 7))
 			: undefined;
-	add(
-		39,
-		babies,
-		8,
-		"Raccoon babies after the latest family's seven-day growth delay.",
-	);
-	if (flag("seenRaccoonFinishEvent") === 1)
-		add(
-			39,
-			8,
-			8,
-			"The raccoon family finale is recorded in this farmer's mail flags.",
-		);
+	add(39, babies, 8, "babies");
+	if (flag("seenRaccoonFinishEvent") === 1) add(39, 8, 8, "finale");
 
 	// Obtaining an Infinity weapon grants the award immediately, but the item
 	// can later be sold or moved. Positive inventory evidence suffices; absence
@@ -230,30 +212,16 @@ export function extraAchievementDiagnostics(
 		42,
 		hasInfinity === true ? 1 : undefined,
 		1,
-		hasInfinity === true
-			? "An Infinity weapon is present in this farmer's inventory."
-			: "Past weapon ownership cannot be reconstructed from the current inventory.",
+		hasInfinity === true ? "infinity" : "missingWeapon",
 	);
 
 	// Fair grange scores and Luau soup reactions live on transient Event objects.
 	// Festival tokens and current friendship cannot reconstruct those outcomes.
-	for (const id of [37, 38])
-		add(
-			id,
-			undefined,
-			1,
-			"This festival result has no independent saved score; the recorded award is its durable evidence.",
-		);
+	for (const id of [37, 38]) add(id, undefined, 1, "festival");
 	// Award membership is historical evidence only for event/ownership milestones.
 	// It does not override current museum, crop-shipping or book requirements.
 	for (const id of [36, 37, 38, 39, 40, 41, 42, 44]) {
-		if (recorded(id))
-			add(
-				id,
-				1,
-				1,
-				"Completion is evidenced by this farmer's recorded award; the original event is not replayed.",
-			);
+		if (recorded(id)) add(id, 1, 1, "recorded");
 	}
 	return result;
 }

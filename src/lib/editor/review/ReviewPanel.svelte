@@ -54,6 +54,7 @@
 		pets: "relationships",
 		farmhands: "farmhands",
 		recipes: "cooking",
+		progress: "progress",
 		events: "events",
 		appearance: "appearance",
 	} satisfies Record<ReviewFeature, StudyIconName>;

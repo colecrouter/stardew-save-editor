@@ -23,6 +23,7 @@ import {
 	MAX_GOLD,
 	MAX_INGREDIENT_STACK,
 } from "./community-ingredients.ts";
+import { type CommunityIssue, communityIssues } from "./community-issues.ts";
 import { CommunityInvalid } from "./community-operations.ts";
 
 const integer = Schema.Number.check(
@@ -56,15 +57,16 @@ export type CommunityIngredientEdit =
 const decode = Schema.decodeUnknownResult(requestSchema, {
 	onExcessProperty: "error",
 });
-const invalid = (message: string) =>
-	Effect.fail(new CommunityInvalid({ message }));
+const invalid = (problem: CommunityIssue) =>
+	Effect.fail(
+		new CommunityInvalid({ problem, message: communityIssues[problem] }),
+	);
 
 /** Commit coordinated definition/slot changes while retaining rewards, tails and room progression. */
 export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 	function* (input: CommunityRequirementsEdit) {
 		const decoded = decode(input);
-		if (Result.isFailure(decoded))
-			return yield* invalid("Choose valid bundle requirements.");
+		if (Result.isFailure(decoded)) return yield* invalid("requirements");
 		const change = decoded.success;
 		const draft = yield* TransactionDraft;
 		const snapshot = yield* draft.read;
@@ -73,7 +75,7 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 			(row) => row.key === change.bundleKey,
 		);
 		if (!(bundle?.supported === true))
-			return yield* invalid(bundle?.reason ?? "Choose a supported bundle.");
+			return yield* invalid(bundle?.problem ?? "bundle");
 		// Compare saved requirements and donations, not unrelated global revision numbers.
 		// A draft must never silently inherit an intervening donation or definition edit.
 		const expected = {
@@ -88,25 +90,21 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 			),
 		};
 		if (!samePlainData(expected, change.expected))
-			return yield* invalid(
-				"The bundle changed while you were editing. Reopen its requirements.",
-			);
+			return yield* invalid("staleBundle");
 		if (
 			change.requirements.length < 1 ||
 			change.requirements.length > MAX_BUNDLE_ITEMS ||
 			change.needed < 1 ||
 			change.needed > change.requirements.length
 		)
-			return yield* invalid(
-				"Choose 1–12 requirements and a donation count within that range.",
-			);
+			return yield* invalid("count");
 		const vault = bundle.room === 4;
 		if (
 			vault &&
 			(change.requirements.length !== bundle.requirements.length ||
 				change.needed !== bundle.needed)
 		)
-			return yield* invalid("Vault bundles only support changing their price.");
+			return yield* invalid("vaultPrice");
 		// Vault prices use only numeric save fields; object requirements need
 		// the current game catalog for eligibility and minimum quality.
 		const objects = vault
@@ -115,7 +113,8 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 					Effect.mapError(
 						(cause) =>
 							new CommunityInvalid({
-								message: "Could not load bundle item data.",
+								problem: "catalog",
+								message: communityIssues.catalog,
 								cause,
 							}),
 					),
@@ -131,7 +130,7 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 			// New rows in a completed bundle are already satisfied, matching the game UI.
 			if (item.sourceIndex !== undefined) {
 				if (!prior || usedSources.has(item.sourceIndex))
-					return yield* invalid("A saved requirement cannot be reused twice.");
+					return yield* invalid("reusedSource");
 				usedSources.add(item.sourceIndex);
 			}
 			// Existing unusual amounts remain attached when untouched; a changed
@@ -142,7 +141,7 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 				(item.quantity > (vault ? MAX_GOLD : MAX_INGREDIENT_STACK) &&
 					!(item.itemId === prior?.itemId && item.quantity === prior?.quantity))
 			)
-				return yield* invalid("Choose a valid item and supported quantity.");
+				return yield* invalid("quantity");
 			if (vault) {
 				if (
 					item.sourceIndex !== index ||
@@ -161,13 +160,11 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 							},
 						))
 				)
-					return yield* invalid(
-						"Only the Vault's final gold price can change.",
-					);
+					return yield* invalid("vaultFinal");
 				const expectedQuality =
 					prior?.quality === prior?.quantity ? item.quantity : prior?.quality;
 				if (item.quality !== expectedQuality)
-					return yield* invalid("Keep the Vault's saved gold representation.");
+					return yield* invalid("vaultFormat");
 			} else if (objects) {
 				const kind = ingredientKind(item.itemId, objects);
 				const retainedId = item.itemId === prior?.itemId;
@@ -178,9 +175,7 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 						(kind === "category" &&
 							!BUNDLE_CATEGORIES.has(Number(item.itemId))))
 				)
-					return yield* invalid(
-						"Choose a known object or supported bundle category.",
-					);
+					return yield* invalid("object");
 				// Imported custom quality is retained as loaded; new quality choices must be
 				// game-supported and possible for the chosen object/category.
 				if (item.quality !== prior?.quality || !retainedId) {
@@ -188,18 +183,13 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 						!BUNDLE_QUALITIES.has(item.quality) ||
 						(item.quality > 0 && !canHaveQuality(item.itemId, objects))
 					)
-						return yield* invalid(
-							"That item cannot satisfy the selected minimum quality.",
-						);
+						return yield* invalid("quality");
 				}
 			}
 			nextDonations.push(prior?.submitted ?? bundle.completed);
 		}
 		const nowCompleted = nextDonations.filter(Boolean).length >= change.needed;
-		if (nowCompleted !== bundle.completed)
-			return yield* invalid(
-				"This change would finish or reopen the bundle. Change donations separately first.",
-			);
+		if (nowCompleted !== bundle.completed) return yield* invalid("completion");
 		const data = inspectCommunity(document);
 		const definition = data.definitions.entries.find(
 			(row) => row.key === bundle.key,
@@ -209,11 +199,10 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 		);
 		// Entries have decoded shapes; a stale target can still be missing.
 		if (definition?.value == null || !progress)
-			return yield* invalid("The saved bundle representation is unsupported.");
+			return yield* invalid("representation");
 		const parts = definition.value.split("/");
 		const originalFlags = submissionFlags(progress);
-		if (!originalFlags)
-			return yield* invalid("The saved donation slots are unsupported.");
+		if (!originalFlags) return yield* invalid("slots");
 		const requirementsChanged = !samePlainData(
 			bundle.requirements.map(({ itemId, quantity, quality }) => ({
 				itemId,
@@ -261,9 +250,7 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 			originalFlags.length !== bundle.requirements.length &&
 			originalFlags.length !== bundle.requirements.length * 3
 		)
-			return yield* invalid(
-				"The saved donation slot layout cannot be resized safely.",
-			);
+			return yield* invalid("resize");
 		if (structureChanged)
 			progress.value = Array.from(
 				{ length: change.requirements.length * 3 },
@@ -271,6 +258,10 @@ export const setCommunityRequirements = Effect.fn("Community.setRequirements")(
 			);
 		yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(
 			withReviewMetadata({
+				description: {
+					kind: "community-edit",
+					target: { action: "requirements", name: bundle.name },
+				},
 				label: `Edit ${bundle.name} requirements`,
 				tags: ["community-center", "community:requirements"],
 			}),

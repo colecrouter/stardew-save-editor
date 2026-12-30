@@ -12,6 +12,7 @@
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { createCommunityDomain } from "./community-domain.ts";
 	import CommunityBundleCard from "./CommunityBundleCard.svelte";
+	import { communityFeedback } from "./i18n/errors.svelte.ts";
 	import JojaProjectBoard from "./JojaProjectBoard.svelte";
 
 	let { model }: { model: EditorModel } = $props();
@@ -60,9 +61,13 @@
 	const routeChoiceId = $props.id();
 	let membershipRevision: number | undefined;
 	let membershipBusy = $state(false);
-	let membershipError = $state("");
+	let failure = $state.raw<{ readonly message: string }>();
+	const membershipError = $derived(communityFeedback(failure));
 	let roomBusy = $state(false);
-	let roomFeedback = $state<{ roomId: number; message: string }>();
+	let roomFeedback = $state<{
+		roomId: number;
+		failure: { readonly message: string };
+	}>();
 	async function changeRoom(value: boolean) {
 		const target = domain;
 		const targetRoom = room;
@@ -76,7 +81,7 @@
 			if (result && Result.isFailure(result))
 				roomFeedback = {
 					roomId: targetRoom.id,
-					message: result.failure.message,
+					failure: result.failure,
 				};
 			else if (result)
 				model.showNotice(
@@ -94,7 +99,7 @@
 			membershipAtOpen = domain?.membership;
 			desiredMembership = membershipAtOpen ?? false;
 			membershipRevision = view.current?.revision;
-			membershipError = "";
+			failure = undefined;
 		}
 		membershipOpen = open;
 	}
@@ -102,14 +107,14 @@
 		const target = domain;
 		if (!target || membershipBusy) return;
 		membershipBusy = true;
-		membershipError = "";
+		failure = undefined;
 		const joining = desiredMembership;
 		try {
 			const result = await target.membershipChange(joining, membershipRevision);
 			// Noncompletion already reached the shared defect/cancellation boundary.
 			// Expected failures stay in the open dialog so the user can retry or cancel.
 			if (!result) return;
-			if (Result.isFailure(result)) membershipError = result.failure.message;
+			if (Result.isFailure(result)) failure = result.failure;
 			else {
 				membershipOpen = false;
 				// Confirm the selected route after the dialog closes.
@@ -350,7 +355,7 @@
 						tone="danger"
 						live="assertive"
 					>
-						<p>{roomFeedback.message}</p>
+						<p>{communityFeedback(roomFeedback.failure)}</p>
 					</StudyAlert>
 				{/if}
 

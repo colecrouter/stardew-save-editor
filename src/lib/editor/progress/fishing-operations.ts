@@ -9,6 +9,12 @@ import { TransactionDraft } from "../session/transaction-draft.ts";
 import { collectionsCatalog as catalog } from "./collection-catalog.ts";
 
 export class FishingInvalid extends Data.TaggedError("FishingInvalid")<{
+	readonly issue:
+		| "fishingCount"
+		| "fishingItem"
+		| "farmer"
+		| "fishingUnreadable"
+		| "fishingRecord";
 	readonly message: string;
 }> {}
 
@@ -33,9 +39,9 @@ export function readFishing(farmer: Farmer) {
 			// Keep absent records editable, but expose ambiguity as a read-only reason.
 			reason:
 				matches.length > 1
-					? "This fish has duplicate catch records."
+					? ("duplicate" as const)
 					: saved && !supportedRecord(saved.value)
-						? "This fish has an unsupported catch record."
+						? ("unsupported" as const)
 						: undefined,
 		};
 	});
@@ -59,12 +65,14 @@ export const setFishCount = Effect.fn("Fishing.setCount")(function* (
 	const decoded = decode({ ...input });
 	if (Result.isFailure(decoded))
 		return yield* new FishingInvalid({
+			issue: "fishingCount",
 			message: "Choose a whole catch count between 0 and 2147483647.",
 		});
 	const { farmerId, itemId, count } = decoded.success;
 	const fish = catalog.fish.find((row) => row.id === itemId);
 	if (!fish)
 		return yield* new FishingInvalid({
+			issue: "fishingItem",
 			message: "Choose a supported collection fish.",
 		});
 
@@ -77,11 +85,13 @@ export const setFishCount = Effect.fn("Fishing.setCount")(function* (
 	const owner = owners[0];
 	if (owners.length !== 1 || (owner?.name?.trim() ?? "") === "")
 		return yield* new FishingInvalid({
+			issue: "farmer",
 			message: "Choose a named farmer with an unambiguous saved identifier.",
 		});
 	const caught = owner?.fishCaught;
 	if (caught === undefined)
 		return yield* new FishingInvalid({
+			issue: "fishingUnreadable",
 			message: "This farmer has no readable fishing collection.",
 		});
 	const key = `(O)${itemId}`;
@@ -89,6 +99,7 @@ export const setFishCount = Effect.fn("Fishing.setCount")(function* (
 	const saved = matches[0];
 	if (matches.length > 1 || (saved && !supportedRecord(saved.value)))
 		return yield* new FishingInvalid({
+			issue: "fishingRecord",
 			message: "This fish has duplicate or unsupported catch records.",
 		});
 
@@ -109,6 +120,12 @@ export const setFishCount = Effect.fn("Fishing.setCount")(function* (
 	yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 		withReviewMetadata({
 			label: `Update ${fish.name} catch count`,
+			description: {
+				kind: "progress-edit",
+				collection: "fishing",
+				id: itemId,
+				name: fish.name,
+			},
 			emphasis: "standalone",
 			tags: ["progress", "progress:fishing", `farmer:${farmerId}`],
 		}),

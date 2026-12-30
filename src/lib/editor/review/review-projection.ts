@@ -12,6 +12,7 @@ import {
 	type CommunityRequirementView,
 	readCommunity,
 } from "../community/community-data.ts";
+import type { CommunityRecord } from "../community/community-review.ts";
 import { readEvents } from "../events/event-operations.ts";
 import { VanillaEventsById } from "../events/Events.ts";
 import { readChildren } from "../family/children-data.ts";
@@ -25,6 +26,8 @@ import { inventoryQualities } from "../inventory/inventory-policy.ts";
 import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import { resolveItemMetadata } from "../inventory/resolve-item-metadata.ts";
 import { inspectPets, readPets } from "../pets/pet-data.ts";
+import { progressRecords } from "../progress/progress-projection.ts";
+import type { ProgressComparison } from "../progress/progress-review.ts";
 import { readRecipes } from "../progress/recipe-operations.ts";
 import { readQiOrders } from "../quests/qi-order-operations.ts";
 import { readQuestJournals } from "../quests/quest-operations.ts";
@@ -34,6 +37,7 @@ import type { HistoryState } from "../session/history.ts";
 import { nonemptyText, record, savedScalarId } from "../session/plain-data.ts";
 import { savedTypeId } from "../session/saved-types.ts";
 import {
+	type RecipeComparison,
 	type ReviewChange,
 	type ReviewFeature,
 	reviewFeatures,
@@ -45,6 +49,9 @@ import { projectInventoryReview } from "./review-inventory.ts";
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
 interface ReviewRecord {
+	readonly progress?: ProgressComparison;
+	readonly recipe?: RecipeComparison;
+	readonly community?: CommunityRecord;
 	// Retain each feature's field identities alongside technical captions.
 	readonly appearanceFields?: ReturnType<typeof appearanceReviewFields>;
 	readonly character?: ReturnType<typeof characterRecord>;
@@ -394,6 +401,7 @@ const definitions = {
 					key: "route",
 					subject: "Farm",
 					label: "Restoration route",
+					community: { type: "route" as const, membership: view.membership },
 					fields: {
 						Route:
 							view.membership === undefined
@@ -412,6 +420,19 @@ const definitions = {
 						key: bundle.key,
 						subject: "Community Center",
 						label: bundle.name,
+						community: {
+							type: "bundle" as const,
+							name: bundle.name,
+							// Keep only the fallback name with each saved item. Review
+							// can retranslate donations without retaining the catalog.
+							requirements: bundle.requirements.map((item) => ({
+								...item,
+								objectName: resolveItemMetadata(
+									{ itemId: item.itemId, $type: savedTypeId("Object") },
+									catalog,
+								)?.name,
+							})),
+						},
 						fields: {
 							Completed: bundle.completed,
 							"Donations needed": bundle.needed,
@@ -435,6 +456,7 @@ const definitions = {
 					key: `room:${room.id}`,
 					subject: "Farm",
 					label: room.name,
+					community: { type: "room" as const, room: room.id },
 					fields: { Restored: room.restored },
 				})),
 			];
@@ -528,6 +550,7 @@ const definitions = {
 				fields: { Role: player.host ? "Host" : "Farmhand", Home: player.home },
 			})),
 	},
+	progress: { label: "Progress", records: progressRecords },
 	// Known recipe membership is distinct from the complete editor catalog.
 	recipes: {
 		label: "Recipes",
@@ -536,18 +559,42 @@ const definitions = {
 				.filter((owner) => owner.supported)
 				.flatMap((owner) =>
 					(["cooking", "crafting"] as const).flatMap((kind) =>
-						owner[kind]
-							.filter((row) => row.known)
-							.map((row) => ({
-								key: JSON.stringify([owner.farmerId, kind, row.name]),
-								subject: owner.name,
-								label: row.name,
-								fields: {
-									Kind:
-										kind === "cooking" ? "Cooking recipe" : "Crafting recipe",
-									Count: row.count,
-								},
-							})),
+						owner[kind].flatMap((row): ReviewRecord[] => {
+							const records: ReviewRecord[] = [];
+							const common = { subject: owner.name, label: row.name };
+							// Presence represents knowledge. Cooking production can survive
+							// forgetting a recipe, so it must have its own comparison key.
+							if (row.known)
+								records.push({
+									...common,
+									key: JSON.stringify([owner.farmerId, kind, row.name]),
+									recipe: { kind, name: row.name, field: "knowledge" },
+									fields: {
+										Kind:
+											kind === "cooking" ? "Cooking recipe" : "Crafting recipe",
+									},
+								});
+							// An omitted cooking entry differs from an explicitly saved zero.
+							// Unknown crafting entries may exist on only one side.
+							if (row.countSupported || (kind === "crafting" && !row.known))
+								records.push({
+									...common,
+									key: JSON.stringify([
+										owner.farmerId,
+										kind,
+										row.name,
+										"count",
+									]),
+									recipe: { kind, name: row.name, field: "count" },
+									fields: {
+										Count:
+											kind === "cooking" && !row.hasCookedEntry
+												? null
+												: row.count,
+									},
+								});
+							return records;
+						}),
 					),
 				),
 	},
@@ -693,6 +740,9 @@ function compareRecords(
 				subject: target.subject,
 				// A removed record supplies its own identity even after its slot is gone.
 				...(target.appearanceFields && { appearance: true as const }),
+				...(target.progress && { progress: target.progress }),
+				...(target.recipe && { recipe: target.recipe }),
+				...(target.community && { community: target.community }),
 				...(target.pet && { pet: target.pet }),
 				...(target.eventId !== undefined && { eventId: target.eventId }),
 				...(target.farmerHost !== undefined && {
@@ -702,7 +752,12 @@ function compareRecords(
 				...(target.qiOrderKey === undefined
 					? {}
 					: { qiOrder: { key: target.qiOrderKey } }),
-				value: target.fields["Status"] ?? target.fields["Kind"] ?? target.label,
+				value:
+					target.recipe?.field === "count"
+						? (target.fields["Count"] ?? 0)
+						: (target.fields["Status"] ??
+							target.fields["Kind"] ??
+							target.label),
 			});
 			continue;
 		}
@@ -720,6 +775,16 @@ function compareRecords(
 			changes.push({
 				_tag: "FieldChanged",
 				...calendarPair(a, b, label),
+				...(b.progress && { progress: b.progress }),
+				...(b.recipe && { recipe: b.recipe }),
+				...(a.community &&
+					b.community && {
+						community: {
+							field: label,
+							before: a.community,
+							after: b.community,
+						},
+					}),
 				...(appearance !== undefined && { appearance }),
 				...(farmField !== undefined && { farmField }),
 				...(b.character &&

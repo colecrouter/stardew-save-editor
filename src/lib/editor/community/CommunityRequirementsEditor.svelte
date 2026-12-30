@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Result } from "effect";
 	import { tick } from "svelte";
+	import { SvelteMap } from "svelte/reactivity";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -14,12 +15,13 @@
 		BUNDLE_QUALITIES,
 		canHaveQuality,
 		ingredientChoices,
-		ingredientName,
 		ingredientObject,
 		MAX_BUNDLE_ITEMS,
 		MAX_GOLD,
 		MAX_INGREDIENT_STACK,
 	} from "./community-ingredients.ts";
+	import { communityFeedback } from "./i18n/errors.svelte.ts";
+	import { ingredientLabel, minimumQuality } from "./i18n/labels.svelte.ts";
 
 	interface Props {
 		bundle: CommunityBundleDomain;
@@ -37,7 +39,8 @@
 	}
 	let open = $state(false);
 	let busy = $state(false);
-	let error = $state("");
+	let failure = $state.raw<{ readonly message: string }>();
+	const error = $derived(communityFeedback(failure));
 	let rows = $state<DraftRow[]>([]);
 	let needed = $state(1);
 	let baseline = "";
@@ -60,15 +63,35 @@
 	let dropTarget = $state<number>();
 	let announcement = $state("");
 	const reorderHelpId = $props.id();
+	const reorderKeys = /* @wc-ignore */ "ArrowUp ArrowDown";
 	let search = $state("");
 	let nextId = 0;
 	let apply: CommunityBundleDomain["editRequirements"];
 	const vault = $derived(bundle.room === 4);
-	const availableIngredients = $derived(ingredientChoices(catalog.objects));
+	const availableIngredients = $derived.by(
+		// Keep original names and IDs searchable. Count collisions after translation
+		// because names that differ in English may coincide in French.
+		() => {
+			const choices = ingredientChoices(catalog.objects).map((row) => ({
+				...row,
+				label: ingredientLabel(row.id, catalog.objects),
+			}));
+			const counts = new SvelteMap<string, number>();
+			for (const { label } of choices)
+				counts.set(label, (counts.get(label) ?? 0) + 1);
+			return choices.map((row) => ({
+				...row,
+				label:
+					(counts.get(row.label) ?? 0) > 1
+						? `${row.label} (${row.id})`
+						: row.label,
+			}));
+		},
+	);
 	const choices = $derived(
 		availableIngredients
 			.filter((row) =>
-				`${row.name} ${row.id}`
+				`${row.label} ${row.name} ${row.id}`
 					.toLowerCase()
 					.includes(search.trim().toLowerCase()),
 			)
@@ -89,7 +112,7 @@
 			needed = bundle.needed;
 			baseline = draftValue();
 			apply = bundle.editRequirements;
-			error = "";
+			failure = undefined;
 			adding = false;
 			search = "";
 		}
@@ -116,17 +139,24 @@
 		const reordered = rows.filter((row) => row.id !== id);
 		reordered.splice(target, 0, moving);
 		rows = reordered;
-		announcement = `${ingredientName(moving.itemId, catalog.objects)} moved to requirement ${target + 1} of ${rows.length}.`;
+		announcement = `${ingredientLabel(moving.itemId, catalog.objects)} moved to requirement ${target + 1} of ${rows.length}.`;
 	}
 	function reorderKey(
 		event: KeyboardEvent & { currentTarget: HTMLButtonElement },
 		row: DraftRow,
 		index: number,
 	) {
-		if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+		if (
+			event.key !== /* @wc-ignore */ "ArrowUp" &&
+			event.key !== /* @wc-ignore */ "ArrowDown"
+		)
+			return;
 		event.preventDefault();
 		const handle = event.currentTarget;
-		moveRow(row.id, index + (event.key === "ArrowUp" ? -1 : 1));
+		moveRow(
+			row.id,
+			index + (event.key === /* @wc-ignore */ "ArrowUp" ? -1 : 1),
+		);
 		// Moving a focused DOM node may reset focus in a browser. Restore the same
 		// keyed handle, allowing repeated arrow moves without a keyboard detour.
 		void tick().then(() => {
@@ -173,7 +203,7 @@
 	async function save() {
 		if (busy) return;
 		busy = true;
-		error = "";
+		failure = undefined;
 		const name = bundle.name;
 		try {
 			const requirements = rows.map(({ id: _id, ...row }) => row);
@@ -186,7 +216,7 @@
 			}
 			const result = await apply(requirements, needed);
 			if (!result) return;
-			if (Result.isFailure(result)) error = result.failure.message;
+			if (Result.isFailure(result)) failure = result.failure;
 			else {
 				// Successful Apply closes the dialog; confirm the saved bundle outside it.
 				open = false;
@@ -258,16 +288,16 @@
 							dropTarget = undefined;
 							dragBlocked = false;
 						}}
-						aria-label={`Requirement ${index + 1}: ${ingredientName(row.itemId, catalog.objects)}`}
+						aria-label={`Requirement ${index + 1}: ${ingredientLabel(row.itemId, catalog.objects)}`}
 						ondragover={(event) => dragOver(event, row.id)}
 						ondrop={(event) => drop(event, index)}
 					>
 						<button
 							type="button"
 							class="handle"
-							aria-label={`Reorder requirement ${index + 1}: ${ingredientName(row.itemId, catalog.objects)}`}
+							aria-label={`Reorder requirement ${index + 1}: ${ingredientLabel(row.itemId, catalog.objects)}`}
 							aria-describedby={reorderHelpId}
-							aria-keyshortcuts="ArrowUp ArrowDown"
+							aria-keyshortcuts={reorderKeys}
 							onkeydown={(event) => reorderKey(event, row, index)}
 						>
 							<svg
@@ -289,7 +319,7 @@
 									? guidanceItem(object.name, catalog).visual
 									: undefined}
 							/>
-							<span>{ingredientName(row.itemId, catalog.objects)}</span>
+							<span>{ingredientLabel(row.itemId, catalog.objects)}</span>
 						</div>
 
 						<label class="amount">
@@ -311,13 +341,13 @@
 								bind:value={row.quality}
 								aria-label={`Minimum quality for requirement ${index + 1}`}
 							>
-								{#each [...BUNDLE_QUALITIES] as [quality, label] (quality)}
+								{#each [...BUNDLE_QUALITIES] as [quality] (quality)}
 									<option
 										value={quality}
 										disabled={quality > 0 &&
 											!canHaveQuality(row.itemId, catalog.objects)}
 									>
-										{label}
+										{minimumQuality(quality)}
 									</option>
 								{/each}
 								{#if !BUNDLE_QUALITIES.has(row.quality)}
@@ -372,7 +402,7 @@
 										? guidanceItem(object.name, catalog).visual
 										: undefined}
 								/>
-								{choice.name}
+								{choice.label}
 							</button>
 						{/each}
 					</div>

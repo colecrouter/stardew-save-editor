@@ -14,6 +14,7 @@ import {
 } from "./object-transfer.ts";
 import { hasIndependentOwnedState } from "./owned-state.ts";
 import type { readFarmOccupancy } from "./placement.ts";
+import { issue } from "./problems.ts";
 
 type Farm = Parameters<typeof readFarmOccupancy>[0];
 type Building = NonNullable<NonNullable<Farm["buildings"]>[number]>;
@@ -147,9 +148,7 @@ const flooring: TransferPolicy<TerrainEntry> = {
 			width: 1,
 			height: 1,
 			copyable: supported,
-			moveReason: supported
-				? undefined
-				: "This flooring has unsupported saved data.",
+			moveReason: supported ? undefined : issue("floorData"),
 		};
 	},
 	apply(entry, destination, operation, farm) {

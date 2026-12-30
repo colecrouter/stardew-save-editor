@@ -11,6 +11,7 @@ import { buildingReviewSchema } from "../farm/building-review.ts";
 import { farmReviewSchema } from "../farm/farm-review.ts";
 import { farmerReviewSchema } from "../farmers/farmer-review.ts";
 import { inventoryReviewSchema } from "../inventory/inventory-review.ts";
+import { mapReviewSchema } from "../locations/map-review.ts";
 import { petReviewSchema } from "../pets/pet-review.ts";
 import { progressReviewSchema } from "../progress/progress-review.ts";
 import { recipeReviewSchema } from "../progress/recipe-review.ts";
@@ -27,6 +28,7 @@ const descriptionSchema = Schema.Union([
 	questReviewSchema,
 	qiReviewSchema,
 	buildingReviewSchema,
+	mapReviewSchema,
 	progressReviewSchema,
 	communityReviewSchema,
 	recipeReviewSchema,

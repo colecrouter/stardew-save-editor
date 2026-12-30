@@ -27,6 +27,7 @@ export default defineConfig({
 				"src/lib/editor/appearance/AppearancePanel.svelte",
 				"src/lib/editor/fields/StepperField.svelte",
 				"src/lib/editor/farm/*.svelte",
+				"src/lib/editor/locations/*.svelte",
 				"src/lib/ui/art/BuildingSprite.svelte",
 				"src/lib/editor/review/ReconstructionPanel.svelte",
 				"src/lib/editor/appearance/FarmerPortrait.svelte",

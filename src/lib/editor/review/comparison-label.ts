@@ -23,6 +23,7 @@ import { farmRow, farmTitle } from "../farm/i18n/history.svelte.ts";
 import { farmerRow, farmerTitle } from "../farmers/i18n/history.svelte.ts";
 import { inventoryRow, type Names } from "../inventory/i18n/history.svelte.ts";
 import { inventoryTitle } from "../inventory/i18n/index.ts";
+import { mapRow, mapTitle } from "../locations/i18n/map-comparison.svelte.ts";
 import { petRow, petTitle } from "../pets/i18n/history.svelte.ts";
 import {
 	progressRow,
@@ -53,6 +54,7 @@ const titles: Partial<Record<ReviewFeature, () => string>> = {
 	progress: progressTitle,
 	relationships: relationshipsTitle,
 	buildings: buildingTitle,
+	locations: mapTitle,
 	quests: questTitle,
 	qi: qiTitle,
 	calendar: calendarTitle,
@@ -85,6 +87,7 @@ export function comparisonRow(
 	if (change.progress) return progressRow(change);
 	if (change.pet) return petRow(change);
 	if (change._tag === "FieldChanged") {
+		if (change.map) return mapRow(change.map, names);
 		if (change.character) return characterRow(change);
 		if (change.farmField !== undefined) return farmRow(change);
 		if (change.calendar) return calendarRow(change.calendar);

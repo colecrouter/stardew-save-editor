@@ -5,15 +5,20 @@
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
+	import { activeLanguage } from "$lib/i18n/active-language.ts";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
 	import { buildingSpritesResource } from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
+	import { buildingLabel } from "../farm/i18n/building-labels.svelte.ts";
+	import { buildingName } from "../farm/i18n/game-text.svelte.ts";
 	import { restrictionLabel } from "../inventory/i18n/index.ts";
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
+	import { itemNames } from "../inventory/item-names.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
+	import { storageOwnerName } from "../storage/i18n/labels.svelte.ts";
 	import StoragePanel from "../storage/StoragePanel.svelte";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
 	import {
@@ -25,7 +30,6 @@
 	import {
 		type FlooringFillMode,
 		flooringMaterialChoices,
-		flooringMaterialName,
 		flooringMaterials,
 		flooringSourceChoices,
 		floorSwatches,
@@ -43,12 +47,31 @@
 		previewFarmGroupMove,
 		summarizeFarmGroupSelection,
 	} from "./group-move.ts";
-	import { locationPathLabel } from "./i18n/labels.svelte.ts";
+	import { discardWarning } from "./i18n/discard.svelte.ts";
+	import {
+		clumpLabel,
+		inspectionItemLabel,
+		inspectionLocationLabel,
+		terrainLabel,
+	} from "./i18n/inspection.svelte.ts";
+	import {
+		floorLabel,
+		materialName,
+		removalLabel,
+		seedSeason,
+		soilLabel,
+		vegetationName,
+	} from "./i18n/materials.svelte.ts";
+	import {
+		locationFailure as formatFailure,
+		locationProblem as formatProblem,
+	} from "./i18n/problems.svelte.ts";
 	import { furnitureAtTile, objectMapTile } from "./inspection.ts";
 	import type { LocationPanel, MapSelection, MapTile } from "./interaction.ts";
 	import { locationNames } from "./location-names.ts";
 	import LocationMapViewport from "./LocationMapViewport.svelte";
 	import LocationSpriteButton from "./LocationSpriteButton.svelte";
+	import { MapLoadError } from "./map-load-error.ts";
 	import type { LocationMap } from "./map.ts";
 	import MapToolIcon from "./MapToolIcon.svelte";
 	import {
@@ -58,9 +81,9 @@
 		isSmallFarmObject,
 		planFarmObjectPlacement,
 	} from "./object-placement.ts";
+	import type { LocationProblem } from "./problems.ts";
 	import {
 		areaBetween,
-		describeObjectDiscard,
 		planFarmRemoval,
 		type RemovalGroup,
 		removalGroups,
@@ -92,8 +115,35 @@
 	const inspectorId = $props.id();
 	const tileDetailsId = `${inspectorId}-tile`;
 	let selectedId = $state("");
+	const captions = $derived({
+		/* @wc-context: Saved place selected in the map inspector */
+		location: "Location",
+		emptyLayout: /* @wc-include */ "empty layout ID",
+	});
 	let map = $state.raw<LocationMap>();
-	let mapStatus = $state("");
+	// Keep the failure itself so a language change never restarts a map request.
+	let mapFailure = $state.raw<unknown>();
+	function mapErrorMessage(error: unknown) {
+		if (error instanceof MapLoadError) {
+			switch (error.reason) {
+				case "layout":
+					return "The published map does not match this farm preview.";
+				case "drawing":
+					return "Map drawing is unavailable.";
+				case "tile":
+					return "The map contains an unsupported tile.";
+				case "asset":
+					return `Map asset unavailable: ${error.filename}.`;
+			}
+		}
+		return "Could not load the map.";
+	}
+	function locationProblem(reason: LocationProblem) {
+		return formatProblem(reason, location, $itemNames);
+	}
+	function locationFailure(failure: { message: string }) {
+		return formatFailure(failure, location, $itemNames);
+	}
 	let viewport = $state<ReturnType<typeof LocationMapViewport>>();
 	let panel = $state.raw<LocationPanel>({ kind: "inspector" });
 	// A transfer captures the selection and revision once. Only a pending
@@ -110,7 +160,7 @@
 		| (TransferSource & {
 				kind: "picking";
 				candidate: MapTile | null;
-				error?: string;
+				error?: { message: string } | null;
 		  })
 		| (TransferSource & { kind: "applying"; candidate: MapTile });
 	let transfer = $state.raw<TransferInteraction>({ kind: "idle" });
@@ -133,11 +183,11 @@
 	const obstacleGroups = removalGroups.filter(
 		(group) => group.id !== "flooring" && group.id !== "objects",
 	);
-	const removalCategories = [
+	const removalCategories = $derived([
 		{ id: "obstacles", label: "Obstacles" },
 		{ id: "flooring", label: "Flooring" },
 		{ id: "objects", label: "Objects" },
-	] as const;
+	] as const);
 	let removalCategory =
 		$state<(typeof removalCategories)[number]["id"]>("obstacles");
 	// Enable all obstacle presets on a fresh location. Explicit toggles persist
@@ -168,10 +218,10 @@
 	);
 	// Keep the two categories' behavior independent. Object replacement
 	// matches one source family and excludes empty slots from its preview.
-	const objectPlaceModes = [
+	const objectPlaceModes = $derived([
 		{ id: "empty", label: "Empty tiles" },
 		{ id: "replace", label: "Replace only" },
-	] as const;
+	] as const);
 	let objectPlaceMode = $state<"empty" | "replace">("empty");
 	let replaceObjectId = $state("");
 	// Keep the destination search in place while the placement controls change.
@@ -216,16 +266,16 @@
 	}
 
 	let placeMode = $state<"empty" | "overwrite" | "replace">("empty");
-	const placeModes = [
+	const placeModes = $derived([
 		{ id: "empty", label: "Empty tiles" },
 		{ id: "overwrite", label: "Overwrite flooring" },
 		{ id: "replace", label: "Replace only" },
-	] as const;
+	] as const);
 	let fillMode = $state<FlooringFillMode>("area");
-	const fillModes = [
+	const fillModes = $derived([
 		{ id: "area", label: "Whole selection" },
 		{ id: "perimeter", label: "Perimeter" },
-	] as const;
+	] as const);
 	type AreaEditTool = "remove" | "ground" | "place";
 	let pendingAreaEdit = $state<AreaEditTool | null>(null);
 	const applyingAreaEdit = $derived(pendingAreaEdit !== null);
@@ -307,9 +357,24 @@
 	// Match the placement action too so saplings and mature trees can be
 	// found and selected independently in the same destination palette.
 	function placementLabel(entry: PlacementEntry) {
-		return entry.kind === "ground"
-			? `${entry.name} · ${entry.label}`
-			: entry.name;
+		// Localize the palette independently of the IDs stored in the selected command.
+		switch (entry.kind) {
+			case "building":
+				return buildingName(entry.name);
+			case "flooring":
+				return floorLabel(entry.id, entry.name);
+			case "furniture":
+				return materialName(entry.name);
+			case "ground": {
+				const name =
+					entry.action === "place-clump"
+						? clumpLabel(entry.id)
+						: entry.seed
+							? materialName(entry.name)
+							: vegetationName(entry.name);
+				return `${name} · ${soilLabel(entry.action)}`;
+			}
+		}
 	}
 
 	function placementEntrySelected(entry: PlacementEntry) {
@@ -509,8 +574,8 @@
 	);
 	const placementName = $derived(
 		placementChoice.kind === "object"
-			? selectedPlacementObject?.name
-			: placementChoice.name,
+			? selectedPlacementObject && materialName(selectedPlacementObject.name)
+			: placementLabel(placementChoice),
 	);
 
 	// A sole material starts selected. An explicit empty choice stays empty,
@@ -564,8 +629,10 @@
 	const protectedObjects = $derived.by(() => {
 		const counts = new SvelteMap<string, number>();
 		for (const { blockedReason } of availableRemoval)
-			if (blockedReason !== undefined)
-				counts.set(blockedReason, (counts.get(blockedReason) ?? 0) + 1);
+			if (blockedReason !== undefined) {
+				const reason = locationProblem(blockedReason);
+				counts.set(reason, (counts.get(reason) ?? 0) + 1);
+			}
 		return counts;
 	});
 
@@ -730,15 +797,12 @@
 	const removalConfirmation = $derived({
 		revision: view.current?.revision,
 		targets: removalTargets,
-		description: describeObjectDiscard(
-			removalTargets,
-			location?.sharedChestEndpoints,
-		),
+		description: discardWarning(removalTargets, location?.sharedChestEndpoints),
 	});
 	const replacementConfirmation = $derived({
 		revision: view.current?.revision,
 		destination: selectedPlacementObject?.id,
-		description: describeObjectDiscard(
+		description: discardWarning(
 			placementPreview.tiles.flatMap((tile) =>
 				"discard" in tile && tile.discard ? [{ discard: tile.discard }] : [],
 			),
@@ -860,26 +924,23 @@
 	$effect(() => {
 		const name = farmMap;
 		map = undefined;
-		mapStatus = "";
+		mapFailure = undefined;
 		if (name === undefined) return;
 
 		// Switching locations cancels pending reads and prevents a late result
 		// from replacing the map or status for the newly selected location.
 		const controller = new AbortController();
 		const { signal } = controller;
-		mapStatus = "Loading map…";
+
 		void import("./map.ts")
 			.then(({ loadFarmMap }) => loadFarmMap(name, signal))
 			.then((result) => {
 				if (!signal.aborted) {
 					map = result;
-					mapStatus = "";
 				}
 			})
 			.catch((error: unknown) => {
-				if (!signal.aborted)
-					mapStatus =
-						error instanceof Error ? error.message : "Could not load the map.";
+				if (!signal.aborted) mapFailure = error ?? new Error();
 			});
 
 		return () => controller.abort();
@@ -1030,17 +1091,47 @@
 	});
 
 	const groupOperations = ["move", "copy"] as const;
-	const groupMemberLabels = {
-		object: "placed objects",
-		building: "buildings",
-		flooring: "flooring tiles",
-		soil: "tilled tiles",
-		tree: "trees",
-		terrain: "terrain features",
-		"large-terrain": "bushes",
-		clump: "large obstacles and crops",
-		furniture: "furniture items",
-	} satisfies Record<FarmMoveMember["kind"], string>;
+	// Give each count its noun so French can inflect the entire phrase.
+	function groupCount(kind: FarmMoveMember["kind"], count: number) {
+		switch (kind) {
+			case "object":
+				return count === 1
+					? /* @wc-include */ `${count} placed object`
+					: /* @wc-include */ `${count} placed objects`;
+			case "building":
+				return count === 1
+					? /* @wc-include */ `${count} building`
+					: /* @wc-include */ `${count} buildings`;
+			case "flooring":
+				return count === 1
+					? /* @wc-include */ `${count} flooring tile`
+					: /* @wc-include */ `${count} flooring tiles`;
+			case "soil":
+				return count === 1
+					? /* @wc-include */ `${count} tilled tile`
+					: /* @wc-include */ `${count} tilled tiles`;
+			case "tree":
+				return count === 1
+					? /* @wc-include */ `${count} tree`
+					: /* @wc-include */ `${count} trees`;
+			case "terrain":
+				return count === 1
+					? /* @wc-include */ `${count} terrain feature`
+					: /* @wc-include */ `${count} terrain features`;
+			case "large-terrain":
+				return count === 1
+					? /* @wc-include */ `${count} bush`
+					: /* @wc-include */ `${count} bushes`;
+			case "clump":
+				return count === 1
+					? /* @wc-include */ `${count} large obstacle or crop`
+					: /* @wc-include */ `${count} large obstacles and crops`;
+			case "furniture":
+				return count === 1
+					? /* @wc-include */ `${count} furniture item`
+					: /* @wc-include */ `${count} furniture items`;
+		}
+	}
 	// An overhang belongs to the selected building's art, outside its saved
 	// footprint. Transfer just that building from its anchor while the tile
 	// inspector and other area tools keep the actual tapped tile.
@@ -1104,7 +1195,10 @@
 			: undefined,
 	);
 
-	const placementProblem = $derived(groupPlacementPreview?.problem);
+	const placementProblem = $derived(
+		groupPlacementPreview?.problem &&
+			locationProblem(groupPlacementPreview.problem),
+	);
 
 	function beginGroupEdit(operation: FarmGroupOperation) {
 		const revision = view.current?.revision;
@@ -1186,11 +1280,10 @@
 					transfer = {
 						...pending,
 						kind: "picking",
-						error: result
-							? result.failure.message
-							: "The edit could not be applied.",
+						error: result?.failure ?? null,
 					};
-				else if (result) model.showNotice(result.failure.message, "error");
+				else if (result)
+					model.showNotice(locationFailure(result.failure), "error");
 				return;
 			}
 
@@ -1204,7 +1297,13 @@
 					tile: pending.candidate,
 				});
 			model.showNotice(
-				`${pending.operation === "move" ? "Moved" : "Copied"} ${pending.members.length} ${pending.members.length === 1 ? "item" : "items"}.`,
+				pending.operation === "move"
+					? pending.members.length === 1
+						? `Moved ${pending.members.length} item.`
+						: `Moved ${pending.members.length} items.`
+					: pending.members.length === 1
+						? `Copied ${pending.members.length} item.`
+						: `Copied ${pending.members.length} items.`,
 				"success",
 			);
 		} finally {
@@ -1284,7 +1383,7 @@
 				await tick();
 				model.showNotice(edit.success, "success");
 			} else if (result && !confirmed)
-				model.showNotice(result.failure.message, "error");
+				model.showNotice(locationFailure(result.failure), "error");
 			return result;
 		} finally {
 			pendingAreaEdit = null;
@@ -1312,15 +1411,27 @@
 			({ group }) => group === "flooring",
 		).length;
 		const obstacles = count - floors - objects;
-		const summary = [
-			obstacles
-				? `${obstacles} ${obstacles === 1 ? "obstacle" : "obstacles"}`
-				: "",
-			objects ? `${objects} ${objects === 1 ? "object" : "objects"}` : "",
-			floors ? `${floors} flooring ${floors === 1 ? "tile" : "tiles"}` : "",
-		]
-			.filter(Boolean)
-			.join(" and ");
+		// Join only categories affected by this edit using the editor language.
+		const summary = new Intl.ListFormat($activeLanguage).format(
+			[
+				obstacles
+					? obstacles === 1
+						? `${obstacles} obstacle`
+						: `${obstacles} obstacles`
+					: "",
+				objects
+					? objects === 1
+						? `${objects} object`
+						: `${objects} objects`
+					: "",
+				floors
+					? floors === 1
+						? `${floors} flooring tile`
+						: `${floors} flooring tiles`
+					: "",
+			].filter(Boolean),
+		);
+
 		return {
 			tool: "remove",
 			revision,
@@ -1332,6 +1443,7 @@
 				discardConfirmed,
 				...(removalCategory === "flooring" ? { materials: removeFloors } : {}),
 			},
+			/* @wc-context: Summary of all categories removed from the map */
 			success: `Removed ${summary}.`,
 		};
 	}
@@ -1349,7 +1461,9 @@
 		if (!location || revision === undefined || !tiles?.length) return;
 
 		// Soil tools keep their own preview settings but submit one undoable batch.
-		const { id, label } = soilTool;
+		const { id } = soilTool;
+		const label = soilLabel(id);
+		const count = tiles.length;
 		const seed = selectedSeed;
 		return {
 			tool: "ground",
@@ -1365,12 +1479,20 @@
 			},
 			success:
 				id === "plant" && seed
-					? `Planted ${seed.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`
+					? count === 1
+						? `Planted ${materialName(seed.name)} on ${count} tile.`
+						: `Planted ${materialName(seed.name)} on ${count} tiles.`
 					: id === "place-clump"
-						? `Placed ${tiles.length} ${tiles.length === 1 ? "large obstacle" : "large obstacles"}.`
+						? count === 1
+							? `Placed ${count} large obstacle.`
+							: `Placed ${count} large obstacles.`
 						: id === "remove-crops"
-							? `Removed ${tiles.length} ${tiles.length === 1 ? "crop" : "crops"}.`
-							: `${label} applied to ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+							? count === 1
+								? `Removed ${count} crop.`
+								: `Removed ${count} crops.`
+							: count === 1
+								? `${label} applied to ${count} tile.`
+								: `${label} applied to ${count} tiles.`,
 		};
 	}
 
@@ -1408,7 +1530,7 @@
 						buildingType: placementChoice.name,
 						anchor: buildingPreview.anchor,
 					},
-					success: `Placed ${placementChoice.name}.`,
+					success: `Placed ${placementLabel(placementChoice)}.`,
 				};
 			case "furniture":
 				if (!furniturePreview || furniturePreview.problem !== undefined) return;
@@ -1421,7 +1543,7 @@
 						rotation: placementChoice.rotation,
 						anchor: furniturePreview.anchor,
 					},
-					success: `Placed ${placementChoice.name}.`,
+					success: `Placed ${placementLabel(placementChoice)}.`,
 				};
 			case "flooring":
 				if (tiles.length === 0) return;
@@ -1433,7 +1555,10 @@
 						material: placementChoice.id,
 						tiles,
 					},
-					success: `Placed flooring on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+					success:
+						tiles.length === 1
+							? `Placed flooring on ${tiles.length} tile.`
+							: `Placed flooring on ${tiles.length} tiles.`,
 				};
 			case "object": {
 				const choice = selectedPlacementObject;
@@ -1451,8 +1576,12 @@
 						tiles,
 					},
 					success: replacingObjects
-						? `Replaced ${tiles.length} ${tiles.length === 1 ? "object" : "objects"} with ${choice.name}.`
-						: `Placed ${choice.name} on ${tiles.length} ${tiles.length === 1 ? "tile" : "tiles"}.`,
+						? tiles.length === 1
+							? `Replaced ${tiles.length} object with ${materialName(choice.name)}.`
+							: `Replaced ${tiles.length} objects with ${materialName(choice.name)}.`
+						: tiles.length === 1
+							? `Placed ${materialName(choice.name)} on ${tiles.length} tile.`
+							: `Placed ${materialName(choice.name)} on ${tiles.length} tiles.`,
 				};
 			}
 		}
@@ -1570,7 +1699,9 @@
 )}
 	{@const swatch = floorSwatches.get(material.id)}
 	<LocationSpriteButton
-		name={count === undefined ? material.name : `${material.name} (${count})`}
+		name={count === undefined
+			? floorLabel(material.id, material.name)
+			: `${floorLabel(material.id, material.name)} (${count})`}
 		{pressed}
 		{disabled}
 		{choose}
@@ -1611,19 +1742,24 @@
 		<p class="palette-summary">
 			{choices
 				.filter(({ id }) => selectedMaterials.includes(id))
-				.map(({ name, count }) => `${name} (${count})`)
+				.map(({ id, name, count }) => `${floorLabel(id, name)} (${count})`)
 				.join(" · ")}
 		</p>
 	{/if}
 {/snippet}
 
-{#snippet placementProblems(label: string, problems: Iterable<string>)}
+{#snippet placementProblems(
+	label: string,
+	problems: Iterable<string | LocationProblem>,
+)}
 	<details>
 		<summary>{label}</summary>
 
 		<ul>
 			{#each problems as problem (problem)}
-				<li>{problem}</li>
+				<li>
+					{typeof problem === "string" ? problem : locationProblem(problem)}
+				</li>
 			{/each}
 		</ul>
 	</details>
@@ -1640,6 +1776,7 @@
 )}
 	{@const searchTerm = query.trim().toLowerCase()}
 	{@const matches = (name: string, id: string) =>
+		materialName(name).toLowerCase().includes(searchTerm) ||
 		name.toLowerCase().includes(searchTerm) ||
 		id.toLowerCase().includes(searchTerm)}
 	{@const fences = fenceChoices.filter(
@@ -1656,7 +1793,9 @@
 		searchTerm
 			.split(/\s+/)
 			.every((term) =>
-				`${placementLabel(entry)} ${entry.id}`.toLowerCase().includes(term),
+				`${placementLabel(entry)} ${entry.name} ${entry.kind === "ground" ? entry.label : ""} ${entry.id}`
+					.toLowerCase()
+					.includes(term),
 			)}
 	{@const otherPlacements = includeAllPlacements
 		? placementCatalog.filter(matchesPlacement)
@@ -1688,7 +1827,7 @@
 		{#each fences as fence (fence.id)}
 			{@const frame = fenceFrame(fence.id, undefined, fence.id === "325")}
 			<LocationSpriteButton
-				name={fence.name}
+				name={materialName(fence.name)}
 				pressed={fence.id === value}
 				sprite={frame && {
 					url: frame.url,
@@ -1704,7 +1843,7 @@
 		{#each craftables as craftable (craftable.id)}
 			{@const frame = farmObjectFrame(craftable)}
 			<LocationSpriteButton
-				name={craftable.name}
+				name={materialName(craftable.name)}
 				pressed={craftable.id === value}
 				sprite={{
 					url: frame.url,
@@ -1713,7 +1852,7 @@
 					width: frame.width,
 					height: frame.height,
 				}}
-				fallback={craftable.name}
+				fallback={materialName(craftable.name)}
 				choose={() => choose(craftable.id)}
 			/>
 		{/each}
@@ -1725,7 +1864,7 @@
 				spritePromise={entry.kind === "building"
 					? buildingThumbnail(entry.name)
 					: undefined}
-				fallback={entry.name}
+				fallback={placementLabel(entry)}
 				choose={() => choosePlacement(entry)}
 			/>
 		{/each}
@@ -1741,7 +1880,7 @@
 							({
 								kind: "ground",
 								action: "plant",
-								label: "Plant",
+								label: /* @wc-ignore */ "Plant",
 								id: seed.id,
 								name: seed.name,
 								seed,
@@ -1754,7 +1893,7 @@
 						name={placementLabel(entry)}
 						pressed={placementEntrySelected(entry)}
 						sprite={seedSprite(entry.seed)}
-						fallback={entry.name}
+						fallback={placementLabel(entry)}
 						choose={() => choosePlacement(entry)}
 					/>
 				{/each}
@@ -1951,7 +2090,7 @@
 
 	{#if location}
 		<label class="location-picker">
-			<span>Location</span>
+			<span>{captions.location}</span>
 			<select
 				class="study-input"
 				value={location.id}
@@ -1971,7 +2110,7 @@
 				{#each locations as row (row.id)}
 					<!-- Keep the save identity selected as translated names arrive. -->
 					<option value={row.id}>
-						{locationPathLabel(row.name, $locationNames)}
+						{inspectionLocationLabel(row, $locationNames)}
 					</option>
 				{/each}
 			</select>
@@ -2040,7 +2179,9 @@
 								class="map-placeholder"
 								role="status"
 							>
-								{mapStatus || "Loading map…"}
+								{mapFailure === undefined
+									? "Loading map…"
+									: mapErrorMessage(mapFailure)}
 							</p>
 						{/if}
 					</div>
@@ -2078,7 +2219,7 @@
 				{:else if location.farmLayout !== undefined}
 					<p>
 						No map preview is available for this farm layout ({location.farmLayout ||
-							"empty layout ID"}).
+							captions.emptyLayout}).
 					</p>
 				{:else}
 					<p>This location has no map preview.</p>
@@ -2096,7 +2237,9 @@
 							bind:this={tileDetails}
 						>
 							{#if selectedObject}
-								<strong id={tileDetailsId}>{selectedObject.name}</strong>
+								<strong id={tileDetailsId}>
+									{inspectionItemLabel(selectedObject, $itemNames)}
+								</strong>
 								{#if !singleTile}
 									<span>
 										Tile {selectedObject.x ?? "?"}, {selectedObject.y ?? "?"}
@@ -2116,7 +2259,9 @@
 									<span>{chest.reason && restrictionLabel(chest.reason)}</span>
 								{/if}
 							{:else if selectedBuilding}
-								<strong id={tileDetailsId}>{selectedBuilding.name}</strong>
+								<strong id={tileDetailsId}>
+									{buildingLabel(selectedBuilding)}
+								</strong>
 								{#if !singleTile}
 									<span>Tile {selectedBuilding.x}, {selectedBuilding.y}</span>
 								{/if}
@@ -2130,7 +2275,9 @@
 										data-storage-owner={owner.ownerId}
 										onclick={() => void showContents(owner.ownerId)}
 									>
-										Open <span data-sentry-mask="">{owner.name}</span>
+										Open <span data-sentry-mask="">
+											{storageOwnerName(owner, $itemNames, $locationNames)}
+										</span>
 									</button>
 								{/each}
 
@@ -2138,8 +2285,9 @@
 									<span>Keep both door approaches clear.</span>
 								{:else}
 									<span>
-										{selectedBuilding.moveReason ??
-											"Some saved obstacles have unknown footprints."}
+										{selectedBuilding.moveReason
+											? locationProblem(selectedBuilding.moveReason)
+											: "Some saved obstacles have unknown footprints."}
 									</span>
 								{/if}
 							{:else if selection?.kind === "tile"}
@@ -2164,7 +2312,7 @@
 											objectIndex: object.index,
 										})}
 								>
-									{object.name}
+									{inspectionItemLabel(object, $itemNames)}
 								</button>
 							{/each}
 							<!-- A placed-object selection can jump to a building on the same
@@ -2182,7 +2330,7 @@
 												tile: inspectionTile,
 											})}
 									>
-										{building.name}
+										{buildingLabel(building)}
 									</button>
 								{/each}
 							{/if}
@@ -2190,27 +2338,31 @@
 							<!-- Keep the shared tile details in the current selection so
 				     inspecting an object never adds a second navigation step. -->
 							{#each tileFurniture as item (item.index)}
-								<span>{item.name} · {item.width} × {item.height} tiles</span>
+								<span>
+									{inspectionItemLabel(item, $itemNames)} · {item.width} × {item.height}
+									tiles
+								</span>
 							{/each}
 
 							{#each selectedTerrain as marker (marker.id)}
 								<span>
-									{flooringMaterialName(marker.material) ??
-										(marker.material === undefined
-											? marker.label
-											: `Flooring (material ${marker.material})`)}
+									{terrainLabel(marker)}
 								</span>
 							{/each}
 						</div>
 					{/if}
 
-					{#if placement?.kind === "picking" && placement.error}
+					{#if placement?.kind === "picking" && placement.error !== undefined}
 						<StudyAlert
 							tone="danger"
 							live="assertive"
 							compact
 						>
-							<p>{placement.error}</p>
+							<p>
+								{placement.error
+									? locationFailure(placement.error)
+									: "The edit could not be applied."}
+							</p>
 						</StudyAlert>
 					{/if}
 
@@ -2225,9 +2377,8 @@
 									<p>
 										{Object.entries(groupSelection.counts)
 											.filter(([, count]) => count > 0)
-											.map(
-												([kind, count]) =>
-													`${count} ${groupMemberLabels[kind as FarmMoveMember["kind"]]}`,
+											.map(([kind, count]) =>
+												groupCount(kind as FarmMoveMember["kind"], count),
 											)
 											.join(", ")} in selection.
 									</p>
@@ -2245,8 +2396,9 @@
 									<p>
 										Stays in place:
 										{Array.from(
-											groupSelection.staying,
-											([label, count]) => `${count} ${label.toLowerCase()}`,
+											groupSelection.staying.values(),
+											({ marker, count }) =>
+												`${count} ${terrainLabel(marker).toLowerCase()}`,
 										).join(", ")}.
 									</p>
 								{/if}
@@ -2300,10 +2452,10 @@
 										<div class="sprite-palette">
 											{#each targetCounts as group (group.id)}
 												<LocationSpriteButton
-													name={`${group.label} (${group.count})`}
+													name={`${removalLabel(group.id)} (${group.count})`}
 													pressed={groups.includes(group.id)}
 													sprite={removalSprites[group.id]}
-													fallback={group.label.slice(0, 1)}
+													fallback={removalLabel(group.id).slice(0, 1)}
 													choose={() => {
 														groups = groups.includes(group.id)
 															? groups.filter((id) => id !== group.id)
@@ -2317,7 +2469,9 @@
 											<p class="palette-summary">
 												{targetCounts
 													.filter(({ id }) => groups.includes(id))
-													.map(({ label, count }) => `${label} (${count})`)
+													.map(
+														({ id, count }) => `${removalLabel(id)} (${count})`,
+													)
 													.join(" · ")}
 											</p>
 										{/if}
@@ -2363,13 +2517,13 @@
 										{:else if removalCategory === "flooring" && removeFloors.length === 0}
 											Choose flooring materials to remove.
 										{:else if removalCategory === "flooring"}
-											{removalTargets.length} flooring {removalTargets.length ===
-											1
-												? "tile"
-												: "tiles"} to remove.
+											{removalTargets.length === 1
+												? `${removalTargets.length} flooring tile to remove.`
+												: `${removalTargets.length} flooring tiles to remove.`}
 										{:else if removalCategory === "objects"}
-											{removalTargets.length}
-											{removalTargets.length === 1 ? "object" : "objects"} to remove.
+											{removalTargets.length === 1
+												? `${removalTargets.length} object to remove.`
+												: `${removalTargets.length} objects to remove.`}
 										{:else if groups.length === 0}
 											Choose what to remove.
 										{:else if removalTargets.length === 0}
@@ -2382,6 +2536,7 @@
 									{#if removalConfirmation.description !== ""}
 										{#key removalConfirmation}
 											<ConfirmAction
+												formatError={locationFailure}
 												title="Remove selection?"
 												description={removalConfirmation.description}
 												label="Remove selection"
@@ -2429,7 +2584,7 @@
 													aria-pressed={soilTool.id === action.id}
 													onclick={() => (groundTool = action)}
 												>
-													{action.label}
+													{soilLabel(action.id)}
 												</button>
 											{/each}
 										</div>
@@ -2443,7 +2598,7 @@
 									>
 										<legend>
 											Seed to plant{location.farmSeason
-												? ` · ${location.farmSeason}`
+												? ` · ${seedSeason(location.farmSeason)}`
 												: ""}
 										</legend>
 
@@ -2453,10 +2608,10 @@
 											<div class="sprite-palette">
 												{#each farmSeedsForSeason(catalog.choices, location.farmSeason) as seed (seed.id)}
 													<LocationSpriteButton
-														name={`${seed.name} (${seed.seasons.join("/")})`}
+														name={`${materialName(seed.name)} (${seed.seasons.map(seedSeason).join("/")})`}
 														pressed={seed.id === seedId}
 														sprite={seedSprite(seed)}
-														fallback={seed.name}
+														fallback={materialName(seed.name)}
 														choose={() => (groundSeed = seed)}
 													/>
 												{/each}
@@ -2476,7 +2631,9 @@
 
 										{#if selectedSeed}
 											<p class="palette-summary">
-												{selectedSeed.name} · {selectedSeed.seasons.join("/")}
+												{materialName(selectedSeed.name)} · {selectedSeed.seasons
+													.map(seedSeason)
+													.join("/")}
 											</p>
 										{/if}
 									</fieldset>
@@ -2493,7 +2650,7 @@
 											<option value="">Choose an obstacle</option>
 
 											{#each farmClumps as clump (clump.id)}
-												<option value={clump.id}>{clump.name}</option>
+												<option value={clump.id}>{clumpLabel(clump.id)}</option>
 											{/each}
 										</select>
 									</label>
@@ -2519,7 +2676,9 @@
 											<option value="">Choose an option</option>
 
 											{#each vegetationOptions as option (option.id)}
-												<option value={option.id}>{option.name}</option>
+												<option value={option.id}>
+													{vegetationName(option.name)}
+												</option>
 											{/each}
 										</select>
 									</label>
@@ -2531,7 +2690,7 @@
 
 										<ul>
 											{#each soilPreview.skipped as [reason, count] (reason)}
-												<li>{reason} ({count})</li>
+												<li>{locationProblem(reason)} ({count})</li>
 											{/each}
 										</ul>
 									</details>
@@ -2546,17 +2705,20 @@
 											The saved season is unknown.
 										{:else if soilTool.id === "plant" && seedId === ""}
 											Choose a seed to plant.
-										{:else if soilTool.id === "plant" && soilPreview?.skipped.has("Seed is out of season")}
-											This seed cannot be planted in {location.farmSeason}.
+										{:else if soilTool.id === "plant" && location.farmSeason !== undefined && soilPreview && [...soilPreview.skipped.keys()].some((reason) => reason.kind === "outOfSeason")}
+											This seed cannot be planted in {seedSeason(
+												location.farmSeason,
+											)}.
 										{:else if soilPreview}
-											{soilPreview.tiles.length}
-											{soilTool.id === "remove-crops"
-												? soilPreview.tiles.length === 1
-													? "crop to remove"
-													: "crops to remove"
-												: "eligible"}, {Array.from(
+											{@const eligible = soilPreview.tiles.length}
+											{@const skipped = Array.from(
 												soilPreview.skipped.values(),
-											).reduce((sum, count) => sum + count, 0)} skipped.
+											).reduce((sum, count) => sum + count, 0)}
+											{soilTool.id === "remove-crops"
+												? eligible === 1
+													? `${eligible} crop to remove, ${skipped} skipped.`
+													: `${eligible} crops to remove, ${skipped} skipped.`
+												: `${eligible} eligible, ${skipped} skipped.`}
 										{:else}
 											Select a tile or area.
 										{/if}
@@ -2568,7 +2730,7 @@
 										disabled={applyingAreaEdit || !soilPreview?.tiles.length}
 										onclick={() => void applySoil()}
 									>
-										{applyingSoil ? "Applying…" : soilTool.label}
+										{applyingSoil ? "Applying…" : soilLabel(soilTool.id)}
 									</button>
 								</div>
 							</section>
@@ -2715,7 +2877,8 @@
 										"Skipped placements",
 										Array.from(
 											soilPreview.skipped,
-											([reason, count]) => `${reason} (${count})`,
+											([reason, count]) =>
+												`${locationProblem(reason)} (${count})`,
 										),
 									)}
 								{:else if placementPreview.problems?.length}
@@ -2735,11 +2898,13 @@
 											{#if pickingArea || areaScope === undefined}
 												Select a tile or area to preview placement.
 											{:else if buildingChoice}
-												{buildingPreview?.problem ??
-													defaultsMessage ??
-													"Ready to place."}
+												{buildingPreview?.problem
+													? locationProblem(buildingPreview.problem)
+													: (defaultsMessage ?? "Ready to place.")}
 											{:else if selectedFurniture}
-												{furniturePreview?.problem ?? "Ready to place."}
+												{furniturePreview?.problem
+													? locationProblem(furniturePreview.problem)
+													: "Ready to place."}
 											{:else if catalogGround}
 												{soilPreview?.tiles.length ?? 0} to place.
 											{:else if location.farmOccupancy?.incomplete}
@@ -2779,6 +2944,7 @@
 										{#if replacementConfirmation.description !== ""}
 											{#key replacementConfirmation}
 												<ConfirmAction
+													formatError={locationFailure}
 													title="Replace objects?"
 													description={replacementConfirmation.description}
 													label="Replace objects"
@@ -2842,7 +3008,7 @@
 									objectIndex: object.index,
 								})}
 						>
-							{object.name}
+							{inspectionItemLabel(object, $itemNames)}
 						</button>
 					{/each}
 					{#each unmappedBuildings as building (building.index)}
@@ -2856,7 +3022,7 @@
 									buildingIndex: building.index,
 								})}
 						>
-							{building.name}
+							{buildingLabel(building)}
 						</button>
 					{/each}
 				</div>

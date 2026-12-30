@@ -73,9 +73,9 @@ it("accounts for the full footprints of records touched by the selection", () =>
 		status: "blocked",
 		count: 0,
 	});
-	expect([...summary.copy.problems]).toEqual([
-		"Stone is not supported by Copy.",
-	]);
+	expect(Array.from(summary.copy.problems, (reason) => reason.message)).toEqual(
+		["Stone is not supported by Copy."],
+	);
 
 	// Unknown geometry blocks the whole operation, even when known members fit.
 	const incomplete = summarizeFarmGroupSelection(
@@ -86,9 +86,9 @@ it("accounts for the full footprints of records touched by the selection", () =>
 	);
 	expect(incomplete.counts.terrain).toBe(1);
 	expect(incomplete.move.count).toBe(0);
-	expect([...incomplete.move.problems]).toContain(
-		"Some saved records have unknown footprints.",
-	);
+	expect(
+		Array.from(incomplete.move.problems, (reason) => reason.message),
+	).toContain("Some saved records have unknown footprints.");
 });
 
 // Keep each recognized save class visible to the type checker as the codec

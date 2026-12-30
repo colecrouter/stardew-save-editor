@@ -11,13 +11,20 @@
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
 	import TileViewport from "$lib/ui/viewport/TileViewport.svelte";
 
+	import { buildingLabel } from "../farm/i18n/building-labels.svelte.ts";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import { itemNames } from "../inventory/item-names.ts";
 	import type { FlooringPlacementTile } from "./flooring.ts";
 	import {
 		type FarmGroupOperation,
 		farmMoveCells,
 		type FarmMoveMember,
 	} from "./group-move.ts";
+	import {
+		inspectionItemLabel,
+		memberLabel,
+		terrainLabel,
+	} from "./i18n/inspection.svelte.ts";
 	import {
 		furnitureAtTile,
 		type LocationInspection,
@@ -101,7 +108,7 @@
 		if (object.worldFrame) return object.worldFrame;
 		const visual = object.visual;
 		if (
-			visual?.sheet !== "Craftables.png" ||
+			visual?.sheet !== /* @wc-ignore */ "Craftables.png" ||
 			visual.layers.length !== 1 ||
 			visual.layers[0]?.tint !== undefined ||
 			visual.sourceRect.width !== 16 ||
@@ -231,7 +238,7 @@
 	function porchDepth(x: number, y: number, depth: number) {
 		const house = buildings.find(
 			(building) =>
-				building.name === "Farmhouse" &&
+				building.name === /* @wc-ignore */ "Farmhouse" &&
 				x >= building.x &&
 				x < building.x + building.width &&
 				y >= building.y &&
@@ -384,24 +391,24 @@
 	const cursorOccupant = $derived.by(() => {
 		if (!mapFocused || !cursor) return undefined;
 		const tile = cursor;
-		return (
-			markers.find(({ x, y }) => x === tile.x && y === tile.y)?.object.name ??
-			furnitureAtTile(location.furniture ?? [], tile)[0]?.name ??
-			buildings.find(
-				({ x, y, width, height }) =>
-					tile.x >= x &&
-					tile.x < x + width &&
-					tile.y >= y &&
-					tile.y < y + height,
-			)?.name ??
-			terrainMarkers.find(
-				({ x, y, width, height }) =>
-					tile.x >= x &&
-					tile.x < x + width &&
-					tile.y >= y &&
-					tile.y < y + height,
-			)?.label
-		);
+		const item =
+			markers.find(({ x, y }) => x === tile.x && y === tile.y)?.object ??
+			furnitureAtTile(location.furniture ?? [], tile)[0];
+		if (item) return inspectionItemLabel(item, $itemNames);
+
+		// Footprints can span multiple tiles. Give buildings precedence over
+		// the terrain beneath them, just as for the visible map.
+		const coversCursor = ({
+			x,
+			y,
+			width,
+			height,
+		}: MapTile & { width: number; height: number }) =>
+			tile.x >= x && tile.x < x + width && tile.y >= y && tile.y < y + height;
+		const building = buildings.find(coversCursor);
+		if (building) return buildingLabel(building);
+		const marker = terrainMarkers.find(coversCursor);
+		return marker && terrainLabel(marker);
 	});
 
 	function focusChanged(focused: boolean) {
@@ -412,10 +419,10 @@
 	}
 
 	function mapEditKey(event: KeyboardEvent) {
-		if (event.key === "Escape" && (placement || pickingArea)) {
+		if (event.key === /* @wc-ignore */ "Escape" && (placement || pickingArea)) {
 			event.preventDefault();
 			cancelPicker();
-		} else if (event.key === "Enter") {
+		} else if (event.key === /* @wc-ignore */ "Enter") {
 			event.preventDefault();
 			// Holding Enter must not pick both corners or repeat an activation.
 			if (!event.repeat) tapTile(cursor ?? viewport.centerTile());
@@ -561,7 +568,7 @@
 					style:width={`${building.width * map.tileSize}px`}
 					style:height={`${building.height * map.tileSize}px`}
 				>
-					<span class="footprint-label">{building.name}</span>
+					<span class="footprint-label">{buildingLabel(building)}</span>
 				</div>
 
 				{@render buildingArt(building, 0, 0, "building")}
@@ -590,7 +597,9 @@
 						style:width={`${item.width * map.tileSize}px`}
 						style:height={`${item.height * map.tileSize}px`}
 					>
-						<span class="footprint-label">{item.name}</span>
+						<span class="footprint-label">
+							{inspectionItemLabel(item, $itemNames)}
+						</span>
 					</div>
 				{/if}
 			{:else if entry.kind === "sapling"}
@@ -832,7 +841,11 @@
 		role="status"
 	>
 		{#if mapFocused && cursor}
-			Tile {cursor.x}, {cursor.y}.{cursorOccupant ? ` ${cursorOccupant}.` : ""}
+			{#if cursorOccupant}
+				Tile {cursor.x}, {cursor.y}. {cursorOccupant}.
+			{:else}
+				Tile {cursor.x}, {cursor.y}.
+			{/if}
 		{/if}
 	</div>
 	{#if areaPrompt}
@@ -852,10 +865,18 @@
 			role="status"
 		>
 			<strong>
-				{placement.operation === "move" ? "Move" : "Copy"}
-				{placement.members.length === 1
-					? placement.members[0]?.name
-					: `${placement.members.length} items`}
+				{#if placement.members.length === 1 && placement.members[0]}
+					{@const name = memberLabel(
+						placement.members[0],
+						location,
+						$itemNames,
+					)}
+					{placement.operation === "move" ? `Move ${name}` : `Copy ${name}`}
+				{:else}
+					{placement.operation === "move"
+						? `Move ${placement.members.length} items`
+						: `Copy ${placement.members.length} items`}
+				{/if}
 			</strong>
 			{#if placement.candidate}
 				<span>Tile {placement.candidate.x}, {placement.candidate.y}</span>

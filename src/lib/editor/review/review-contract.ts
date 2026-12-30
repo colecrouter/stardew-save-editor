@@ -11,6 +11,7 @@ import type { ChildrenComparison } from "../family/children-review.ts";
 import type { PregnancyComparison } from "../family/pregnancy-review.ts";
 import type { BuildingComparison } from "../farm/building-review.ts";
 import type { FarmSettings } from "../farm/farm-operations.ts";
+import type { MapComparison } from "../locations/map-comparison.ts";
 import type { PetComparison } from "../pets/pet-review.ts";
 import type { ProgressComparison } from "../progress/progress-review.ts";
 import type { QiComparison } from "../quests/qi-review.ts";
@@ -29,6 +30,7 @@ export const reviewFeatures = [
 	"qi",
 	"community",
 	"buildings",
+	"locations",
 	"pets",
 	"farmhands",
 	"recipes",
@@ -54,6 +56,7 @@ export interface RecipeComparison {
 	readonly field: "knowledge" | "count";
 }
 export interface FieldReviewChange {
+	readonly map?: MapComparison;
 	readonly qi?: QiComparison;
 	readonly quest?: QuestComparison;
 	readonly building?: BuildingComparison;

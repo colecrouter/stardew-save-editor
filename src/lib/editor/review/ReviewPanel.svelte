@@ -51,6 +51,7 @@
 		qi: "qi",
 		community: "community",
 		buildings: "buildings",
+		locations: "locations",
 		pets: "relationships",
 		farmhands: "farmhands",
 		recipes: "cooking",

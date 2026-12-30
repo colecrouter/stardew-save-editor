@@ -3,8 +3,8 @@ import { Result } from "effect";
 import flooringCorners from "$resources/floor-swatches";
 
 import type { SaveDocument } from "../session/domain.ts";
-import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
+import { mapEdit } from "./map-review.ts";
 import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
@@ -13,6 +13,7 @@ import {
 	indexFarmOccupancy,
 	readFarmOccupancy,
 } from "./placement.ts";
+import { issue, locationError } from "./problems.ts";
 import type { TileArea } from "./removal.ts";
 import type { TerrainMarker } from "./terrain.ts";
 import { fruitSaplingClearance } from "./tree-spacing.ts";
@@ -185,7 +186,7 @@ function flooringDestinationCheck(
 	const saplingProblem = fruitSaplingClearance(occupancy);
 	return (tile: MapTile, replace: boolean) => {
 		if (!replace && !map.placement.has(tile.y * map.width + tile.x))
-			return "The map blocks flooring placement.";
+			return issue("floorMap");
 		return (
 			farmOccupancyProblem(occupancyAt(tile), tile, replace) ??
 			(replace ? undefined : saplingProblem(tile))
@@ -254,11 +255,9 @@ export function applyFarmFlooringPlacement(
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
-		return Result.fail(
-			new MutationError("The selected farm is no longer available."),
-		);
+		return Result.fail(locationError(issue("farmGone")));
 	if (!map || !names.has(action.material) || action.tiles.length === 0)
-		return Result.fail(new MutationError("No eligible flooring tiles."));
+		return Result.fail(locationError(issue("noFloor")));
 
 	const checkDestination = flooringDestinationCheck(
 		map,
@@ -276,9 +275,7 @@ export function applyFarmFlooringPlacement(
 	for (const tile of action.tiles) {
 		const key = `${tile.x},${tile.y}`;
 		if (!farmMapContains(map, tile) || keys.has(key))
-			return Result.fail(
-				new MutationError("The flooring preview contains an invalid tile."),
-			);
+			return Result.fail(locationError(issue("invalidFloor")));
 		const existing = savedTiles.get(key);
 		const replace = tile.previous !== undefined;
 		if (
@@ -288,11 +285,9 @@ export function applyFarmFlooringPlacement(
 					editableFlooringMaterial(existing) !== tile.previous
 				: existing !== undefined
 		)
-			return Result.fail(
-				new MutationError("The flooring at a previewed tile has changed."),
-			);
+			return Result.fail(locationError(issue("floorChanged")));
 		const problem = checkDestination(tile, replace);
-		if (problem !== undefined) return Result.fail(new MutationError(problem));
+		if (problem !== undefined) return Result.fail(locationError(problem));
 		keys.add(key);
 	}
 
@@ -315,6 +310,7 @@ export function applyFarmFlooringPlacement(
 	}
 	return Result.succeed({
 		label: `Place flooring on ${action.tiles.length} ${action.tiles.length === 1 ? "tile" : "tiles"}`,
+		description: mapEdit("flooring", action.tiles.length),
 		review: "standalone" as const,
 	});
 }

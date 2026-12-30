@@ -1,8 +1,7 @@
-import { Result } from "effect";
+import { Result, Struct } from "effect";
 
 import type { InventoryIdentityState } from "../inventory/inventory-transition.ts";
 import type { Location, SaveDocument } from "../session/domain.ts";
-import { MutationError } from "../session/mutation-error.ts";
 import { isKnownLocation } from "../session/saved-types.ts";
 import {
 	chestOwnerId,
@@ -11,6 +10,7 @@ import {
 } from "../storage/chest-storage.ts";
 import { editableFlooringMaterial } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
+import { mapEdit } from "./map-review.ts";
 import {
 	objectDiscard,
 	type ObjectDiscard,
@@ -23,6 +23,12 @@ import {
 	type readFarmOccupancy,
 	sharedChestKey,
 } from "./placement.ts";
+import {
+	issue,
+	locationError,
+	type LocationProblem,
+	namedProblem,
+} from "./problems.ts";
 
 /** Selection bounds include both corner tiles. */
 export interface TileArea {
@@ -136,7 +142,7 @@ export interface RemovalTarget {
 	readonly index: number;
 	readonly group: RemovalGroup;
 	readonly material?: string;
-	readonly blockedReason?: string;
+	readonly blockedReason?: LocationProblem;
 	readonly itemId?: string;
 	readonly discard?: Partial<Record<ObjectDiscard, number>>;
 	readonly sharedKey?: string;
@@ -160,7 +166,7 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 		width = 1,
 		height = 1,
 		material?: string,
-		blockedReason?: string,
+		blockedReason?: LocationProblem,
 		itemId?: string,
 		impact?: Pick<RemovalTarget, "discard" | "sharedKey">,
 	) {
@@ -245,7 +251,9 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 				1,
 				1,
 				undefined,
-				problem === undefined ? undefined : `${name}: ${problem}`,
+				problem === undefined
+					? undefined
+					: namedProblem({ collection: "objects", index, name }, problem),
 				value.$type === "$unknown" ? undefined : value.itemId,
 				problem === undefined
 					? { discard: objectDiscard(value), ...sharedEndpoint(value) }
@@ -260,11 +268,20 @@ export function readRemovalTargets(farm: Farm): RemovalTarget[] {
 		const bounds = farmFurnitureBounds(item);
 		if (!bounds) continue;
 		const name = item.name ?? "Furniture";
-		const problem =
+		const subject = { collection: "furniture", index, name } as const;
+		const problem: LocationProblem | undefined =
 			item.$type === "StardewValley.Objects.BedFurniture"
-				? `${name}: Beds need separate removal rules.`
+				? {
+						kind: "bed",
+						subject,
+						message: `${name}: Beds need separate removal rules.`,
+					}
 				: !hasIndependentOwnedState(item)
-					? `${name}: Contains custom or linked data.`
+					? {
+							kind: "linkedFurniture",
+							subject,
+							message: `${name}: Contains custom or linked data.`,
+						}
 					: undefined;
 		// A displayed object lives in heldObject, while tanks and storage
 		// furniture save their inventory as a separate list of held items.
@@ -455,39 +472,24 @@ export function countSharedChestEndpoints(document: SaveDocument) {
 }
 
 /** Describe only state lost by this batch and inventories losing their last endpoint. */
-export function describeObjectDiscard(
+export function discardImpact(
 	targets: readonly Pick<RemovalTarget, "discard" | "sharedKey">[],
 	endpoints?: Readonly<Partial<Record<string, number>>>,
-): string {
-	const owned = new Map<string, number>();
+) {
+	const owned = new Map<ObjectDiscard, number>();
 	const removedEndpoints = new Map<string, number>();
 	for (const { discard, sharedKey } of targets) {
-		for (const [kind, count] of Object.entries(discard ?? {}))
-			owned.set(kind, (owned.get(kind) ?? 0) + count);
+		if (discard)
+			for (const kind of Struct.keys(discard)) {
+				const count = discard[kind];
+				if (count !== undefined)
+					owned.set(kind, (owned.get(kind) ?? 0) + count);
+			}
 		if (sharedKey !== undefined)
 			removedEndpoints.set(
 				sharedKey,
 				(removedEndpoints.get(sharedKey) ?? 0) + 1,
 			);
-	}
-	const details = [];
-	if (owned.size > 0) {
-		const summary = [...owned].map(([kind, count]) => {
-			if (count !== 1) return `${count} ${kind}`;
-			// Labels with an irregular ending or a plural inside the phrase
-			// need an explicit singular. The remaining labels end in "s".
-			switch (kind) {
-				case "units of fertilizer":
-					return "1 unit of fertilizer";
-				case "pieces of fruit":
-					return "1 piece of fruit";
-				case "machine batches":
-					return "1 machine batch";
-				default:
-					return `1 ${kind.slice(0, -1)}`;
-			}
-		});
-		details.push(`This will discard ${summary.join(", ")}.`);
 	}
 	// Compare the whole batch to the world count. Two endpoints selected
 	// together can remove all access even if neither is the only endpoint.
@@ -496,7 +498,28 @@ export function describeObjectDiscard(
 			count >=
 			(endpoints && Object.hasOwn(endpoints, key) ? (endpoints[key] ?? 0) : 0),
 	);
-	if (last.length > 0)
+	return { owned, lastAccess: last.length > 0 };
+}
+
+export function describeObjectDiscard(
+	targets: readonly Pick<RemovalTarget, "discard" | "sharedKey">[],
+	endpoints?: Readonly<Partial<Record<string, number>>>,
+): string {
+	const { owned, lastAccess } = discardImpact(targets, endpoints);
+	const details = [];
+	if (owned.size > 0) {
+		const summary = [...owned].map(([kind, count]) => {
+			if (count !== 1) return `${count} ${kind}`;
+			// Labels with an irregular ending or a plural inside the phrase
+			// need an explicit singular. The remaining labels end in "s".
+			if (kind === "units of fertilizer") return "1 unit of fertilizer";
+			if (kind === "pieces of fruit") return "1 piece of fruit";
+			if (kind === "machine batches") return "1 machine batch";
+			return `1 ${kind.slice(0, -1)}`;
+		});
+		details.push(`This will discard ${summary.join(", ")}.`);
+	}
+	if (lastAccess)
 		details.push(
 			"This removes the last placed access point for shared storage. Its contents stay in the save.",
 		);
@@ -519,9 +542,7 @@ export function applyFarmRemoval(
 ) {
 	const farm = document.SaveGame.locations?.[action.locationIndex];
 	if (farm?.$type !== "StardewValley.Farm" || farm.name !== "Farm")
-		return Result.fail(
-			new MutationError("The selected farm is no longer available."),
-		);
+		return Result.fail(locationError(issue("farmGone")));
 
 	const targets = planFarmRemoval(
 		readRemovalTargets(farm),
@@ -530,9 +551,7 @@ export function applyFarmRemoval(
 		action.materials,
 	);
 	if (targets.length === 0)
-		return Result.fail(
-			new MutationError("Nothing removable matches this selection."),
-		);
+		return Result.fail(locationError(issue("noRemoval")));
 	// Confirm once when the edit discards state that the map does not show.
 	// Shared inventory survives endpoint removal, so confirm when the batch
 	// removes its last known access point.
@@ -545,9 +564,7 @@ export function applyFarmRemoval(
 				: undefined,
 		) !== ""
 	)
-		return Result.fail(
-			new MutationError("Confirm the consequences of removing these objects."),
-		);
+		return Result.fail(locationError(issue("confirmRemoval")));
 
 	const indices = (collection: Collection) =>
 		new Set(
@@ -611,14 +628,24 @@ export function applyFarmRemoval(
 			(_, index) => !removedLargeTerrain.has(index),
 		);
 
+	// Describe what was actually removed, even if a selected group had no matches.
+	const removal = targets.every(({ group }) => group === "objects")
+		? "remove-objects"
+		: targets.every(({ group }) => group === "flooring")
+			? "remove-flooring"
+			: targets.some(({ group }) => group === "flooring")
+				? "remove-mixed"
+				: "remove-obstacles";
 	return Result.succeed({
-		label: targets.every(({ group }) => group === "objects")
-			? `Remove ${targets.length} farm objects`
-			: targets.every(({ group }) => group === "flooring")
-				? `Remove ${targets.length} flooring ${targets.length === 1 ? "tile" : "tiles"}`
-				: targets.some(({ group }) => group === "flooring")
-					? "Remove farm obstacles and flooring"
-					: `Remove ${targets.length} farm obstacles`,
+		label:
+			removal === "remove-objects"
+				? `Remove ${targets.length} farm objects`
+				: removal === "remove-flooring"
+					? `Remove ${targets.length} flooring ${targets.length === 1 ? "tile" : "tiles"}`
+					: removal === "remove-mixed"
+						? "Remove farm obstacles and flooring"
+						: `Remove ${targets.length} farm obstacles`,
+		description: mapEdit(removal, targets.length),
 		review: "standalone" as const,
 		inventory,
 	});

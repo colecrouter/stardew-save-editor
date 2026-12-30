@@ -5,7 +5,6 @@ import { packRgba, readHexRgb } from "../../shared/color.ts";
 import { SEASONS } from "../calendar/calendar.ts";
 import { CalendarSeason } from "../calendar/calendarSeason.ts";
 import type { SaveDocument } from "../session/domain.ts";
-import { MutationError } from "../session/mutation-error.ts";
 import type {
 	FarmSeed,
 	FarmSeedCatalog,
@@ -13,6 +12,7 @@ import type {
 } from "./farm-seeds.ts";
 import { placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
+import { mapEdit } from "./map-review.ts";
 import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import {
@@ -22,6 +22,12 @@ import {
 	indexFarmOccupancy,
 	readFarmOccupancy,
 } from "./placement.ts";
+import {
+	issue,
+	locationError,
+	type LocationProblem,
+	problemIndex,
+} from "./problems.ts";
 import type { TileArea } from "./removal.ts";
 import type { TerrainMarker } from "./terrain.ts";
 import {
@@ -102,8 +108,7 @@ function clumpPlacementProblem(
 	saplingProblem: ReturnType<typeof fruitSaplingClearance>,
 ) {
 	for (const tile of footprint) {
-		if (reserved.has(`${tile.x},${tile.y}`))
-			return "Overlaps another large obstacle";
+		if (reserved.has(`${tile.x},${tile.y}`)) return issue("overlapClump");
 		const reason =
 			farmOccupancyProblem(occupancyAt(tile), tile) ?? saplingProblem(tile);
 		if (reason !== undefined) return reason;
@@ -163,16 +168,16 @@ function plantingProblem(
 	seed: FarmSeedChoice | undefined,
 	season: Season | undefined,
 ) {
-	if (!seed) return "Choose a supported seed";
-	if (season === undefined) return "The saved season is unknown";
+	if (!seed) return issue("unsupportedSeed");
+	if (season === undefined) return issue("unknownSeason");
 	// The cactus data denies outdoor planting outside Ginger Island.
-	if (seed.id === "802") return "Cactus Seeds cannot be planted on this farm";
+	if (seed.id === "802") return issue("cactus");
 	if (
 		!seed.seasons.some(
 			(allowed) => allowed.toLowerCase() === season.toLowerCase(),
 		)
 	)
-		return "Seed is out of season";
+		return issue("outOfSeason");
 	return undefined;
 }
 
@@ -283,20 +288,20 @@ export function readSoilState(soil: Soil): SoilState {
 
 function soilEditProblem(action: SoilAction, soil: SoilState | undefined) {
 	// Till is additive. Other ground actions require an ordinary saved soil record.
-	if (action === "till") return soil ? "Already tilled" : undefined;
-	if (!soil) return "No tilled soil";
+	if (action === "till") return soil ? issue("alreadyTilled") : undefined;
+	if (!soil) return issue("noSoil");
 	if (soil.custom || (soil.moisture !== 0 && soil.moisture !== 1))
-		return "Special or custom soil";
+		return issue("customSoil");
 	if (action === "water")
-		return soil.moisture === 1 ? "Already watered" : undefined;
+		return soil.moisture === 1 ? issue("watered") : undefined;
 	// Only crop removal discards the crop payload, so check its own mod data.
 	if (action === "remove-crops") {
-		if (!soil.planted) return "No crop";
-		return soil.customCrop ? "Custom crop" : undefined;
+		if (!soil.planted) return issue("noCrop");
+		return soil.customCrop ? issue("customCrop") : undefined;
 	}
-	if (soil.planted) return "Planted soil";
+	if (soil.planted) return issue("planted");
 	if (action === "plant") return undefined;
-	if (soil.fertilized) return "Fertilized soil";
+	if (soil.fertilized) return issue("fertilized");
 	return undefined;
 }
 
@@ -335,7 +340,7 @@ function vegetationProblem(
 		map.placement?.has(index) !== true ||
 		forbidden?.has(index) === true
 	)
-		return "The map blocks planting here";
+		return issue("noPlanting");
 	const blocked = farmOccupancyProblem(occupancyAt(tile), tile);
 	if (blocked !== undefined) return blocked;
 	// A new tree also needs separation from stationary fruit saplings.
@@ -354,9 +359,8 @@ function vegetationProblem(
 				((neighbor) =>
 					farmOccupancyProblem(growthAt(neighbor), neighbor) !== undefined),
 		);
-		if (problem === "tree") return "Too close to another tree";
-		if (problem === "growth")
-			return "Fruit saplings need clear surrounding ground";
+		if (problem === "tree") return issue("treeSpacing");
+		if (problem === "growth") return issue("saplingSpacing");
 		return undefined;
 	}
 	if (action !== "place-tree") return undefined;
@@ -380,7 +384,12 @@ export function planFarmSoilEdit(
 	},
 ) {
 	const tiles: SoilEditTile[] = [];
-	const skipped = new Map<string, number>();
+	const skipped = new Map<LocationProblem, number>();
+	const distinct = problemIndex();
+	function skip(problem: LocationProblem) {
+		const reason = distinct(problem);
+		skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
+	}
 	if (action === "place-clump") {
 		const occupancyAt = indexFarmOccupancy(occupancy, map);
 		const saplingProblem = fruitSaplingClearance(occupancy);
@@ -392,7 +401,7 @@ export function planFarmSoilEdit(
 		for (const tile of placementPatternTiles(map, scope, "area")) {
 			const footprint = clumpFootprint(tile);
 			const reason = !chosen
-				? "Choose a large obstacle"
+				? issue("chooseClump")
 				: footprint.some(
 							({ x, y }) =>
 								x >= map.width ||
@@ -400,15 +409,14 @@ export function planFarmSoilEdit(
 								(!single && (x > scope.right || y > scope.bottom)) ||
 								map.placement?.has(y * map.width + x) !== true,
 					  )
-					? "The footprint needs clear ground inside the map and selection"
+					? issue("clumpSpace")
 					: clumpPlacementProblem(
 							footprint,
 							occupancyAt,
 							reserved,
 							saplingProblem,
 						);
-			if (reason !== undefined)
-				skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
+			if (reason !== undefined) skip(reason);
 			else {
 				tiles.push(tile);
 				for (const { x, y } of footprint) reserved.add(`${x},${y}`);
@@ -426,13 +434,13 @@ export function planFarmSoilEdit(
 		// even where planting in-game could replace a tilled tile.
 		for (const tile of placementPatternTiles(map, scope, "area")) {
 			const reason = !chosen
-				? "Choose a planting option"
+				? issue("choosePlanting")
 				: vegetationProblem(action, map, occupancyAt, spacing, tile);
 			if (reason === undefined) {
 				tiles.push(tile);
 				if (action === "place-tree" || isFruitTreeAction(action))
 					spacing.trees.add(`${tile.x},${tile.y}`);
-			} else skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
+			} else skip(reason);
 		}
 		return { tiles, skipped };
 	}
@@ -474,14 +482,13 @@ export function planFarmSoilEdit(
 		// existing soil record but cannot put a crop under another occupant.
 		if ((action === "till" || action === "plant") && reason === undefined) {
 			if (action === "till" && !map.diggable.has(tile.y * map.width + tile.x))
-				reason = "Ground cannot be tilled";
-			else if (occupied.incomplete)
-				reason = "Some saved footprints are unknown";
+				reason = issue("notTillable");
+			else if (occupied.incomplete) reason = issue("unknownFootprints");
 			else if (
 				occupancyAt &&
 				farmOccupancyProblem(occupancyAt(tile), tile) !== undefined
 			)
-				reason = "Occupied ground";
+				reason = issue("occupiedGround");
 		}
 		if (reason === undefined)
 			tiles.push(
@@ -489,7 +496,7 @@ export function planFarmSoilEdit(
 					? { ...tile, paddyWater: true }
 					: tile,
 			);
-		else skipped.set(reason, (skipped.get(reason) ?? 0) + 1);
+		else skip(reason);
 	}
 	return { tiles, skipped };
 }
@@ -533,12 +540,11 @@ export function applyFarmSoilEdit(
 		edit.tiles.length === 0 ||
 		!map
 	)
-		return Result.fail(new MutationError("No eligible soil edit."));
+		return Result.fail(locationError(issue("noSoilEdit")));
 
 	if (edit.action === "place-clump") {
 		const clump = farmClumps.find(({ id }) => id === edit.clumpId);
-		if (!clump)
-			return Result.fail(new MutationError("Choose a large obstacle."));
+		if (!clump) return Result.fail(locationError(issue("missingClump")));
 		const occupancy = readFarmOccupancy(farm);
 		const occupancyAt = indexFarmOccupancy(occupancy, map);
 		const saplingProblem = fruitSaplingClearance(occupancy);
@@ -554,14 +560,14 @@ export function applyFarmSoilEdit(
 						!map.placement.has(y * map.width + x),
 				)
 			)
-				return Result.fail(new MutationError("Invalid obstacle footprint."));
+				return Result.fail(locationError(issue("invalidClump")));
 			const reason = clumpPlacementProblem(
 				footprint,
 				occupancyAt,
 				reserved,
 				saplingProblem,
 			);
-			if (reason !== undefined) return Result.fail(new MutationError(reason));
+			if (reason !== undefined) return Result.fail(locationError(reason));
 			for (const { x, y } of footprint) reserved.add(`${x},${y}`);
 		}
 		const entries = (farm.resourceClumps ??= []);
@@ -576,6 +582,7 @@ export function applyFarmSoilEdit(
 			});
 		return Result.succeed({
 			label: `Place ${edit.tiles.length} large obstacles`,
+			description: mapEdit(edit.action, edit.tiles.length),
 			review: "standalone" as const,
 		});
 	}
@@ -584,7 +591,7 @@ export function applyFarmSoilEdit(
 	if (choices) {
 		const vegetation = choices.find(({ id }) => id === edit.vegetationId);
 		if (!vegetation)
-			return Result.fail(new MutationError("Choose a planting option."));
+			return Result.fail(locationError(issue("missingPlanting")));
 		const occupancy = readFarmOccupancy(farm);
 		const occupancyAt = indexFarmOccupancy(occupancy, map);
 		const spacing = vegetationSpacing(edit.action, occupancy, map);
@@ -594,9 +601,7 @@ export function applyFarmSoilEdit(
 		for (const tile of edit.tiles) {
 			const key = `${tile.x},${tile.y}`;
 			if (seen.has(key))
-				return Result.fail(
-					new MutationError("The planting preview contains an invalid tile."),
-				);
+				return Result.fail(locationError(issue("invalidPlanting")));
 			const reason = vegetationProblem(
 				edit.action,
 				map,
@@ -604,7 +609,7 @@ export function applyFarmSoilEdit(
 				spacing,
 				tile,
 			);
-			if (reason !== undefined) return Result.fail(new MutationError(reason));
+			if (reason !== undefined) return Result.fail(locationError(reason));
 			seen.add(key);
 			if (edit.action === "place-tree" || isFruitTreeAction(edit.action))
 				spacing.trees.add(key);
@@ -644,6 +649,7 @@ export function applyFarmSoilEdit(
 			soilActions.find(({ id }) => id === edit.action)?.label ?? "Plant";
 		return Result.succeed({
 			label: `${label} on ${edit.tiles.length} tiles`,
+			description: mapEdit(edit.action, edit.tiles.length),
 			review: "standalone" as const,
 		});
 	}
@@ -655,7 +661,7 @@ export function applyFarmSoilEdit(
 	const season = farmPlantingSeason(document.SaveGame.currentSeason);
 	if (edit.action === "plant") {
 		const problem = plantingProblem(seed, season);
-		if (problem !== undefined) return Result.fail(new MutationError(problem));
+		if (problem !== undefined) return Result.fail(locationError(problem));
 	}
 
 	// Validate the saved and static tile state for the full preview before writing.
@@ -689,19 +695,17 @@ export function applyFarmSoilEdit(
 				!map.diggable.has(tile.y * map.width + tile.x)) ||
 			seen.has(key)
 		)
-			return Result.fail(
-				new MutationError("The soil preview contains an invalid tile."),
-			);
+			return Result.fail(locationError(issue("invalidSoil")));
 		const entry = soil.get(key);
 		const reason = soilEditProblem(
 			edit.action,
 			entry && readSoilState(entry.value),
 		);
-		if (reason !== undefined) return Result.fail(new MutationError(reason));
+		if (reason !== undefined) return Result.fail(locationError(reason));
 		const blocked =
 			saplingProblem?.(tile) ??
 			(occupancyAt && farmOccupancyProblem(occupancyAt(tile), tile));
-		if (blocked !== undefined) return Result.fail(new MutationError(blocked));
+		if (blocked !== undefined) return Result.fail(locationError(blocked));
 		if (entry) {
 			if (edit.action === "untill") removals.add(entry.index);
 			else affectedSoil.push({ value: entry.value, tile });
@@ -760,7 +764,7 @@ export function applyFarmSoilEdit(
 		});
 		// Resolve all mixed crops before mutating any soil in the batch.
 		if (crops.some((crop) => crop === undefined))
-			return Result.fail(new MutationError("A seed could not be resolved."));
+			return Result.fail(locationError(issue("unresolvedSeed")));
 		for (const result of crops) {
 			if (result === undefined) continue;
 			result.value.crop = result.crop;
@@ -776,6 +780,7 @@ export function applyFarmSoilEdit(
 			edit.action === "remove-crops"
 				? `Remove ${edit.tiles.length} ${edit.tiles.length === 1 ? "crop" : "crops"}`
 				: `${label} ${edit.tiles.length} tiles`,
+		description: mapEdit(edit.action, edit.tiles.length),
 		review: "standalone" as const,
 	});
 }

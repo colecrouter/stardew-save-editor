@@ -27,6 +27,9 @@ export interface TerrainMarker {
 		| "giant-crop"
 		| "unknown";
 	readonly label: string;
+	// These distinctions share a drawing kind but need separate captions.
+	readonly cosmetic?: boolean;
+	readonly tapped?: boolean;
 	readonly material?: string;
 	/** Material offered by editing tools, independent of the rendered material. */
 	readonly editableFlooring?: string | undefined;
@@ -129,6 +132,8 @@ export function readFarmTerrain(farm: Farm): TerrainMarker[] {
 					{
 						id,
 						kind: "grass",
+						cosmetic:
+							value.$type === "StardewValley.TerrainFeatures.CosmeticPlant",
 						label: value.$type.endsWith(".Grass") ? "Grass" : "Cosmetic plant",
 						...(value.$type === "StardewValley.TerrainFeatures.Grass" &&
 						(value.grassType ?? 1) === 1
@@ -144,6 +149,7 @@ export function readFarmTerrain(farm: Farm): TerrainMarker[] {
 					{
 						id,
 						kind: "tree",
+						tapped: value.tapped === true,
 						label: value.tapped === true ? "Tapped tree" : "Wild tree",
 						frames: wildTreeFrames(
 							value.treeType,

@@ -49,6 +49,7 @@ import {
 	applyFarmObjectPlacement,
 	type PlaceFarmObjects,
 } from "../locations/object-placement.ts";
+import { issue, locationError } from "../locations/problems.ts";
 import {
 	applyFarmRemoval,
 	type RemoveFarmObstacles,
@@ -373,12 +374,8 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 		input.type === "farm-building-place" &&
 		buildingPlacementNeedsDefaults(input.buildingType)
 			? yield* itemConstructionResource.loadIndoorItems.pipe(
-					Effect.mapError(
-						(cause) =>
-							new MutationError(
-								"Could not load building item defaults.",
-								cause,
-							),
+					Effect.mapError((cause) =>
+						locationError(issue("buildingDefaults"), cause),
 					),
 				)
 			: undefined;
@@ -398,19 +395,14 @@ export const prepareEffect = Effect.fn("Editor.prepareAction")(function* (
 			: farmMapRulesResource
 					.load(name)
 					.pipe(
-						Effect.mapError(
-							(cause) =>
-								new MutationError("Could not load farm map rules.", cause),
-						),
+						Effect.mapError((cause) => locationError(issue("mapRules"), cause)),
 					);
 	if (input.type === "farm-soil-edit" && input.action === "plant") {
 		const [rules, seeds] = yield* Effect.all(
 			[
 				loadRules,
 				farmSeedsResource.load.pipe(
-					Effect.mapError(
-						(cause) => new MutationError("Could not load farm seeds.", cause),
-					),
+					Effect.mapError((cause) => locationError(issue("seeds"), cause)),
 				),
 			],
 			{ concurrency: 2 },

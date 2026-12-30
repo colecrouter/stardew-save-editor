@@ -31,6 +31,7 @@ import { readFarmerRoster } from "../farmers/farmer-roster-data.ts";
 import { inventoryQualities } from "../inventory/inventory-policy.ts";
 import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import { resolveItemMetadata } from "../inventory/resolve-item-metadata.ts";
+import { compareMap } from "../locations/map-comparison.ts";
 import { inspectPets, readPets } from "../pets/pet-data.ts";
 import { progressRecords } from "../progress/progress-projection.ts";
 import type { ProgressComparison } from "../progress/progress-review.ts";
@@ -50,6 +51,7 @@ import {
 	type ReviewChange,
 	type ReviewFeature,
 	reviewFeatures,
+	type ReviewGroup,
 	type ReviewValue,
 	type ReviewView,
 } from "./review-contract.ts";
@@ -737,7 +739,10 @@ const definitions = {
 				});
 		},
 	},
-} satisfies Record<Exclude<ReviewFeature, "inventory">, FeatureDefinition>;
+} satisfies Record<
+	Exclude<ReviewFeature, "inventory" | "locations">,
+	FeatureDefinition
+>;
 
 /** Decode complete pointer segments before matching; slash escapes and index prefixes are distinct. */
 export function isReviewPathCovered(
@@ -1001,7 +1006,25 @@ export function projectReview(
 			(projection) => projection.coveredPaths,
 		),
 	];
-	const groups = reviewFeatures.flatMap((feature) => {
+	const groups = reviewFeatures.flatMap<ReviewGroup>((feature) => {
+		if (feature === "locations") {
+			// Skip the farm scan for edits outside locations. A coalesced
+			// ancestor patch can still contain a complete map replacement.
+			if (
+				!state.net.some(
+					({ path }) =>
+						path === "" ||
+						path === "/SaveGame" ||
+						path === "/SaveGame/locations" ||
+						path.startsWith("/SaveGame/locations/"),
+				)
+			)
+				return [];
+			const changes = compareMap(state.baseline, state.document, catalog);
+			return changes.length > 0
+				? [{ feature, label: "Farm map", changes }]
+				: [];
+		}
 		const projection =
 			feature === "inventory" ? inventory : projections[feature];
 		if (!projection || projection.changes.length === 0) return [];

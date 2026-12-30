@@ -1,7 +1,6 @@
 import { Result } from "effect";
 
 import type { SaveDocument } from "../session/domain.ts";
-import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
 import type { FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
@@ -11,6 +10,7 @@ import {
 	farmRectangleTiles,
 	readFarmOccupancy,
 } from "./placement.ts";
+import { issue, locationError } from "./problems.ts";
 import type { TileArea } from "./removal.ts";
 
 // These outdoor seats use the base Furniture constructor and the vanilla
@@ -117,7 +117,7 @@ export function applyFarmFurniture(
 		edit.rotation < 0 ||
 		edit.rotation > 3
 	)
-		return Result.fail(new MutationError("No eligible furniture placement."));
+		return Result.fail(locationError(issue("noFurniture")));
 
 	const { x, y } = edit.anchor;
 	const { rect, baseWidth, width, height, sourceRect, defaultSourceRect } =
@@ -129,7 +129,7 @@ export function applyFarmFurniture(
 		farmRectangleTiles(edit.anchor, { width, height }),
 		true,
 	);
-	if (problem !== undefined) return Result.fail(new MutationError(problem));
+	if (problem !== undefined) return Result.fail(locationError(problem));
 
 	(farm.furniture ??= []).push({
 		$type: "StardewValley.Objects.Furniture",
@@ -150,6 +150,10 @@ export function applyFarmFurniture(
 	});
 	return Result.succeed({
 		label: `Place ${choice.name}`,
+		description: {
+			kind: "map-edit",
+			edit: { action: "furniture", name: choice.name },
+		} as const,
 		review: "standalone" as const,
 	});
 }

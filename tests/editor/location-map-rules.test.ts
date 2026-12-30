@@ -71,7 +71,8 @@ it("reserves the farmhouse mailbox outside the saved building rectangle", () => 
 	);
 	const anchor = { x: 30, y: 20 };
 	expect(
-		previewFarmGroupMove(members, anchor, mailbox, occupancy, map).problem,
+		previewFarmGroupMove(members, anchor, mailbox, occupancy, map).problem
+			?.message,
 	).toContain("Farmhouse exterior fixture");
 	const before = structuredClone(document);
 	const placement = applyWithFarmRules(document, {
@@ -139,12 +140,12 @@ it("protects sapling growth across farm tools while allowing bare tilling", asyn
 		locationIndex: 0,
 		tiles: [anchor],
 	} as const;
-	expect(previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem).toBe(
-		problem,
-	);
-	expect(previewFarmFurniture(map, occupancy, scope, chair, 0).problem).toBe(
-		problem,
-	);
+	expect(
+		previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem?.message,
+	).toBe(problem);
+	expect(
+		previewFarmFurniture(map, occupancy, scope, chair, 0).problem?.message,
+	).toBe(problem);
 	expect(
 		planFlooringPlacement(map, occupancy, terrain, scope, "8", {
 			kind: "empty",
@@ -160,8 +161,8 @@ it("protects sapling growth across farm tools while allowing bare tilling", asyn
 				clumpId: "600",
 				vegetationId: "1",
 				season: undefined,
-			}).skipped.get(problem),
-		).toBe(1);
+			}).skipped,
+		).toEqual(new Map([[{ kind: "growth", x: 2, y: 2, message: problem }, 1]]));
 	const commands: ResolvedMutation[] = [
 		{
 			type: "farm-building-place",
@@ -189,6 +190,10 @@ it("protects sapling growth across farm tools while allowing bare tilling", asyn
 	const before = structuredClone(document);
 	for (const command of commands) {
 		const applied = applyResult(document, command, undefined, map);
+		// Apply preserves the preview’s cause and coordinates for a live language switch.
+		expect(Result.isFailure(applied) && applied.failure).toMatchObject({
+			problem: { kind: "growth", x: 2, y: 2 },
+		});
 		expect(Result.isFailure(applied) && applied.failure.message).toBe(problem);
 	}
 	expect(document).toEqual(before);
@@ -211,8 +216,8 @@ it("protects sapling growth across farm tools while allowing bare tilling", asyn
 				seed: seeds.choices.find(({ id }) => id === crop.seedId),
 				season: CalendarSeason.Spring,
 			},
-		).skipped.get(problem),
-	).toBe(1);
+		).skipped,
+	).toEqual(new Map([[{ kind: "growth", x: 2, y: 2, message: problem }, 1]]));
 	const planted = applyResult(document, crop, undefined, map, undefined, seeds);
 	expect(Result.isFailure(planted) && planted.failure.message).toBe(problem);
 });

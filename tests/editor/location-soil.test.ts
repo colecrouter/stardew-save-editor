@@ -2,6 +2,8 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { expect } from "vitest";
 
+import type { LocationProblem } from "$lib/editor/locations/problems.ts";
+
 import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.ts";
 import { readFarmOccupancy } from "../../src/lib/editor/locations/placement.ts";
 import {
@@ -80,8 +82,8 @@ it.effect(
 				);
 			const till = plan(farm, "till");
 			expect(till.tiles).toEqual([{ x: 0, y: 0 }]);
-			expect(till.skipped.get("Occupied ground")).toBe(2);
-			expect(till.skipped.get("Ground cannot be tilled")).toBe(1);
+			expect(skippedCount(till, "occupiedGround")).toBe(2);
+			expect(skippedCount(till, "notTillable")).toBe(1);
 
 			const session = yield* makeFarmHistory(document);
 			const original = yield* session.snapshot;
@@ -104,15 +106,15 @@ it.effect(
 				crop: {},
 				fertilizer: "(O)368",
 			});
-			expect(plan(reloaded, "water").skipped.get("Already watered")).toBe(3);
+			expect(skippedCount(plan(reloaded, "water"), "watered")).toBe(3);
 
 			// Recheck the full batch at Apply. A protected tile must leave even
 			// the eligible tile untouched on failure.
 			const untill = plan(reloaded, "untill");
 			expect(untill.tiles).toEqual([{ x: 0, y: 0 }]);
-			expect(untill.skipped.get("Planted soil")).toBe(1);
-			expect(untill.skipped.get("Special or custom soil")).toBe(1);
-			expect(untill.skipped.get("Fertilized soil")).toBe(1);
+			expect(skippedCount(untill, "planted")).toBe(1);
+			expect(skippedCount(untill, "customSoil")).toBe(1);
+			expect(skippedCount(untill, "fertilized")).toBe(1);
 			yield* session
 				.execute([
 					{
@@ -191,11 +193,11 @@ it.effect(
 				{ x: 0, y: 0 },
 				{ x: 4, y: 0 },
 			]);
-			expect(preview.skipped.get("Occupied ground")).toBe(1);
-			expect(preview.skipped.get("Planted soil")).toBe(1);
-			expect(preview.skipped.get("Special or custom soil")).toBe(1);
-			expect(preview.skipped.get("No tilled soil")).toBe(1);
-			expect(plan("490").skipped.get("Seed is out of season")).toBe(6);
+			expect(skippedCount(preview, "occupiedGround")).toBe(1);
+			expect(skippedCount(preview, "planted")).toBe(1);
+			expect(skippedCount(preview, "customSoil")).toBe(1);
+			expect(skippedCount(preview, "noSoil")).toBe(1);
+			expect(skippedCount(plan("490"), "outOfSeason")).toBe(6);
 			expect(plan("487").tiles).toEqual(preview.tiles);
 
 			const session = yield* makeFarmHistory(document);
@@ -386,7 +388,12 @@ it.effect(
 				"remove-crops",
 			);
 			expect(preview.tiles).toEqual([{ x: 0, y: 0 }]);
-			expect([...preview.skipped]).toEqual([
+			expect(
+				Array.from(preview.skipped, ([reason, count]) => [
+					reason.message,
+					count,
+				]),
+			).toEqual([
 				["Special or custom soil", 1],
 				["Custom crop", 1],
 			]);
@@ -755,3 +762,11 @@ it.effect("places clumps only where all four tiles fit and are clear", () =>
 		expect((yield* session.snapshot).document).toEqual(before.document);
 	}),
 );
+
+// Count by the validator’s stable reason even if its wording changes.
+function skippedCount(
+	plan: ReturnType<typeof planFarmSoilEdit>,
+	kind: LocationProblem["kind"],
+) {
+	return [...plan.skipped].find(([reason]) => reason.kind === kind)?.[1];
+}

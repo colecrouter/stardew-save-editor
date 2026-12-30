@@ -5,6 +5,7 @@ import { hasSeparateWalletItems } from "../storage/storage-policy.ts";
 import type { MapTile } from "./interaction.ts";
 import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
+import { issue, type LocationProblem } from "./problems.ts";
 import { fruitSaplingClearance } from "./tree-spacing.ts";
 
 type Farm = Extract<
@@ -68,10 +69,10 @@ export function isSharedFarmChest(value: SavedObject) {
  * Moving the original can preserve endpoint-owned state without duplicating it. */
 export function sharedChestEndpointProblem(value: SavedObject) {
 	if (value.$type !== "StardewValley.Objects.Chest")
-		return "Unknown shared chest data.";
-	if (hasSeparateWalletItems(value)) return "Contains separate-wallet items.";
+		return issue("unknownChest");
+	if (hasSeparateWalletItems(value)) return issue("wallets");
 	if (value.heldObject != null || value.lastInputItem != null)
-		return "Contains unsupported state.";
+		return issue("unsupportedState");
 	return undefined;
 }
 
@@ -94,6 +95,7 @@ export interface FarmOccupancy {
 		width: number;
 		height: number;
 		label: string;
+		exterior?: "entrance" | "fixture";
 		flooring?: boolean;
 		buildingIndex?: number;
 		doorApproach?: true;
@@ -318,6 +320,7 @@ export function readFarmOccupancy(farm: Farm): FarmOccupancy {
 				y: tileY + area.y,
 				width: area.width,
 				height: area.height,
+				exterior: area.passable ? "entrance" : "fixture",
 				label: area.passable
 					? `${label} entrance approach`
 					: `${label} exterior fixture`,
@@ -491,9 +494,8 @@ export function farmOccupancyProblem(
 	tile: MapTile & { readonly door?: boolean },
 	allowFlooring = false,
 	exceptObject?: number,
-) {
-	if (occupancy.incomplete)
-		return "Some saved objects have unknown footprints.";
+): LocationProblem | undefined {
+	if (occupancy.incomplete) return issue("objectFootprints");
 	const blocker = occupancy.blocked.find(
 		({ x, y, width, height, flooring, objectIndex, doorApproach }) =>
 			(exceptObject === undefined || exceptObject !== objectIndex) &&
@@ -506,7 +508,13 @@ export function farmOccupancyProblem(
 			tile.y < y + height,
 	);
 	return blocker
-		? `Tile (${tile.x}, ${tile.y}) is occupied by ${blocker.label}.`
+		? {
+				kind: "occupied",
+				blocker,
+				x: tile.x,
+				y: tile.y,
+				message: `Tile (${tile.x}, ${tile.y}) is occupied by ${blocker.label}.`,
+			}
 		: undefined;
 }
 
@@ -525,9 +533,7 @@ export function farmFootprintProblem(
 		const door = tile.door === true;
 		const mask = door ? map.placement : (buildable ?? map.placement);
 		if (!farmMapContains(map, tile) || !farmMapAllowsPlacement(map, tile, mask))
-			return door
-				? "The map blocks an entrance approach."
-				: "The map blocks this footprint.";
+			return door ? issue("entranceMap") : issue("footprintMap");
 		const problem =
 			farmOccupancyProblem(occupancyAt(tile), tile, door || allowsFlooring) ??
 			(door ? undefined : saplingProblem(tile));

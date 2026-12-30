@@ -3,6 +3,8 @@ import { calendarHistory } from "../calendar/i18n/history.svelte.ts";
 import { characterHistory } from "../character/i18n/history.svelte.ts";
 import { communityHistory } from "../community/i18n/history.svelte.ts";
 import { eventHistory } from "../events/i18n/history.svelte.ts";
+import { childrenHistory } from "../family/i18n/children-history.svelte.ts";
+import { pregnancyHistory } from "../family/i18n/pregnancy-history.svelte.ts";
 import { farmHistory } from "../farm/i18n/history.svelte.ts";
 import { farmerHistory } from "../farmers/i18n/history.svelte.ts";
 import {
@@ -12,6 +14,7 @@ import {
 import { petHistory } from "../pets/i18n/history.svelte.ts";
 import { progressHistory } from "../progress/i18n/progress-history.svelte.ts";
 import { recipeHistory } from "../progress/i18n/recipe-history.svelte.ts";
+import { relationshipsHistory } from "../relationships/i18n/history.svelte.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import {
 	headingOperations,
@@ -22,6 +25,9 @@ import {
 export function operationLabel(operation: ReviewMetadata, names: Names) {
 	const detail = operation.description;
 	if (!detail) return operation.label;
+	if (detail.kind === "relationships-edit") return relationshipsHistory(detail);
+	if (detail.kind === "pregnancy-edit") return pregnancyHistory(detail);
+	if (detail.kind === "children-edit") return childrenHistory(detail);
 	if (detail.kind === "progress-edit") return progressHistory(detail);
 	if (detail.kind === "community-edit") return communityHistory(detail);
 	if (detail.kind === "recipe-edit") return recipeHistory(detail);

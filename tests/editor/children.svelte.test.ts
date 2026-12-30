@@ -4,6 +4,7 @@ import { readChildren } from "../../src/lib/editor/family/children-data.ts";
 import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture } from "./children-fixture.ts";
@@ -296,7 +297,33 @@ it("keeps typing private, applies one rename, and restores it with Undo/Redo", a
 		await expect.element(input).toBeInTheDocument();
 		await model.commands.redo();
 		await expect.element(renamed).toBeInTheDocument();
+
+		// The history entry keeps the original name. The net row uses the
+		// actual before and after documents, even following Undo and Redo.
+		await page.getByRole("link", { name: "Review changes" }).click();
+		await page.getByText("Edit history", { exact: true }).click();
+		await expect
+			.element(
+				page
+					.getByText("Rename child Juniper to Hazel", { exact: true })
+					.first(),
+			)
+			.toBeVisible();
+		activeLanguage.set("fr");
+		await expect
+			.element(
+				page
+					.getByText("Renommer l’enfant Juniper en Hazel", { exact: true })
+					.first(),
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				page.getByRole("row", { name: /Nom de l’enfant.*Juniper.*Hazel/ }),
+			)
+			.toBeVisible();
 	} finally {
+		activeLanguage.set("en");
 		await opened.dispose();
 	}
 });
@@ -318,11 +345,40 @@ it("retains a rejected name for correction and lets Cancel abandon the draft", a
 			.element(card.getByRole("status"))
 			.toMatchTextContent(/already identifies/);
 		await expect.element(input).toHaveValue("Rowan");
+		// A translated rejection belongs to the same dirty form and field.
+		const original = input.element();
+		activeLanguage.set("fr");
+		const french = page.getByRole("region", { name: "Enfant : Juniper" });
+		await expect.element(french.getByText(/Ce nom désigne déjà/)).toBeVisible();
+		const translated = french.getByRole("textbox", {
+			name: "Nouveau nom de Juniper",
+		});
+		expect(translated.element()).toBe(original);
+		await expect.element(translated).toHaveValue("Rowan");
+		await translated.fill("Noé");
+		await expect
+			.element(french.getByText(/Ce nom désigne déjà/))
+			.not.toBeInTheDocument();
+		// Query text and keyboard focus survive a live switch with the picker open.
+		const hats = french.getByRole("combobox", { name: "Chapeau", exact: true });
+		await hats.fill("Straw");
+		await expect
+			.element(page.getByRole("option", { name: /Straw Hat/ }))
+			.toBeVisible();
+		const picker = hats.element();
+		activeLanguage.set("en");
+		const restored = card.getByRole("combobox", { name: "Hat", exact: true });
+		await expect.element(restored).toHaveValue("Straw");
+		expect(restored.element()).toBe(picker);
+		await expect.element(restored).toHaveFocus();
+		await expect.element(input).toHaveValue("Noé");
+		await input.click();
 		expect((await model.snapshot()).entries).toHaveLength(0);
 		await card.getByRole("button", { name: "Cancel changes" }).click();
 		await card.getByRole("button", { name: "Edit child" }).click();
 		await expect.element(input).toHaveValue("Juniper");
 	} finally {
+		activeLanguage.set("en");
 		await opened.dispose();
 	}
 });

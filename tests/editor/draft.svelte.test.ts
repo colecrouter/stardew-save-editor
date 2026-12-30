@@ -7,6 +7,7 @@ import { createRuneDraft } from "../../src/lib/editor/fields/field.svelte.ts";
 import {
 	createDraft,
 	type Field,
+	FieldValidationError,
 	type FieldValue,
 	parseStack,
 } from "../../src/lib/editor/fields/field.ts";
@@ -51,7 +52,10 @@ it("rune drafts preserve invalid text and prevent commits to a replacement field
 		await draft.submit();
 		expect(draft.current.text).toBe("");
 		expect(draft.current.error).toContain("whole number");
+		// Preserve the original cause only while that rejection is visible.
+		expect(draft.current.failure).toBeInstanceOf(FieldValidationError);
 		draft.input("9");
+		expect(draft.current.failure).toBeUndefined();
 		field = makeField();
 		flushSync();
 		expect(listeners).toBe(1);
@@ -59,7 +63,10 @@ it("rune drafts preserve invalid text and prevent commits to a replacement field
 		expect(draft.current.text).toBe("9");
 		await draft.submit();
 		expect(commits).toBe(0);
+		expect(draft.current.stale).toBe(true);
+		expect(draft.current.failure).toBeUndefined();
 		draft.reload();
+		expect(draft.current.stale).toBe(false);
 		expect(draft.current.text).toBe("2");
 		draft.input("8");
 		await draft.submit();

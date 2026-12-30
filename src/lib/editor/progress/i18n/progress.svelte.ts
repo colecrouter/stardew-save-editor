@@ -1,6 +1,7 @@
 import { hasOwnKey } from "../../../shared/unknown.ts";
 import { skillDefinitions } from "../../character/character-data.ts";
 import { skillLabel } from "../../character/i18n/labels.svelte.ts";
+import { villagerName } from "../../relationships/i18n/relationships.svelte.ts";
 import type { ImmutableView } from "../../session/immutable-view.ts";
 import type { AchievementEvidence } from "../achievement-diagnostics.ts";
 import { collectionName } from "../collection-presentation.ts";
@@ -98,7 +99,6 @@ const buildings = $derived({
 	[/* @wc-ignore */ "Island Obelisk"]: "Island Obelisk",
 	[/* @wc-ignore */ "Gold Clock"]: "Golden Clock",
 });
-const villagers = $derived({ Wizard: "Wizard", Dwarf: "Dwarf" });
 
 // Apply the spoiler policy before resolving any underlying name or note.
 // Unknown categories and mod IDs retain their original diagnostic text.
@@ -139,7 +139,7 @@ export function requirementLabel(
 		case "monsters":
 			return hasOwnKey(goals, name) ? goals[name] : name;
 		case "friends":
-			return hasOwnKey(villagers, name) ? villagers[name] : name;
+			return villagerName(name);
 		case "obelisks":
 		case "clock":
 			return hasOwnKey(buildings, name) ? buildings[name] : name;

@@ -67,11 +67,18 @@ export async function submitDraftValue<T>(
 	);
 	if (!result) return { committed: false, error: defectMessage };
 	if (Result.isFailure(result))
-		return { committed: false, error: result.failure.message };
+		return {
+			committed: false,
+			failure: result.failure,
+			error: result.failure.message,
+		};
 	const completion = result.success;
 	if (completion === null || (completion && Result.isFailure(completion)))
 		return {
 			committed: false,
+			// Retain the typed rejection for reactive presentation alongside
+			// the diagnostic string used by existing draft consumers.
+			failure: completion?.failure,
 			error: completion ? String(completion.failure) : "",
 		};
 	return { committed: true, error: "" };

@@ -20,6 +20,8 @@ export default defineConfig({
 				"src/lib/editor/calendar/*.svelte",
 				"src/lib/editor/community/!(BundlePanel).svelte",
 				"src/lib/editor/progress/*.svelte",
+				"src/lib/editor/family/!(ChildPortrait).svelte",
+				"src/lib/editor/relationships/*.svelte",
 				"src/lib/editor/character/*.svelte",
 				"src/lib/editor/appearance/AppearancePanel.svelte",
 				"src/lib/editor/fields/StepperField.svelte",

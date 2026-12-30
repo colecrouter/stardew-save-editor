@@ -1,3 +1,4 @@
+import { readCatalogItem } from "../inventory/item-identity.ts";
 import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
@@ -13,6 +14,9 @@ import { nonemptyText } from "../session/plain-data.ts";
 import { isKnownLocation, type KnownLocation } from "../session/saved-types.ts";
 import { characterNames } from "./reserved-character-names.ts";
 
+// Native option values are save identifiers, independent of translated captions.
+export const childGenders = { male: "Male", female: "Female" } as const;
+
 /** Child.dayUpdate increments daysOld, then selects these inclusive thresholds. */
 export const childStages = [
 	{ label: "Newborn", days: 0 },
@@ -24,9 +28,23 @@ export function childStage(days: number) {
 	return days >= 55 ? 3 : days >= 27 ? 2 : days >= 13 ? 1 : 0;
 }
 
+// Keep technical diagnostics stable while the card translates the typed cause.
+const childReasons = {
+	opaque: "This custom child class is read-only.",
+	homes:
+		"Opaque or repeated home data prevents checking child identities safely.",
+	nameMissing: "This child has a missing or ambiguous saved name.",
+	parentMissing: "This child's saved parent is missing or ambiguous.",
+	location: "Renaming children in this location type is unsupported.",
+	dictionaries: "A farmer's friendship or gift-history keys are ambiguous.",
+} as const;
 export interface ChildView {
 	readonly key: string;
 	readonly name: string;
+	// Missing values need separate flags so player names matching a fallback stay intact.
+	readonly homeId: string | undefined;
+	readonly parentName?: string | undefined;
+	readonly knownParent?: boolean;
 	readonly home: string;
 	readonly parent: string;
 	readonly parentId?: string | undefined;
@@ -37,11 +55,14 @@ export interface ChildView {
 	readonly darkSkinned?: boolean | undefined;
 	readonly hat: {
 		readonly present: boolean;
+		readonly descriptionKey?: string | undefined;
+		readonly unknown?: boolean;
 		readonly name: string;
 		readonly visual?: ItemVisual | undefined;
 		readonly hideHair?: boolean | undefined;
 	};
 	readonly supported: boolean;
+	readonly problem?: keyof typeof childReasons | undefined;
 	readonly reason?: string | undefined;
 }
 
@@ -120,10 +141,8 @@ export function readChildren(
 	const owners = farmers(document);
 	const dictionariesSupported = childDictionariesSupported(document);
 	return all.flatMap(({ key, home, resident }): ChildView[] => {
-		const homeName =
-			nonemptyText(home.uniqueName) ??
-			nonemptyText(home.name) ??
-			"Unknown home";
+		const homeId = nonemptyText(home.uniqueName) ?? nonemptyText(home.name);
+		const homeName = homeId ?? "Unknown home";
 		if (resident.$type === "$unknown") {
 			if (resident.$xmlType.name !== "Child") return [];
 			// Only a readable display name crosses the opaque-class boundary. Its
@@ -131,16 +150,19 @@ export function readChildren(
 			return [
 				{
 					key,
+					homeId,
 					home: homeName,
 					name: typeof resident["name"] === "string" ? resident["name"] : "",
 					parent: "Unknown parent",
 					appearance: "Unknown appearance",
 					hat: {
+						unknown: true,
 						present: resident["hat"] != null,
 						name: resident["hat"] != null ? "Unknown hat" : "No hat",
 					},
 					supported: false,
-					reason: "This custom child class is read-only.",
+					problem: "opaque",
+					reason: childReasons.opaque,
 				},
 			];
 		}
@@ -154,37 +176,39 @@ export function readChildren(
 		const name = resident.name ?? "";
 		// Report the first failed boundary so an opaque class never appears
 		// editable merely because its fields resemble those of a vanilla child.
-		let reason: string | undefined;
-		if (!complete)
-			reason =
-				"Opaque or repeated home data prevents checking child identities safely.";
+		let problem: keyof typeof childReasons | undefined;
+		if (!complete) problem = "homes";
 		else if (
 			nonemptyText(name.trim()) === undefined ||
 			characterNames.has(name) ||
 			all.filter(({ resident: other }) => other.name === name).length !== 1
 		)
-			reason = "This child has a missing or ambiguous saved name.";
+			problem = "nameMissing";
 		else if (parentId === undefined || parentId === "0" || parents.length !== 1)
-			reason = "This child's saved parent is missing or ambiguous.";
+			problem = "parentMissing";
 		else if (
 			home.$type !== "StardewValley.Locations.FarmHouse" &&
 			home.$type !== "StardewValley.Locations.Cabin"
 		)
-			reason = "Renaming children in this location type is unsupported.";
-		else if (!dictionariesSupported)
-			reason = "A farmer's friendship or gift-history keys are ambiguous.";
+			problem = "location";
+		else if (!dictionariesSupported) problem = "dictionaries";
 		const hat =
 			resident.hat == null
 				? undefined
 				: readItemPresentation(resident.hat, catalog);
 		const hatRecord = resident.hat;
+		// Distinguish a missing hat name from a custom name equal to an English fallback.
+		const hatName = readCatalogItem(hatRecord)?.name;
 		const hatMetadata = resolveItemMetadata(resident.hat, catalog);
 		return [
 			{
 				key,
 				name,
 				parentId,
+				homeId,
 				home: homeName,
+				knownParent: parents.length === 1,
+				parentName: parents[0]?.name,
 				parent:
 					parents.length === 1
 						? (parents[0]?.name ?? "Unnamed farmer")
@@ -209,10 +233,9 @@ export function readChildren(
 						? { present: false, name: "No hat" }
 						: {
 								present: true,
-								name:
-									hat?.name === "Unknown item"
-										? "Unknown hat"
-										: (hat?.name ?? "Unknown hat"),
+								descriptionKey: hat?.descriptionKey,
+								unknown: hatName == null,
+								name: hatName ?? "Unknown hat",
 								visual: hat?.visual,
 								// Child.draw hides the first idle frame's hair whenever the
 								// saved hair mode is nonzero. Catalog metadata is a fallback.
@@ -223,8 +246,9 @@ export function readChildren(
 											? !hatMetadata.showRealHair
 											: false,
 							},
-				supported: reason === undefined,
-				reason,
+				supported: problem === undefined,
+				problem,
+				reason: problem === undefined ? undefined : childReasons[problem],
 			},
 		];
 	});

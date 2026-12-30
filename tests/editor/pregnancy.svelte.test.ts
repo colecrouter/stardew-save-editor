@@ -1,7 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
+import { pregnancyError } from "../../src/lib/editor/family/i18n/pregnancy.svelte.ts";
 import { readPregnancy } from "../../src/lib/editor/family/pregnancy-data.ts";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
@@ -55,7 +57,27 @@ it("edits a spouse pregnancy with exact Undo/Redo and leaves other farmers uncha
 		const days = page.getByRole("spinbutton", { name: "Days until birth" });
 		expect(days).toBe(reservedDays);
 		expect(days.hasAttribute("disabled")).toBe(false);
+		// A rejected count keeps its typed cause until correction. An unrelated
+		// failure with identical wording must keep its own diagnostic.
+		await fireEvent.input(days, { target: { value: "0" } });
+		const message =
+			"Choose a valid pregnancy change and a positive whole number of days.";
+		await page.findByText(message);
+		activeLanguage.set("fr");
+		await page.findByText(/Choisissez une modification valide de la grossesse/);
+		expect(days.getAttribute("aria-invalid")).toBe("true");
+		expect(pregnancyError({ message })).toBe(message);
+		activeLanguage.set("en");
+		await page.findByText(message);
 		await fireEvent.input(days, { target: { value: "12" } });
+		expect(days.getAttribute("aria-invalid")).not.toBe("true");
+		// Switching languages mid-gesture must preserve the same field and edit.
+		activeLanguage.set("fr");
+		expect(
+			await page.findByRole("spinbutton", { name: "Jours avant la naissance" }),
+		).toBe(days);
+		expect(disclosure.open).toBe(true);
+		expect(disclosure.textContent).toContain("Mariage avec Abigail.");
 		await fireEvent.input(days, { target: { value: "10" } });
 		await fireEvent.blur(days);
 
@@ -68,6 +90,7 @@ it("edits a spouse pregnancy with exact Undo/Redo and leaves other farmers uncha
 		expect(committed.document.SaveGame.farmhands).toEqual(
 			document.SaveGame.farmhands,
 		);
+		activeLanguage.set("en");
 		await opened.model.commands.undo();
 		await waitFor(() =>
 			expect(
@@ -80,7 +103,22 @@ it("edits a spouse pregnancy with exact Undo/Redo and leaves other farmers uncha
 				page.getByRole("spinbutton", { name: "Days until birth" }),
 			).toHaveProperty("value", "10"),
 		);
+		await fireEvent.click(page.getByRole("link", { name: "Review changes" }));
+		await fireEvent.click(
+			await page.findByText("Edit history", { selector: "summary" }),
+		);
+		const entries = await page.findAllByText("Set Abigail baby due date", {
+			selector: "strong",
+		});
+		activeLanguage.set("fr");
+		await waitFor(() =>
+			expect(entries[0]?.textContent).toContain(
+				"Fixer la date de naissance du bébé avec Abigail",
+			),
+		);
+		expect(await page.findByText("Date de naissance prévue")).toBeTruthy();
 	} finally {
+		activeLanguage.set("en");
 		page.unmount();
 		await opened.close();
 	}

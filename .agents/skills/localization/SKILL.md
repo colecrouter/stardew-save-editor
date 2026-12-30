@@ -63,3 +63,8 @@ For parallel work, assign one integrator to shared schemas, presentation dispatc
 catalog extraction, translation conflicts, full validation and the signed commit.
 Each feature owner supplies translations with context, tests and the shared
 integration requirements. Avoid concurrent writes to the shared PO files.
+
+For delegated conversions, start each feature owner with a fresh context
+(`fork_turns: "none"` where available). Include the target language, owned
+files, this checklist, shared interfaces, and where to return translations.
+Ask for a short handoff covering tests, integration needs and remaining gaps.

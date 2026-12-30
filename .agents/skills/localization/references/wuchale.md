@@ -43,3 +43,12 @@ Keep generated modules out of Git.
   compiled catalog. Verify a fresh build when the two disagree.
 - Exercise a language change with a field or search open. Confirm the same
   control remains mounted and still refers to the same saved entity.
+
+## Testing helper modules
+
+Exercise translated functions in the browser, including calls that happen
+only after expanding a section or loading a catalog. In the French pilot,
+function-only `.svelte.ts` modules passed extraction but threw
+`_w_runtime_ is not defined` when called. Putting static captions in a
+module-level `$derived` object fixed this for pregnancy and gift labels.
+Keep parameterized messages intact and check both languages after the change.

@@ -16,6 +16,11 @@ import type { CommunityRecord } from "../community/community-review.ts";
 import { readEvents } from "../events/event-operations.ts";
 import { VanillaEventsById } from "../events/Events.ts";
 import { readChildren } from "../family/children-data.ts";
+import type { ChildrenComparison } from "../family/children-review.ts";
+import {
+	type PregnancyComparison,
+	pregnancyState,
+} from "../family/pregnancy-review.ts";
 import { readBuildings } from "../farm/building-data.ts";
 import {
 	type FarmSettings,
@@ -32,6 +37,7 @@ import { readRecipes } from "../progress/recipe-operations.ts";
 import { readQiOrders } from "../quests/qi-order-operations.ts";
 import { readQuestJournals } from "../quests/quest-operations.ts";
 import { readRelationships } from "../relationships/relationship-operations.ts";
+import type { RelationshipsComparison } from "../relationships/relationships-review.ts";
 import { farmers, type SaveDocument } from "../session/domain.ts";
 import type { HistoryState } from "../session/history.ts";
 import { nonemptyText, record, savedScalarId } from "../session/plain-data.ts";
@@ -49,6 +55,9 @@ import { projectInventoryReview } from "./review-inventory.ts";
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
 interface ReviewRecord {
+	readonly children?: ChildrenComparison;
+	readonly pregnancy?: PregnancyComparison;
+	readonly relationships?: RelationshipsComparison;
 	readonly progress?: ProgressComparison;
 	readonly recipe?: RecipeComparison;
 	readonly community?: CommunityRecord;
@@ -297,6 +306,7 @@ const definitions = {
 			...readChildren(document, catalog).map((child) => ({
 				key: `child:${child.key}`,
 				subject: child.home,
+				children: { name: child.name, home: child.homeId, hat: child.hat },
 				label: "Child",
 				fields: {
 					"Child name": child.name,
@@ -323,6 +333,7 @@ const definitions = {
 							key: JSON.stringify([owner.farmerId, row.name]),
 							subject: owner.name,
 							label: row.name,
+							relationships: { name: row.name, farmer: owner.name },
 							fields: {
 								"Friendship points": row.points,
 								"Gifts this week": row.gifts,
@@ -340,7 +351,15 @@ const definitions = {
 										owner.pregnancy.targetKey,
 									]),
 									subject: owner.name,
-									label: `Family planning with ${owner.pregnancy.spouse}`,
+									pregnancy: {
+										farmer: owner.name,
+										spouse: owner.pregnancy.spouse,
+										villager: owner.pregnancy.kind === "villager",
+										before: undefined,
+										after: pregnancyState(owner.pregnancy),
+										field: "couple" as const,
+									},
+									label: `Family planning with ${owner.pregnancy.spouse ?? "Other farmer"}`,
 									fields: {
 										"Expecting a baby": owner.pregnancy.expecting,
 										"Baby due date": owner.pregnancy.dueDate ?? null,
@@ -740,6 +759,18 @@ function compareRecords(
 				subject: target.subject,
 				// A removed record supplies its own identity even after its slot is gone.
 				...(target.appearanceFields && { appearance: true as const }),
+				...(target.children && { children: target.children }),
+				...(target.relationships && { relationships: target.relationships }),
+				// A removed couple contributes the original state only.
+				...(target.pregnancy && {
+					pregnancy: b
+						? target.pregnancy
+						: {
+								...target.pregnancy,
+								before: target.pregnancy.after,
+								after: undefined,
+							},
+				}),
 				...(target.progress && { progress: target.progress }),
 				...(target.recipe && { recipe: target.recipe }),
 				...(target.community && { community: target.community }),
@@ -775,6 +806,28 @@ function compareRecords(
 			changes.push({
 				_tag: "FieldChanged",
 				...calendarPair(a, b, label),
+				// Pair display facts from both revisions so hat and due-date
+				// comparisons never depend on the latest selected family.
+				...(a.children &&
+					b.children && {
+						children: {
+							...b.children,
+							field: label,
+							previousHat: a.children.hat,
+						},
+					}),
+				...(b.relationships &&
+					(label === "Friendship points" || label === "Gifts this week") && {
+						relationships: { ...b.relationships, field: label },
+					}),
+				...(a.pregnancy &&
+					b.pregnancy && {
+						pregnancy: {
+							...b.pregnancy,
+							before: a.pregnancy.after,
+							field: label === "Baby due date" ? "date" : "expecting",
+						},
+					}),
 				...(b.progress && { progress: b.progress }),
 				...(b.recipe && { recipe: b.recipe }),
 				...(a.community &&

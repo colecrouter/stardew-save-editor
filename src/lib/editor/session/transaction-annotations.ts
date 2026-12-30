@@ -5,16 +5,22 @@ import { calendarReviewSchema } from "../calendar/calendar-review.ts";
 import { characterReviewSchema } from "../character/character-review.ts";
 import { communityReviewSchema } from "../community/community-review.ts";
 import { eventReviewSchema } from "../events/event-review.ts";
+import { childrenReviewSchema } from "../family/children-review.ts";
+import { pregnancyReviewSchema } from "../family/pregnancy-review.ts";
 import { farmReviewSchema } from "../farm/farm-review.ts";
 import { farmerReviewSchema } from "../farmers/farmer-review.ts";
 import { inventoryReviewSchema } from "../inventory/inventory-review.ts";
 import { petReviewSchema } from "../pets/pet-review.ts";
 import { progressReviewSchema } from "../progress/progress-review.ts";
 import { recipeReviewSchema } from "../progress/recipe-review.ts";
+import { relationshipsReviewSchema } from "../relationships/relationships-review.ts";
 
 // The same schema checks incoming annotations and determines which
 // descriptions the presentation layer must handle.
 const descriptionSchema = Schema.Union([
+	childrenReviewSchema,
+	pregnancyReviewSchema,
+	relationshipsReviewSchema,
 	progressReviewSchema,
 	communityReviewSchema,
 	recipeReviewSchema,

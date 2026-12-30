@@ -9,17 +9,29 @@
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import ChildHatPicker from "./ChildHatPicker.svelte";
 	import ChildPortrait from "./ChildPortrait.svelte";
-	import { childStage, childStages, type ChildView } from "./children-data.ts";
+	import {
+		childGenders,
+		childStage,
+		childStages,
+		type ChildView,
+	} from "./children-data.ts";
 	import {
 		type ChildEditDraft,
 		createChildEditField,
 	} from "./children-domain.ts";
+	import {
+		childFeedback,
+		childHome,
+		childLabels,
+	} from "./i18n/children.svelte.ts";
 
 	interface Props {
 		child: ChildView;
 		model: EditorModel;
 	}
 	let { child, model }: Props = $props();
+	const labels = $derived(childLabels());
+	const reason = $derived(child.problem && labels.failures[child.problem]);
 	const triggerId = $props.id();
 	let nameInput = $state<HTMLInputElement>();
 	// The keyed resident keeps one stable field/controller across publications.
@@ -91,24 +103,32 @@
 
 				{#if (editing ? preview.stage : child.stage) !== undefined}
 					<span class="stage">
-						{childStages[editing ? preview.stage! : child.stage!]?.label}
+						{labels.stages[editing ? preview.stage! : child.stage!]}
 					</span>
 				{/if}
 			</div>
 
 			<p class="age">
-				{shownAge === undefined ? "Unknown age" : `${shownAge} days old`}
+				{shownAge === undefined
+					? "Unknown age"
+					: shownAge === 1
+						? /* @wc-include */ "1 day old"
+						: `${shownAge} days old`}
 			</p>
 
 			<dl>
 				<div>
 					<dt>Saved parent</dt>
-					<dd>{child.parent}</dd>
+					<dd>
+						{child.knownParent
+							? (child.parentName ?? "Unnamed farmer")
+							: "Unknown parent"}
+					</dd>
 				</div>
 
 				<div>
 					<dt>Home</dt>
-					<dd>{child.home}</dd>
+					<dd>{childHome(child.homeId)}</dd>
 				</div>
 			</dl>
 		</div>
@@ -133,9 +153,9 @@
 			<div class="details-grid">
 				<div class="name-field">
 					<StudyField
-						label={`New name for ${child.name || "unnamed child"}`}
+						label={`New name for ${child.name || "Unnamed child"}`}
 						maskLabel
-						description={child.reason}
+						description={reason}
 					>
 						{#snippet children(attributes)}
 							<input
@@ -152,7 +172,7 @@
 					</StudyField>
 				</div>
 
-				<StudyField label="Gender">
+				<StudyField label={labels.gender}>
 					{#snippet children(attributes)}
 						<select
 							{...attributes}
@@ -163,7 +183,10 @@
 								const gender = event.currentTarget.value;
 								change({
 									gender:
-										gender === "Male" || gender === "Female" ? gender : "",
+										gender === childGenders.male ||
+										gender === childGenders.female
+											? gender
+											: "",
 								});
 							}}
 						>
@@ -172,13 +195,13 @@
 									Keep saved gender · {child.gender ?? "Unknown"}
 								</option>
 							{/if}
-							<option value="Male">Male</option>
-							<option value="Female">Female</option>
+							<option value={childGenders.male}>{labels.male}</option>
+							<option value={childGenders.female}>{labels.female}</option>
 						</select>
 					{/snippet}
 				</StudyField>
 
-				<StudyField label="Skin tone">
+				<StudyField label={labels.skin}>
 					{#snippet children(attributes)}
 						<select
 							{...attributes}
@@ -195,14 +218,14 @@
 							{#if !values.skin}
 								<option value="">Keep saved skin tone</option>
 							{/if}
-							<option value="light">Light</option>
-							<option value="dark">Dark</option>
+							<option value="light">{labels.light}</option>
+							<option value="dark">{labels.dark}</option>
 						</select>
 					{/snippet}
 				</StudyField>
 
 				<StudyField
-					label="Development stage"
+					label={labels.stage}
 					description="Choosing a stage sets its starting age."
 				>
 					{#snippet children(attributes)}
@@ -223,9 +246,9 @@
 							{/if}
 							{#each childStages as stage, index (stage)}
 								<option value={index.toString()}>
-									{stage.label} · {stage.days}{index === 3
-										? "+"
-										: `–${childStages[index + 1]!.days - 1}`} days
+									{index === 3
+										? `${labels.stages[index]} · ${stage.days}+ days`
+										: `${labels.stages[index]} · ${stage.days}–${childStages[index + 1]!.days - 1} days`}
 								</option>
 							{/each}
 						</select>
@@ -233,7 +256,7 @@
 				</StudyField>
 
 				<StudyField
-					label="Days old"
+					label={labels.days}
 					description="Age also determines sibling bed order. This does not simulate overnight events."
 				>
 					{#snippet children(attributes)}
@@ -271,7 +294,11 @@
 					class="error"
 					role="status"
 				>
-					{draft.current.error}
+					{childFeedback(
+						draft.current.failure,
+						draft.current.stale,
+						draft.current.error,
+					)}
 				</p>
 			{/if}
 
@@ -294,12 +321,12 @@
 				</StudyButton>
 			</div>
 		</form>
-	{:else if child.reason}
+	{:else if reason}
 		<StudyAlert
 			tone="warning"
 			compact
 		>
-			<p>{child.reason}</p>
+			<p>{reason}</p>
 		</StudyAlert>
 	{/if}
 </section>

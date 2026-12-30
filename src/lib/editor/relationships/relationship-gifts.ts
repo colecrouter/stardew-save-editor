@@ -7,7 +7,7 @@ type VillagerTastes = GiftTastes[string];
 export interface LovedGift extends GuidanceItem {
 	/** A grouped recommendation still searches every item it represents. */
 	readonly matchingNames: readonly string[];
-	readonly tooltip: string;
+	readonly grouped: boolean;
 }
 const caches = new WeakMap<
 	ItemMetadata,
@@ -19,9 +19,7 @@ function projectGifts(tastes: VillagerTastes, catalog: ItemMetadata) {
 			...guidanceItem(gift.item, catalog),
 			name: gift.name,
 			matchingNames: [...(gift.items ?? [gift.name])],
-			tooltip: gift.items
-				? `${gift.name}: ${gift.items.join(", ")}`
-				: gift.name,
+			grouped: gift.items !== undefined,
 		}));
 	return immutableView({
 		loves: project(tastes.loves),
@@ -58,8 +56,9 @@ export function relationshipMatches(
 	name: string,
 	query: string,
 	tastes?: GiftTastes,
+	matchesTranslation?: (item: string) => boolean,
 ) {
-	// Gift names are English regardless of the browser locale.
+	// Keep source names searchable while the localized catalog is loading.
 	const needle = query.trim().toLowerCase();
 	if (name.toLowerCase().includes(needle)) return true;
 	// Searching recommendations needs only the generated names, without artwork.
@@ -67,8 +66,10 @@ export function relationshipMatches(
 		tastes && Object.hasOwn(tastes, name) ? tastes[name] : undefined;
 	return [...(gifts?.loves ?? []), ...(gifts?.universalLoves ?? [])].some(
 		(gift) =>
-			[gift.name, ...(gift.items ?? [gift.name])].some((item) =>
-				item.toLowerCase().includes(needle),
+			[gift.name, ...(gift.items ?? [gift.name])].some(
+				(item) =>
+					item.toLowerCase().includes(needle) ||
+					matchesTranslation?.(item) === true,
 			),
 	);
 }

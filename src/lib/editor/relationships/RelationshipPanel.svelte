@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
+	import { SvelteMap } from "svelte/reactivity";
+
+	import { activeLanguage } from "$lib/i18n/active-language.ts";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -18,12 +21,22 @@
 	import GiftRecommendationRows, {
 		type GiftGuidance,
 	} from "./GiftRecommendationRows.svelte";
+	import { giftName, giftNames } from "./i18n/gifts.svelte.ts";
+	import {
+		relationshipError,
+		relationshipRestrictions,
+		villagerName,
+	} from "./i18n/relationships.svelte.ts";
 	import { createRelationshipDomain } from "./relationship-domain.ts";
 	import { relationshipMatches } from "./relationship-gifts.ts";
 	import RelationshipGifts from "./RelationshipGifts.svelte";
 	import RelationshipHearts from "./RelationshipHearts.svelte";
+	import french from "./translations/fr.json";
 	import VillagerPortrait from "./VillagerPortrait.svelte";
 	import { Villagers } from "./Villagers.ts";
+
+	// French descriptions adapt the same wiki introductions as the English dataset.
+	const descriptions = new Map(Object.entries(french));
 
 	interface Props {
 		model: EditorModel;
@@ -47,6 +60,9 @@
 		selected ? createRelationshipDomain(selected, model) : undefined,
 	);
 	let search = $state("");
+	const savedCount = $derived(
+		domain?.relationships.filter((row) => row.present).length ?? 0,
+	);
 	const searching = $derived(search.trim() !== "");
 	const metadataRetries = itemMetadataResource.retries;
 	const giftSearchRequest = $derived.by(() => {
@@ -65,7 +81,9 @@
 		tab = value;
 	}
 	let pending = $state(false);
-	let feedback = $state<{ farmerId: string; message: string } | undefined>();
+	let feedback = $state.raw<
+		{ farmerId: string; failure: { readonly message: string } } | undefined
+	>();
 	// Alphabetical ordering is stable across point edits and Undo. Keeping the row
 	// under the same pointer/focus matters more than continuously ranking friendship.
 	const rows = $derived(
@@ -73,8 +91,37 @@
 			a.name.localeCompare(b.name),
 		),
 	);
+	// Snapshot the language of each query independently of the async taste table.
+	// The current language also participates so late game names become searchable.
+	let searchVillagers = $state.raw(new Set<string>());
+	let searchGifts = $state.raw<ReadonlyMap<string, string>>(new Map());
+	function captureSearch(query: string) {
+		const needle = query.trim().toLowerCase();
+		searchVillagers = new Set(
+			rows
+				.filter((row) => villagerName(row.name).toLowerCase().includes(needle))
+				.map((row) => row.name),
+		);
+		const labels = new SvelteMap($giftNames);
+		const group = /* @wc-ignore */ "Any book";
+		labels.set(group, giftName(group, $giftNames));
+		searchGifts = labels;
+	}
 	function matchingRows(tastes?: GiftTastes) {
-		return rows.filter((row) => relationshipMatches(row.name, search, tastes));
+		const needle = search.trim().toLowerCase();
+		return rows.filter(
+			(row) =>
+				searchVillagers.has(row.name) ||
+				villagerName(row.name).toLowerCase().includes(needle) ||
+				relationshipMatches(
+					row.name,
+					search,
+					tastes,
+					(item) =>
+						giftName(item, $giftNames).toLowerCase().includes(needle) ||
+						searchGifts.get(item)?.toLowerCase().includes(needle) === true,
+				),
+		);
 	}
 	async function addVillager(name: string) {
 		const target = domain;
@@ -88,14 +135,17 @@
 			// A late result belongs to the captured farmer. Keep errors inline
 			// only while that farmer is still selected.
 			if (result && Result.isSuccess(result))
-				model.showNotice(`Added ${name} to relationships.`, "success");
+				model.showNotice(
+					`Added ${villagerName(name)} to relationships.`,
+					"success",
+				);
 			else if (result && Result.isFailure(result)) {
 				if (domain?.farmerId === target.farmerId)
 					feedback = {
 						farmerId: target.farmerId,
-						message: result.failure.message,
+						failure: result.failure,
 					};
-				else model.showNotice(result.failure.message, "error");
+				else model.showNotice(relationshipError(result.failure), "error");
 			}
 		} finally {
 			pending = false;
@@ -135,7 +185,11 @@
 	{#if domain?.supported}
 		<div class="toolbar">
 			<p>
-				{domain.relationships.filter((row) => row.present).length} saved relationships
+				{#if savedCount === 1}
+					1 saved relationship
+				{:else}
+					{savedCount} saved relationships
+				{/if}
 			</p>
 
 			<div class="search">
@@ -147,6 +201,7 @@
 							type="search"
 							placeholder="Villager or loved gift"
 							bind:value={search}
+							oninput={(event) => captureSearch(event.currentTarget.value)}
 						/>
 					{/snippet}
 				</StudyField>
@@ -163,7 +218,7 @@
 				tone="danger"
 				live="assertive"
 			>
-				<p>{feedback.message}</p>
+				<p>{relationshipError(feedback.failure)}</p>
 			</StudyAlert>
 		{/if}
 
@@ -197,7 +252,9 @@
 		{/key}
 
 		<small class="attribution">
-			Villager descriptions from <a href="https://stardewvalleywiki.com">
+			Villager descriptions adapted from <a
+				href="https://stardewvalleywiki.com"
+			>
 				Stardew Valley Wiki
 			</a>
 			, licensed under
@@ -211,7 +268,13 @@
 			title="Relationships unavailable"
 			tone="warning"
 		>
-			<p>{domain?.reason ?? "No supported farmer is available."}</p>
+			<p>
+				{domain
+					? domain.unique
+						? relationshipRestrictions().dictionary
+						: relationshipRestrictions().farmer
+					: "No supported farmer is available."}
+			</p>
 		</StudyAlert>
 	{/if}
 {/snippet}
@@ -223,14 +286,16 @@
 )}
 	<div class="relationships">
 		{#each shown as row (row.name)}
+			{@const name = villagerName(row.name)}
+
 			<section
 				class:missing={!row.present}
-				aria-label={`${row.name} relationship`}
+				aria-label={`${name} relationship`}
 			>
 				<VillagerPortrait name={row.name} />
 
 				<div class="identity">
-					<h2>{row.name}</h2>
+					<h2>{name}</h2>
 
 					<RelationshipHearts
 						points={row.points}
@@ -254,25 +319,37 @@
 							field={{
 								...row.fields.hearts,
 								label: "Hearts",
-								reason: row.present ? row.fields.hearts.reason : undefined,
+								formatError: relationshipError,
+								reason:
+									row.present && !row.supported
+										? relationshipRestrictions().malformed
+										: undefined,
 							}}
-							aria-label={row.fields.hearts.label}
+							aria-label={`${name} hearts`}
 						/>
 						<NumberField
 							field={{
 								...row.fields.points,
 								label: "Points",
-								reason: row.present ? row.fields.points.reason : undefined,
+								formatError: relationshipError,
+								reason:
+									row.present && !row.supported
+										? relationshipRestrictions().malformed
+										: undefined,
 							}}
-							aria-label={row.fields.points.label}
+							aria-label={`${name} points`}
 						/>
 						<NumberField
 							field={{
 								...row.fields.gifts,
 								label: "Gifts this week",
-								reason: row.present ? row.fields.gifts.reason : undefined,
+								formatError: relationshipError,
+								reason:
+									row.present && !row.supported
+										? relationshipRestrictions().malformed
+										: undefined,
 							}}
-							aria-label={row.fields.gifts.label}
+							aria-label={`${name} gifts this week`}
 						/>
 					</div>
 				</div>
@@ -291,10 +368,11 @@
 					<div class="membership">
 						{#if row.present}
 							<ConfirmAction
-								title={`Remove ${row.name}?`}
+								title={`Remove ${name}?`}
 								description="This removes their saved relationship, including friendship points and gift history. You can Undo this change."
-								label={`Remove ${row.name}`}
+								label={`Remove ${name}`}
 								disabled={!row.supported || pending}
+								formatError={relationshipError}
 								commit={row.remove}
 							/>
 						{:else}
@@ -303,7 +381,7 @@
 								disabled={pending}
 								onclick={() => addVillager(row.name)}
 							>
-								Add {row.name}
+								Add {name}
 							</StudyButton>
 						{/if}
 					</div>
@@ -311,8 +389,12 @@
 
 				{#if Villagers.get(row.name)?.description}
 					<details class="about">
-						<summary>About {row.name}</summary>
-						<p>{Villagers.get(row.name)?.description}</p>
+						<summary>About {name}</summary>
+						<p>
+							{($activeLanguage === "fr"
+								? descriptions.get(row.name)
+								: undefined) ?? Villagers.get(row.name)?.description}
+						</p>
 					</details>
 				{/if}
 

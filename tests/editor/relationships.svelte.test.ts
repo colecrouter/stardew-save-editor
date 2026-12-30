@@ -2,6 +2,8 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
+import { relationshipError } from "../../src/lib/editor/relationships/i18n/relationships.svelte.ts";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -209,6 +211,96 @@ it("keeps absent villagers disabled until added and confirms individual removal"
 		await opened.model.commands.undo();
 		await waitFor(() => expect(points().disabled).toBe(false));
 	} finally {
+		page.unmount();
+		await opened.close();
+	}
+});
+
+it("retains the active gift search and rejected friendship across a language change", async () => {
+	const document = calendarFarmFixture();
+	Object.assign(document.SaveGame.player, {
+		friendshipData: [
+			{ key: "Abigail", value: { Points: 100, Status: "Friendly" } },
+		],
+	});
+	const opened = await openTestEditor(document);
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		await fireEvent.click(page.getByRole("link", { name: "Relationships" }));
+		const search = page.getByRole("searchbox", {
+			name: "Search villagers or gifts",
+		});
+		await fireEvent.input(search, { target: { value: "Amethyst" } });
+		const points = await page.findByRole("spinbutton", {
+			name: "Abigail points",
+		});
+		points.focus();
+		// Eight hearts allow partial progress up to, but excluding, the ninth.
+		await fireEvent.input(points, { target: { value: "2250" } });
+		const diagnostic =
+			"Abigail currently supports at most 2249 friendship points.";
+		await page.findByText(diagnostic);
+		activeLanguage.set("fr");
+		await page.findByText(
+			"Pour Abigail, la limite actuelle est de 2249 points d’amitié.",
+		);
+		expect(relationshipError({ message: diagnostic })).toBe(diagnostic);
+		expect(page.getByRole("spinbutton", { name: "Points avec Abigail" })).toBe(
+			points,
+		);
+		expect(points.getAttribute("aria-invalid")).toBe("true");
+		expect(
+			page.getByRole("searchbox", {
+				name: "Rechercher un villageois ou un cadeau",
+			}),
+		).toBe(search);
+		await page.findByRole("img", { name: "Améthyste" });
+		await fireEvent.input(points, { target: { value: "200" } });
+		await fireEvent.blur(points);
+		await waitFor(() =>
+			expect(points.hasAttribute("aria-invalid")).toBe(false),
+		);
+		// The French label and failed input did not create additional history entries.
+		const snapshot = await opened.model.snapshot();
+		expect(snapshot.entries).toHaveLength(1);
+		expect(
+			snapshot.document.SaveGame.player.friendshipData?.[0]?.value?.Points,
+		).toBe(200);
+		await fireEvent.input(search, { target: { value: "Améthyste" } });
+		expect(
+			await page.findByRole("spinbutton", { name: "Points avec Abigail" }),
+		).toBe(points);
+		activeLanguage.set("en");
+		expect(
+			await page.findByRole("spinbutton", { name: "Abigail points" }),
+		).toBe(points);
+		await opened.model.commands.undo();
+		expect(
+			(await opened.model.snapshot()).document.SaveGame.player
+				.friendshipData?.[0]?.value?.Points,
+		).toBe(100);
+		// History and the net difference are independently rendered. Both must
+		// relabel the same corrected edit after replay, without a new command.
+		await opened.model.commands.redo();
+		await fireEvent.click(page.getByRole("link", { name: "Review changes" }));
+		await fireEvent.click(
+			await page.findByText("Edit history", { selector: "summary" }),
+		);
+		const entry = await page.findByText(
+			"Set friendship points with Abigail to 200",
+			{ selector: "strong" },
+		);
+		const difference = await page.findByText("Abigail · Friendship points");
+		activeLanguage.set("fr");
+		await waitFor(() => {
+			expect(entry.textContent).toContain(
+				"Fixer les points d’amitié avec Abigail à 200",
+			);
+			expect(difference.textContent).toContain("Abigail · Points d’amitié");
+		});
+		expect((await opened.model.snapshot()).entries).toHaveLength(1);
+	} finally {
+		activeLanguage.set("en");
 		page.unmount();
 		await opened.close();
 	}

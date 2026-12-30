@@ -19,9 +19,17 @@ import { isKnownLocation, type KnownLocation } from "../session/saved-types.ts";
  * Child.dayUpdate. Runtime sleeping/location, invisibility and random overnight
  * event selection are deliberately not inferred from a save-file projection. */
 export interface PregnancyRequirement {
-	readonly label: string;
+	readonly id:
+		| "nursery"
+		| "crib"
+		| "room"
+		| "marriage"
+		| "roommates"
+		| "hearts"
+		| "duration"
+		| "expecting";
 	readonly met: boolean | undefined;
-	readonly detail: string;
+	readonly marriedDays?: number | undefined;
 }
 export interface PregnancyView {
 	readonly farmerId: string;
@@ -29,6 +37,8 @@ export interface PregnancyView {
 	readonly spouse?: string | undefined;
 	readonly kind: "none" | "villager" | "player";
 	readonly supported: boolean;
+	readonly due?: GameDate | undefined;
+	readonly problem?: "marriage" | "farmer" | "date" | undefined;
 	readonly reason?: string | undefined;
 	readonly expecting: boolean;
 	readonly daysUntilBirth?: number | undefined;
@@ -162,20 +172,16 @@ function homeRequirements(homes: HomeFacts[]): PregnancyRequirement[] {
 	);
 	return [
 		{
-			label: "A home has the nursery",
+			id: "nursery",
 			met: nursery.length > 0 ? true : known ? false : undefined,
-			detail: "Requires house upgrade 2 or higher.",
 		},
 		{
-			label: "Crib still in that home",
+			id: "crib",
 			met: cribs.length > 0 ? true : known ? false : undefined,
-			detail:
-				"The nursery must have a crib; removed or unsupported cribs do not count.",
 		},
 		{
-			label: "Under two children there, all toddlers",
+			id: "room",
 			met: room.length > 0 ? true : known ? false : undefined,
-			detail: "Every existing child in that home must be at least 55 days old.",
 		},
 	];
 }
@@ -196,6 +202,7 @@ export function inspectPregnancy(document: SaveDocument, farmerId: string) {
 		expecting: false,
 		eligible: false,
 		requirements: [],
+		problem: owner ? "marriage" : "farmer",
 		reason: owner
 			? "No unambiguous saved marriage is available."
 			: "Choose a farmer with a unique saved identifier.",
@@ -255,8 +262,7 @@ export function inspectPregnancy(document: SaveDocument, farmerId: string) {
 	if (!saved || (pair && !partner)) return { view: empty };
 	const kind: PregnancyView["kind"] = npc ? "villager" : "player";
 	const spouse =
-		npc?.name ??
-		(typeof partner?.name === "string" ? partner.name : "Other farmer");
+		npc?.name ?? (typeof partner?.name === "string" ? partner.name : undefined);
 	const targetKey = JSON.stringify([kind, npc?.name ?? pair?.partner]);
 	const rawDate = saved.NextBirthingDate;
 	const absent = isAbsentSavedValue(rawDate);
@@ -267,9 +273,8 @@ export function inspectPregnancy(document: SaveDocument, farmerId: string) {
 	const supported = today !== undefined && (absent || due !== undefined);
 	const requirements: PregnancyRequirement[] = [
 		{
-			label: npc ? "Married to a villager" : "Married to another player",
+			id: "marriage",
 			met: true,
-			detail: `Married to ${spouse}.`,
 		},
 		...homeRequirements([
 			homeFacts(document, owner),
@@ -291,39 +296,28 @@ export function inspectPregnancy(document: SaveDocument, farmerId: string) {
 			1,
 			0,
 			{
-				label: "Not roommates or divorcing",
+				id: "roommates",
 				met:
 					saved.RoommateMarriage === undefined
 						? undefined
 						: !saved.RoommateMarriage &&
 							owner.divorceTonight !== true &&
 							npc.name !== "Krobus",
-				detail:
-					"Roommates and spouses divorcing tonight cannot receive the question.",
 			},
 			{
-				label: "10 hearts with the spouse",
+				id: "hearts",
 				met: whole(saved.Points) ? saved.Points >= 2500 : undefined,
-				detail: "Requires at least 2,500 friendship points.",
 			},
 			{
-				label: "Married at least seven days",
+				id: "duration",
 				met: marriedDays === undefined ? undefined : marriedDays >= 7,
-				detail:
-					marriedDays === undefined
-						? "Wedding date unavailable."
-						: `Married ${marriedDays} days.`,
+				marriedDays,
 			},
 		);
 	}
 	requirements.push({
-		label: "Not already expecting",
+		id: "expecting",
 		met: absent,
-		detail: due
-			? `Due ${formatDate(due)}.`
-			: absent
-				? "No baby is on the way."
-				: "The saved due date is unsupported.",
 	});
 	const view: PregnancyView = {
 		farmerId,
@@ -334,6 +328,9 @@ export function inspectPregnancy(document: SaveDocument, farmerId: string) {
 		expecting: !absent,
 		daysUntilBirth:
 			due && today ? totalDays(due) - totalDays(today) : undefined,
+		due,
+		problem: supported ? undefined : "date",
+		// Keep the diagnostic date stable for existing consumers.
 		dueDate: due ? formatDate(due) : undefined,
 		eligible: requirements.every((requirement) => requirement.met === true),
 		requirements,

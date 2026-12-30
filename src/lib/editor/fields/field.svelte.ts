@@ -10,6 +10,13 @@ import { type Field, type FieldValue, submitDraftValue } from "./field.ts";
  * as a conflict until explicitly reloaded, rather than retargeted on submission.
  */
 export function createRuneDraft<T>(getField: () => Field<T>) {
+	// Editing or reloading clears the previous rejection. A stale submit
+	// is a local conflict, independent of any domain validation failure.
+	const cleared: { error: string; failure: unknown; stale: boolean } = {
+		error: "",
+		failure: undefined,
+		stale: false,
+	};
 	const clean = (field: Field<T>, source: FieldValue<T>) => ({
 		field,
 		base: source,
@@ -18,7 +25,7 @@ export function createRuneDraft<T>(getField: () => Field<T>) {
 		dirty: false,
 		conflict: false,
 		pending: false,
-		error: "",
+		...cleared,
 	});
 	const initial = getField();
 	let state = $state.raw(clean(initial, get(initial.value)));
@@ -52,7 +59,7 @@ export function createRuneDraft<T>(getField: () => Field<T>) {
 				...state,
 				text,
 				dirty: text !== state.field.format(state.base.value),
-				error: "",
+				...cleared,
 			};
 		},
 		reload() {
@@ -68,11 +75,13 @@ export function createRuneDraft<T>(getField: () => Field<T>) {
 				state = {
 					...state,
 					conflict: true,
+					stale: true,
+					failure: undefined,
 					error: "The save or selection changed. Reload the current value.",
 				};
 				return;
 			}
-			state = { ...state, pending: true, error: "" };
+			state = { ...state, pending: true, ...cleared };
 			const result = await submitDraftValue(
 				draft.field,
 				draft.base,
@@ -85,7 +94,12 @@ export function createRuneDraft<T>(getField: () => Field<T>) {
 				},
 			);
 			if (!result.committed) {
-				state = { ...state, pending: false, error: result.error };
+				state = {
+					...state,
+					pending: false,
+					failure: result.failure,
+					error: result.error,
+				};
 				return;
 			}
 			// Only a committed draft should announce success.

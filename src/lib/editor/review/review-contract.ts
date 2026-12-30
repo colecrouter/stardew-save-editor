@@ -7,9 +7,12 @@ import type {
 	CommunityComparison,
 	CommunityRecord,
 } from "../community/community-review.ts";
+import type { ChildrenComparison } from "../family/children-review.ts";
+import type { PregnancyComparison } from "../family/pregnancy-review.ts";
 import type { FarmSettings } from "../farm/farm-operations.ts";
 import type { PetComparison } from "../pets/pet-review.ts";
 import type { ProgressComparison } from "../progress/progress-review.ts";
+import type { RelationshipsComparison } from "../relationships/relationships-review.ts";
 import type { InventoryReviewChange } from "./review-inventory.ts";
 
 /** A feature registry is closed on purpose: a new section needs a projector and label. */
@@ -48,6 +51,9 @@ export interface RecipeComparison {
 	readonly field: "knowledge" | "count";
 }
 export interface FieldReviewChange {
+	readonly children?: ChildrenComparison;
+	readonly pregnancy?: PregnancyComparison;
+	readonly relationships?: RelationshipsComparison;
 	readonly progress?: ProgressComparison;
 	readonly recipe?: RecipeComparison;
 	readonly community?: CommunityComparison;
@@ -67,6 +73,9 @@ export interface FieldReviewChange {
 	readonly after: ReviewValue;
 }
 export interface EntityReviewChange {
+	readonly children?: ChildrenComparison;
+	readonly pregnancy?: PregnancyComparison;
+	readonly relationships?: RelationshipsComparison;
 	readonly progress?: ProgressComparison;
 	readonly recipe?: RecipeComparison;
 	readonly community?: CommunityRecord;

@@ -3,6 +3,8 @@
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import type { ItemMetadata } from "../inventory/item-metadata.ts";
 	import type { GiftTastes } from "./gift-tastes.ts";
+	import { giftNames, giftTooltip } from "./i18n/gifts.svelte.ts";
+	import { villagerName } from "./i18n/relationships.svelte.ts";
 	import { relationshipGifts } from "./relationship-gifts.ts";
 
 	let {
@@ -23,19 +25,21 @@
 {#if gifts.loves.length || gifts.universalLoves.length}
 	<div
 		class="gift-guidance"
-		aria-label={`${name}'s loved gifts`}
+		aria-label={`${villagerName(name)}'s loved gifts`}
 	>
-		{#each [{ label: "Loves", items: gifts.loves }, { label: "Universal loves", items: gifts.universalLoves }] as group (group.label)}
+		{#each [{ label: "Loves:", items: gifts.loves }, { label: "Universal loves:", items: gifts.universalLoves }] as group (group.items)}
 			{#if group.items.length}
 				<div class="gift-group">
-					<span class="label">{group.label}:</span>
+					<span class="label">{group.label}</span>
 
 					<div class="icons">
 						{#each group.items as gift (gift.name)}
+							{@const tooltip = giftTooltip(gift, $giftNames)}
+
 							<StudyTooltip
 								informative
-								text={gift.tooltip}
-								aria-label={gift.tooltip}
+								text={tooltip}
+								aria-label={tooltip}
 								class="gift-icon"
 							>
 								<BackpackItemVisual
@@ -69,7 +73,7 @@
 	}
 	.label {
 		color: var(--study-muted, #815327);
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 	}
 	.icons {
 		display: flex;

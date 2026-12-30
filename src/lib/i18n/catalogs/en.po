@@ -342,10 +342,12 @@ msgstr "Loading items…"
 msgid "Could not load the item picker."
 msgstr "Could not load the item picker."
 
+#: src/lib/editor/family/ChildHatPicker.svelte
 #: src/lib/editor/inventory/InventorySlotDetails.svelte
 msgid "If retrying fails, export any edits before reloading the editor."
 msgstr "If retrying fails, export any edits before reloading the editor."
 
+#: src/lib/editor/family/ChildHatPicker.svelte
 #: src/lib/editor/inventory/InventorySlotDetails.svelte
 msgid "Try again"
 msgstr "Try again"
@@ -414,6 +416,7 @@ msgctxt "Slot state"
 msgid "Empty"
 msgstr "Empty"
 
+#: src/lib/editor/family/i18n/children.svelte.ts
 #: src/lib/editor/inventory/i18n/labels.svelte.ts
 msgid "Hat"
 msgstr "Hat"
@@ -1470,6 +1473,8 @@ msgstr "Storage"
 msgid "Character"
 msgstr "Character"
 
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+#: src/lib/editor/relationships/i18n/history.svelte.ts
 #: src/lib/editor/review/ReconstructionPanel.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Relationships"
@@ -1560,6 +1565,7 @@ msgid "Unnamed"
 msgstr "Unnamed"
 
 #: src/lib/editor/appearance/i18n/history.svelte.ts
+#: src/lib/editor/family/ChildCard.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Unnamed farmer"
 msgstr "Unnamed farmer"
@@ -2037,9 +2043,11 @@ msgstr "Farm"
 
 #: src/lib/editor/appearance/i18n/history.svelte.ts
 #: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/family/i18n/children-history.svelte.ts
 #: src/lib/editor/farmers/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
+#: src/lib/editor/relationships/i18n/history.svelte.ts
 msgid "Not present"
 msgstr "Not present"
 
@@ -2054,12 +2062,14 @@ msgstr "Location"
 
 #: src/lib/editor/character/i18n/history.svelte.ts
 #: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "Yes"
 msgstr "Yes"
 
 #: src/lib/editor/character/i18n/history.svelte.ts
 #: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 msgid "No"
 msgstr "No"
@@ -2069,13 +2079,17 @@ msgid "Quantity unavailable"
 msgstr "Quantity unavailable"
 
 #. 0: recordName(after); 1: caption
+#. 0: change.farmer; 1: label
 #. 0: owner; 1: equipmentLabel(slot)
 #. 0: label; 1: caption(change.field)
 #. 0: name; 1: caption
+#. 0: name; 1: field
 #: src/lib/editor/community/i18n/history.svelte.ts
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
+#: src/lib/editor/relationships/i18n/history.svelte.ts
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
@@ -2236,9 +2250,11 @@ msgstr "1 or Mod.Id_Event"
 #. 0: caption; 1: amount
 #. 0: farmer; 1: eventFeedback(result.failure)
 #. 0: farmer; 1: success
+#. 0: title; 1: items
 #: src/lib/editor/character/i18n/history.svelte.ts
 #: src/lib/editor/events/EventsPanel.svelte
 #: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/relationships/i18n/gifts.svelte.ts
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
@@ -2306,7 +2322,9 @@ msgid "Other seen events"
 msgstr "Other seen events"
 
 #. 0: event.id
+#. 0: name
 #: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/relationships/RelationshipPanel.svelte
 msgid "Remove {0}"
 msgstr "Remove {0}"
 
@@ -2327,6 +2345,7 @@ msgstr "No events match the current filters."
 #: src/lib/editor/character/CharacterProgression.svelte
 #: src/lib/editor/events/EventsPanel.svelte
 #: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/relationships/RelationshipPanel.svelte
 msgid "No supported farmer is available."
 msgstr "No supported farmer is available."
 
@@ -2635,6 +2654,7 @@ msgstr "Select an item to edit it or an empty slot to add an item. <0/>"
 #: src/lib/editor/character/i18n/errors.svelte.ts
 #: src/lib/editor/events/i18n/errors.svelte.ts
 #: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
 msgid "Choose a farmer with an unambiguous saved identifier."
 msgstr "Choose a farmer with an unambiguous saved identifier."
 
@@ -3235,6 +3255,7 @@ msgid "Favorite thing"
 msgstr "Favorite thing"
 
 #: src/lib/editor/appearance/i18n/labels.svelte.ts
+#: src/lib/editor/family/i18n/children.svelte.ts
 msgid "Gender"
 msgstr "Gender"
 
@@ -4941,6 +4962,7 @@ msgstr "{0} / 25 farmer level"
 msgid "Farmer level uncertain"
 msgstr "Farmer level uncertain"
 
+#: src/lib/editor/family/ChildCard.svelte
 #: src/lib/editor/progress/ProgressPanel.svelte
 msgid "Unknown"
 msgstr "Unknown"
@@ -5875,11 +5897,11 @@ msgstr "Desert Obelisk"
 msgid "Island Obelisk"
 msgstr "Island Obelisk"
 
-#: src/lib/editor/progress/i18n/progress.svelte.ts
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
 msgid "Wizard"
 msgstr "Wizard"
 
-#: src/lib/editor/progress/i18n/progress.svelte.ts
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
 msgid "Dwarf"
 msgstr "Dwarf"
 
@@ -5982,3 +6004,771 @@ msgstr "{0} cooked"
 #: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
 msgid "{0} crafted items"
 msgstr "{0} crafted items"
+
+#: src/lib/editor/family/ChildCard.svelte
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "No hat"
+msgstr "No hat"
+
+#: src/lib/editor/family/ChildCard.svelte
+#: src/lib/editor/family/ChildCard.svelte
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unnamed child"
+msgstr "Unnamed child"
+
+#. 0: child.name || "Unnamed child"
+#: src/lib/editor/family/ChildCard.svelte
+msgid "{0} child"
+msgstr "{0} child"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unknown age"
+msgstr "Unknown age"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "1 day old"
+msgstr "1 day old"
+
+#. 0: shownAge
+#: src/lib/editor/family/ChildCard.svelte
+msgid "{0} days old"
+msgstr "{0} days old"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unknown parent"
+msgstr "Unknown parent"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Saved parent"
+msgstr "Saved parent"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Home"
+msgstr "Home"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Edit child"
+msgstr "Edit child"
+
+#. 0: child.name || "Unnamed child"
+#: src/lib/editor/family/ChildCard.svelte
+msgid "New name for {0}"
+msgstr "New name for {0}"
+
+#. 0: child.gender ?? "Unknown"
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Keep saved gender · {0}"
+msgstr "Keep saved gender · {0}"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Keep saved skin tone"
+msgstr "Keep saved skin tone"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Choosing a stage sets its starting age."
+msgstr "Choosing a stage sets its starting age."
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unknown saved stage"
+msgstr "Unknown saved stage"
+
+#. 0: labels.stages[index]; 1: stage.days
+#: src/lib/editor/family/ChildCard.svelte
+msgid "{0} · {1}+ days"
+msgstr "{0} · {1}+ days"
+
+#. 0: labels.stages[index]; 1: stage.days; 2: childStages[index + 1]!.days - 1
+#: src/lib/editor/family/ChildCard.svelte
+msgid "{0} · {1}–{2} days"
+msgstr "{0} · {1}–{2} days"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Age also determines sibling bed order. This does not simulate overnight events."
+msgstr "Age also determines sibling bed order. This does not simulate overnight events."
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Apply child changes"
+msgstr "Apply child changes"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Cancel changes"
+msgstr "Cancel changes"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Preview your changes, then apply them together."
+msgstr "Preview your changes, then apply them together."
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "Family on the farm"
+msgstr "Family on the farm"
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "Children"
+msgstr "Children"
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "The little ones, across all your farm's homes."
+msgstr "The little ones, across all your farm's homes."
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "1 saved child"
+msgstr "1 saved child"
+
+#. 0: count
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "{0} saved children"
+msgstr "{0} saved children"
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "No children in this save"
+msgstr "No children in this save"
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "Existing children will appear here with their saved parent and home. Children can be renamed here once they are part of your farm."
+msgstr "Existing children will appear here with their saved parent and home. Children can be renamed here once they are part of your farm."
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "Apply a child's changes together, then review or Undo them. Renaming keeps friendship and daily interactions for every farmer."
+msgstr "Apply a child's changes together, then review or Undo them. Renaming keeps friendship and daily interactions for every farmer."
+
+#. 0: saved
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Keep saved hat · {0}"
+msgstr "Keep saved hat · {0}"
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Search by hat name or ID. Replacement or removal discards the saved hat item; Undo restores it."
+msgstr "Search by hat name or ID. Replacement or removal discards the saved hat item; Undo restores it."
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Only toddlers can equip hats. An existing hat can be kept or explicitly removed."
+msgstr "Only toddlers can equip hats. An existing hat can be kept or explicitly removed."
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Hat name or ID"
+msgstr "Hat name or ID"
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Browse hats"
+msgstr "Browse hats"
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "No hats found."
+msgstr "No hats found."
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Loading hats…"
+msgstr "Loading hats…"
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "The hat catalog could not be loaded."
+msgstr "The hat catalog could not be loaded."
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Family planning"
+msgstr "Family planning"
+
+#. 0: spouseName(pregnancy.spouse, false)
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "{0} · Family planning"
+msgstr "{0} · Family planning"
+
+#. 0: due
+#. 0: due
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Due {0}"
+msgstr "Due {0}"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Expecting a baby"
+msgstr "Expecting a baby"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Not expecting a baby"
+msgstr "Not expecting a baby"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Days until birth"
+msgstr "Days until birth"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "No due date set"
+msgstr "No due date set"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Saved requirements met"
+msgstr "Saved requirements met"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Not all saved requirements met"
+msgstr "Not all saved requirements met"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Both players must agree to the question."
+msgstr "Both players must agree to the question."
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Set a due date directly to skip the overnight baby question. This edits the saved pregnancy; it does not create a child immediately."
+msgstr "Set a due date directly to skip the overnight baby question. This edits the saved pregnancy; it does not create a child immediately."
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Baby-question requirements"
+msgstr "Baby-question requirements"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "These are saved requirements, not a promise of a question tonight. The game also checks runtime conditions, including sleeping at home, and chooses overnight events at random. <0/>"
+msgstr "These are saved requirements, not a promise of a question tonight. The game also checks runtime conditions, including sleeping at home, and chooses overnight events at random. <0/>"
+
+#: src/lib/editor/relationships/GiftRecommendationRows.svelte
+msgid "Loading gift recommendations…"
+msgstr "Loading gift recommendations…"
+
+#: src/lib/editor/relationships/GiftRecommendationRows.svelte
+msgid "Gift recommendations could not be loaded."
+msgstr "Gift recommendations could not be loaded."
+
+#. 0: Math.min(maxHearts, Math.max(0, points / POINTS_PER_HEART)).toLocaleString($activeLanguage, { maximumFractionDigits\\: 2 }); 1: maxHearts; 2: points.toLocaleString($activeLanguage)
+#: src/lib/editor/relationships/RelationshipHearts.svelte
+msgid "{0} of {1} hearts; {2} points"
+msgstr "{0} of {1} hearts; {2} points"
+
+#: src/lib/editor/relationships/RelationshipHearts.svelte
+msgid "Friendship unavailable"
+msgstr "Friendship unavailable"
+
+#: src/lib/editor/relationships/RelationshipHearts.svelte
+msgid "No saved friendship"
+msgstr "No saved friendship"
+
+#. 0: villagerName(name)
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Added {0} to relationships."
+msgstr "Added {0} to relationships."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Friendship, family and familiar faces."
+msgstr "Friendship, family and familiar faces."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Relationship views"
+msgstr "Relationship views"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Friendships"
+msgstr "Friendships"
+
+#. 0: view.current?.children.length ?? 0
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Children ({0})"
+msgstr "Children ({0})"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "1 saved relationship"
+msgstr "1 saved relationship"
+
+#. 0: savedCount
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "{0} saved relationships"
+msgstr "{0} saved relationships"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Search villagers or gifts"
+msgstr "Search villagers or gifts"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Villager or loved gift"
+msgstr "Villager or loved gift"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Relationship change unavailable"
+msgstr "Relationship change unavailable"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Gift search is unavailable. You can still search by villager name."
+msgstr "Gift search is unavailable. You can still search by villager name."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Hearts change friendship points without changing relationship status."
+msgstr "Hearts change friendship points without changing relationship status."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Villager descriptions adapted from <0>Stardew Valley Wiki</0> , licensed under <1>CC BY-NC-SA 3.0</1> ."
+msgstr "Villager descriptions adapted from <0>Stardew Valley Wiki</0> , licensed under <1>CC BY-NC-SA 3.0</1> ."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Relationships unavailable"
+msgstr "Relationships unavailable"
+
+#. 0: name
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "{0} relationship"
+msgstr "{0} relationship"
+
+#. 0: row.maxHearts
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Current limit: {0} hearts"
+msgstr "Current limit: {0} hearts"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Not in this farmer's save"
+msgstr "Not in this farmer's save"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Hearts"
+msgstr "Hearts"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "{0} hearts"
+msgstr "{0} hearts"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Points"
+msgstr "Points"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "{0} points"
+msgstr "{0} points"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Gifts this week"
+msgstr "Gifts this week"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "{0} gifts this week"
+msgstr "{0} gifts this week"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Remove {0}?"
+msgstr "Remove {0}?"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "This removes their saved relationship, including friendship points and gift history. You can Undo this change."
+msgstr "This removes their saved relationship, including friendship points and gift history. You can Undo this change."
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Add {0}"
+msgstr "Add {0}"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "About {0}"
+msgstr "About {0}"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "No villagers match your search"
+msgstr "No villagers match your search"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Try another name to find a relationship."
+msgstr "Try another name to find a relationship."
+
+#. 0: villagerName(name)
+#: src/lib/editor/relationships/RelationshipGifts.svelte
+msgid "{0}'s loved gifts"
+msgstr "{0}'s loved gifts"
+
+#: src/lib/editor/relationships/RelationshipGifts.svelte
+msgid "Loves:"
+msgstr "Loves:"
+
+#: src/lib/editor/relationships/RelationshipGifts.svelte
+msgid "Universal loves:"
+msgstr "Universal loves:"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Unknown home"
+msgstr "Unknown home"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Unknown hat"
+msgstr "Unknown hat"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgctxt "Child gender"
+msgid "Male"
+msgstr "Male"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgctxt "Child gender"
+msgid "Female"
+msgstr "Female"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgctxt "Child skin tone"
+msgid "Light"
+msgstr "Light"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgctxt "Child skin tone"
+msgid "Dark"
+msgstr "Dark"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Skin tone"
+msgstr "Skin tone"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Development stage"
+msgstr "Development stage"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Days old"
+msgstr "Days old"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Newborn"
+msgstr "Newborn"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Baby"
+msgstr "Baby"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Crawler"
+msgstr "Crawler"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Toddler"
+msgstr "Toddler"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "The save or selection changed. Reload the current value."
+msgstr "The save or selection changed. Reload the current value."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Choose valid child details."
+msgstr "Choose valid child details."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This custom child class is read-only."
+msgstr "This custom child class is read-only."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Opaque or repeated home data prevents checking child identities safely."
+msgstr "Opaque or repeated home data prevents checking child identities safely."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child has a missing or ambiguous saved name."
+msgstr "This child has a missing or ambiguous saved name."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child's saved parent is missing or ambiguous."
+msgstr "This child's saved parent is missing or ambiguous."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Renaming children in this location type is unsupported."
+msgstr "Renaming children in this location type is unsupported."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "A farmer's friendship or gift-history keys are ambiguous."
+msgstr "A farmer's friendship or gift-history keys are ambiguous."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Choose valid child details and a whole-number age between 0 and 2147483646."
+msgstr "Choose valid child details and a whole-number age between 0 and 2147483646."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child changed. Reload the current details."
+msgstr "This child changed. Reload the current details."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Restore a crib in this home before choosing a younger development stage."
+msgstr "Restore a crib in this home before choosing a younger development stage."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Hats can be equipped on toddlers. Choose Remove hat before making this child younger."
+msgstr "Hats can be equipped on toddlers. Choose Remove hat before making this child younger."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "The hat catalog could not be loaded. Please try again."
+msgstr "The hat catalog could not be loaded. Please try again."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Choose a supported hat from the catalog."
+msgstr "Choose a supported hat from the catalog."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Choose a valid child rename."
+msgstr "Choose a valid child rename."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Enter a name without surrounding whitespace, control characters or invisible formatting marks."
+msgstr "Enter a name without surrounding whitespace, control characters or invisible formatting marks."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child changed. Reopen the rename form."
+msgstr "This child changed. Reopen the rename form."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "That name already identifies a character or saved relationship. Choose another name."
+msgstr "That name already identifies a character or saved relationship. Choose another name."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child is no longer available."
+msgstr "This child is no longer available."
+
+#: src/lib/editor/family/i18n/children-history.svelte.ts
+msgid "Child"
+msgstr "Child"
+
+#: src/lib/editor/family/i18n/children-history.svelte.ts
+msgid "Child name"
+msgstr "Child name"
+
+#. 0: name
+#: src/lib/editor/family/i18n/children-history.svelte.ts
+msgid "Edit child {0}"
+msgstr "Edit child {0}"
+
+#. 0: name; 1: newName
+#: src/lib/editor/family/i18n/children-history.svelte.ts
+msgid "Rename child {0} to {1}"
+msgstr "Rename child {0} to {1}"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Choose a valid pregnancy change and a positive whole number of days."
+msgstr "Choose a valid pregnancy change and a positive whole number of days."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The saved marriage changed. Choose the current couple again."
+msgstr "The saved marriage changed. Choose the current couple again."
+
+#. 0: MAX_YEAR
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The due date must remain within year {0}."
+msgstr "The due date must remain within year {0}."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "No unambiguous saved marriage is available."
+msgstr "No unambiguous saved marriage is available."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Choose a farmer with a unique saved identifier."
+msgstr "Choose a farmer with a unique saved identifier."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The saved date or pregnancy due date is unsupported."
+msgstr "The saved date or pregnancy due date is unsupported."
+
+#. 0: label
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Unknown: {0}"
+msgstr "Unknown: {0}"
+
+#. 0: label
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Met: {0}"
+msgstr "Met: {0}"
+
+#. 0: label
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Not met: {0}"
+msgstr "Not met: {0}"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "A home has the nursery"
+msgstr "A home has the nursery"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Requires house upgrade 2 or higher."
+msgstr "Requires house upgrade 2 or higher."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Crib still in that home"
+msgstr "Crib still in that home"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The nursery must have a crib; removed or unsupported cribs do not count."
+msgstr "The nursery must have a crib; removed or unsupported cribs do not count."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Under two children there, all toddlers"
+msgstr "Under two children there, all toddlers"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Every existing child in that home must be at least 55 days old."
+msgstr "Every existing child in that home must be at least 55 days old."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married to a villager"
+msgstr "Married to a villager"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married to another player"
+msgstr "Married to another player"
+
+#. 0: spouseName(view.spouse, view.kind === "villager")
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married to {0}."
+msgstr "Married to {0}."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Not roommates or divorcing"
+msgstr "Not roommates or divorcing"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Roommates and spouses divorcing tonight cannot receive the question."
+msgstr "Roommates and spouses divorcing tonight cannot receive the question."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "10 hearts with the spouse"
+msgstr "10 hearts with the spouse"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Requires at least 2,500 friendship points."
+msgstr "Requires at least 2,500 friendship points."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married at least seven days"
+msgstr "Married at least seven days"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Wedding date unavailable."
+msgstr "Wedding date unavailable."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married today."
+msgstr "Married today."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married one day."
+msgstr "Married one day."
+
+#. 0: days
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married {0} days."
+msgstr "Married {0} days."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Not already expecting"
+msgstr "Not already expecting"
+
+#. 0: formatDate(view.due)
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Due {0}."
+msgstr "Due {0}."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The saved due date is unsupported."
+msgstr "The saved due date is unsupported."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "No baby is on the way."
+msgstr "No baby is on the way."
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Other farmer"
+msgstr "Other farmer"
+
+#. 0: spouse
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Set {0} baby due date"
+msgstr "Set {0} baby due date"
+
+#. 0: spouse
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "End pregnancy with {0}"
+msgstr "End pregnancy with {0}"
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "No marriage"
+msgstr "No marriage"
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Unsupported due date"
+msgstr "Unsupported due date"
+
+#. 0: spouse
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Family planning with {0}"
+msgstr "Family planning with {0}"
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Baby due date"
+msgstr "Baby due date"
+
+#: src/lib/editor/relationships/i18n/gifts.svelte.ts
+msgid "Any book"
+msgstr "Any book"
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Robin"
+msgstr "Robin"
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Leo"
+msgstr "Leo"
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Choose a valid relationship edit."
+msgstr "Choose a valid relationship edit."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This farmer's relationship dictionary is unsupported."
+msgstr "This farmer's relationship dictionary is unsupported."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This villager is already present or cannot be added."
+msgstr "This villager is already present or cannot be added."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This relationship cannot be removed safely."
+msgstr "This relationship cannot be removed safely."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This relationship cannot be edited safely."
+msgstr "This relationship cannot be edited safely."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Not present in this farmer's save. Add the villager to edit their relationship."
+msgstr "Not present in this farmer's save. Add the villager to edit their relationship."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This saved relationship is malformed or has an ambiguous villager key."
+msgstr "This saved relationship is malformed or has an ambiguous villager key."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This relationship is no longer available."
+msgstr "This relationship is no longer available."
+
+#. 0: villagerName(problem.name); 1: problem.maximum
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "{0} currently supports at most {1} friendship points."
+msgstr "{0} currently supports at most {1} friendship points."
+
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Friendship points"
+msgstr "Friendship points"
+
+#. 0: name
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Add {0} relationship"
+msgstr "Add {0} relationship"
+
+#. 0: name
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Remove {0} relationship"
+msgstr "Remove {0} relationship"
+
+#. 0: name; 1: edit.value
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Set friendship points with {0} to {1}"
+msgstr "Set friendship points with {0} to {1}"
+
+#. 0: name; 1: edit.value
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Set weekly gifts for {0} to {1}"
+msgstr "Set weekly gifts for {0} to {1}"

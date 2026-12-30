@@ -1,12 +1,26 @@
 <script lang="ts">
+	import { formatDate } from "../calendar/i18n/calendar.svelte.ts";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
+	import { spouseName } from "./i18n/pregnancy-history.svelte.ts";
+	import {
+		pregnancyError,
+		pregnancyReason,
+		requirementStatus,
+		requirementText,
+	} from "./i18n/pregnancy.svelte.ts";
 	import type { PregnancyDomain } from "./pregnancy-domain.ts";
 
 	interface Props {
 		pregnancy: PregnancyDomain;
 	}
 	let { pregnancy }: Props = $props();
+
+	// Preserve field keys and command callbacks when the locale changes.
+	const reason = $derived(
+		pregnancy.problem ? pregnancyReason(pregnancy.problem) : undefined,
+	);
+	const due = $derived(pregnancy.due ? formatDate(pregnancy.due) : undefined);
 </script>
 
 <!-- Keep ordinary relationship browsing compact. The spouse row owns this
@@ -19,13 +33,14 @@
 	>
 		<summary>
 			<span>
-				{pregnancy.kind === "player" ? `${pregnancy.spouse} · ` : ""}Family
-				planning
+				{pregnancy.kind === "player"
+					? `${spouseName(pregnancy.spouse, false)} · Family planning`
+					: "Family planning"}
 			</span>
 			<span class="status">
 				{pregnancy.expecting
-					? pregnancy.dueDate
-						? `Due ${pregnancy.dueDate}`
+					? due
+						? `Due ${due}`
 						: "Expecting a baby"
 					: "Not expecting a baby"}
 			</span>
@@ -38,15 +53,27 @@
 			</p>
 
 			<div class="controls">
-				<CheckboxField field={pregnancy.expectingField} />
+				<CheckboxField
+					field={{
+						...pregnancy.expectingField,
+						label: "Expecting a baby",
+						reason,
+						formatError: pregnancyError,
+					}}
+				/>
 
 				<!-- Reserve the due-date controls while off. The domain disables the
 				     field, so toggling pregnancy does not shift the surrounding layout. -->
-				<NumberField field={pregnancy.daysField} />
+				<NumberField
+					field={{
+						...pregnancy.daysField,
+						label: "Days until birth",
+						reason,
+						formatError: pregnancyError,
+					}}
+				/>
 				<p class="due-date">
-					{pregnancy.expecting && pregnancy.dueDate
-						? `Due ${pregnancy.dueDate}`
-						: "No due date set"}
+					{pregnancy.expecting && due ? `Due ${due}` : "No due date set"}
 				</p>
 			</div>
 
@@ -58,17 +85,13 @@
 			</p>
 
 			<ul>
-				{#each pregnancy.requirements as requirement (requirement.label)}
-					<li>
-						<strong>
-							{requirement.met === undefined
-								? "Unknown"
-								: requirement.met
-									? "Met"
-									: "Not met"}: {requirement.label}
-						</strong>
+				{#each pregnancy.requirements as requirement (requirement.id)}
+					{@const text = requirementText(requirement, pregnancy)}
 
-						<span>{requirement.detail}</span>
+					<li>
+						<strong>{requirementStatus(requirement.met, text.label)}</strong>
+
+						<span>{text.detail}</span>
 					</li>
 				{/each}
 			</ul>

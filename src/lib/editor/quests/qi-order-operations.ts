@@ -23,8 +23,34 @@ import {
 } from "./qi-order-templates.ts";
 
 export const MAX_QI_OFFERS = 2;
+// Keep diagnostic text stable for command consumers. Only issue codes cross
+// into the translation lookup, including for disabled board actions.
+const diagnostics = {
+	templates: "Qi order templates are required to edit this order.",
+	imported: "Imported orders without a supported template remain unchanged.",
+	containers: "The shared order containers are unsupported.",
+	ambiguous: "This order has ambiguous or unsupported saved records.",
+	unsupportedObjective: "This challenge cannot be created by this editor.",
+	journal: "Claim or dismiss this order in the in-game journal.",
+	rules: "This order's rule state cannot be cancelled safely.",
+	date: "A valid world date is required to create an order.",
+	full: "The board has no safely available offer slot.",
+	action: "Choose a valid Qi order action.",
+	load: "Could not load Qi order templates.",
+	unsupported: "This Qi challenge is unsupported.",
+	offer: "This order cannot be offered safely.",
+	requirements: "A valid world date and template are required.",
+	accept: "This order cannot be made active safely.",
+	cancel: "This order cannot be cancelled safely.",
+	missing: "This active order is unavailable.",
+};
+export type QiIssue = keyof typeof diagnostics;
+function invalid(data: { issue: QiIssue; cause?: unknown }) {
+	return new QiOrderInvalid({ ...data, message: diagnostics[data.issue] });
+}
 export class QiOrderInvalid extends Data.TaggedError("QiOrderInvalid")<{
 	readonly message: string;
+	readonly issue: QiIssue;
 	readonly cause?: unknown;
 }> {}
 const requestSchema = Schema.Union([
@@ -157,7 +183,7 @@ function deadlineLabel(value: number | undefined) {
 export interface QiOrderRow {
 	key: string;
 	name: string;
-	description: string;
+	description: string | undefined;
 	rewardGems?: number | undefined;
 	duration?: string | undefined;
 	offered: boolean;
@@ -169,12 +195,13 @@ export interface QiOrderRow {
 	acceptAvailable: boolean;
 	cancelAvailable: boolean;
 	reason?: string | undefined;
-	acceptDescription: string;
-	cancelDescription: string;
+	issue?: QiIssue | undefined;
+	eviction?: { key: string; name: string } | undefined;
 }
 export interface QiOrdersView {
 	supported: boolean;
 	reason?: string | undefined;
+	issue?: QiIssue | undefined;
 	offeredCount: number;
 	rows: QiOrderRow[];
 }
@@ -328,33 +355,30 @@ export function presentQiOrders(
 			offered.length > 0 ||
 			(offeredCount === MAX_QI_OFFERS && evict !== undefined);
 		const difficultySafe = cancellationSafe(current, active, difficulty);
-		const reason = !definitions
-			? "Qi order templates are required to edit this order."
+		const issue: QiIssue | undefined = !definitions
+			? "templates"
 			: !known
-				? "Imported orders without a supported template remain unchanged."
+				? "imported"
 				: !supported
-					? "The shared order containers are unsupported."
+					? "containers"
 					: !unique || !qiShape
-						? "This order has ambiguous or unsupported saved records."
+						? "ambiguous"
 						: !constructible && state === undefined && !(offered.length > 0)
-							? "This challenge cannot be created by this editor."
+							? "unsupportedObjective"
 							: state != null && state !== "" && state !== "InProgress"
-								? "Claim or dismiss this order in the in-game journal."
+								? "journal"
 								: state === "InProgress" && !difficultySafe
-									? "This order's rule state cannot be cancelled safely."
+									? "rules"
 									: !currentDate
-										? "A valid world date is required to create an order."
+										? "date"
 										: !(offered.length > 0) &&
 											  (unknownBoard || offeredCount >= MAX_QI_OFFERS)
-											? "The board has no safely available offer slot."
+											? "full"
 											: undefined;
 		return {
 			key,
 			name: template?.name ?? savedText(saved?.questName) ?? key,
-			description:
-				template?.description ??
-				savedText(saved?.questDescription) ??
-				"Saved special order",
+			description: template?.description ?? savedText(saved?.questDescription),
 			rewardGems: template?.rewardGems,
 			duration: template?.duration,
 			offered: offered.length > 0,
@@ -371,17 +395,16 @@ export function presentQiOrders(
 				(offered.length > 0 || (canCreate && offeredCount < MAX_QI_OFFERS)),
 			acceptAvailable: canCreate && canEvict,
 			cancelAvailable: target && state === "InProgress" && difficultySafe,
-			reason,
-			acceptDescription: `Start this challenge immediately, bypassing the weekly board acceptance limit. ${evict ? `${evict.name} will be removed from the board. ` : ""}Rewards must be earned in-game.`,
-			cancelDescription:
-				"Remove this active order and its progress. Existing items remain; no spent items are refunded. Applied mine difficulty is removed only when no other active order uses that rule. Undo restores the order and saved difficulty.",
+			// Carry the displaced offer's identity so the dialog can translate its name.
+			issue,
+			reason: issue !== undefined ? diagnostics[issue] : undefined,
+			eviction: evict ? { key: evict.questKey, name: evict.name } : undefined,
 		};
 	});
 	return {
 		supported,
-		reason: supported
-			? undefined
-			: "The shared order containers are unsupported.",
+		issue: supported ? undefined : "containers",
+		reason: supported ? undefined : diagnostics.containers,
 		offeredCount,
 		rows,
 	};
@@ -490,8 +513,8 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 ) {
 	const decoded = decode({ ...input });
 	if (Result.isFailure(decoded))
-		return yield* new QiOrderInvalid({
-			message: "Choose a valid Qi order action.",
+		return yield* invalid({
+			issue: "action",
 		});
 	const request = decoded.success;
 	const transaction = yield* TransactionDraft;
@@ -499,12 +522,11 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 	const game = snapshot.state.document.SaveGame;
 	// Validate against the same catalog as the UI before staging any changes.
 	const definitions = yield* qiOrderTemplatesResource.load.pipe(
-		Effect.mapError(
-			(cause) =>
-				new QiOrderInvalid({
-					message: "Could not load Qi order templates.",
-					cause,
-				}),
+		Effect.mapError((cause) =>
+			invalid({
+				issue: "load",
+				cause,
+			}),
 		),
 	);
 	const saved = readQiOrderSnapshot(snapshot.state.document);
@@ -513,16 +535,16 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 		(rowCandidate) => rowCandidate.key === request.key,
 	);
 	if (!row)
-		return yield* new QiOrderInvalid({
-			message: "This Qi challenge is unsupported.",
+		return yield* invalid({
+			issue: "unsupported",
 		});
 	const board = list(game.availableSpecialOrders),
 		active = list(game.specialOrders);
 	let label: string;
 	if (request.kind === "offer") {
 		if (!row.offerAvailable)
-			return yield* new QiOrderInvalid({
-				message: row.reason ?? "This order cannot be offered safely.",
+			return yield* invalid({
+				issue: row.issue ?? "offer",
 			});
 		if (row.offered === request.value) return;
 		if (!request.value)
@@ -536,8 +558,8 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 			const template = definitions.get(request.key),
 				currentDate = saved.date;
 			if (!template || !currentDate)
-				return yield* new QiOrderInvalid({
-					message: "A valid world date and template are required.",
+				return yield* invalid({
+					issue: "requirements",
 				});
 			const entry = buildEntry(
 				template,
@@ -550,14 +572,14 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 		label = `${request.value ? "Offer" : "Remove offer"} ${row.name}`;
 	} else if (request.kind === "accept") {
 		if (!row.acceptAvailable)
-			return yield* new QiOrderInvalid({
-				message: row.reason ?? "This order cannot be made active safely.",
+			return yield* invalid({
+				issue: row.issue ?? "accept",
 			});
 		const template = definitions.get(request.key),
 			currentDate = saved.date;
 		if (!template || !currentDate)
-			return yield* new QiOrderInvalid({
-				message: "A valid world date and template are required.",
+			return yield* invalid({
+				issue: "requirements",
 			});
 		const evict =
 			!row.offered && view.offeredCount >= MAX_QI_OFFERS
@@ -583,15 +605,15 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 		label = `Start ${row.name}`;
 	} else {
 		if (!row.cancelAvailable)
-			return yield* new QiOrderInvalid({
-				message: row.reason ?? "This order cannot be cancelled safely.",
+			return yield* invalid({
+				issue: row.issue ?? "cancel",
 			});
 		const current = active.entries.find(
 			(entry) => keyOf(entry) === request.key,
 		);
 		if (!current)
-			return yield* new QiOrderInvalid({
-				message: "This active order is unavailable.",
+			return yield* invalid({
+				issue: "missing",
 			});
 		const retained = active.entries.filter((entry) => entry !== current);
 		const retainedRules = new Set(
@@ -622,6 +644,18 @@ export const setQiOrder = Effect.fn("QiOrders.set")(function* (
 	}
 	yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 		withReviewMetadata({
+			// Snapshot the original catalog fallback alongside the stable order ID.
+			description: {
+				kind: "qi-edit",
+				key: request.key,
+				name: row.name,
+				action:
+					request.kind === "offer"
+						? request.value
+							? "offer"
+							: "remove"
+						: request.kind,
+			},
 			label,
 			emphasis: "standalone",
 			tags: ["qi-orders", `qi-orders:${request.kind}`],

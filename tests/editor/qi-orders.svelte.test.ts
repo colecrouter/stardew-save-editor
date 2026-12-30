@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from "@testing-library/svelte";
+import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { readQiOrders as readBoard } from "../../src/lib/editor/quests/qi-order-operations.ts";
@@ -6,6 +6,7 @@ import {
 	type QiOrderTemplates,
 	qiOrderTemplatesResource,
 } from "../../src/lib/editor/quests/qi-order-templates.ts";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -283,6 +284,81 @@ it("browses and filters Qi notices without changing offers, progress or history"
 		expect((await opened.model.snapshot()).entries).toEqual(before.entries);
 	} finally {
 		page.unmount();
+		await opened.close();
+	}
+});
+
+it("keeps a filtered Qi order selected and translates its saved offer, history and reversal", async () => {
+	const document = calendarFarmFixture();
+	Object.assign(document.SaveGame, {
+		availableSpecialOrders: [],
+		specialOrders: [],
+	});
+	const opened = await openTestEditor(document);
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		await fireEvent.click(page.getByRole("link", { name: "Qi orders" }));
+		await fireEvent.click(
+			await page.findByRole("button", { name: /^Four Precious Stones/ }),
+		);
+		const search = page.getByRole("searchbox");
+		await fireEvent.input(search, { target: { value: "Four Precious" } });
+		const offer = page.getByRole("checkbox", {
+			name: "Offer Four Precious Stones",
+		});
+		// An English query still identifies the same order when French text arrives.
+		activeLanguage.set("fr");
+		expect(
+			await page.findByRole("checkbox", {
+				name: /Proposer «.Quatre pierres précieuses.»/,
+			}),
+		).toBe(offer);
+		expect(page.getByRole("searchbox")).toBe(search);
+		await fireEvent.input(search, { target: { value: "défi de pierres" } });
+		activeLanguage.set("en");
+		expect(
+			await page.findByRole("checkbox", { name: "Offer Four Precious Stones" }),
+		).toBe(offer);
+		await fireEvent.click(offer);
+		const saved = await opened.model.snapshot();
+		expect(saved.document.SaveGame.availableSpecialOrders?.[0]?.questKey).toBe(
+			"QiChallenge4",
+		);
+		expect(saved.entries).toHaveLength(1);
+		// The history operation and the independent net comparison should both
+		// retranslate without a second edit or another catalog selection.
+		await fireEvent.click(
+			await page.findByRole("link", { name: "Review changes" }),
+		);
+		await fireEvent.click(
+			await page.findByText("Edit history", { selector: "summary" }),
+		);
+		const action = await page.findByText("Offer Four Precious Stones", {
+			selector: "strong",
+		});
+		activeLanguage.set("fr");
+		await waitFor(() =>
+			expect(action.textContent).toMatch(
+				/Proposer «.Quatre pierres précieuses.»/,
+			),
+		);
+		const group = within(
+			await page.findByRole("region", { name: "Commandes de Qi" }),
+		);
+		await group.findByText("Quatre pierres précieuses");
+		expect(group.getByText("Offre sur le tableau")).toBeTruthy();
+		await fireEvent.click(page.getByRole("button", { name: "Annuler" }));
+		await page.findByText(
+			/Modification annulée.*Proposer.*Quatre pierres précieuses/,
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Rétablir" }));
+		await page.findByText(
+			/Modification rétablie.*Proposer.*Quatre pierres précieuses/,
+		);
+		expect((await opened.model.snapshot()).document).toEqual(saved.document);
+	} finally {
+		page.unmount();
+		activeLanguage.set("en");
 		await opened.close();
 	}
 });

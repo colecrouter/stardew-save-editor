@@ -12,6 +12,8 @@ import type { PregnancyComparison } from "../family/pregnancy-review.ts";
 import type { FarmSettings } from "../farm/farm-operations.ts";
 import type { PetComparison } from "../pets/pet-review.ts";
 import type { ProgressComparison } from "../progress/progress-review.ts";
+import type { QiComparison } from "../quests/qi-review.ts";
+import type { QuestComparison } from "../quests/quest-review.ts";
 import type { RelationshipsComparison } from "../relationships/relationships-review.ts";
 import type { InventoryReviewChange } from "./review-inventory.ts";
 
@@ -51,6 +53,8 @@ export interface RecipeComparison {
 	readonly field: "knowledge" | "count";
 }
 export interface FieldReviewChange {
+	readonly qi?: QiComparison;
+	readonly quest?: QuestComparison;
 	readonly children?: ChildrenComparison;
 	readonly pregnancy?: PregnancyComparison;
 	readonly relationships?: RelationshipsComparison;
@@ -73,6 +77,8 @@ export interface FieldReviewChange {
 	readonly after: ReviewValue;
 }
 export interface EntityReviewChange {
+	readonly qi?: QiComparison;
+	readonly quest?: QuestComparison;
 	readonly children?: ChildrenComparison;
 	readonly pregnancy?: PregnancyComparison;
 	readonly relationships?: RelationshipsComparison;

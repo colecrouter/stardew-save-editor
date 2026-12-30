@@ -138,6 +138,15 @@ it.effect(
 				_tag: "EntityAdded",
 				subject: document.SaveGame.player.name,
 				label: "A new request",
+				// Keep the custom ID and title available for language switches.
+				quest: {
+					kind: "quest-edit",
+					id: "custom-review",
+					title: "A new request",
+					unknown: false,
+					untitled: false,
+					unnamed: false,
+				},
 				value: "Active",
 			});
 			expect(review.otherChanges.length).toBeGreaterThan(0);

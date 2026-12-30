@@ -183,7 +183,10 @@ describe("quest journal operations", () => {
 					session,
 					setQuest({ ...target(document), kind: "complete" }),
 				);
-				expect(result?.started).toContain("Raising Animals");
+				expect(result?.started).toContainEqual({
+					id: "7",
+					title: "Raising Animals",
+				});
 				const after = yield* session.snapshot;
 				expect(after.document.SaveGame.player.money).toBe(
 					before.document.SaveGame.player.money,
@@ -476,9 +479,18 @@ it.effect(
 				session,
 				setQuest({ ...target(document), kind: "complete" }),
 			);
-			expect(result?.started).toContain("Raising Animals");
-			expect(result?.skippedFollowUps).toContain("Errand for your Wife");
-			expect(result?.skippedFollowUps).toContain("Quest #Unsupported.Mod");
+			expect(result?.started).toContainEqual({
+				id: "7",
+				title: "Raising Animals",
+			});
+			expect(result?.skippedFollowUps).toContainEqual({
+				id: "126",
+				title: "Errand for your Wife",
+			});
+			expect(result?.skippedFollowUps).toContainEqual({
+				id: "Unsupported.Mod",
+				title: undefined,
+			});
 			expect(
 				readQuestJournals((yield* session.snapshot).document)[0]?.quests.find(
 					(row) => row.key === "id:7",

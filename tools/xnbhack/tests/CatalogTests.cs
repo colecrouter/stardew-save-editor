@@ -10,6 +10,7 @@ internal static class CatalogTests
         CheckLocalizedItemText();
         CheckLocationNames();
         CheckProgressText();
+        CheckQuestText();
         // These small input/output cases were captured from the original focused
         // TypeScript tests before removing that implementation. They exercise the
         // C# code directly, without requiring copyrighted game data or a display.
@@ -90,6 +91,35 @@ internal static class CatalogTests
             if (Lookup("item-names-en") != "Apple wine" || Lookup("item-names-fr") != "Vin d’abricot"
                 || Lookup("item-descriptions-fr") != "Avec abricot." || Lookup("item-descriptions") != "Made with apple.")
                 throw new Exception("Localized artisan text must retain the same lookup identity in each language.");
+        }
+        finally { root.Delete(true); }
+    }
+
+    private static void CheckQuestText()
+    {
+        var root = Directory.CreateTempSubdirectory("quest-text-");
+        try
+        {
+            var strings = root.CreateSubdirectory("Strings");
+            var data = root.CreateSubdirectory("Data");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.fr-FR.json"), "{}");
+            File.WriteAllText(Path.Combine(data.FullName, "Quests.fr-FR.json"),
+                """{"1":"Basic/Titre/Récit/But/condition/-1/20/Prime/false","2":"Incomplete"}""");
+            File.WriteAllText(Path.Combine(strings.FullName, "SpecialOrderStrings.fr-FR.json"),
+                """{"Name":"Défi","Detail":"Texte","Task":"Livrer [Item]","Item":"du bois"}""");
+            // A missing token affects only its own order. The remaining order
+            // keeps its key and resolves nested text in objective order.
+            var orders = JObject.Parse("""
+                {"A":{"OrderType":"Qi","Name":"[Name]","Text":"[Detail]","Objectives":[{"Text":"[Task]"}]},
+                 "B":{"OrderType":"Qi","Name":"[Missing]","Text":"[Detail]","Objectives":[]}}
+                """);
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteQuestText(orders);
+            JObject Read(string key) => JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, key + "-text-fr.json")));
+            if (!JToken.DeepEquals(Read("quest"), JObject.Parse(
+                    """{"1":{"title":"Titre","description":"Récit","objective":"But","rewardDescription":"Prime"}}""")) ||
+                !JToken.DeepEquals(Read("qi"), JObject.Parse(
+                    """{"A":{"name":"Défi","description":"Texte","objectives":["Livrer du bois"]}}""")))
+                throw new Exception("Quest translations must contain only resolved display fields under the original keys.");
         }
         finally { root.Delete(true); }
     }

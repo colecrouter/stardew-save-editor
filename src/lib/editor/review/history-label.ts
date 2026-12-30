@@ -14,6 +14,8 @@ import {
 import { petHistory } from "../pets/i18n/history.svelte.ts";
 import { progressHistory } from "../progress/i18n/progress-history.svelte.ts";
 import { recipeHistory } from "../progress/i18n/recipe-history.svelte.ts";
+import { qiHistory } from "../quests/i18n/qi-history.svelte.ts";
+import { questHistory } from "../quests/i18n/quest-history.svelte.ts";
 import { relationshipsHistory } from "../relationships/i18n/history.svelte.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import {
@@ -25,6 +27,8 @@ import {
 export function operationLabel(operation: ReviewMetadata, names: Names) {
 	const detail = operation.description;
 	if (!detail) return operation.label;
+	if (detail.kind === "quest-edit") return questHistory(detail);
+	if (detail.kind === "qi-edit") return qiHistory(detail);
 	if (detail.kind === "relationships-edit") return relationshipsHistory(detail);
 	if (detail.kind === "pregnancy-edit") return pregnancyHistory(detail);
 	if (detail.kind === "children-edit") return childrenHistory(detail);

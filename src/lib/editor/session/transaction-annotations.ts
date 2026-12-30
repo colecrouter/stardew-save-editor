@@ -13,6 +13,8 @@ import { inventoryReviewSchema } from "../inventory/inventory-review.ts";
 import { petReviewSchema } from "../pets/pet-review.ts";
 import { progressReviewSchema } from "../progress/progress-review.ts";
 import { recipeReviewSchema } from "../progress/recipe-review.ts";
+import { qiReviewSchema } from "../quests/qi-review.ts";
+import { questReviewSchema } from "../quests/quest-review.ts";
 import { relationshipsReviewSchema } from "../relationships/relationships-review.ts";
 
 // The same schema checks incoming annotations and determines which
@@ -21,6 +23,8 @@ const descriptionSchema = Schema.Union([
 	childrenReviewSchema,
 	pregnancyReviewSchema,
 	relationshipsReviewSchema,
+	questReviewSchema,
+	qiReviewSchema,
 	progressReviewSchema,
 	communityReviewSchema,
 	recipeReviewSchema,

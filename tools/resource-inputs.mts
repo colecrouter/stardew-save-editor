@@ -192,6 +192,23 @@ const inputs: ResourceInput[] = [
 			fixture: true,
 		},
 	],
+	// Older resources retain the original English quest definitions.
+	[
+		"quest-text-fr",
+		{
+			owner: "src/lib/editor/quests/game-text.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
+	[
+		"qi-text-fr",
+		{
+			owner: "src/lib/editor/quests/game-text.ts",
+			fixture: true,
+			optional: true,
+		},
+	],
 	["quests", { owner: "src/lib/editor/quests/story-quests.ts", fixture: true }],
 ];
 

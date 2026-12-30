@@ -102,7 +102,9 @@ internal sealed partial class CatalogGenerator(string content, string generated,
                 ("tints", crop["TintColors"]));
         }));
         Write("quests", Entries(Read("Data/Quests")).Select(p => ParseQuest(p.Key, Text(p.Value))).OfType<JObject>());
-        Write("qiquests", SpecialOrders(Read("Data/SpecialOrders"), Read("Strings/SpecialOrderStrings")));
+        var orders = Read("Data/SpecialOrders");
+        Write("qiquests", SpecialOrders(orders, Read("Strings/SpecialOrderStrings")));
+        WriteQuestText(orders);
         // Building dimensions come from the selected texture copies; weather
         // metadata instead joins map properties to the game's location catalog.
         Write("farmer-appearance", appearance);

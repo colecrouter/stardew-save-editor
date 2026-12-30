@@ -35,7 +35,9 @@ import { progressRecords } from "../progress/progress-projection.ts";
 import type { ProgressComparison } from "../progress/progress-review.ts";
 import { readRecipes } from "../progress/recipe-operations.ts";
 import { readQiOrders } from "../quests/qi-order-operations.ts";
+import type { QiRecord } from "../quests/qi-review.ts";
 import { readQuestJournals } from "../quests/quest-operations.ts";
+import type { QuestComparison } from "../quests/quest-review.ts";
 import { readRelationships } from "../relationships/relationship-operations.ts";
 import type { RelationshipsComparison } from "../relationships/relationships-review.ts";
 import { farmers, type SaveDocument } from "../session/domain.ts";
@@ -55,6 +57,8 @@ import { projectInventoryReview } from "./review-inventory.ts";
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
 interface ReviewRecord {
+	readonly qi?: QiRecord;
+	readonly quest?: QuestComparison;
 	readonly children?: ChildrenComparison;
 	readonly pregnancy?: PregnancyComparison;
 	readonly relationships?: RelationshipsComparison;
@@ -379,6 +383,15 @@ const definitions = {
 						key: JSON.stringify([owner.farmerId, quest.renderKey]),
 						subject: owner.name,
 						label: quest.title,
+						// Preserve custom titles and missing-name flags for presentation.
+						quest: {
+							kind: "quest-edit" as const,
+							title: quest.title,
+							id: quest.id,
+							untitled: quest.untitled,
+							unknown: quest.unknown,
+							unnamed: owner.unnamed,
+						},
 						fields: {
 							Status: quest.completed ? "Reward waiting" : "Active",
 							"Gold reward": quest.secret ? undefined : quest.reward,
@@ -397,6 +410,13 @@ const definitions = {
 				.map((row) => ({
 					key: row.key,
 					qiOrderKey: row.key,
+					qi: {
+						key: row.key,
+						name: row.name,
+						state: row.state,
+						offered: row.offered,
+						dueDate: row.dueDate,
+					},
 					subject: "Farm",
 					label: row.name,
 					fields: {
@@ -759,6 +779,8 @@ function compareRecords(
 				subject: target.subject,
 				// A removed record supplies its own identity even after its slot is gone.
 				...(target.appearanceFields && { appearance: true as const }),
+				...(target.quest && { quest: target.quest }),
+				...(target.qi && { qi: { before: a?.qi, after: b?.qi } }),
 				...(target.children && { children: target.children }),
 				...(target.relationships && { relationships: target.relationships }),
 				// A removed couple contributes the original state only.
@@ -808,6 +830,14 @@ function compareRecords(
 				...calendarPair(a, b, label),
 				// Pair display facts from both revisions so hat and due-date
 				// comparisons never depend on the latest selected family.
+				// Status, offers and deadlines come from the two compared saves.
+				// Presentation must not depend on which notice is currently open.
+				...(a.qi &&
+					b.qi && { qi: { before: a.qi, after: b.qi, field: label } }),
+				...(b.quest &&
+					(label === "Status" ||
+						label === "Gold reward" ||
+						label === "Days left") && { quest: { ...b.quest, field: label } }),
 				...(a.children &&
 					b.children && {
 						children: {

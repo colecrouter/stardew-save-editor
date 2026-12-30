@@ -28,6 +28,8 @@ import {
 	recipeRow,
 	recipeTitle,
 } from "../progress/i18n/recipe-history.svelte.ts";
+import { qiRow, qiTitle } from "../quests/i18n/qi-history.svelte.ts";
+import { questRow, questTitle } from "../quests/i18n/quest-history.svelte.ts";
 import type { QiOrderTemplates } from "../quests/qi-order-templates.ts";
 import {
 	relationshipsRow,
@@ -46,6 +48,8 @@ const titles: Partial<Record<ReviewFeature, () => string>> = {
 	community: communityTitle,
 	progress: progressTitle,
 	relationships: relationshipsTitle,
+	quests: questTitle,
+	qi: qiTitle,
 	calendar: calendarTitle,
 	inventory: inventoryTitle,
 	events: eventTitle,
@@ -67,6 +71,8 @@ export function comparisonRow(
 	if (change.appearance !== undefined) return appearanceRow(change);
 	if (change.recipe) return recipeRow(change);
 	if (change.community) return communityRow(change);
+	if (change.quest) return questRow(change);
+	if (change.qi) return qiRow(change, templates);
 	if (change.children) return childrenRow(change);
 	if (change.pregnancy) return pregnancyRow(change.pregnancy);
 	if (change.relationships) return relationshipsRow(change);

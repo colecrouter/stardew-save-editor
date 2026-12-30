@@ -1480,10 +1480,13 @@ msgstr "Character"
 msgid "Relationships"
 msgstr "Relationships"
 
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Quest journal"
 msgstr "Quest journal"
 
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Qi orders"
 msgstr "Qi orders"
@@ -1566,6 +1569,7 @@ msgstr "Unnamed"
 
 #: src/lib/editor/appearance/i18n/history.svelte.ts
 #: src/lib/editor/family/ChildCard.svelte
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Unnamed farmer"
 msgstr "Unnamed farmer"
@@ -2038,6 +2042,7 @@ msgstr "Date"
 #: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/farm/i18n/history.svelte.ts
 #: src/lib/editor/locations/i18n/labels.svelte.ts
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
 msgid "Farm"
 msgstr "Farm"
 
@@ -2047,6 +2052,7 @@ msgstr "Farm"
 #: src/lib/editor/farmers/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
 #: src/lib/editor/relationships/i18n/history.svelte.ts
 msgid "Not present"
 msgstr "Not present"
@@ -2064,6 +2070,7 @@ msgstr "Location"
 #: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
 msgid "Yes"
 msgstr "Yes"
 
@@ -2071,6 +2078,7 @@ msgstr "Yes"
 #: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
 msgid "No"
 msgstr "No"
 
@@ -2083,12 +2091,14 @@ msgstr "Quantity unavailable"
 #. 0: owner; 1: equipmentLabel(slot)
 #. 0: label; 1: caption(change.field)
 #. 0: name; 1: caption
+#. 0: name; 1: caption
 #. 0: name; 1: field
 #: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/inventory/i18n/history.svelte.ts
 #: src/lib/editor/pets/i18n/history.svelte.ts
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
 #: src/lib/editor/relationships/i18n/history.svelte.ts
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
@@ -2322,8 +2332,12 @@ msgid "Other seen events"
 msgstr "Other seen events"
 
 #. 0: event.id
+#. 0: quest.title
+#. 0: name
 #. 0: name
 #: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
 #: src/lib/editor/relationships/RelationshipPanel.svelte
 msgid "Remove {0}"
 msgstr "Remove {0}"
@@ -2345,6 +2359,7 @@ msgstr "No events match the current filters."
 #: src/lib/editor/character/CharacterProgression.svelte
 #: src/lib/editor/events/EventsPanel.svelte
 #: src/lib/editor/progress/RecipeCategoryEditor.svelte
+#: src/lib/editor/quests/QuestJournalPanel.svelte
 #: src/lib/editor/relationships/RelationshipPanel.svelte
 msgid "No supported farmer is available."
 msgstr "No supported farmer is available."
@@ -2654,6 +2669,7 @@ msgstr "Select an item to edit it or an empty slot to add an item. <0/>"
 #: src/lib/editor/character/i18n/errors.svelte.ts
 #: src/lib/editor/events/i18n/errors.svelte.ts
 #: src/lib/editor/progress/i18n/recipe-labels.svelte.ts
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
 #: src/lib/editor/relationships/i18n/relationships.svelte.ts
 msgid "Choose a farmer with an unambiguous saved identifier."
 msgstr "Choose a farmer with an unambiguous saved identifier."
@@ -6348,7 +6364,9 @@ msgstr "Gifts this week"
 msgid "{0} gifts this week"
 msgstr "{0} gifts this week"
 
+#. 0: quest.title
 #. 0: name
+#: src/lib/editor/quests/QuestJournalPanel.svelte
 #: src/lib/editor/relationships/RelationshipPanel.svelte
 msgid "Remove {0}?"
 msgstr "Remove {0}?"
@@ -6772,3 +6790,652 @@ msgstr "Set friendship points with {0} to {1}"
 #: src/lib/editor/relationships/i18n/history.svelte.ts
 msgid "Set weekly gifts for {0} to {1}"
 msgstr "Set weekly gifts for {0} to {1}"
+
+#. 0: title
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "{0} gold reward"
+msgstr "{0} gold reward"
+
+#. 0: title
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgctxt "Quest field"
+msgid "{0} days left"
+msgstr "{0} days left"
+
+#. 0: title
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgctxt "Quest completed"
+msgid "Completed {0}."
+msgstr "Completed {0}."
+
+#. 0: title
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Completed {0}; collect the reward in-game."
+msgstr "Completed {0}; collect the reward in-game."
+
+#. 0: followUps(done.started)
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Started {0}."
+msgstr "Started {0}."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "A Prize Ticket was added to the backpack."
+msgstr "A Prize Ticket was added to the backpack."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "No safe backpack slot was available for the Prize Ticket. Free a slot and add it from Inventory."
+msgstr "No safe backpack slot was available for the Prize Ticket. Free a slot and add it from Inventory."
+
+#. 0: followUps(done.skippedFollowUps)
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "The editor could not start {0}."
+msgstr "The editor could not start {0}."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Title, description or objective"
+msgstr "Title, description or objective"
+
+#. 0: count
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "{0} journal entry"
+msgstr "{0} journal entry"
+
+#. 0: count
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "{0} journal entries"
+msgstr "{0} journal entries"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Search quests <0/>"
+msgstr "Search quests <0/>"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Completing a journal quest"
+msgstr "Completing a journal quest"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Gold stays in the journal to collect in-game. Completion starts supported follow-ups and counts Help Wanted quests toward Prize Tickets; requested items and friendship are unchanged."
+msgstr "Gold stays in the journal to collect in-game. Completion starts supported follow-ups and counts Help Wanted quests toward Prize Tickets; requested items and friendship are unchanged."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "About quest completion"
+msgstr "About quest completion"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Journal updated"
+msgstr "Journal updated"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Some imported journal entries cannot be displayed and are preserved."
+msgstr "Some imported journal entries cannot be displayed and are preserved."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Quest notices"
+msgstr "Quest notices"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
+msgid "Reward waiting"
+msgstr "Reward waiting"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Help Wanted"
+msgstr "Help Wanted"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Secret quest"
+msgstr "Secret quest"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Quest"
+msgstr "Quest"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Collect rewards in-game"
+msgstr "Collect rewards in-game"
+
+#. 0: quest.daysLeft
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "{0} day left"
+msgstr "{0} day left"
+
+#. 0: quest.daysLeft ?? "?"
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "{0} days left"
+msgstr "{0} days left"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "No time limit"
+msgstr "No time limit"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "No quests match your search."
+msgstr "No quests match your search."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "No quests in the journal."
+msgstr "No quests in the journal."
+
+#. 0: quest.title
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "{0} quest"
+msgstr "{0} quest"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Secret"
+msgstr "Secret"
+
+#. 0: quest.friendshipReward
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "In-game reward: {0} friendship points. The editor does not grant friendship."
+msgstr "In-game reward: {0} friendship points. The editor does not grant friendship."
+
+#. 0: quest.rewardText
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Also: {0}"
+msgstr "Also: {0}"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "This completion earns a Prize Ticket, but the backpack has no safe destination. Free a slot first, or complete it and add the lost ticket manually from Inventory."
+msgstr "This completion earns a Prize Ticket, but the backpack has no safe destination. Free a slot first, or complete it and add the lost ticket manually from Inventory."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Completing this quest earns a Prize Ticket. It is added to an existing stack or empty backpack slot when possible."
+msgstr "Completing this quest earns a Prize Ticket. It is added to an existing stack or empty backpack slot when possible."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Removing this quest forfeits its uncollected reward."
+msgstr "Removing this quest forfeits its uncollected reward."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "The game does not allow this quest to be cancelled. Removing it may prevent further progress."
+msgstr "The game does not allow this quest to be cancelled. Removing it may prevent further progress."
+
+#. 0: followUps(preview.starts)
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Completion starts: {0}."
+msgstr "Completion starts: {0}."
+
+#. 0: followUps( preview.skipped, )
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Finish this quest in-game to start {0}. The editor cannot create those follow-ups."
+msgstr "Finish this quest in-game to start {0}. The editor cannot create those follow-ups."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Loading quest follow-ups…"
+msgstr "Loading quest follow-ups…"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Quest follow-ups could not be loaded. Reload the editor to try again."
+msgstr "Quest follow-ups could not be loaded. Reload the editor to try again."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Remove this quest from the journal without granting rewards or starting follow-ups."
+msgstr "Remove this quest from the journal without granting rewards or starting follow-ups."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Its uncollected reward will be forfeited."
+msgstr "Its uncollected reward will be forfeited."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "The game does not allow cancelling it; removing it may prevent further progress."
+msgstr "The game does not allow cancelling it; removing it may prevent further progress."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Undo restores it."
+msgstr "Undo restores it."
+
+#. 0: quest.title
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Complete {0}?"
+msgstr "Complete {0}?"
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Complete this quest and start its supported follow-ups in one Undo step. Gold remains in the journal to collect in-game. Requested items and friendship are unchanged."
+msgstr "Complete this quest and start its supported follow-ups in one Undo step. Gold remains in the journal to collect in-game. Requested items and friendship are unchanged."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "This completion earns a Prize Ticket, but there is no safe backpack destination. The ticket will not be added; free a slot first or add it manually afterward."
+msgstr "This completion earns a Prize Ticket, but there is no safe backpack destination. The ticket will not be added; free a slot first or add it manually afterward."
+
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "This completion earns a Prize Ticket if the backpack has room."
+msgstr "This completion earns a Prize Ticket if the backpack has room."
+
+#. 0: skipped
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+msgid "Unsupported follow-ups will not start: {0}."
+msgstr "Unsupported follow-ups will not start: {0}."
+
+#. 0: quest.title
+#. 0: name
+#: src/lib/editor/quests/QuestJournalPanel.svelte
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
+msgid "Complete {0}"
+msgstr "Complete {0}"
+
+#: src/lib/editor/quests/QuestNoticeBoard.svelte
+msgid "Selected notice"
+msgstr "Selected notice"
+
+#: src/lib/editor/quests/QuestNoticeBoard.svelte
+msgid "← Back to notices"
+msgstr "← Back to notices"
+
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgid "Status"
+msgstr "Status"
+
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgctxt "Qi order"
+msgid "Offered"
+msgstr "Offered"
+
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgid "Deadline"
+msgstr "Deadline"
+
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgctxt "Qi order"
+msgid "Active"
+msgstr "Active"
+
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgid "Board offer"
+msgstr "Board offer"
+
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgctxt "Qi order"
+msgid "Failed"
+msgstr "Failed"
+
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgctxt "Qi order"
+msgid "Unsupported"
+msgstr "Unsupported"
+
+#. 0: name
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgid "Remove offer {0}"
+msgstr "Remove offer {0}"
+
+#. 0: name
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgid "Start {0}"
+msgstr "Start {0}"
+
+#. 0: row.name
+#. 0: name
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+#: src/lib/editor/quests/i18n/qi-history.svelte.ts
+msgctxt "Cancel Qi order"
+msgid "Cancel {0}"
+msgstr "Cancel {0}"
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Qi order templates are required to edit this order."
+msgstr "Qi order templates are required to edit this order."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Imported orders without a supported template remain unchanged."
+msgstr "Imported orders without a supported template remain unchanged."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "The shared order containers are unsupported."
+msgstr "The shared order containers are unsupported."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "This order has ambiguous or unsupported saved records."
+msgstr "This order has ambiguous or unsupported saved records."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "This challenge cannot be created by this editor."
+msgstr "This challenge cannot be created by this editor."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Claim or dismiss this order in the in-game journal."
+msgstr "Claim or dismiss this order in the in-game journal."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "This order's rule state cannot be cancelled safely."
+msgstr "This order's rule state cannot be cancelled safely."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "A valid world date is required to create an order."
+msgstr "A valid world date is required to create an order."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "The board has no safely available offer slot."
+msgstr "The board has no safely available offer slot."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Choose a valid Qi order action."
+msgstr "Choose a valid Qi order action."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Could not load Qi order templates."
+msgstr "Could not load Qi order templates."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "This Qi challenge is unsupported."
+msgstr "This Qi challenge is unsupported."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "This order cannot be offered safely."
+msgstr "This order cannot be offered safely."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "A valid world date and template are required."
+msgstr "A valid world date and template are required."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "This order cannot be made active safely."
+msgstr "This order cannot be made active safely."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "This order cannot be cancelled safely."
+msgstr "This order cannot be cancelled safely."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "This active order is unavailable."
+msgstr "This active order is unavailable."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Saved special order"
+msgstr "Saved special order"
+
+#. 0: name
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Offer {0}"
+msgstr "Offer {0}"
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Start this challenge immediately, bypassing the weekly board acceptance limit. Rewards must be earned in-game."
+msgstr "Start this challenge immediately, bypassing the weekly board acceptance limit. Rewards must be earned in-game."
+
+#. 0: name
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Start this challenge immediately, bypassing the weekly board acceptance limit. {0} will be removed from the board. Rewards must be earned in-game."
+msgstr "Start this challenge immediately, bypassing the weekly board acceptance limit. {0} will be removed from the board. Rewards must be earned in-game."
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "One-week challenge"
+msgstr "One-week challenge"
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Two-week challenge"
+msgstr "Two-week challenge"
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "One-month challenge"
+msgstr "One-month challenge"
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "Three-day challenge"
+msgstr "Three-day challenge"
+
+#: src/lib/editor/quests/i18n/qi.svelte.ts
+msgid "One-day challenge"
+msgstr "One-day challenge"
+
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
+msgctxt "Quest presence"
+msgid "Not present"
+msgstr "Not present"
+
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
+msgctxt "Quest presence"
+msgid "Present"
+msgstr "Present"
+
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
+msgctxt "Quest status"
+msgid "Active"
+msgstr "Active"
+
+#. 0: name
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
+msgid "Update {0}"
+msgstr "Update {0}"
+
+#. 0: title
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
+msgid "{0} · Status"
+msgstr "{0} · Status"
+
+#. 0: title
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
+msgid "{0} · Gold reward"
+msgstr "{0} · Gold reward"
+
+#. 0: title
+#: src/lib/editor/quests/i18n/quest-history.svelte.ts
+msgid "{0} · Days left"
+msgstr "{0} · Days left"
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "This farmer's journal is unsupported."
+msgstr "This farmer's journal is unsupported."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "This quest uses an unsupported saved class."
+msgstr "This quest uses an unsupported saved class."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "This quest has an ambiguous or unsupported saved identity."
+msgstr "This quest has an ambiguous or unsupported saved identity."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "This farmer's completion stats are unsupported."
+msgstr "This farmer's completion stats are unsupported."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "This farmer's mail flags are unsupported."
+msgstr "This farmer's mail flags are unsupported."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "This quest's advertised reward cannot be updated safely."
+msgstr "This quest's advertised reward cannot be updated safely."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "The follow-up chain is too deep to complete safely."
+msgstr "The follow-up chain is too deep to complete safely."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "This quest's follow-up list is unsupported."
+msgstr "This quest's follow-up list is unsupported."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "The team's constructed-building history is unsupported."
+msgstr "The team's constructed-building history is unsupported."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "Choose a valid journal action."
+msgstr "Choose a valid journal action."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "This quest is no longer available."
+msgstr "This quest is no longer available."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "Could not load quest follow-up definitions."
+msgstr "Could not load quest follow-up definitions."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "This quest's reward cannot be edited safely."
+msgstr "This quest's reward cannot be edited safely."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "Days left must be between 1 and 99 for an unfinished timed quest."
+msgstr "Days left must be between 1 and 99 for an unfinished timed quest."
+
+#. 0: error.stat
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "The saved {0} stat is ambiguous."
+msgstr "The saved {0} stat is ambiguous."
+
+#. 0: error.stat
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "The saved {0} stat cannot be incremented safely."
+msgstr "The saved {0} stat cannot be incremented safely."
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "Unknown quest"
+msgstr "Unknown quest"
+
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "Untitled quest"
+msgstr "Untitled quest"
+
+#. 0: id
+#: src/lib/editor/quests/i18n/quest-labels.svelte.ts
+msgid "Quest #{0}"
+msgstr "Quest #{0}"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Active challenge"
+msgstr "Active challenge"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgctxt "Qi challenge"
+msgid "Completed"
+msgstr "Completed"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgctxt "Qi challenge"
+msgid "Failed"
+msgstr "Failed"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgctxt "Qi challenge"
+msgid "Unsupported"
+msgstr "Unsupported"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "On the board"
+msgstr "On the board"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Available challenge"
+msgstr "Available challenge"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Qi's orders"
+msgstr "Qi's orders"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "The Walnut Room · Shared by the farm"
+msgstr "The Walnut Room · Shared by the farm"
+
+#. 0: qiOfferCount(saved.board, definitions); 1: MAX_QI_OFFERS
+#. 0: qiOfferCount(saved.board); 1: MAX_QI_OFFERS
+#. 0: qiOfferCount(saved.board); 1: MAX_QI_OFFERS
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "{0}/{1} board offers"
+msgstr "{0}/{1} board offers"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Name, description or ID"
+msgstr "Name, description or ID"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Search Qi orders <0/>"
+msgstr "Search Qi orders <0/>"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Choose a notice to inspect its challenge."
+msgstr "Choose a notice to inspect its challenge."
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "No Qi orders match your search."
+msgstr "No Qi orders match your search."
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "No saved Qi orders match your search."
+msgstr "No saved Qi orders match your search."
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Loading Qi order templates…"
+msgstr "Loading Qi order templates…"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Qi order templates could not be loaded. Reload the editor to try again."
+msgstr "Qi order templates could not be loaded. Reload the editor to try again."
+
+#. 0: row.rewardGems; 1: qiDuration(row.duration)
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "{0} Qi Gems · {1}"
+msgstr "{0} Qi Gems · {1}"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Saved order"
+msgstr "Saved order"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Qi orders unavailable"
+msgstr "Qi orders unavailable"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Qi orders are unavailable."
+msgstr "Qi orders are unavailable."
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Qi order notices"
+msgstr "Qi order notices"
+
+#. 0: row.name
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "{0} order"
+msgstr "{0} order"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Mr. Qi's challenge"
+msgstr "Mr. Qi's challenge"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Reward"
+msgstr "Reward"
+
+#. 0: row.rewardGems
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "{0} Qi Gems"
+msgstr "{0} Qi Gems"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Duration"
+msgstr "Duration"
+
+#. 0: qiDeadline(row.dueDate)
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Deadline: {0}"
+msgstr "Deadline: {0}"
+
+#. 0: row.name
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Cancel {0}?"
+msgstr "Cancel {0}?"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Remove this active order and its progress. Existing items remain; no spent items are refunded. Applied mine difficulty is removed only when no other active order uses that rule. Undo restores the order and saved difficulty."
+msgstr "Remove this active order and its progress. Existing items remain; no spent items are refunded. Applied mine difficulty is removed only when no other active order uses that rule. Undo restores the order and saved difficulty."
+
+#. 0: row.name
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Start {0}?"
+msgstr "Start {0}?"
+
+#. 0: row.name
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Make {0} active"
+msgstr "Make {0} active"
+
+#: src/lib/editor/quests/QiOrdersPanel.svelte
+msgid "Making a challenge active bypasses the weekly acceptance limit. Progress and rewards are earned in-game."
+msgstr "Making a challenge active bypasses the weekly acceptance limit. Progress and rewards are earned in-game."

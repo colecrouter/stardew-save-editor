@@ -8,6 +8,11 @@ import {
 	type CharacterDetailsView,
 	setCharacterDetails,
 } from "./character-details.ts";
+import {
+	characterFeedback,
+	reason as issueLabel,
+} from "./i18n/errors.svelte.ts";
+import { fieldLabel, slotCount } from "./i18n/labels.svelte.ts";
 
 /** Capture the farmer selected when descriptors were built, including queued work. */
 export function createCharacterDetailsDomain(
@@ -26,7 +31,15 @@ export function createCharacterDetailsDomain(
 		const identity = `character-details:${JSON.stringify([key === "hay" || key === "walnuts" || key === "mine" ? "shared" : farmerId, key])}`;
 		return bindImmediateField(
 			model,
-			{ key: identity, label, value, available, constraints, reason },
+			{
+				key: identity,
+				formatError: characterFeedback,
+				label,
+				value,
+				available,
+				constraints,
+				reason,
+			},
 			(nextValue: T) =>
 				setCharacterDetails({ farmerId, key, value: nextValue }),
 		);
@@ -36,34 +49,38 @@ export function createCharacterDetailsDomain(
 		numbers: view.numbers.map((entry) =>
 			field(
 				entry.key,
-				entry.label,
+				fieldLabel(entry.key),
 				entry.value,
 				entry.available,
-				entry.reason,
+				issueLabel(entry.issue),
 				{ min: entry.min, max: entry.max, step: 1 },
 			),
 		),
 		wallet: view.wallet.map((entry) =>
-			field(entry.key, entry.label, entry.value, entry.available, entry.reason),
+			field(
+				entry.key,
+				fieldLabel(entry.key),
+				entry.value,
+				entry.available,
+				issueLabel(entry.issue),
+			),
 		),
 		backpack: {
 			...field<string>(
 				"backpack",
-				"Backpack capacity",
+				fieldLabel("backpack"),
 				view.backpackSize === undefined ? undefined : String(view.backpackSize),
 				view.backpackAvailable,
-				view.backpackAvailable
-					? undefined
-					: "This backpack has an unsupported saved capacity.",
+				view.backpackAvailable ? undefined : issueLabel("capacity"),
 			),
 			options: [12, 24, 36].map((size) => ({
 				value: String(size),
-				label: `${size} slots`,
+				label: slotCount(size),
 			})),
 		},
 		cancelHouse: field<boolean>(
 			"house-cancel",
-			"Cancel house upgrade",
+			fieldLabel("house-cancel"),
 			false,
 			view.houseUpgrading,
 		),

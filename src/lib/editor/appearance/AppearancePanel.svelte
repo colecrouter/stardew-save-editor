@@ -50,7 +50,10 @@
 			</aside>
 
 			<div class="dresser">
-				<section aria-label="Identity">
+				<section
+					class="identity"
+					aria-label="Identity"
+				>
 					<h2>Identity</h2>
 
 					<div class="field-grid">
@@ -156,7 +159,7 @@
 	.dresser .style-controls .field-grid {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	section[aria-label="Identity"] .field-grid {
+	.identity .field-grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 	section:first-child {
@@ -194,7 +197,7 @@
 		}
 	}
 	@media (max-width: 1000px) {
-		section[aria-label="Identity"] .field-grid {
+		.identity .field-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 		.dresser {
@@ -237,7 +240,7 @@
 		}
 	}
 	@media (max-width: 380px) {
-		section[aria-label="Identity"] .field-grid {
+		.identity .field-grid {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.field-grid,

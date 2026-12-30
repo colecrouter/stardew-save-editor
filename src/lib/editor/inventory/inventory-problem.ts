@@ -12,6 +12,8 @@ export type InventoryProblem =
 	| { kind: "incompatible"; slot: EquipmentSlot }
 	| {
 			kind:
+				| "resizeUnsupported"
+				| "resizeOccupied"
 				| "quality"
 				| "settings"
 				| "property"

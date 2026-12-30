@@ -2,6 +2,7 @@ import { fireEvent, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import type { SaveDocument } from "../../src/lib/editor/session/domain";
+import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
 import {
 	requireArray,
 	requireInstance,
@@ -380,4 +381,57 @@ describe("character progression controls", () => {
 			await opened.dispose();
 		}
 	});
+});
+
+it("keeps the selected profession and its saved IDs stable across language changes and Review", async () => {
+	const opened = await open((save) => {
+		rawFarmer(save)["professions"] = [99, 1, 4];
+	});
+	const { page, model } = opened;
+	try {
+		// Tiller owns Artisan. The two IDs must be removed together, leaving
+		// the unknown profession in both the save and its comparison.
+		const tiller = page.getByRole("checkbox", { name: "Tiller" });
+		activeLanguage.set("fr");
+		expect(await page.findByRole("checkbox", { name: "Cultivateur" })).toBe(
+			tiller,
+		);
+		expect(
+			page.getByRole("spinbutton", { name: /Agriculture.*XP/ }),
+		).toBeTruthy();
+		await fireEvent.click(tiller);
+		await committed(async () =>
+			expect(
+				rawFarmer((await model.snapshot()).document)["professions"],
+			).toEqual([99]),
+		);
+		await fireEvent.click(
+			page.getByRole("link", { name: "Vérifier les modifications" }),
+		);
+		await fireEvent.click(
+			await page.findByText("Historique des modifications", {
+				selector: "summary",
+			}),
+		);
+		const heading = await page.findByText(/Retirer.*Cultivateur/, {
+			selector: "strong",
+		});
+		expect(
+			await page.findByRole("cell", {
+				name: "Profession inconnue 99, Cultivateur, Artisan",
+			}),
+		).toBeTruthy();
+		activeLanguage.set("en");
+		await waitFor(() => expect(heading.textContent).toBe("Remove Tiller"));
+		await fireEvent.click(page.getByRole("button", { name: "Undo" }));
+		await page.findByText(/Undid: Remove Tiller/);
+		activeLanguage.set("fr");
+		await fireEvent.click(
+			await page.findByRole("button", { name: "Rétablir" }),
+		);
+		await page.findByText(/Modification rétablie.*Retirer.*Cultivateur/);
+	} finally {
+		activeLanguage.set("en");
+		await opened.dispose();
+	}
 });

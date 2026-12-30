@@ -969,6 +969,7 @@ export function makeInventoryEdits(
 				)
 			)
 				return yield* new BackpackItemInvalid({
+					problem: { kind: "resizeUnsupported" },
 					message:
 						"Choose a supported backpack with matching saved capacity and slots.",
 				});
@@ -976,6 +977,7 @@ export function makeInventoryEdits(
 			// item, retains its position until the user explicitly moves or removes it.
 			if (owner.slots.slice(size).some((slot) => slot !== null))
 				return yield* new BackpackItemInvalid({
+					problem: { kind: "resizeOccupied" },
 					message:
 						"Empty the backpack's last slots before shrinking it; slots with extra saved data must be preserved.",
 				});

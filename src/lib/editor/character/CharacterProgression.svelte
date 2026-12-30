@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { activeLanguage } from "../../i18n/active-language.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
@@ -63,7 +64,7 @@
 						<div
 							class="level-blocks"
 							role="img"
-							aria-label={`${skill.label} level ${skill.level ?? "unavailable"} of 10`}
+							aria-label={`${skill.label} level ${skill.level ?? "—"} of 10`}
 						>
 							{#each Array.from({ length: 10 }, (_, index) => index) as index (index)}
 								<span
@@ -137,7 +138,7 @@
 
 					<p class="hint">
 						{character.mastery.spent} claimed. {character.mastery.minXp
-							? `Keep at least ${character.mastery.minXp.toLocaleString("en-US")} XP for existing claims.`
+							? `Keep at least ${character.mastery.minXp.toLocaleString($activeLanguage)} XP for existing claims.`
 							: "No mastery claims recorded."}
 					</p>
 				{:else}

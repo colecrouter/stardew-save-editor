@@ -1,7 +1,10 @@
 import { Context, Data, Effect, Schema } from "effect";
 
+import { appearanceReviewSchema } from "../appearance/appearance-review.ts";
 import { calendarReviewSchema } from "../calendar/calendar-review.ts";
+import { characterReviewSchema } from "../character/character-review.ts";
 import { eventReviewSchema } from "../events/event-review.ts";
+import { farmReviewSchema } from "../farm/farm-review.ts";
 import { farmerReviewSchema } from "../farmers/farmer-review.ts";
 import { inventoryReviewSchema } from "../inventory/inventory-review.ts";
 import { petReviewSchema } from "../pets/pet-review.ts";
@@ -9,6 +12,9 @@ import { petReviewSchema } from "../pets/pet-review.ts";
 // The same schema checks incoming annotations and determines which
 // descriptions the presentation layer must handle.
 const descriptionSchema = Schema.Union([
+	farmReviewSchema,
+	characterReviewSchema,
+	appearanceReviewSchema,
 	calendarReviewSchema,
 	inventoryReviewSchema,
 	eventReviewSchema,

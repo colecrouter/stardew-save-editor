@@ -9,7 +9,6 @@ import { farmers } from "../farmers/saved-farmers.ts";
 import type { InventoryLocation } from "../inventory/equipment.ts";
 import type { InventorySlotRequest } from "../inventory/inventory-lifecycle.ts";
 import type { InventoryMoveRequest } from "../inventory/inventory-movement.ts";
-import type { InventoryReview } from "../inventory/inventory-review.ts";
 import {
 	applyInventoryMutation,
 	type InventoryIdentityState,
@@ -57,6 +56,7 @@ import {
 import { applyFarmSoilEdit, type EditFarmSoil } from "../locations/soil.ts";
 import { MutationError } from "./mutation-error.ts";
 import { record, samePlainData, savedScalarId } from "./plain-data.ts";
+import type { ReviewMetadata } from "./transaction-annotations.ts";
 
 export { MutationError } from "./mutation-error.ts";
 
@@ -174,7 +174,7 @@ export interface Change {
 /** Staged operation metadata. Preparation creates it; publication may still fail or be cancelled. */
 export interface OperationChange {
 	intent: ResolvedMutation;
-	description?: InventoryReview;
+	description?: NonNullable<ReviewMetadata["description"]>;
 	label: string;
 	review: "standalone" | "compact";
 	changes: Change[];
@@ -212,7 +212,7 @@ export function applyResult(
 	{
 		label: string;
 		review: OperationChange["review"];
-		description?: InventoryReview;
+		description?: NonNullable<ReviewMetadata["description"]>;
 		inventory?: InventoryIdentityState | undefined;
 	},
 	MutationError
@@ -254,6 +254,8 @@ export function applyResult(
 			return Result.fail(new MutationError("Farm name is empty"));
 		for (const farmer of farmers(document)) farmer.farmName = mutation.value;
 		return Result.succeed({
+			// Legacy commands keep the same display facts as the settings panel.
+			description: { kind: "farm-edit", change: { name: mutation.value } },
 			label: `Rename farm to ${mutation.value}`,
 			review: "standalone",
 		});
@@ -276,6 +278,13 @@ export function applyResult(
 		return Result.fail(new MutationError("Money must be a nonnegative int32"));
 	farmer.money = mutation.value;
 	return Result.succeed({
+		// Preserve the name at the time of the edit, including a missing name.
+		description: {
+			kind: "character-edit",
+			field: "money",
+			value: mutation.value,
+			...(typeof farmer.name === "string" && { farmer: farmer.name }),
+		},
 		label: `Set ${farmer.name}'s money`,
 		review: "standalone",
 	});

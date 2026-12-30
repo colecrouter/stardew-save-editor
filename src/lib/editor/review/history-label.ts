@@ -1,5 +1,8 @@
+import { appearanceHistory } from "../appearance/i18n/history.svelte.ts";
 import { calendarHistory } from "../calendar/i18n/history.svelte.ts";
+import { characterHistory } from "../character/i18n/history.svelte.ts";
 import { eventHistory } from "../events/i18n/history.svelte.ts";
+import { farmHistory } from "../farm/i18n/history.svelte.ts";
 import { farmerHistory } from "../farmers/i18n/history.svelte.ts";
 import {
 	inventoryHistory,
@@ -16,6 +19,9 @@ import {
 export function operationLabel(operation: ReviewMetadata, names: Names) {
 	const detail = operation.description;
 	if (!detail) return operation.label;
+	if (detail.kind === "farm-edit") return farmHistory(detail);
+	if (detail.kind === "character-edit") return characterHistory(detail);
+	if (detail.kind === "appearance-edit") return appearanceHistory(detail);
 	if (detail.kind === "event-edit") return eventHistory(detail);
 	if (detail.kind === "farmer-edit") return farmerHistory(detail);
 	if (detail.kind === "pet-edit") return petHistory(detail);

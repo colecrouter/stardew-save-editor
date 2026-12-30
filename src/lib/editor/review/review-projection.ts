@@ -1,4 +1,5 @@
 import { readAppearances } from "../appearance/appearance-operations.ts";
+import { appearanceReviewFields } from "../appearance/appearance-review.ts";
 import {
 	type CalendarViewState,
 	readCalendarView,
@@ -6,6 +7,7 @@ import {
 import { formatDate, weatherLabel } from "../calendar/calendar.ts";
 import { professionDefinitions } from "../character/character-data.ts";
 import { readCharacters } from "../character/character-operations.ts";
+import { characterRecord } from "../character/character-review.ts";
 import {
 	type CommunityRequirementView,
 	readCommunity,
@@ -43,6 +45,10 @@ import { projectInventoryReview } from "./review-inventory.ts";
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
 interface ReviewRecord {
+	// Retain each feature's field identities alongside technical captions.
+	readonly appearanceFields?: ReturnType<typeof appearanceReviewFields>;
+	readonly character?: ReturnType<typeof characterRecord>;
+	readonly farmFields?: ReadonlyMap<string, keyof FarmSettings>;
 	// Source identities and raw roles keep comparisons independent of locale.
 	readonly eventId?: string;
 	readonly farmerHost?: boolean;
@@ -76,6 +82,14 @@ const farmLabels = {
 	monsters: "Monsters at night",
 	mineRewards: "Mine rewards",
 } satisfies Record<keyof FarmSettings, string>;
+// Farm settings use a fixed set of keys. Resolve the report's labels once
+// so the UI can format each field using its original domain key.
+const farmFields = new Map<string, keyof FarmSettings>();
+for (const key of Object.keys(farmLabels)) {
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- farmLabels is a closed literal checked against every FarmSettings key.
+	const field = key as keyof FarmSettings;
+	farmFields.set(farmLabels[field], field);
+}
 const farmPaths = {
 	name: ["/SaveGame/player/farmName"],
 	profitPercent: ["/SaveGame/player/difficultyModifier"],
@@ -143,6 +157,7 @@ const definitions = {
 			return [
 				{
 					key: "farm",
+					farmFields,
 					subject: "Farm",
 					label: "Farm settings",
 					fields: Object.fromEntries(
@@ -214,13 +229,15 @@ const definitions = {
 						key: owner.farmerId,
 						subject: owner.name,
 						label: "Character",
+						character: characterRecord(owner),
 						fields: {
 							Gold: typeof raw?.money === "number" ? raw.money : undefined,
 							...Object.fromEntries(
-								owner.details.numbers.map((field) => [
-									field.label,
-									field.value,
-								]),
+								// Gold already claims the farmer's money path above. The
+								// Current funds control edits that same value.
+								owner.details.numbers
+									.filter((field) => field.key !== "money")
+									.map((field) => [field.label, field.value]),
 							),
 							...Object.fromEntries(
 								owner.details.wallet.map((field) => [
@@ -561,6 +578,7 @@ const definitions = {
 						key: owner.farmerId,
 						subject: owner.name,
 						label: "Appearance",
+						appearanceFields: appearanceReviewFields(owner),
 						fields: {
 							Name: owner.texts.name.value,
 							"Favorite thing": owner.texts.favorite.value,
@@ -674,6 +692,7 @@ function compareRecords(
 				_tag: b ? "EntityAdded" : "EntityRemoved",
 				subject: target.subject,
 				// A removed record supplies its own identity even after its slot is gone.
+				...(target.appearanceFields && { appearance: true as const }),
 				...(target.pet && { pet: target.pet }),
 				...(target.eventId !== undefined && { eventId: target.eventId }),
 				...(target.farmerHost !== undefined && {
@@ -694,9 +713,26 @@ function compareRecords(
 			const previous = a.fields[label] ?? null,
 				current = b.fields[label] ?? null;
 			if (previous === current) continue;
+			// Preserve raw profession IDs for locale-specific comparisons.
+			// Resolve the changed field only after pairing the same farmer.
+			const appearance = b.appearanceFields?.[label];
+			const farmField = b.farmFields?.get(label);
 			changes.push({
 				_tag: "FieldChanged",
 				...calendarPair(a, b, label),
+				...(appearance !== undefined && { appearance }),
+				...(farmField !== undefined && { farmField }),
+				...(b.character &&
+					a.character && {
+						character: {
+							field: b.character.fields[label] ?? label,
+							// Only profession rows need the underlying IDs.
+							...(label === "Professions" && {
+								before: a.character.professions,
+								after: b.character.professions,
+							}),
+						},
+					}),
 				// Pair on the stable record key. Only the field being compared
 				// determines how to display its original and current values.
 				...(b.pet &&

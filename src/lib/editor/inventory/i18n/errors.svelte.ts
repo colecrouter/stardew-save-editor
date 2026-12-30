@@ -40,6 +40,10 @@ export function inventoryFeedback(
 			return `Enter a quantity from ${problem.minimum} to ${problem.maximum}.`;
 		case "incompatible":
 			return `This item cannot go in the ${equipmentLabel(problem.slot).toLowerCase()} slot.`;
+		case "resizeUnsupported":
+			return "Choose a supported backpack with matching saved capacity and slots.";
+		case "resizeOccupied":
+			return "Empty the backpack's last slots before shrinking it; slots with extra saved data must be preserved.";
 		case "quality":
 			return "Choose a supported item quality.";
 		case "settings":

@@ -1,6 +1,9 @@
 import type { JsonPatch } from "effect";
 
+import type { AppearanceChange } from "../appearance/appearance-operations.ts";
 import type { GameDate } from "../calendar/calendar.ts";
+import type { CharacterComparison } from "../character/character-review.ts";
+import type { FarmSettings } from "../farm/farm-operations.ts";
 import type { PetComparison } from "../pets/pet-review.ts";
 import type { InventoryReviewChange } from "./review-inventory.ts";
 
@@ -38,6 +41,9 @@ export interface FieldReviewChange {
 	readonly farmerField?: "Role" | "Home";
 	readonly farmerRole?: { readonly before: boolean; readonly after: boolean };
 	readonly calendar?: CalendarComparison;
+	readonly appearance?: AppearanceChange["kind"];
+	readonly character?: CharacterComparison;
+	readonly farmField?: keyof FarmSettings;
 	readonly _tag: "FieldChanged";
 	readonly subject: string;
 	readonly label: string;
@@ -46,6 +52,7 @@ export interface FieldReviewChange {
 	readonly after: ReviewValue;
 }
 export interface EntityReviewChange {
+	readonly appearance?: true;
 	readonly pet?: PetComparison;
 	readonly eventId?: string;
 	readonly farmerHost?: boolean;

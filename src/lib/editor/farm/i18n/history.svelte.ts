@@ -1,6 +1,4 @@
-import { fromStore } from "svelte/store";
-
-import { activeLanguage } from "../../../i18n/active-language.ts";
+import { activeLanguage } from "../../../i18n/language.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -13,7 +11,6 @@ import {
 import type { FarmReview } from "../farm-review.ts";
 import { fieldCaption, rewardCaption } from "./labels.svelte.ts";
 
-const language = fromStore(activeLanguage);
 const labels = $derived({
 	title: "Farm settings",
 	farm: "Farm",
@@ -28,7 +25,7 @@ export function farmTitle() {
 
 // Keep the original display unit and enough precision for fractional margins.
 function percent(value: number) {
-	return value.toLocaleString(language.current, {
+	return value.toLocaleString(activeLanguage.current, {
 		maximumSignificantDigits: 15,
 	});
 }

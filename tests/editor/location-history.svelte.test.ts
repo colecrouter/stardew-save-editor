@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
@@ -71,7 +71,7 @@ it("translates the accepted map selections together without splitting a batch on
 		const second = page.getByText("Remove 2 farm obstacles", {
 			selector: "li",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(heading.textContent).toBe(
 				"Retrait du revêtement sur 1 case; Retrait de 2 obstacles de la ferme",
@@ -102,7 +102,7 @@ it("translates the accepted map selections together without splitting a batch on
 		expect((await opened.model.snapshot()).document).toEqual(after.document);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

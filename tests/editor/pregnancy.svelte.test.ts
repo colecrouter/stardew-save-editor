@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 import { pregnancyError } from "../../src/lib/editor/family/i18n/pregnancy.svelte.ts";
 import { readPregnancy } from "../../src/lib/editor/family/pregnancy-data.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
@@ -64,16 +64,16 @@ it("edits a spouse pregnancy with exact Undo/Redo and leaves other farmers uncha
 		const message =
 			"Choose a valid pregnancy change and a positive whole number of days.";
 		await page.findByText(message);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByText(/Choisissez une modification valide de la grossesse/);
 		expect(days.getAttribute("aria-invalid")).toBe("true");
 		expect(pregnancyError({ message })).toBe(message);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await page.findByText(message);
 		await fireEvent.input(days, { target: { value: "12" } });
 		expect(days.getAttribute("aria-invalid")).not.toBe("true");
 		// Switching languages mid-gesture must preserve the same field and edit.
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(
 			await page.findByRole("spinbutton", { name: "Jours avant la naissance" }),
 		).toBe(days);
@@ -91,7 +91,7 @@ it("edits a spouse pregnancy with exact Undo/Redo and leaves other farmers uncha
 		expect(committed.document.SaveGame.farmhands).toEqual(
 			document.SaveGame.farmhands,
 		);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.model.commands.undo();
 		await waitFor(() =>
 			expect(
@@ -111,7 +111,7 @@ it("edits a spouse pregnancy with exact Undo/Redo and leaves other farmers uncha
 		const entries = await page.findAllByText("Set Abigail baby due date", {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(entries[0]?.textContent).toContain(
 				"Fixer la date de naissance du bébé avec Abigail",
@@ -119,7 +119,7 @@ it("edits a spouse pregnancy with exact Undo/Redo and leaves other farmers uncha
 		);
 		expect(await page.findByText("Date de naissance prévue")).toBeTruthy();
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		page.unmount();
 		await opened.close();
 	}

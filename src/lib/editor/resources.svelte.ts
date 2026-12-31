@@ -1,7 +1,6 @@
 import { createContext } from "svelte";
-import { fromStore, type Readable } from "svelte/store";
 
-import { activeLanguage } from "$lib/i18n/active-language.ts";
+import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 import type { EditorLocale } from "$lib/i18n/languages.ts";
 
 import { itemDescriptionsResource } from "./inventory/item-descriptions.ts";
@@ -17,8 +16,8 @@ import { villagerDescriptions } from "./relationships/villager-descriptions.ts";
 // imports remain cached independently of the lifetime of this editor.
 export class Resources {
 	readonly #selection;
-	constructor(language: Readable<EditorLocale>) {
-		this.#selection = fromStore(language);
+	constructor(language: { readonly current: EditorLocale }) {
+		this.#selection = language;
 	}
 	get language() {
 		return this.#selection.current;
@@ -89,7 +88,7 @@ export class Resources {
 
 const [resources, setResources, hasResources] = createContext<Resources>();
 
-export function provideResources(language: Readable<EditorLocale>) {
+export function provideResources(language: { readonly current: EditorLocale }) {
 	return setResources(new Resources(language));
 }
 

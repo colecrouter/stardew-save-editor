@@ -7,7 +7,7 @@ import {
 	rollTrinket,
 } from "../../src/lib/editor/inventory/TrinketStats";
 import type { SaveDocument } from "../../src/lib/editor/session/domain";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import { catalogFixture, editorFixture } from "../helpers/fixtures/document.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
@@ -377,7 +377,7 @@ describe("item property controls", () => {
 			// Translating the options must leave the saved variant and the native
 			// string-to-number mapping intact, even when edited in French.
 			const originalVariant = color.value;
-			activeLanguage.set("fr");
+			await activeLanguage.activate("fr");
 			expect(
 				await opened.page.findByRole("combobox", { name: "Couleur" }),
 			).toBe(color);
@@ -408,7 +408,7 @@ describe("item property controls", () => {
 					),
 				).toMatchObject({ kind: "FrogEgg", variant: Number(target) });
 			});
-			activeLanguage.set("en");
+			await activeLanguage.activate("en");
 			expect(await opened.page.findByRole("combobox", { name: "Color" })).toBe(
 				color,
 			);
@@ -423,7 +423,7 @@ describe("item property controls", () => {
 			).toBeNull();
 			expect((await opened.model.snapshot()).document).toEqual(before);
 		} finally {
-			activeLanguage.set("en");
+			await activeLanguage.activate("en");
 			await opened.dispose();
 		}
 	});

@@ -6,7 +6,7 @@ import {
 	readRecipes,
 	setRecipe,
 } from "../../src/lib/editor/progress/recipe-operations.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
@@ -260,7 +260,7 @@ it("keeps translated recipe searches and distinguishes missing counts in Review"
 	const { page, model, hostId } = opened;
 	try {
 		const count = page.getByRole("spinbutton", { name: "Fried Egg cooked" });
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(
 			await page.findByRole("spinbutton", {
 				name: /Plats préparés.*Oeuf sur le plat/,
@@ -270,7 +270,7 @@ it("keeps translated recipe searches and distinguishes missing counts in Review"
 			name: "Rechercher une recette",
 		});
 		await fireEvent.input(search, { target: { value: "œuf sur le plat" } });
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		expect(
 			await page.findByRole("spinbutton", { name: "Fried Egg cooked" }),
 		).toBe(count);
@@ -293,7 +293,7 @@ it("keeps translated recipe searches and distinguishes missing counts in Review"
 				value: false,
 			}),
 		);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await fireEvent.click(
 			await page.findByRole("link", { name: "Vérifier les modifications" }),
 		);
@@ -316,19 +316,19 @@ it("keeps translated recipe searches and distinguishes missing counts in Review"
 				name: /Objets fabriqués.*Modded Torch.*17 Non enregistré/,
 			}),
 		).toBeTruthy();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await waitFor(() =>
 			expect(heading.textContent).toBe("Reset Fried Egg cooked count"),
 		);
 		await fireEvent.click(page.getByRole("button", { name: "Undo" }));
 		await page.findByText(/Undid: Forget Modded Torch/);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await fireEvent.click(
 			await page.findByRole("button", { name: "Rétablir" }),
 		);
 		await page.findByText(/Modification rétablie.*Oublier.*Modded Torch/);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });

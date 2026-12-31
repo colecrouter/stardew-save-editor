@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 
 import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
 import { relationshipError } from "../../src/lib/editor/relationships/i18n/relationships.svelte.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -244,7 +244,7 @@ it("retains the active gift search and rejected friendship across a language cha
 		const diagnostic =
 			"Abigail currently supports at most 2249 friendship points.";
 		await page.findByText(diagnostic);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByText(
 			"Pour Abigail, la limite actuelle est de 2249 points d’amitié.",
 		);
@@ -274,7 +274,7 @@ it("retains the active gift search and rejected friendship across a language cha
 		expect(
 			await page.findByRole("spinbutton", { name: "Points avec Abigail" }),
 		).toBe(points);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		expect(
 			await page.findByRole("spinbutton", { name: "Abigail points" }),
 		).toBe(points);
@@ -295,7 +295,7 @@ it("retains the active gift search and rejected friendship across a language cha
 			{ selector: "strong" },
 		);
 		const difference = await page.findByText("Abigail · Friendship points");
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() => {
 			expect(entry.textContent).toContain(
 				"Fixer les points d’amitié avec Abigail à 200",
@@ -304,7 +304,7 @@ it("retains the active gift search and rejected friendship across a language cha
 		});
 		expect((await opened.model.snapshot()).entries).toHaveLength(1);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		page.unmount();
 		await opened.close();
 	}

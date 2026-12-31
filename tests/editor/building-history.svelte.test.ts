@@ -6,7 +6,7 @@ import {
 	setAnimal,
 	setGreenhouseRepaired,
 } from "../../src/lib/editor/farm/building-operations.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { COOP_ID } from "../helpers/animalBuildings.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -77,7 +77,7 @@ it("translates building history and net changes while keeping player names liter
 			selector: "strong",
 		});
 		await page.findByText("Adopt Barn (White Chicken)", { selector: "strong" });
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(original.textContent).toBe("Amitié avec Dot définie sur 725"),
 		);
@@ -106,7 +106,7 @@ it("translates building history and net changes while keeping player names liter
 		await page.findByText("Coop · Amitié");
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

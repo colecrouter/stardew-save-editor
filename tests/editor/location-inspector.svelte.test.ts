@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { farmSeedsResource } from "../../src/lib/editor/locations/farm-seeds.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { buildingSpritesResource } from "../../src/lib/ui/art/building-sprites.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -335,7 +335,7 @@ it("keeps the keyboard cursor on its saved tile while map announcements change l
 		const map = await page.findByRole("application", { name: "Farm map" });
 		map.focus();
 		await page.findByText("Tile 4, 4. Wood.");
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByText("Case 4, 4. Bois.");
 		expect(page.getByRole("combobox", { name: "Lieu" })).toBeTruthy();
 		expect(page.getByRole("application", { name: "Carte de la ferme" })).toBe(
@@ -350,11 +350,11 @@ it("keeps the keyboard cursor on its saved tile while map announcements change l
 		await page.findByText("Case 5, 4. Unknown object.");
 		await fireEvent.keyDown(map, { key: "ArrowRight" });
 		await page.findByText("Case 6, 4. Herbe.");
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await page.findByText("Tile 6, 4. Grass.");
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });
@@ -374,7 +374,7 @@ it("keeps the placement choice and search draft when the building catalog change
 		});
 		const coop = panel.getByRole("button", { name: "Coop" });
 		await fireEvent.click(coop);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(
 			await panel.findByRole("button", { name: "Poulailler", pressed: true }),
 		).toBe(coop);
@@ -385,7 +385,7 @@ it("keeps the placement choice and search draft when the building catalog change
 		expect(
 			panel.getByRole("button", { name: "Poulailler", pressed: true }),
 		).toBe(coop);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await page.findByRole("application", { name: "Farm map" });
 		expect(panel.getByDisplayValue("Poulailler")).toBe(search);
 		await fireEvent.input(search, { target: { value: "" } });
@@ -394,7 +394,7 @@ it("keeps the placement choice and search draft when the building catalog change
 		).toBeTruthy();
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

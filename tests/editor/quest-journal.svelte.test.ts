@@ -7,7 +7,7 @@ import {
 	type QuestDefinitions,
 	storyQuestsResource,
 } from "../../src/lib/editor/quests/story-quests.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { renderTestWorkspace } from "./workspace.ts";
@@ -190,11 +190,11 @@ it("confirms completion, reports a lost Prize Ticket and restores all consequenc
 		);
 		// Re-render the receipt from the completed operation. Switching
 		// language must never issue the reward a second time.
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByText(
 			/Aucun emplacement sûr n’était disponible dans le sac à dos pour le ticket gagnant/,
 		);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		const after = await model.snapshot();
 		expect(after.entries).toHaveLength(1);
 		expect(
@@ -208,7 +208,7 @@ it("confirms completion, reports a lost Prize Ticket and restores all consequenc
 		await model.commands.undo();
 		expect((await model.snapshot()).document).toEqual(before.document);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });
@@ -304,7 +304,7 @@ it("keeps a French search, rejected edit and corrected reward through language s
 		const reward = page.getByRole("spinbutton", {
 			name: "Raising Animals gold reward",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(
 			await page.findByRole("spinbutton", {
 				name: /Récompense en or.*Élevage/,
@@ -322,7 +322,7 @@ it("keeps a French search, rejected edit and corrected reward through language s
 		expect(questFeedback(new Error("Choose a valid journal action."))).toBe(
 			"Choose a valid journal action.",
 		);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await page.findByText("Choose a valid journal action.");
 		expect(reward.getAttribute("aria-invalid")).toBe("true");
 		expect(
@@ -338,7 +338,7 @@ it("keeps a French search, rejected edit and corrected reward through language s
 			moneyReward: 250,
 		});
 		await waitFor(() => expect(reward.getAttribute("aria-invalid")).toBeNull());
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await fireEvent.click(
 			await page.findByRole("link", { name: "Vérifier les modifications" }),
 		);
@@ -353,19 +353,19 @@ it("keeps a French search, rejected edit and corrected reward through language s
 		await page.findByRole("row", {
 			name: /Élevage · Récompense en or.*100 250/,
 		});
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await waitFor(() =>
 			expect(heading.textContent).toBe("Update Raising Animals"),
 		);
 		await fireEvent.click(page.getByRole("button", { name: "Undo" }));
 		await page.findByText(/Undid: Update Raising Animals/);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await fireEvent.click(
 			await page.findByRole("button", { name: "Rétablir" }),
 		);
 		await page.findByText(/Modification rétablie.*Modifier Élevage/);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });

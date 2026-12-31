@@ -1,6 +1,4 @@
-import { fromStore } from "svelte/store";
-
-import { activeLanguage } from "../../../i18n/active-language.ts";
+import { activeLanguage } from "../../../i18n/language.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -13,7 +11,6 @@ import {
 import type { CharacterReview } from "../character-review.ts";
 import { fieldLabel, professionLabel } from "./labels.svelte.ts";
 
-const language = fromStore(activeLanguage);
 const labels = $derived({
 	title: "Character",
 	yes: "Yes",
@@ -29,7 +26,7 @@ function display(value: ReviewValue) {
 	if (value === null) return "—";
 	if (typeof value === "boolean") return value ? labels.yes : labels.no;
 	return typeof value === "number"
-		? value.toLocaleString(language.current)
+		? value.toLocaleString(activeLanguage.current)
 		: value;
 }
 export function characterHistory({ field, value, farmer }: CharacterReview) {

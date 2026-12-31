@@ -1,7 +1,6 @@
 import { configure } from "@testing-library/svelte";
 
-import { prepareLanguage } from "$lib/i18n/catalogs/prepare.ts";
-import { languages } from "$lib/i18n/languages.ts";
+import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 
 import { testTimeouts } from "./timeouts.ts";
 
@@ -9,5 +8,5 @@ import { testTimeouts } from "./timeouts.ts";
 // budget. This covers waitFor and findBy queries without per-call options.
 configure({ asyncUtilTimeout: testTimeouts.assertion });
 
-// Isolated components bypass the app layout and switch stores synchronously.
-await Promise.all(languages.map(prepareLanguage));
+// Standalone components bypass the root layout. Load only their initial locale.
+await activeLanguage.activate("en");

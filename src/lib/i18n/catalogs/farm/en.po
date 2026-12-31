@@ -514,7 +514,7 @@ msgstr "Rename {0} to {1}"
 msgid "Set friendship with {0} to {1}"
 msgstr "Set friendship with {0} to {1}"
 
-#. 0: name; 1: change.value.toLocaleString(language.current)
+#. 0: name; 1: change.value.toLocaleString(activeLanguage.current)
 #: src/lib/editor/farm/i18n/building-history.svelte.ts
 msgid "Set days owned for {0} to {1}"
 msgstr "Set days owned for {0} to {1}"

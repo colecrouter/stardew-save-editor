@@ -1,7 +1,5 @@
-import { fromStore } from "svelte/store";
-
 import { ObjectCategory } from "$lib/game/item-constants.ts";
-import { activeLanguage } from "$lib/i18n/active-language.ts";
+import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 import { localizedTable } from "$lib/i18n/resources.svelte.ts";
 
 import { qualityLabel } from "../../inventory/i18n/labels.svelte.ts";
@@ -13,7 +11,6 @@ import { CCRoom } from "../communityCenterData.ts";
 
 // Bundle definitions store internal names. Keep custom names and unavailable
 // translations visible verbatim, even while a French resource is loading.
-const language = fromStore(activeLanguage);
 
 export const bundleNames = localizedTable(
 	{
@@ -35,7 +32,7 @@ export function bundleItemName(
 	return displayItemName(item, names);
 }
 export function goldPrice(amount: number) {
-	return /* @wc-include */ `${amount.toLocaleString(language.current)}g`;
+	return /* @wc-include */ `${amount.toLocaleString(activeLanguage.current)}g`;
 }
 export function bundleQuality(value: number) {
 	return value === 0 || value === 1 || value === 2 || value === 4

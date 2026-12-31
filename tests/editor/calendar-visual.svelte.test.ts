@@ -8,7 +8,7 @@ import {
 	setCalendarWeather,
 } from "../../src/lib/editor/calendar/calendar-operations.ts";
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -159,7 +159,7 @@ it("keeps the staged day while translating events, weather and the committed dat
 		await fireEvent.click(page.getByRole("link", { name: "Date and weather" }));
 		const egg = await page.findByRole("button", { name: /^13:.*Egg Festival/ });
 		await fireEvent.click(egg);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(
 			await page.findByRole("button", { name: /^13:.*Fête des œufs/ }),
 		).toBe(egg);
@@ -181,7 +181,7 @@ it("keeps the staged day while translating events, weather and the committed dat
 			13,
 		);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		page.unmount();
 		await opened.close();
 	}
@@ -205,7 +205,7 @@ it("translates retained Calendar operations and undoes a weather group as one ed
 		const first = await page.findByText(/^Set date to .*Spring 6, Year 1/, {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(first.textContent).toContain("6 Printemps, année 1"),
 		);
@@ -226,7 +226,7 @@ it("translates retained Calendar operations and undoes a weather group as one ed
 		expect(group.queryByText("Annulée")).toBeNull();
 		expect((await opened.model.snapshot()).entries).toHaveLength(3);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		page.unmount();
 		await opened.close();
 	}

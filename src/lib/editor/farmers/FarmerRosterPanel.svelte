@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Result } from "effect";
 
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -155,7 +155,9 @@
 						{#if farmer.moneyEarned !== undefined}
 							<div>
 								<dt>Lifetime earnings</dt>
-								<dd>{farmer.moneyEarned.toLocaleString($activeLanguage)}g</dd>
+								<dd>
+									{farmer.moneyEarned.toLocaleString(activeLanguage.current)}g
+								</dd>
 							</div>
 						{/if}
 					</dl>

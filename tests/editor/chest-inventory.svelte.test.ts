@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
@@ -444,7 +444,7 @@ it("finds a built-in fridge by its translated name and retains the saved locatio
 	const page = render(BackpackHarness, { model: opened.model });
 	await page.findAllByRole("button", { name: /^Slot \d+:/ });
 	try {
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await fireEvent.input(
 			await page.findByRole("searchbox", { name: "Rechercher un coffre" }),
 			{ target: { value: "réfrigérateur" } },
@@ -453,7 +453,7 @@ it("finds a built-in fridge by its translated name and retains the saved locatio
 			page.getByRole("option", { name: "Maison de ferme - Réfrigérateur" }),
 		).toBeTruthy();
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		page.unmount();
 		await opened.close();
 	}

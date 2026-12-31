@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -31,7 +31,7 @@ it("reassigns farmers with keyboard buttons and native dragging while preserving
 		// Reassignment in French must still promote the original guest, even
 		// when a language change occurs while the action is focused.
 		up.focus();
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(await page.findByRole("button", { name: "Monter Guest" })).toBe(up);
 		await fireEvent.click(up);
 		await waitFor(async () =>
@@ -45,7 +45,7 @@ it("reassigns farmers with keyboard buttons and native dragging while preserving
 				opened.model.atomBindings.selectedFarmerId,
 			),
 		).toBe("123456789");
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await page.findByRole("button", { name: "Move Guest up" });
 		expect(
 			requireInstance(
@@ -102,7 +102,7 @@ it("reassigns farmers with keyboard buttons and native dragging while preserving
 		).toBe("123456789");
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

@@ -16,8 +16,9 @@ messages to shared code to deduplicate translations. Even within a feature,
 default to distinct contexts for independent controls or grammatical roles.
 
 When adding a feature, register its presentation files under one owner in
-`wuchale.config.ts`. Add `<feature>.loader.svelte.ts` beside the other loader
-entry points, binding the shared runtime with `featureRuntime(loadCatalog)`.
+`wuchale.config.ts`. Wuchale generates each native Svelte loader. The application
+registers all loaders before initialization in `language.svelte.ts`. Leave
+generated loaders out of source control.
 When moving a file between
 features, transfer its translations by source and context before cleaning
 obsolete entries. Record language-specific decisions in languages/ without

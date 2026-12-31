@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 import { readFarmSettings } from "../../src/lib/editor/farm/farm-operations.ts";
 import { layoutName } from "../../src/lib/editor/farm/i18n/creation.svelte.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { documentFixture } from "../helpers/fixtures/document.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -54,7 +54,7 @@ it("translates rejected edits, custom modes and farm history without translating
 		name.focus();
 		await fireEvent.input(name, { target: { value: "   " } });
 		await page.findByText("Enter a farm name.");
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByText("Saisissez un nom de ferme.");
 		expect(page.getByRole("textbox", { name: "Nom de la ferme" })).toBe(name);
 		expect(name.getAttribute("aria-invalid")).toBe("true");
@@ -67,7 +67,7 @@ it("translates rejected edits, custom modes and farm history without translating
 		await waitFor(() =>
 			expect(page.queryByText("Saisissez un nom de ferme.")).toBeNull(),
 		);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await fireEvent.click(
 			await page.findByRole("link", { name: "Review changes" }),
 		);
@@ -77,7 +77,7 @@ it("translates rejected edits, custom modes and farm history without translating
 		const entry = await page.findByText("Rename farm to Remixed", {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(entry.textContent).toMatch(/Renommer la ferme en .*Remixed/),
 		);
@@ -93,7 +93,7 @@ it("translates rejected edits, custom modes and farm history without translating
 		await page.findByText(/Modification rétablie.*Renommer la ferme.*Remixed/);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

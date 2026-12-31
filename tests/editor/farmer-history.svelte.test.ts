@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
 import { swapFarmers } from "../../src/lib/editor/farmers/farmer-roster-operations.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
@@ -33,7 +33,7 @@ it("translates a recorded reassignment and compares the original farmer’s role
 		const entry = await page.findByText("Reassign farmer slots", {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(entry.textContent).toBe(
 				"Réattribuer les emplacements des agriculteurs",
@@ -62,7 +62,7 @@ it("translates a recorded reassignment and compares the original farmer’s role
 		);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

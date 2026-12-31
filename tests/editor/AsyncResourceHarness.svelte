@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from "svelte";
-	import type { Readable } from "svelte/store";
 
 	import { provideResources } from "$lib/editor/resources.svelte.ts";
 	import {
@@ -11,7 +10,7 @@
 
 	import ResourceReader from "./ResourceReader.svelte";
 
-	let { language }: { language: Readable<EditorLocale> } = $props();
+	let { language }: { language: { readonly current: EditorLocale } } = $props();
 	// Mirror the layout and workspace boundaries for each independent mount.
 	const resources = provideResources(untrack(() => language));
 	setHistoryLabels(new HistoryLabels(resources));

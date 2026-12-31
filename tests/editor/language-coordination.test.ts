@@ -1,17 +1,16 @@
-import { get } from "svelte/store";
 import { afterEach, expect, it, vi } from "vitest";
+import { commitLocale, loadLocale } from "wuchale/load-utils";
 
-import { activeLanguage } from "$lib/i18n/active-language.ts";
-import { prepareLanguage } from "$lib/i18n/catalogs/prepare.ts";
-import { chooseLanguage, initializeLanguage } from "$lib/i18n/coordination.ts";
+import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 
-// Control the download boundary without importing browser catalogs in Node.
-vi.mock("$lib/i18n/catalogs/prepare.ts", () => ({
-	prepareLanguage: vi.fn<typeof prepareLanguage>(),
+// Keep native loader registration, but control staging and publication.
+vi.mock("wuchale/load-utils", async (importOriginal) => ({
+	...(await importOriginal<typeof import("wuchale/load-utils")>()),
+	loadLocale: vi.fn<typeof loadLocale>(),
+	commitLocale: vi.fn<typeof commitLocale>(),
 }));
-
-afterEach(() => {
-	activeLanguage.set("en");
+afterEach(async () => {
+	await activeLanguage.activate("en");
 	vi.resetAllMocks();
 	vi.unstubAllGlobals();
 });
@@ -19,12 +18,13 @@ afterEach(() => {
 it("leaves the language and preference intact when downloading fails", async () => {
 	const setItem = vi.fn<Storage["setItem"]>();
 	vi.stubGlobal("localStorage", { setItem });
-	vi.mocked(prepareLanguage).mockRejectedValueOnce(new Error("offline"));
-	await expect(chooseLanguage("fr")).rejects.toThrow("offline");
-	expect(get(activeLanguage)).toBe("en");
+	vi.mocked(loadLocale).mockRejectedValueOnce(new Error("offline"));
+	await expect(activeLanguage.choose("fr")).rejects.toThrow("offline");
+	expect(activeLanguage.current).toBe("en");
+	expect(commitLocale).not.toHaveBeenCalled();
 	expect(setItem).not.toHaveBeenCalled();
-	await chooseLanguage("fr");
-	expect(get(activeLanguage)).toBe("fr");
+	await activeLanguage.choose("fr");
+	expect(activeLanguage.current).toBe("fr");
 	expect(setItem).toHaveBeenCalledWith("stardew-editor.language", "fr");
 });
 
@@ -34,19 +34,35 @@ it("uses browser order and keeps switching when storage is blocked", async () =>
 	}
 	vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
 	vi.stubGlobal("navigator", { languages: ["fr-CA"] });
-	await initializeLanguage();
-	expect(get(activeLanguage)).toBe("fr");
-	await chooseLanguage("en");
-	expect(get(activeLanguage)).toBe("en");
+	await activeLanguage.initialize();
+	expect(activeLanguage.current).toBe("fr");
+	await activeLanguage.choose("en");
+	expect(activeLanguage.current).toBe("en");
 });
 
 it("recovers from an unavailable saved language without overwriting it", async () => {
 	const setItem = vi.fn<Storage["setItem"]>();
 	vi.stubGlobal("localStorage", { getItem: () => "fr", setItem });
 	vi.stubGlobal("navigator", { languages: ["en"] });
-	vi.mocked(prepareLanguage).mockRejectedValueOnce(new Error("offline"));
-	await initializeLanguage();
-	expect(vi.mocked(prepareLanguage).mock.calls).toEqual([["fr"], ["en"]]);
-	expect(get(activeLanguage)).toBe("en");
+	vi.mocked(loadLocale).mockRejectedValueOnce(new Error("offline"));
+	await activeLanguage.initialize();
+	expect(vi.mocked(loadLocale).mock.calls).toEqual([
+		["fr", false],
+		["en", false],
+	]);
+	expect(activeLanguage.current).toBe("en");
 	expect(setItem).not.toHaveBeenCalled();
+});
+
+it("discards a superseded download before committing the latest choice", async () => {
+	const pending = Promise.withResolvers<void>();
+	vi.mocked(loadLocale).mockReturnValueOnce(pending.promise);
+	const first = activeLanguage.activate("fr");
+	await Promise.resolve();
+	const second = activeLanguage.activate("en");
+	expect(loadLocale).toHaveBeenCalledTimes(1);
+	pending.resolve();
+	await Promise.all([first, second]);
+	expect(vi.mocked(commitLocale).mock.calls).toEqual([["en"]]);
+	expect(activeLanguage.current).toBe("en");
 });

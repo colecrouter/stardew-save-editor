@@ -5,7 +5,7 @@
 	import { asset, resolve } from "$app/paths";
 	import { page, updated } from "$app/state";
 	import { provideResources } from "$lib/editor/resources.svelte.ts";
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 
 	let { children } = $props();
 	// The editor's section routes share the root workspace layout and styling.
@@ -14,7 +14,7 @@
 	// Descendants capture resource owners once and follow subsequent switches.
 	provideResources(activeLanguage);
 	$effect(() => {
-		document.documentElement.lang = $activeLanguage;
+		document.documentElement.lang = activeLanguage.current;
 	});
 
 	// Signal that the initial page mounted so the static startup fallback

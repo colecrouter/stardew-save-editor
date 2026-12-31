@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
 import { readCommunity } from "../../src/lib/editor/community/community-data";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { communityCenterFixture } from "../helpers/fixtures/community-center.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -98,7 +98,7 @@ it("relabels an open bundle draft, donations and their history without changing 
 
 		// A translated category must remain searchable by its saved ID and original
 		// English label as well. Cancelling the open draft must leave history empty.
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		const search = await dialog.findByRole("searchbox", {
 			name: "Rechercher des objets ou des catégories",
 		});
@@ -140,14 +140,14 @@ it("relabels an open bundle draft, donations and their history without changing 
 		).toBeTruthy();
 
 		// Switching back must reformat the same receipt without committing an edit.
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await waitFor(() =>
 			expect(heading.textContent).toContain("Donate to Spring Foraging"),
 		);
 		await opened.model.commands.undo();
 		expect((await opened.model.snapshot()).document).toEqual(before.document);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		page.unmount();
 		await opened.close();
 	}

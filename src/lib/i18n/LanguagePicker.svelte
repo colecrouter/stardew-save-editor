@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { asset } from "$app/paths";
 
-	import { activeLanguage } from "./active-language.ts";
-	import { chooseLanguage } from "./coordination.ts";
+	import { activeLanguage } from "./language.svelte.ts";
 	import { languages } from "./languages.ts";
 
 	let failed = $state(false);
@@ -20,9 +19,9 @@
 		busy = true;
 		failed = false;
 		try {
-			await chooseLanguage(locale);
+			await activeLanguage.choose(locale);
 		} catch {
-			select.value = $activeLanguage;
+			select.value = activeLanguage.current;
 			failed = true;
 		} finally {
 			busy = false;
@@ -39,7 +38,7 @@
 
 		<select
 			class="study-input"
-			value={$activeLanguage}
+			value={activeLanguage.current}
 			disabled={busy}
 			onchange={choose}
 		>

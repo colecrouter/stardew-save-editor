@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Result } from "effect";
 
-	import { activeLanguage } from "$lib/i18n/active-language.ts";
+	import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import type { CommandResult } from "../session/command-result.ts";
@@ -150,7 +150,7 @@
 					></span>
 
 					<span class="price">
-						{project.price?.toLocaleString($activeLanguage)} g
+						{project.price?.toLocaleString(activeLanguage.current)} g
 					</span>
 				</label>
 			{/each}
@@ -191,7 +191,9 @@
 				aria-hidden="true"
 			></span>
 
-			<span class="price">{(1000000).toLocaleString($activeLanguage)} g</span>
+			<span class="price">
+				{(1000000).toLocaleString(activeLanguage.current)} g
+			</span>
 		</label>
 
 		{#if !community.theater && completed !== projects.length}

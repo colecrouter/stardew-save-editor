@@ -33,3 +33,4 @@ content
 /src/lib/i18n/catalogs/.wuchale/
 /src/lib/i18n/catalogs/data.js
 /src/lib/i18n/catalogs/plural.js
+/src/lib/i18n/catalogs/*.loader.svelte.js

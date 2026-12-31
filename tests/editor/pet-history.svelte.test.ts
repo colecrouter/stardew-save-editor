@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
 import { setPet } from "../../src/lib/editor/pets/pet-operations.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import { catId, withPets } from "./pet-fixtures.ts";
@@ -35,7 +35,7 @@ it("keeps the original pet in history and the final name in translated Review ro
 		const entry = await page.findByText("Set friendship with Miso to 725", {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(entry.textContent).toBe("Amitié avec Miso définie sur 725"),
 		);
@@ -60,7 +60,7 @@ it("keeps the original pet in history and the final name in translated Review ro
 		);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

@@ -9,7 +9,7 @@ import {
 } from "../../src/lib/editor/locations/i18n/problems.svelte.ts";
 import { growthProblem } from "../../src/lib/editor/locations/problems.ts";
 import { MutationError } from "../../src/lib/editor/session/mutation-error.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 
@@ -34,7 +34,7 @@ it("keeps map rejections translatable through the command boundary", async () =>
 		expect(locationFailure(rejection, undefined, {})).toBe(original);
 		const preview = growthProblem(3, 2);
 		expect(locationProblem(preview, undefined, {})).toBe(preview.message);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(locationFailure(rejection, undefined, {})).toBe(
 				"La sélection ne contient aucun élément de ferme pris en charge.",
@@ -49,7 +49,7 @@ it("keeps map rejections translatable through the command boundary", async () =>
 		);
 		expect((await opened.model.snapshot()).entries).toHaveLength(0);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });
@@ -65,7 +65,7 @@ it("distinguishes lost contents from lost access to shared storage in French", a
 	];
 	const endpoints = { shared: 2 };
 	try {
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		const loss =
 			"Vous perdrez 2 emplacements de coffre, 1 lot en cours de production.";
 		await waitFor(() =>
@@ -75,6 +75,6 @@ it("distinguishes lost contents from lost access to shared storage in French", a
 			`${loss} Cette action retire le dernier point d’accès au stockage partagé. Son contenu reste dans la sauvegarde.`,
 		);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 	}
 });

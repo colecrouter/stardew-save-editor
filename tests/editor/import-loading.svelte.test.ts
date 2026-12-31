@@ -15,7 +15,7 @@ import {
 } from "../../src/lib/editor/files/save-service.ts";
 import { editorResources } from "../../src/lib/editor/session/editor-model.ts";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { exportDocument } from "../integration/helpers/codec.ts";
@@ -163,7 +163,7 @@ it("clears busy feedback and releases the worker after a typed import failure", 
 		expect(released).toHaveBeenCalledOnce();
 		expect(page.queryByText("Opening save…")).toBeNull();
 		// Changing languages should translate the rejection without reopening the file.
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByText(/Impossible de lire ce fichier/);
 		expect(page.getByLabelText("Fichier de sauvegarde")).toBe(input);
 		expect(released).toHaveBeenCalledOnce();
@@ -178,7 +178,7 @@ it("clears busy feedback and releases the worker after a typed import failure", 
 		await waitFor(() => expect(released).toHaveBeenCalledTimes(2));
 		await page.findByText(/Impossible de lire ce fichier/);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		page.unmount();
 	}
 });

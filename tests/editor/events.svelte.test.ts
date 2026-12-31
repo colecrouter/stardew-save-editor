@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 import { readEvents } from "../../src/lib/editor/events/event-operations.ts";
 import { VanillaEvents } from "../../src/lib/editor/events/Events.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -254,7 +254,7 @@ it("keeps Events search and ID drafts while switching to French", async () => {
 		);
 		await fireEvent.input(search, { target: { value: "Mod.Host_Event" } });
 		await fireEvent.input(id, { target: { value: "Mod.New_Event" } });
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(
 			await page.findByRole("searchbox", { name: "Rechercher des événements" }),
 		).toBe(search);
@@ -277,7 +277,7 @@ it("keeps Events search and ID drafts while switching to French", async () => {
 		).toContain("Mod.New_Event");
 	} finally {
 		await opened.dispose();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 	}
 });
 
@@ -300,7 +300,7 @@ it("keeps a bilingual search and the same event checkbox across venue translatio
 		const venue = page.getByRole("region", {
 			name: "Pierre's General Store events",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		const frenchName = "Événement à 2 cœurs d’Abigail";
 		expect(await page.findByRole("checkbox", { name: frenchName })).toBe(box);
 		expect(
@@ -323,6 +323,6 @@ it("keeps a bilingual search and the same event checkbox across venue translatio
 		).toEqual(["Mod.Host_Event"]);
 	} finally {
 		await opened.dispose();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 	}
 });

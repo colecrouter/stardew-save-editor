@@ -1,6 +1,4 @@
-import { fromStore } from "svelte/store";
-
-import { activeLanguage } from "../../../i18n/active-language.ts";
+import { activeLanguage } from "../../../i18n/language.svelte.ts";
 import type { Resources } from "../../resources.svelte.ts";
 import type {
 	EntityReviewChange,
@@ -19,8 +17,6 @@ import {
 	repairLabel,
 	residentName,
 } from "./building-labels.svelte.ts";
-
-const language = fromStore(activeLanguage);
 
 const labels = $derived({
 	title: "Buildings and animals",
@@ -62,7 +58,7 @@ export function buildingHistory(
 				case "friendship":
 					return `Set friendship with ${name} to ${change.value}`;
 				case "daysOwned":
-					return `Set days owned for ${name} to ${change.value.toLocaleString(language.current)}`;
+					return `Set days owned for ${name} to ${change.value.toLocaleString(activeLanguage.current)}`;
 				case "gender":
 					return `Set gender of ${name} to ${genderLabel(change.value)}`;
 				case "happiness":
@@ -130,7 +126,7 @@ export function buildingRow(
 		if (value === null) return "—";
 		if (typeof value === "boolean") return value ? labels.yes : labels.no;
 		if (typeof value === "number")
-			return value.toLocaleString(language.current);
+			return value.toLocaleString(activeLanguage.current);
 		if (row?.kind === "building" && row.field === "name")
 			return buildingName(value);
 		if (row?.field === "gender") return genderLabel(value);

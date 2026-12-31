@@ -4,7 +4,7 @@ import { readChildren } from "../../src/lib/editor/family/children-data.ts";
 import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
 import { giftTastesResource } from "../../src/lib/editor/relationships/gift-tastes.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { testItemMetadata } from "../helpers/item-metadata.ts";
 import { childrenFixture } from "./children-fixture.ts";
@@ -309,7 +309,7 @@ it("keeps typing private, applies one rename, and restores it with Undo/Redo", a
 					.first(),
 			)
 			.toBeVisible();
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await expect
 			.element(
 				page
@@ -323,7 +323,7 @@ it("keeps typing private, applies one rename, and restores it with Undo/Redo", a
 			)
 			.toBeVisible();
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });
@@ -347,7 +347,7 @@ it("retains a rejected name for correction and lets Cancel abandon the draft", a
 		await expect.element(input).toHaveValue("Rowan");
 		// A translated rejection belongs to the same dirty form and field.
 		const original = input.element();
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		const french = page.getByRole("region", { name: "Enfant : Juniper" });
 		await expect.element(french.getByText(/Ce nom désigne déjà/)).toBeVisible();
 		const translated = french.getByRole("textbox", {
@@ -366,7 +366,7 @@ it("retains a rejected name for correction and lets Cancel abandon the draft", a
 			.element(page.getByRole("option", { name: /Straw Hat/ }))
 			.toBeVisible();
 		const picker = hats.element();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		const restored = card.getByRole("combobox", { name: "Hat", exact: true });
 		await expect.element(restored).toHaveValue("Straw");
 		expect(restored.element()).toBe(picker);
@@ -378,7 +378,7 @@ it("retains a rejected name for correction and lets Cancel abandon the draft", a
 		await card.getByRole("button", { name: "Edit child" }).click();
 		await expect.element(input).toHaveValue("Juniper");
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
 import { editorResources } from "../../src/lib/editor/session/editor-model";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
@@ -211,7 +211,7 @@ it("opens a French session, navigates and downloads under the original filename"
 		.mockImplementation(function (this: HTMLAnchorElement) {
 			expect(this.download).toBe("Spring_123");
 		});
-	activeLanguage.set("fr");
+	await activeLanguage.activate("fr");
 	const page = render(EditorApp, { processingLayer: SaveProcessingSync });
 	try {
 		const file = new File(
@@ -238,7 +238,7 @@ it("opens a French session, navigates and downloads under the original filename"
 		await page.findByLabelText("Fichier de sauvegarde");
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		download.mockRestore();
 	}
 });
@@ -266,7 +266,7 @@ it("reformats the original validation report without reopening the save", async 
 		);
 		await fireEvent.click(summary);
 		await page.findByText("Spring's money (-12) is negative");
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByText(/Spring.*la somme d’argent \(-12\) est négative/);
 		expect(summary.closest("details")?.open).toBe(true);
 		expect(backupOriginal).toHaveBeenCalledOnce();
@@ -280,12 +280,12 @@ it("reformats the original validation report without reopening the save", async 
 			/Sauvegarde non téléchargée.*Le lieu « Farm » est absent/,
 		);
 		// Retained dialog feedback should follow the locale without retrying export.
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await page.findByText(
 			/Save file not downloaded: Missing the Farm location/,
 		);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 	}
 });

@@ -2,7 +2,7 @@ import { fireEvent, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import type { SaveDocument } from "../../src/lib/editor/session/domain";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import {
 	requireArray,
 	requireInstance,
@@ -392,7 +392,7 @@ it("keeps the selected profession and its saved IDs stable across language chang
 		// Tiller owns Artisan. The two IDs must be removed together, leaving
 		// the unknown profession in both the save and its comparison.
 		const tiller = page.getByRole("checkbox", { name: "Tiller" });
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(await page.findByRole("checkbox", { name: "Cultivateur" })).toBe(
 			tiller,
 		);
@@ -421,17 +421,17 @@ it("keeps the selected profession and its saved IDs stable across language chang
 				name: "Profession inconnue 99, Cultivateur, Artisan",
 			}),
 		).toBeTruthy();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await waitFor(() => expect(heading.textContent).toBe("Remove Tiller"));
 		await fireEvent.click(page.getByRole("button", { name: "Undo" }));
 		await page.findByText(/Undid: Remove Tiller/);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await fireEvent.click(
 			await page.findByRole("button", { name: "Rétablir" }),
 		);
 		await page.findByText(/Modification rétablie.*Retirer.*Cultivateur/);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });

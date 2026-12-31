@@ -120,7 +120,7 @@ msgstr "Niveau {0} / 5"
 msgid "Mastery XP is earned after every skill reaches level 10. Claims are made in the Mastery Cave."
 msgstr "Vous gagnez de l’expérience de maîtrise une fois toutes vos compétences au niveau 10. Récupérez vos récompenses dans la grotte de la maîtrise."
 
-#. 0: character.mastery.minXp.toLocaleString($activeLanguage)
+#. 0: character.mastery.minXp.toLocaleString(activeLanguage.current)
 #: src/lib/editor/character/CharacterProgression.svelte
 msgid "Keep at least {0} XP for existing claims."
 msgstr "Conservez au moins {0} XP pour les récompenses déjà obtenues."
@@ -129,7 +129,7 @@ msgstr "Conservez au moins {0} XP pour les récompenses déjà obtenues."
 msgid "No mastery claims recorded."
 msgstr "Aucune récompense de maîtrise obtenue."
 
-#. 0: character.mastery.spent; 1: character.mastery.minXp ? `Keep at least ${character.mastery.minXp.toLocaleString($activeLanguage)} XP for existing claims.` \\: "No mastery claims recorded."
+#. 0: character.mastery.spent; 1: character.mastery.minXp ? `Keep at least ${character.mastery.minXp.toLocaleString(activeLanguage.current)} XP for existing claims.` \\: "No mastery claims recorded."
 #: src/lib/editor/character/CharacterProgression.svelte
 msgid "{0} claimed. {1}"
 msgstr "Récompenses obtenues : {0}. {1}"

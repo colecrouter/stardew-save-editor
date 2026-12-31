@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
@@ -22,7 +22,7 @@ it("translates appearance choices and history while retaining literal favorite t
 		// translate it, even while the favorite control has an open gesture.
 		await fireEvent.focus(favorite);
 		await fireEvent.input(favorite, { target: { value: "Female" } });
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(await page.findByRole("textbox", { name: "Chose préférée" })).toBe(
 			favorite,
 		);
@@ -35,7 +35,7 @@ it("translates appearance choices and history while retaining literal favorite t
 				(await opened.model.snapshot()).document.SaveGame.player.gender,
 			).toBe("Female"),
 		);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await fireEvent.click(
 			await page.findByRole("link", { name: "Review changes" }),
 		);
@@ -45,7 +45,7 @@ it("translates appearance choices and history while retaining literal favorite t
 		const entry = await page.findByText("Alex · Gender: Female", {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(entry.textContent).toMatch(/Alex · Genre.*Féminin/),
 		);
@@ -64,7 +64,7 @@ it("translates appearance choices and history while retaining literal favorite t
 		await page.findByText(/Modification rétablie.*Alex · Genre.*Féminin/);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });
@@ -82,7 +82,7 @@ it("keeps rejected style feedback on the same field through a language change", 
 		await fireEvent.focus(skin);
 		await fireEvent.input(skin, { target: { value: "9999" } });
 		await page.findByText("Choose a valid appearance value.");
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByText("Choisissez une valeur d’apparence valide.");
 		expect(page.getByRole("spinbutton", { name: "Teint" })).toBe(skin);
 		expect(skin.getAttribute("aria-invalid")).toBe("true");
@@ -94,7 +94,7 @@ it("keeps rejected style feedback on the same field through a language change", 
 		);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

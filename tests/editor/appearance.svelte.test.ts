@@ -7,7 +7,7 @@ import AppearanceFigure from "../../src/lib/editor/appearance/AppearanceFigure.s
 import AppearancePreview from "../../src/lib/editor/appearance/AppearancePreview.svelte";
 import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -242,7 +242,7 @@ it("updates an existing portrait warning when the language changes", async () =>
 		const warning = page.getByText(
 			"This custom hairstyle cannot be previewed.",
 		);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() => {
 			expect(warning.textContent).toContain("cette coiffure personnalisée");
 			expect(portrait.getAttribute("aria-label")).toBe(
@@ -251,6 +251,6 @@ it("updates an existing portrait warning when the language changes", async () =>
 		});
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 	}
 });

@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
 import { setEventSeen } from "../../src/lib/editor/events/event-operations.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
@@ -32,7 +32,7 @@ it("translates both directions of event membership and preserves mod IDs", async
 		const entry = await page.findByText(/Mark Abigail.*#1.*as seen/, {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(entry.textContent).toMatch(
 				/Marquer.*2 cœurs d’Abigail.*#1.*comme vu/,
@@ -54,7 +54,7 @@ it("translates both directions of event membership and preserves mod IDs", async
 		await page.findByText(/Modification rétablie.*Abigail.*#1/);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

@@ -8,7 +8,7 @@ import {
 } from "../../src/lib/editor/progress/progress-diagnostics.ts";
 import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
 import { setShipment } from "../../src/lib/editor/progress/shipment-operations.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
@@ -361,7 +361,7 @@ it("keeps localized achievement and collection searches open and translates the 
 	const opened = await renderTestWorkspace(document, "Progress");
 	const { page, model } = opened;
 	try {
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByRole("heading", { name: "Recettes de cuisine réalisées" });
 		await fireEvent.click(await page.findByRole("tab", { name: "Succès" }));
 		await page.findByText("Débutant");
@@ -369,7 +369,7 @@ it("keeps localized achievement and collection searches open and translates the 
 			name: "Rechercher un succès",
 		});
 		await fireEvent.input(search, { target: { value: "Débutant" } });
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await page.findByText("Greenhorn");
 		expect(page.getByRole("searchbox", { name: "Search achievements" })).toBe(
 			search,
@@ -380,7 +380,7 @@ it("keeps localized achievement and collection searches open and translates the 
 		await fireEvent.click(
 			page.getByRole("tab", { name: "Shipping collection" }),
 		);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		const count = await page.findByRole("spinbutton", {
 			name: /Quantité expédiée.*Panais/,
 		});
@@ -388,7 +388,7 @@ it("keeps localized achievement and collection searches open and translates the 
 			page.getByRole("searchbox", { name: "Rechercher un objet à expédier" }),
 			{ target: { value: "Panais" } },
 		);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		expect(
 			await page.findByRole("spinbutton", { name: "Parsnip shipped count" }),
 		).toBe(count);
@@ -406,7 +406,7 @@ it("keeps localized achievement and collection searches open and translates the 
 		const entry = await page.findByText("Update Parsnip shipped count", {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(entry.textContent).toMatch(
 				/Modifier la quantité expédiée.*Panais/,
@@ -418,7 +418,7 @@ it("keeps localized achievement and collection searches open and translates the 
 			}),
 		).toBeTruthy();
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });

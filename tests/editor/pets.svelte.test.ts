@@ -6,7 +6,7 @@ import {
 	petAppearanceResource,
 } from "../../src/lib/editor/pets/pet-appearance.ts";
 import { readPets } from "../../src/lib/editor/pets/pet-data.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { exportDocument, parser } from "../integration/helpers/codec.ts";
@@ -250,7 +250,7 @@ it("translates an open pet edit without changing the saved appearance or clearin
 		await fireEvent.input(friendship, { target: { value: "1001" } });
 		await dog.findByText("Choose a valid pet field value.");
 
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await dog.findByText("Choisissez une valeur valide pour cet animal.");
 		expect(dog.getByRole("spinbutton", { name: "Amitié" })).toBe(friendship);
 		expect(friendship.getAttribute("aria-invalid")).toBe("true");
@@ -273,7 +273,7 @@ it("translates an open pet edit without changing the saved appearance or clearin
 		);
 		expect((await model.snapshot()).document).toEqual(before.document);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });

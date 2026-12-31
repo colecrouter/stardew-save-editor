@@ -2,7 +2,7 @@ import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
 import { setInventoryItem } from "../../src/lib/editor/inventory/inventory-operations.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -149,7 +149,7 @@ it("translates Inventory history after the edited item moves and leaves its slot
 		const first = await page.findByText(/Host.*Parsnip.*Quantity.*7/, {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(first.textContent).toMatch(/Host.*Panais.*Quantité.*7/i),
 		);
@@ -174,13 +174,13 @@ it("translates Inventory history after the edited item moves and leaves its slot
 			/Modification rétablie.*Retrait d’un objet.*Emplacement 3/,
 		);
 		expect(first.textContent).toMatch(/Panais.*Quantité.*7/i);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await waitFor(() =>
 			expect(first.textContent).toMatch(/Parsnip.*Quantity.*7/),
 		);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

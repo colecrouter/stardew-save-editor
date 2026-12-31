@@ -3,7 +3,7 @@ import { Atom } from "effect/reactivity";
 import { expect, it } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
@@ -56,7 +56,7 @@ it("keeps a French item search and the selected batch when switching to English"
 	const opened = await openTestEditor(storageFixture());
 	const page = render(StorageHarness, { model: opened.model });
 	try {
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		const search = await page.findByRole("searchbox", {
 			name: "Rechercher un objet stocké",
 		});
@@ -75,7 +75,7 @@ it("keeps a French item search and the selected batch when switching to English"
 		);
 		await fireEvent.click(wood);
 		await page.findByText("1 objet sélectionné");
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await page.findByText("1 selected");
 		expect(page.getByRole("searchbox", { name: "Search stored items" })).toBe(
 			search,
@@ -85,7 +85,7 @@ it("keeps a French item search and the selected batch when switching to English"
 		).toBe(wood);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });
@@ -332,7 +332,7 @@ it("translates both ends of a stored item move without rewriting custom chest na
 			/Move item from Farm - Apple Storage.*Farm - Berry Storage/,
 			{ selector: "strong" },
 		);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(heading.textContent).toMatch(
 				/Déplacement d’un objet de Ferme - Apple Storage.*Ferme - Berry Storage/,
@@ -352,7 +352,7 @@ it("translates both ends of a stored item move without rewriting custom chest na
 		);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

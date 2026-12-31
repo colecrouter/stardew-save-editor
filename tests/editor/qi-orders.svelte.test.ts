@@ -6,7 +6,7 @@ import {
 	type QiOrderTemplates,
 	qiOrderTemplatesResource,
 } from "../../src/lib/editor/quests/qi-order-templates.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -307,7 +307,7 @@ it("keeps a filtered Qi order selected and translates its saved offer, history a
 			name: "Offer Four Precious Stones",
 		});
 		// An English query still identifies the same order when French text arrives.
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(
 			await page.findByRole("checkbox", {
 				name: /Proposer «.Quatre pierres précieuses.»/,
@@ -315,7 +315,7 @@ it("keeps a filtered Qi order selected and translates its saved offer, history a
 		).toBe(offer);
 		expect(page.getByRole("searchbox")).toBe(search);
 		await fireEvent.input(search, { target: { value: "défi de pierres" } });
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		expect(
 			await page.findByRole("checkbox", { name: "Offer Four Precious Stones" }),
 		).toBe(offer);
@@ -336,7 +336,7 @@ it("keeps a filtered Qi order selected and translates its saved offer, history a
 		const action = await page.findByText("Offer Four Precious Stones", {
 			selector: "strong",
 		});
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(action.textContent).toMatch(
 				/Proposer «.Quatre pierres précieuses.»/,
@@ -358,7 +358,7 @@ it("keeps a filtered Qi order selected and translates its saved offer, history a
 		expect((await opened.model.snapshot()).document).toEqual(saved.document);
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });

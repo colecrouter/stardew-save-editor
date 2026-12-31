@@ -1,7 +1,7 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { expect, it } from "vitest";
 
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { renderTestWorkspace } from "./workspace.ts";
 
@@ -74,7 +74,7 @@ it("keeps recovery steps checked across language changes without editing the sav
 			name: "Mark Date and weather done",
 		});
 		await fireEvent.click(step);
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(
 			await page.findByRole("checkbox", {
 				name: /Date et météo/,
@@ -87,6 +87,6 @@ it("keeps recovery steps checked across language changes without editing the sav
 		expect((await model.snapshot()).entries).toHaveLength(0);
 	} finally {
 		await opened.dispose();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 	}
 });

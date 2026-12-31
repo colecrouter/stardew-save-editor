@@ -6,7 +6,7 @@ import { inspectBuildings } from "../../src/lib/editor/farm/building-data";
 import { buildingGuidanceResource } from "../../src/lib/editor/farm/building-guidance.ts";
 import { farmAnimalsResource } from "../../src/lib/editor/farm/farm-animals.ts";
 import { itemConstructionResource } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { BARN_ID, COOP_ANIMALS, COOP_ID } from "../helpers/animalBuildings";
 import { requireInstance } from "../helpers/assertions.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -230,7 +230,7 @@ it("keeps a rejected animal edit and tier draft on the same controls across lang
 		await card.findByText("The animal needs a name.");
 
 		// Neither the rejected name nor the pending tier is a committed edit.
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await card.findByText("Donnez un nom à l’animal.");
 		expect(card.getByRole("textbox", { name: "Nom" })).toBe(name);
 		expect(name.getAttribute("aria-invalid")).toBe("true");
@@ -274,7 +274,7 @@ it("keeps a rejected animal edit and tier draft on the same controls across lang
 		});
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 	}
 });
@@ -310,7 +310,7 @@ it("keeps a mobile adoption draft attached to the same building and species", as
 		await fireEvent.input(draft, { target: { value: "Coop" } });
 
 		// Even a typed name matching a vanilla building key stays verbatim.
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await page.findByRole("heading", { name: "Grange" });
 		expect(page.getByRole("combobox", { name: "Bâtiment" })).toBe(picker);
 		expect(picker.value).toBe(BARN_ID);
@@ -322,7 +322,7 @@ it("keeps a mobile adoption draft attached to the same building and species", as
 		expect(draft.value).toBe("Coop");
 		await fireEvent.click(form.getByRole("button", { name: "Adopter" }));
 		await page.findByRole("article", { name: "Animal : Coop" });
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await page.findByRole("article", { name: "Coop animal" });
 		const snapshot = await opened.model.snapshot();
 		expect(snapshot.entries).toHaveLength(1);
@@ -333,7 +333,7 @@ it("keeps a mobile adoption draft attached to the same building and species", as
 		).toBe("Brown Cow");
 	} finally {
 		page.unmount();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await opened.close();
 		await browser.viewport(...size);
 	}

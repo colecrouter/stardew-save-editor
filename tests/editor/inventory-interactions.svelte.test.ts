@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 
 import { inventoryFeedback } from "../../src/lib/editor/inventory/i18n/index.ts";
 import { MutationError } from "../../src/lib/editor/session/domain";
-import { activeLanguage } from "../../src/lib/i18n/active-language.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import {
@@ -230,7 +230,7 @@ it("keeps the selected slot and search when changing inventory language", async 
 		await fireEvent.click(slot);
 		const search = await page.findByRole("searchbox", { name: "Search items" });
 		await fireEvent.input(search, { target: { value: "(O)388" } });
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		expect(
 			await page.findByRole("button", { name: "Emplacement 4: Vide" }),
 		).toBe(slot);
@@ -246,12 +246,12 @@ it("keeps the selected slot and search when changing inventory language", async 
 		);
 		const quantity = page.getByRole("spinbutton", { name: "Quantité" });
 		expect(page.getByRole("radio", { name: "Normale" })).toBeTruthy();
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		expect(await page.findByRole("spinbutton", { name: "Quantity" })).toBe(
 			quantity,
 		);
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		page.unmount();
 		await opened.close();
 	}
@@ -267,7 +267,7 @@ it("retranslates a rejected quantity without replacing the input or resubmitting
 		const input = page.getByRole("spinbutton", { name: "Quantity" });
 		await fireEvent.input(input, { target: { value: "0" } });
 		await page.findByText("Enter a quantity from 1 to 9999.");
-		activeLanguage.set("fr");
+		await activeLanguage.activate("fr");
 		await tick();
 		expect(page.getByRole("spinbutton", { name: "Quantité" })).toBe(input);
 		expect(input.getAttribute("aria-invalid")).toBe("true");
@@ -277,13 +277,13 @@ it("retranslates a rejected quantity without replacing the input or resubmitting
 		// An unrelated failure with identical wording must not be classified by copy.
 		const diagnostic = "Enter a quantity from 1 to 9999.";
 		expect(inventoryFeedback(new MutationError(diagnostic))).toBe(diagnostic);
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		await tick();
 		expect(page.getByText(diagnostic)).toBeTruthy();
 		await fireEvent.input(input, { target: { value: "1" } });
 		expect(input.getAttribute("aria-invalid")).toBeNull();
 	} finally {
-		activeLanguage.set("en");
+		await activeLanguage.activate("en");
 		page.unmount();
 		await opened.close();
 	}

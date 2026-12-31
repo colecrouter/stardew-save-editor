@@ -1,5 +1,5 @@
 import { render, within } from "@testing-library/svelte";
-import { writable } from "svelte/store";
+import { fromStore, writable } from "svelte/store";
 import { expect, it } from "vitest";
 
 import type { EditorLocale } from "$lib/i18n/languages.ts";
@@ -8,11 +8,11 @@ import AsyncResourceHarness from "./AsyncResourceHarness.svelte";
 
 it("updates mounted names and descriptions from its own resource context", async () => {
 	const language = writable<EditorLocale>("en");
-	const view = render(AsyncResourceHarness, { language });
+	const view = render(AsyncResourceHarness, { language: fromStore(language) });
 	const output = await view.findByText("Fixture wood description.");
 	expect(output.dataset["shared"]).toBe("true");
 	const other = render(AsyncResourceHarness, {
-		language: writable<EditorLocale>("en"),
+		language: { current: "en" },
 	});
 	await within(other.container).findByText("Fixture wood description.");
 

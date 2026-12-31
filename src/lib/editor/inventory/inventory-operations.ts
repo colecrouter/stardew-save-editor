@@ -58,7 +58,7 @@ import {
 	type KnownItem,
 } from "./inventory-values.ts";
 import { itemConstructionResource } from "./item-construction.svelte.ts";
-import { itemDescriptionKey } from "./item-description-key.ts";
+import { itemDescriptionKey, savedItemLabel } from "./item-description-key.ts";
 import { itemMetadataResource } from "./item-metadata.ts";
 import {
 	decodeItemPropertyChange,
@@ -732,6 +732,7 @@ export function makeInventoryEdits(
 			name: item.name ?? "",
 			property: change.property,
 			value: change.value,
+			...savedItemLabel(item, info),
 			...(info ? { descriptionKey: itemDescriptionKey(info) } : {}),
 		} satisfies InventoryReview,
 		label: `${typeof capturedOwner === "string" ? capturedOwner : capturedOwner.name}: ${typeof item.name === "string" && item.name !== "" ? item.name : "Item"} ${label}`,

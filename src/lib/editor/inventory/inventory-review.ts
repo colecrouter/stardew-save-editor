@@ -78,6 +78,7 @@ export const inventoryReviewSchema = Schema.Union([
 		owner: inventoryOwner,
 		name: Schema.String,
 		descriptionKey: Schema.optionalKey(Schema.String),
+		displayNameFormat: Schema.optionalKey(Schema.String),
 		property: Schema.Literals(["stack", "quality", ...fields]),
 		value: Schema.Union([Schema.Finite, Schema.Boolean, Schema.String]),
 	}),

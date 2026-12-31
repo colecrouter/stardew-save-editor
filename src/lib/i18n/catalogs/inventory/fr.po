@@ -254,7 +254,7 @@ msgstr "Type d’objet"
 msgid "1–1 of 1 item"
 msgstr "1–1 sur 1 objet"
 
-#. 0: start + 1; 1: start + visible.length; 2: results.length.toLocaleString( resources.language, )
+#. 0: start + 1; 1: start + visible.length; 2: results.length.toLocaleString()
 #: src/lib/editor/inventory/BackpackItemPicker.svelte
 msgid "{0}–{1} of {2} items"
 msgstr "{0}–{1} sur {2} objets"

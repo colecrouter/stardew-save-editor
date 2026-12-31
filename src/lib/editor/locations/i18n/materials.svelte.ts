@@ -3,7 +3,7 @@ import type { RemovalGroup } from "../removal.ts";
 import type { soilActions } from "../soil.ts";
 
 // Only palette entries use this index. Saved records require an exact
-// description key and the custom-name checks in displayItemName.
+// description key and any explicit display override.
 export function materialName(
 	materials: ReadonlyMap<string, string>,
 	name: string,

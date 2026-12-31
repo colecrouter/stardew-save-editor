@@ -13,10 +13,7 @@
 		type CatalogChoice,
 		itemConstructionResource,
 	} from "../inventory/item-construction.svelte.ts";
-	import {
-		displayItemName,
-		englishItemNames,
-	} from "../inventory/item-names.svelte.ts";
+	import { displayItemName } from "../inventory/item-names.svelte.ts";
 	import type { ChildView } from "./children-data.ts";
 	import { childLabels, savedHat } from "./i18n/children.svelte.ts";
 
@@ -193,8 +190,6 @@
 												/* @wc-ignore */ "Hat",
 												choices,
 												itemNames,
-												resources.language,
-												englishItemNames.ready,
 											),
 										)}
 										{#each shown as choice (choice.id)}

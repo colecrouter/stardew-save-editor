@@ -1,4 +1,7 @@
-import { itemDescriptionKey } from "../inventory/item-description-key.ts";
+import {
+	itemDescriptionKey,
+	savedItemLabel,
+} from "../inventory/item-description-key.ts";
 import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
@@ -83,6 +86,7 @@ export interface LocationInspection {
 		y?: number | undefined;
 		name: string;
 		descriptionKey?: string | undefined;
+		displayNameFormat?: string | undefined;
 		nameFallback?: "unknown" | "unnamed" | undefined;
 		type: string;
 		chestOwnerId?: string | undefined;
@@ -262,6 +266,7 @@ export function readLocations(
 						value.$type === "$unknown"
 							? "Unknown object"
 							: (value.name ?? value.itemId ?? "Unnamed object"),
+					...savedItemLabel(value, metadata),
 					descriptionKey: metadata ? itemDescriptionKey(metadata) : undefined,
 					nameFallback:
 						value.$type === "$unknown"

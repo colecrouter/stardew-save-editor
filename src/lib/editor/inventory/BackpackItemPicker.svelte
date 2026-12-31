@@ -7,7 +7,7 @@
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import { searchCatalogChoices } from "./catalog-search.ts";
 	import type { CatalogChoice } from "./item-construction.svelte.ts";
-	import { displayItemName, englishItemNames } from "./item-names.svelte.ts";
+	import { displayItemName } from "./item-names.svelte.ts";
 
 	const resources = getResources();
 
@@ -61,16 +61,7 @@
 	const names = $derived(await resources.itemNames);
 	// Share name/ID matching and ranking with catalog callers, while pagination
 	// keeps every match reachable without rendering the entire catalog at once.
-	const results = $derived(
-		searchCatalogChoices(
-			query,
-			kind,
-			entries,
-			names,
-			resources.language,
-			englishItemNames.ready,
-		),
-	);
+	const results = $derived(searchCatalogChoices(query, kind, entries, names));
 	const pages = $derived(Math.max(1, Math.ceil(results.length / pageSize)));
 	const currentPage = $derived(Math.min(page, pages - 1));
 	const start = $derived(currentPage * pageSize);
@@ -189,9 +180,8 @@
 					{#if results.length === 1}
 						1–1 of 1 item
 					{:else}
-						{start + 1}–{start + visible.length} of {results.length.toLocaleString(
-							resources.language,
-						)} items
+						{start + 1}–{start + visible.length} of {results.length.toLocaleString()}
+						items
 					{/if}
 				{:else}
 					No items found

@@ -1,4 +1,7 @@
-import { itemDescriptionKey } from "../inventory/item-description-key.ts";
+import {
+	itemDescriptionKey,
+	savedItemLabel,
+} from "../inventory/item-description-key.ts";
 import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import { resolveItemMetadata } from "../inventory/resolve-item-metadata.ts";
 import type { FieldReviewChange } from "../review/review-contract.ts";
@@ -22,7 +25,12 @@ type Occupant =
 			name: string;
 	  }
 	| { kind: "building"; name: string; nameMissing: boolean }
-	| { kind: "item"; name: string; descriptionKey?: string | undefined };
+	| {
+			kind: "item";
+			name: string;
+			displayNameFormat?: string | undefined;
+			descriptionKey?: string | undefined;
+	  };
 export interface MapComparison {
 	layer: Layer;
 	tiles: readonly MapTile[];
@@ -81,8 +89,8 @@ function cells(document: SaveDocument, catalog?: ItemMetadata) {
 					nameMissing: marker.nameMissing,
 				});
 		}
-		// Save labels remain authoritative for custom items. Metadata supplies
-		// only the identity needed by the inventory translation lookup.
+		// Carry the same label override and ingredient identity as the inspector
+		// so moving or removing an object preserves its displayed name in Review.
 		for (const { key, value } of farm.objects ?? []) {
 			if (
 				key.X === undefined ||
@@ -97,6 +105,7 @@ function cells(document: SaveDocument, catalog?: ItemMetadata) {
 				{
 					kind: "item",
 					name: value.name ?? value.itemId ?? "—",
+					...savedItemLabel(value, info),
 					descriptionKey: info ? itemDescriptionKey(info) : undefined,
 				},
 			);

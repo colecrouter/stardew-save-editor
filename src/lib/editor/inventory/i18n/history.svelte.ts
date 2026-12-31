@@ -134,7 +134,11 @@ export function inventoryRow(
 	names: InventoryNames,
 ): ReviewRow {
 	const label = displayItemName(
-		{ name: change.item.name, descriptionKey: change.descriptionKey },
+		{
+			name: change.item.name,
+			displayNameFormat: change.displayNameFormat,
+			descriptionKey: change.descriptionKey,
+		},
 		names.items,
 	);
 	const location = locationLabel(change.position, names);

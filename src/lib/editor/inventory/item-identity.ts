@@ -152,30 +152,25 @@ function getDirectMetadataMatch(item: CatalogItem, catalog: ItemMetadata) {
 	const lookupKey = normalizeItemKey(item.itemId);
 	if (!(lookupKey != null && lookupKey !== "")) return undefined;
 
+	// Products share an ID across flavors. Retain the base for art and
+	// descriptions, but let an exact ingredient match win in either row order.
+	const ingredient = normalizeItemKey(item.preservedParentSheetIndex);
 	for (const expectedType of getExpectedMetadataTypes(item)) {
-		let preservedMatch: ItemInformation | undefined;
+		let base: ItemInformation | undefined;
 		for (const [, metadata] of catalog.entries) {
-			if (metadata._key === lookupKey && metadata._type === expectedType) {
-				// Generated flavored items share a product ID. Prefer the stable base;
-				// if it was omitted from the export (e.g. smoked fish), match the ingredient.
-				if (
-					!("unpreservedItemId" in metadata) ||
-					!(
-						metadata.unpreservedItemId != null &&
-						metadata.unpreservedItemId !== ""
-					)
-				)
-					return metadata;
-				if (
-					metadata.unpreservedItemId ===
-					normalizeItemKey(item.preservedParentSheetIndex)
-				)
-					preservedMatch = metadata;
-			}
+			if (metadata._key !== lookupKey || metadata._type !== expectedType)
+				continue;
+			const flavor =
+				"unpreservedItemId" in metadata
+					? metadata.unpreservedItemId
+					: undefined;
+			if (flavor == null || flavor === "") {
+				if (ingredient === undefined) return metadata;
+				base = metadata;
+			} else if (flavor === ingredient) return metadata;
 		}
-		if (preservedMatch) return preservedMatch;
+		if (base) return base;
 	}
-
 	return undefined;
 }
 

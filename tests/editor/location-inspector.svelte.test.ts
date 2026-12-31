@@ -316,7 +316,8 @@ it("keeps the keyboard cursor on its saved tile while map announcements change l
 					key: { X: 5, Y: 4 },
 					value: {
 						$type: "StardewValley.Object",
-						itemId: "388",
+						// An unresolved ID keeps its saved name in every language.
+						itemId: "mod.unknown",
 						name: "Unknown object",
 					},
 				},

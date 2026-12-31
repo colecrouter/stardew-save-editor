@@ -39,6 +39,7 @@ interface ItemRef {
 // Keep catalog and location facts alongside the technical report strings.
 // Neither item handles nor already-formatted English labels are translation keys.
 interface ItemChangeBase {
+	readonly displayNameFormat?: string | undefined;
 	readonly descriptionKey?: string | undefined;
 	readonly position: ReviewPosition;
 	readonly subject: string;
@@ -186,6 +187,7 @@ function fieldChange(
 
 export type ReviewPosition = InventoryPosition & { readonly backpack: boolean };
 interface ObservedItem {
+	displayNameFormat?: string | undefined;
 	position: ReviewPosition;
 	descriptionKey?: string | undefined;
 	id: string;
@@ -240,6 +242,7 @@ function observe(
 			result.push({
 				id: slot.entityId,
 				name: slot.name,
+				displayNameFormat: slot.displayNameFormat,
 				descriptionKey: slot.descriptionKey,
 				position: {
 					owner: ownerLabel,
@@ -261,6 +264,7 @@ function observe(
 			result.push({
 				id: equipment.entityId,
 				name: equipment.name,
+				displayNameFormat: equipment.displayNameFormat,
 				descriptionKey: equipment.descriptionKey,
 				position: { owner: owner.name, slot: equipment.key, backpack: false },
 				location: `${owner.name} · ${equipment.label}`,
@@ -362,6 +366,7 @@ export function projectInventoryReview(
 			continue;
 		const base = {
 			item: { id, name: item.name },
+			displayNameFormat: item.displayNameFormat,
 			descriptionKey: item.descriptionKey,
 			position: item.position,
 			subject: item.name,

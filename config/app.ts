@@ -10,8 +10,8 @@ import { wuchale } from "wuchale/vite";
 
 import svelteConfig from "../svelte.config.mjs";
 import { loadLocalGameAssets } from "../tools/local-game-assets.mts";
+import { catalogDirectory } from "../tools/localized-inputs.mts";
 import { resourceInputs } from "../tools/resource-inputs.mts";
-import { releaseStagedAssets } from "../tools/staged-assets.mts";
 import { testWorkspace } from "./test-workspace.ts";
 
 const runningTests = (process.env["VITEST"] ?? "").length > 0;
@@ -24,6 +24,10 @@ const editorConfig = (
 ) => {
 	const useFixtures = resources.fixtures;
 	const stagedAssets = resources.assets;
+	// Only Vite should see catalogs. Public assets would bypass chunk loading.
+	const catalogs = catalogDirectory(
+		useFixtures ? "tests/fixtures" : resources.generated,
+	);
 	return {
 		// Parallel browser runs must not replace each other's optimized dependency
 		// URLs. Keep test caches with their process-owned Kit output; app caching stays
@@ -32,15 +36,6 @@ const editorConfig = (
 			? join(testWorkspace(), "cache")
 			: "node_modules/.vite",
 		plugins: [
-			{
-				name: "release-staged-dev-assets",
-				apply: "serve",
-				// A dev restart creates a new tree before closing the old
-				// server. The old config owns its own copy and can release it.
-				closeBundle() {
-					releaseStagedAssets(stagedAssets);
-				},
-			},
 			mode === "production" ||
 			(mode === "fixtures" && process.env["NODE_ENV"] === "production") ||
 			mode === "game-release"
@@ -85,6 +80,7 @@ const editorConfig = (
 					$lib: "./src/lib",
 					$types: "./src/types",
 					$generated: "./generated",
+					$catalogs: catalogs,
 					// Lint uses the same names to enforce the resource owners.
 					...Object.fromEntries(
 						[...resourceInputs].map(([name, input]) => [
@@ -233,12 +229,9 @@ export async function appConfig({
 				{
 					name: "require-local-game-export",
 					configureServer() {
-						// A failed restart never reaches the replacement’s close hook.
-						releaseStagedAssets(assets);
 						throw error;
 					},
 					buildStart() {
-						releaseStagedAssets(assets);
 						throw error;
 					},
 				},

@@ -11,7 +11,7 @@ import type {
 	InventoryReview,
 	ReviewOwner,
 } from "../inventory-review.ts";
-import { displayItemName } from "../item-names.ts";
+import { displayItemName } from "../item-names.svelte.ts";
 import {
 	equipmentLabel,
 	inventoryFieldLabels,

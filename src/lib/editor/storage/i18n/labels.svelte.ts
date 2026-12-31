@@ -1,6 +1,6 @@
 import type { InventoryView } from "../../inventory/inventory-views.ts";
 import { itemDescriptionKey } from "../../inventory/item-description-key.ts";
-import { displayItemName } from "../../inventory/item-names.ts";
+import { displayItemName } from "../../inventory/item-names.svelte.ts";
 import { locationPathLabel } from "../../locations/i18n/labels.svelte.ts";
 import { type StorageCapabilities, storageTypes } from "../storage-policy.ts";
 

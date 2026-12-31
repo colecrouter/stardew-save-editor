@@ -58,7 +58,7 @@ internal sealed partial class CatalogGenerator
                 resolved.Add(Object(("_type", type), ("_key", id), ("name", item["name"]), ("description", description)));
             }
             Write("item-names-" + language, names);
-            Write(language == "en" ? "item-descriptions" : "item-descriptions-" + language, EditorItemDescriptions(resolved, value => value));
+            Write("item-descriptions-" + language, EditorItemDescriptions(resolved, value => value));
         }
         static bool Usable(string value) => !string.IsNullOrWhiteSpace(value)
             && !Regex.IsMatch(value, @"\{\d+\}|\[LocalizedText ");

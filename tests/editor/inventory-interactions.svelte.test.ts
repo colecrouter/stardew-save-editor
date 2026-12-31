@@ -268,8 +268,11 @@ it("retranslates a rejected quantity without replacing the input or resubmitting
 		await fireEvent.input(input, { target: { value: "0" } });
 		await page.findByText("Enter a quantity from 1 to 9999.");
 		await activeLanguage.activate("fr");
-		await tick();
-		expect(page.getByRole("spinbutton", { name: "Quantité" })).toBe(input);
+		// A lazy catalog can outlast one tick. Wait for the translated control
+		// and still require the original input and its rejected draft to survive.
+		expect(await page.findByRole("spinbutton", { name: "Quantité" })).toBe(
+			input,
+		);
 		expect(input.getAttribute("aria-invalid")).toBe("true");
 		expect(
 			page.getByText("Saisissez une quantité comprise entre 1 et 9999."),
@@ -278,8 +281,7 @@ it("retranslates a rejected quantity without replacing the input or resubmitting
 		const diagnostic = "Enter a quantity from 1 to 9999.";
 		expect(inventoryFeedback(new MutationError(diagnostic))).toBe(diagnostic);
 		await activeLanguage.activate("en");
-		await tick();
-		expect(page.getByText(diagnostic)).toBeTruthy();
+		expect(await page.findByText(diagnostic)).toBeTruthy();
 		await fireEvent.input(input, { target: { value: "1" } });
 		expect(input.getAttribute("aria-invalid")).toBeNull();
 	} finally {

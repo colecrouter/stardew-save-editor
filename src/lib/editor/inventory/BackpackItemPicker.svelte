@@ -7,7 +7,7 @@
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import { searchCatalogChoices } from "./catalog-search.ts";
 	import type { CatalogChoice } from "./item-construction.svelte.ts";
-	import { displayItemName, englishItemNames } from "./item-names.ts";
+	import { displayItemName, englishItemNames } from "./item-names.svelte.ts";
 
 	const resources = getResources();
 

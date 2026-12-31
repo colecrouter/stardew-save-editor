@@ -84,13 +84,18 @@ internal static class CatalogTests
                 """{"Fruit":"Apple","Wine_Flavored_Name":"{0} wine","Drink":"Made with {1}."}""");
             File.WriteAllText(Path.Combine(strings.FullName, "Objects.fr-FR.json"),
                 """{"Fruit":"Abricot","Wine_Flavored_Name":"Vin de {1}","Wine_Flavored_(O)8_Name":"Vin d’{1}","Drink":"Avec {1}."}""");
+            // A third installed language must produce both item files without
+            // an editor registration or a new branch in the exporter.
+            File.WriteAllText(Path.Combine(strings.FullName, "Objects.de-DE.json"),
+                """{"Fruit":"Apfel","Wine_Flavored_Name":"{0}wein","Drink":"Mit {0}."}""");
             var wine = Object(("_type", "Object"), ("_key", "348"), ("name", "Example wine"),
                 ("unpreservedItemId", "8"), ("displayName", @"[LocalizedText Strings\Objects:Fruit]"),
                 ("description", @"[LocalizedText Strings\Objects:Drink]"));
             new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteItemText([wine], word => word);
             string Lookup(string file) => Text(JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, file + ".json")))["Object\t348\tExample wine"]);
             if (Lookup("item-names-en") != "Apple wine" || Lookup("item-names-fr") != "Vin d’abricot"
-                || Lookup("item-descriptions-fr") != "Avec abricot." || Lookup("item-descriptions") != "Made with apple.")
+                || Lookup("item-names-de") != "Apfelwein" || Lookup("item-descriptions-de") != "Mit Apfel."
+                || Lookup("item-descriptions-fr") != "Avec abricot." || Lookup("item-descriptions-en") != "Made with apple.")
                 throw new Exception("Localized artisan text must retain the same lookup identity in each language.");
         }
         finally { root.Delete(true); }

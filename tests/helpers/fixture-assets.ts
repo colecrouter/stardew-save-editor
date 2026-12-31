@@ -55,7 +55,7 @@ function fixturePng(
 
 export function makeFixtureAssets(outDir: string): string {
 	// Kit reads this directory for both AssetPath generation and runtime lookup.
-	// Each process starts with its own tree so parallel checks and browser tests
+	// Publish complete snapshots so parallel checks and browser tests
 	// never share a partially written manifest or see old fixture filenames.
 	return stageAssets(join(outDir, "fixture-assets"), writeFixtureAssets);
 }

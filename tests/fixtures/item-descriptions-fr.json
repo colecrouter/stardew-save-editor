@@ -1,1 +1,11 @@
-{ "Object\t388\tWood": "Description du bois de test." }
+{
+	"BigCraftable\t130\tChest": "Description du coffre de test.",
+	"Object\t130\tTuna": "Description du thon de test.",
+	"Object\t20\tLeek": "Description du poireau de test.",
+	"Object\t176\tEgg": "Description de l’œuf blanc de test.",
+	"Object\t180\tEgg": "Description de l’œuf brun de test.",
+	"Object\t194\tFried Egg": "Description de l’œuf au plat de test.",
+	"Object\t348\tBlueberry Wine": "Description du vin de myrtille de test.",
+	"Object\t388\tWood": "Description du bois de test.",
+	"Object\t709\tHardwood": "Description du bois dur de test."
+}

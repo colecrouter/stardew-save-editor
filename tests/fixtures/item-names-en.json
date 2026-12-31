@@ -1,1 +1,7 @@
-{ "Object\t388\tWood": "Wood", "Object\t20\tLeek": "Leek" }
+{
+	"Object\t66\tAmethyst": "Amethyst",
+	"Object\t194\tFried Egg": "Fried Egg",
+	"Object\t388\tWood": "Wood",
+	"Object\t20\tLeek": "Leek",
+	"Object\t24\tParsnip": "Parsnip"
+}

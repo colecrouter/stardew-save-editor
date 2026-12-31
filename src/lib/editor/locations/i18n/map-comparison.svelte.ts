@@ -1,6 +1,6 @@
 import { buildingLabel } from "../../farm/i18n/building-labels.svelte.ts";
 import type { Names } from "../../inventory/i18n/history.svelte.ts";
-import { displayItemName } from "../../inventory/item-names.ts";
+import { displayItemName } from "../../inventory/item-names.svelte.ts";
 import type { MapComparison } from "../map-comparison.ts";
 import { terrainLabel } from "./inspection.svelte.ts";
 

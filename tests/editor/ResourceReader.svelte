@@ -33,7 +33,9 @@
 </script>
 
 <output
-	data-shared={resources === parent && resources.itemNames === parent.itemNames}
+	data-shared={resources === parent &&
+		resources.itemNames === parent.itemNames &&
+		resources.itemDescriptions === parent.itemDescriptions}
 	>{catalog.get("Object\t388\tWood")}</output
 >
 

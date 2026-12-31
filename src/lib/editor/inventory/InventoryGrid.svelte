@@ -5,7 +5,7 @@
 	import type { createInventoryDrag } from "./inventory-drag.svelte.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
-	import { displayItemName } from "./item-names.ts";
+	import { displayItemName } from "./item-names.svelte.ts";
 
 	const resources = getResources();
 

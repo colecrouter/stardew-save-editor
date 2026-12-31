@@ -16,7 +16,7 @@
 	} from "./inventory-slot.ts";
 	import type { InventoryView } from "./inventory-views.ts";
 	import { itemConstructionResource } from "./item-construction.svelte.ts";
-	import { displayItemName } from "./item-names.ts";
+	import { displayItemName } from "./item-names.svelte.ts";
 
 	const resources = getResources();
 

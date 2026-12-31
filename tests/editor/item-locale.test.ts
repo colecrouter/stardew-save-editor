@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 
 import { searchCatalogChoices } from "$lib/editor/inventory/catalog-search.ts";
-import { itemDescriptionsResource } from "$lib/editor/inventory/item-descriptions.ts";
-import { displayItemName } from "$lib/editor/inventory/item-names.ts";
+import { ItemDescriptions } from "$lib/editor/inventory/item-descriptions.svelte.ts";
+import { displayItemName } from "$lib/editor/inventory/item-names.svelte.ts";
 import { editorLocale } from "$lib/i18n/locale.ts";
 
 it("prefers a supported choice and otherwise follows browser order", () => {
@@ -31,11 +31,13 @@ it("keeps the original choice identity across French, English and ID searches", 
 	expect(displayItemName({ ...wood, name: "Custom" }, names)).toBe("Custom");
 });
 
-it("fills gaps in a French catalog from English without altering the English lookup", async () => {
-	const french = await itemDescriptionsResource.forLanguage("fr");
-	const english = await itemDescriptionsResource.forLanguage("en");
+it("keeps French and English descriptions independent", async () => {
+	const french = await new ItemDescriptions({ current: "fr" }).promise;
+	const english = await new ItemDescriptions({ current: "en" }).promise;
 	expect(french.get("Object\t388\tWood")).toBe("Description du bois de test.");
-	expect(french.get("Object\t20\tLeek")).toBe("Fixture leek description.");
+	expect(french.get("Object\t20\tLeek")).toBe(
+		"Description du poireau de test.",
+	);
 	expect(english.get("Object\t388\tWood")).toBe("Fixture wood description.");
 });
 

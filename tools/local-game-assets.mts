@@ -1,4 +1,4 @@
-import { cpSync, statSync } from "node:fs";
+import { copyFileSync, readdirSync, statSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { resourceInputs } from "./resource-inputs.mts";
@@ -31,12 +31,16 @@ export function loadLocalGameAssets(path: string | undefined) {
 	// checkout-only images and site files, and source the entire texture tree
 	// from the export so older checkout textures cannot mask missing art.
 	const assets = stageAssets(".svelte-kit/game-assets", (directory) => {
-		const checkoutTextures = resolve("static/assets");
-		cpSync("static", directory, {
-			recursive: true,
-			filter: (source) => resolve(source) !== checkoutTextures,
-		});
-		cpSync(textures, join(directory, "assets"), { recursive: true });
+		// Link directories inside Kit's private root. Windows junctions need
+		// no symlink privileges. Copy only loose site files such as robots.txt.
+		for (const entry of readdirSync("static", { withFileTypes: true })) {
+			if (entry.name === "assets") continue;
+			const from = resolve("static", entry.name);
+			const to = join(directory, entry.name);
+			if (entry.isDirectory()) symlinkSync(from, to, "junction");
+			else copyFileSync(from, to);
+		}
+		symlinkSync(textures, join(directory, "assets"), "junction");
 	});
 	return { generated, assets };
 }

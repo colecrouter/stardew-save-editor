@@ -26,7 +26,7 @@
 	import type { InventorySlotView } from "../inventory/inventory-views.ts";
 	import InventoryGrid from "../inventory/InventoryGrid.svelte";
 	import InventorySlotDetails from "../inventory/InventorySlotDetails.svelte";
-	import { displayItemName } from "../inventory/item-names.ts";
+	import { displayItemName } from "../inventory/item-names.svelte.ts";
 	import ItemMetadataStatus from "../inventory/ItemMetadataStatus.svelte";
 	import QualityBadge from "../inventory/QualityBadge.svelte";
 	import type { CommandResult } from "../session/command-result.ts";

@@ -1,5 +1,5 @@
 import { buildingLabel } from "../../farm/i18n/building-labels.svelte.ts";
-import { displayItemName } from "../../inventory/item-names.ts";
+import { displayItemName } from "../../inventory/item-names.svelte.ts";
 import { flooringMaterialName } from "../flooring.ts";
 import type { FarmMoveMember } from "../group-move.ts";
 import type { LocationInspection } from "../inspection.ts";

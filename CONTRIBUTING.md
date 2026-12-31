@@ -119,6 +119,13 @@ need its runtime data. Keep checks that compare complete exported tables in the
 exporter. Gift guidance uses `tests/fixtures/gifttastes.json`, and the asset
 dump validates every recommendation against its exported item metadata keys.
 
+For localized item text, register the family and its owner once in
+`localizedInputs` in `tools/resource-inputs.mts`. Provide a matching
+`<family>-<language>.json` export and synthetic fixture for every editor language.
+The resource class derives a lazy `import()` from its reactive language reference
+under `$catalogs`. Vite imports exports and fixtures directly. Extra game
+languages can produce lazy chunks without appearing in the editor picker.
+
 Resource declarations in `src/types` describe the JSON shape. In TypeScript,
 derive resource types from those declarations and keep decoded or UI types with
 their consumers.
@@ -519,5 +526,6 @@ commands; unmount consumers before releasing their registry.
 ## Game assets
 
 The game export contains catalogs under `generated` and textures under
-`static/assets`. Keep those export files out of Git. The checked-in
+`static/assets`. Kit uses a private directory with links to the exported textures
+and checkout images. Keep those export files out of Git. The checked-in
 `generated/save-format` directory holds the separately generated save codec.

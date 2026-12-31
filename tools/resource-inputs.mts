@@ -1,3 +1,10 @@
+// Every supported locale needs each family. Keep these separate from
+// single-file aliases so Vite can discover the selected files by glob.
+export const localizedInputs = new Map([
+	["item-names", "src/lib/editor/inventory/item-names.svelte.ts"],
+	["item-descriptions", "src/lib/editor/inventory/item-descriptions.svelte.ts"],
+]);
+
 // Each migrated JSON input has one runtime owner. Names match the resource
 // alias, production export and synthetic fixture. Use true for a matching
 // JSON filename or specify a fixture module when layouts share sample data.
@@ -25,32 +32,6 @@ const inputs: ResourceInput[] = [
 		"bundle-names-fr",
 		{
 			owner: "src/lib/editor/community/i18n/labels.svelte.ts",
-			fixture: true,
-			optional: true,
-		},
-	],
-	// Older pinned bundles predate localized item text. Allow the UI to
-	// fall back to the lookup name and the original English descriptions.
-	[
-		"item-names-en",
-		{
-			owner: "src/lib/editor/inventory/item-names.ts",
-			fixture: true,
-			optional: true,
-		},
-	],
-	[
-		"item-names-fr",
-		{
-			owner: "src/lib/editor/inventory/item-names.ts",
-			fixture: true,
-			optional: true,
-		},
-	],
-	[
-		"item-descriptions-fr",
-		{
-			owner: "src/lib/editor/inventory/item-descriptions.ts",
 			fixture: true,
 			optional: true,
 		},
@@ -171,13 +152,7 @@ const inputs: ResourceInput[] = [
 			fixture: true,
 		},
 	],
-	[
-		"item-descriptions",
-		{
-			owner: "src/lib/editor/inventory/item-descriptions.ts",
-			fixture: true,
-		},
-	],
+
 	[
 		"iteminfo",
 		{

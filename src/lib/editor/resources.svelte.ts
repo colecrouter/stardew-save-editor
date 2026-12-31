@@ -3,8 +3,8 @@ import { createContext } from "svelte";
 import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 import type { EditorLocale } from "$lib/i18n/languages.ts";
 
-import { itemDescriptionsResource } from "./inventory/item-descriptions.ts";
-import { itemNames } from "./inventory/item-names.ts";
+import { ItemDescriptions } from "./inventory/item-descriptions.svelte.ts";
+import { ItemNames } from "./inventory/item-names.svelte.ts";
 import { giftNames, materials, recipeNames } from "./inventory/name-indexes.ts";
 import { locationNames } from "./locations/location-names.ts";
 import { achievementText } from "./progress/achievement-text.ts";
@@ -16,18 +16,24 @@ import { villagerDescriptions } from "./relationships/villager-descriptions.ts";
 // imports remain cached independently of the lifetime of this editor.
 export class Resources {
 	readonly #selection;
+	readonly #names;
+	readonly #descriptions;
 	constructor(language: { readonly current: EditorLocale }) {
 		this.#selection = language;
+		// Share one reactive owner per context without starting either download.
+		this.#names = new ItemNames(language);
+		this.#descriptions = new ItemDescriptions(language);
 	}
 	get language() {
 		return this.#selection.current;
 	}
-	readonly itemNames = $derived(itemNames.forLanguage(this.language));
+	get itemNames() {
+		return this.#names.promise;
+	}
 	readonly locationNames = $derived(locationNames.forLanguage(this.language));
-	readonly itemDescriptions = $derived(
-		itemDescriptionsResource.forLanguage(this.language),
-	);
-
+	get itemDescriptions() {
+		return this.#descriptions.promise;
+	}
 	readonly achievementText = $derived(
 		achievementText.forLanguage(this.language),
 	);

@@ -10,7 +10,7 @@ import {
 	type InventorySlot,
 	isEquipmentSlot as isEquipment,
 } from "./inventory-slot.ts";
-import { displayItemName } from "./item-names.ts";
+import { displayItemName } from "./item-names.svelte.ts";
 
 type SlotChange =
 	| { kind: "add"; catalogId: string; name: string | undefined }

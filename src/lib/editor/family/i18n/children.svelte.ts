@@ -1,5 +1,5 @@
 import { FieldValidationError } from "../../fields/field.ts";
-import { displayItemName } from "../../inventory/item-names.ts";
+import { displayItemName } from "../../inventory/item-names.svelte.ts";
 import { locationLabel } from "../../locations/i18n/labels.svelte.ts";
 import type { Resources } from "../../resources.svelte.ts";
 import type { ChildView } from "../children-data.ts";

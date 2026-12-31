@@ -1,7 +1,7 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
-import { itemDescriptionsResource } from "../../src/lib/editor/inventory/item-descriptions.ts";
+import { ItemDescriptions } from "../../src/lib/editor/inventory/item-descriptions.svelte.ts";
 import {
 	readRecipes,
 	setRecipe,
@@ -38,10 +38,10 @@ async function openRecipes(
 it("groups cooked counts and preserves the edited farmer through selection", async () => {
 	// Hold descriptions before mounting. Releasing them mid-edit checks that
 	// the same input survives the change from loading to ready.
-	const catalog = await itemDescriptionsResource.promise;
+	const catalog = await new ItemDescriptions({ current: "en" }).promise;
 	const descriptions = Promise.withResolvers<typeof catalog>();
 	const request = vi
-		.spyOn(itemDescriptionsResource, "promise", "get")
+		.spyOn(ItemDescriptions.prototype, "promise", "get")
 		.mockReturnValue(descriptions.promise);
 	let opened: Awaited<ReturnType<typeof openRecipes>> | undefined;
 	try {
@@ -112,7 +112,7 @@ it("forgets cooking without losing cooked progress and confirms crafting removal
 	const { page, model } = opened;
 	try {
 		await fireEvent.click(
-			page.getByRole("button", { name: /^Forget Fried Egg$/ }),
+			await page.findByRole("button", { name: /^Forget Fried Egg$/ }),
 		);
 		await model.snapshot();
 		await waitFor(() =>
@@ -259,7 +259,9 @@ it("keeps translated recipe searches and distinguishes missing counts in Review"
 	const opened = await openRecipes([{ key: "Modded Torch", value: 17 }]);
 	const { page, model, hostId } = opened;
 	try {
-		const count = page.getByRole("spinbutton", { name: "Fried Egg cooked" });
+		const count = await page.findByRole("spinbutton", {
+			name: "Fried Egg cooked",
+		});
 		await activeLanguage.activate("fr");
 		expect(
 			await page.findByRole("spinbutton", {

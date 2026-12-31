@@ -24,7 +24,7 @@
 	import InventoryGrid from "./InventoryGrid.svelte";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
 	import InventorySlotDetails from "./InventorySlotDetails.svelte";
-	import { displayItemName } from "./item-names.ts";
+	import { displayItemName } from "./item-names.svelte.ts";
 	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
 
 	const resources = getResources();

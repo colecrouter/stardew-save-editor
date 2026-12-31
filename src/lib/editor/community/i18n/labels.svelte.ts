@@ -5,7 +5,7 @@ import { localizedTable } from "$lib/i18n/resources.svelte.ts";
 import { qualityLabel } from "../../inventory/i18n/labels.svelte.ts";
 import { itemDescriptionKey } from "../../inventory/item-description-key.ts";
 import type { ItemMetadata } from "../../inventory/item-metadata.ts";
-import { displayItemName } from "../../inventory/item-names.ts";
+import { displayItemName } from "../../inventory/item-names.svelte.ts";
 import { objectKey } from "../community-ingredients.ts";
 import { CCRoom } from "../communityCenterData.ts";
 

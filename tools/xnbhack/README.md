@@ -163,17 +163,18 @@ The item export keeps identity, sprite geometry and editing metadata in
 `generated/iteminfo.json`. English uses the unsuffixed game tables. The extractor
 discovers localized variants from the installed `Strings/Objects.*.json` tables
 and writes `item-names-<language>.json` and `item-descriptions-<language>.json`.
-The English description file retains its original `item-descriptions.json` name.
+English outputs use the same `-en.json` suffix as other English catalogs.
 Both lookups join game type, ID and stable lookup name so duplicate names and
 flavored variants keep the correct text.
 
-The editor loads English and French names on demand in Inventory. Description
-regions request their own text separately. Missing translations fall back to
-English. Older bundles without the optional catalogs retain internal names and
-English descriptions. Run a fresh export to enable French item text locally.
-The language menu follows the Wuchale language list, independently of how many
-game languages were discovered. The resource owners in `item-names.ts` and
-`item-descriptions.ts` share requests and use synthetic catalogs in tests.
+The editor requires both catalogs for every language in `src/lib/i18n/languages.ts`.
+Vite imports the export directly, including lazy chunks for any extra languages.
+Run a fresh export if
+a required catalog is missing. Inventory requests names and descriptions
+independently on demand. The build requires matching keys and nonblank values
+across supported languages. Each view requests only the selected language.
+The resource owners in `item-names.svelte.ts` and
+`item-descriptions.svelte.ts` share requests and use synthetic catalogs in tests.
 
 Location labels use the same suffix discovery on `Strings/StringsFromCSFiles`.
 The export writes `location-names-<language>.json` keyed by vanilla location ID.

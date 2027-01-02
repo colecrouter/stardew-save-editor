@@ -41,40 +41,39 @@ msgstr "Impossible de créer une copie du fichier original. Conservez-en une à 
 msgid "The save could not be opened. Please try again."
 msgstr "Impossible d’ouvrir la sauvegarde. Réessayez."
 
-#: src/lib/editor/workspace/EditorApp.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Writing save…"
 msgstr "Écriture de la sauvegarde…"
 
-#: src/lib/editor/workspace/EditorApp.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Preparing save…"
 msgstr "Préparation de la sauvegarde…"
 
-#: src/lib/editor/workspace/EditorApp.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "The save export worker is unavailable. Please try again or reopen the save."
 msgstr "Le service d’exportation est indisponible. Réessayez ou rouvrez la sauvegarde."
 
-#: src/lib/editor/workspace/EditorApp.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "The exported save could not be read back. No file was written."
 msgstr "Impossible de relire la sauvegarde exportée. Aucun fichier n’a été écrit."
 
-#: src/lib/editor/workspace/EditorApp.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "The save could not be prepared for download. Please try again."
 msgstr "Impossible de préparer la sauvegarde pour le téléchargement. Réessayez."
 
-#: src/lib/editor/workspace/EditorApp.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "The save picker couldn't open."
 msgstr "Impossible d’ouvrir le sélecteur de fichier."
 
-#: src/lib/editor/workspace/EditorApp.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "The edited save couldn't be prepared."
 msgstr "Impossible de préparer la sauvegarde modifiée."
 
-#: src/lib/editor/workspace/EditorApp.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "The browser couldn't start the download."
 msgstr "Le navigateur n’a pas pu lancer le téléchargement."
 
-#: src/lib/editor/workspace/EditorApp.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "The edited save couldn't be written to the selected file."
 msgstr "Impossible d’écrire la sauvegarde modifiée dans le fichier sélectionné."
 
@@ -158,12 +157,12 @@ msgstr "Paquets"
 msgid "Close the save and discard its unapplied changes?"
 msgstr "Fermer la sauvegarde et abandonner les modifications non appliquées ?"
 
-#. 0: problem; 1: rest.length
+#. 0: detail; 1: rest.length
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Save file not downloaded: {0} (and {1} more)"
 msgstr "Sauvegarde non téléchargée : {0} (autres erreurs : {1})"
 
-#. 0: problem
+#. 0: detail
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "Save file not downloaded: {0}"
 msgstr "Sauvegarde non téléchargée : {0}"
@@ -172,8 +171,8 @@ msgstr "Sauvegarde non téléchargée : {0}"
 msgid "Choose where to save…"
 msgstr "Choisissez où enregistrer le fichier…"
 
-#. 0: exportFailure(feedback)
-#. 0: exportFailure(exportFeedback)
+#. 0: exportFailure(feedback.problem)
+#. 0: exportFailure(exportFeedback.problem)
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 #: src/lib/editor/workspace/EditorWorkspace.svelte
 msgid "{0} Your edits are still open."

@@ -1,3 +1,4 @@
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import { RelationshipInvalid } from "../relationship-operations.ts";
 
 // Only these game keys need translated display names. Keep unknown names
@@ -34,7 +35,8 @@ export function relationshipRestrictions() {
 
 // Preserve unrelated failures, even when their diagnostic text happens to match.
 export function relationshipError(failure: { readonly message: string }) {
-	if (!(failure instanceof RelationshipInvalid)) return failure.message;
+	if (!(failure instanceof RelationshipInvalid))
+		return sessionFeedback(failure);
 	const problem = failure.problem;
 	return typeof problem === "string"
 		? failures[problem]

@@ -2,11 +2,12 @@ import { Data } from "effect";
 
 import { MutationError } from "../session/mutation-error.ts";
 import type { EquipmentSlot } from "./equipment.ts";
+import type { ReviewOwner } from "./inventory-review.ts";
 
 // Keep the diagnostic on the original Effect failure. Only the facts needed
 // for user feedback cross the presentation boundary in this union.
 export type InventoryProblem =
-	| { kind: "transferSpace"; owner: string; needed: number; free: number }
+	| { kind: "transferSpace"; owner: ReviewOwner; needed: number; free: number }
 	| { kind: "containerSpace"; occupied: number; capacity: number }
 	| { kind: "quantity"; minimum: number; maximum: number }
 	| { kind: "incompatible"; slot: EquipmentSlot }

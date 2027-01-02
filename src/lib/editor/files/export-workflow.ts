@@ -7,13 +7,19 @@ import {
 	chooseSaveDestinationEffect,
 	type SaveDownloadStage,
 } from "./downloadSave.ts";
-import type { SaveDiagnostic } from "./save-diagnostics.ts";
 
 export type ExportMode = "picker" | "download";
+export type ExportProgress = "choosing" | "preparing" | "writing";
+type ExportStage = SaveDownloadStage | "export";
+// A failed attempt stopped either at a browser step or because the session
+// refused to produce the file. Keep that fact instead of finished text, so an
+// open dialog can describe the same failure again after a language change.
+export type ExportProblem =
+	| { readonly stage: ExportStage }
+	| { readonly failure: { readonly message: string } };
 export type ExportFeedback =
 	| { outcome: "written" | "download_started" | "cancelled" | "abandoned" }
-	| { outcome: "failed"; message: string; issues?: readonly SaveDiagnostic[] };
-type ExportStage = SaveDownloadStage | "export";
+	| { outcome: "failed"; problem: ExportProblem };
 type ExportCommand = EditorModel["commands"]["export"];
 
 // Start the browser picker eagerly to preserve the click's activation. The
@@ -23,7 +29,7 @@ export function startEditorExport(
 	mode: ExportMode,
 	signal: AbortSignal,
 	exportSave: ExportCommand,
-	onProgress: (status: "preparing" | "writing") => void,
+	onProgress: (status: ExportProgress) => void,
 ) {
 	const started = performance.now();
 	const selection = chooseSaveDestinationEffect(filename, signal, mode);

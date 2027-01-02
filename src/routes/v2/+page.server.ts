@@ -2,8 +2,7 @@ import { redirect } from "@sveltejs/kit";
 
 import { resolve } from "$app/paths";
 
-import type { PageLoad } from "./$types";
-
-export const load: PageLoad = () => {
+// Keep older V2 bookmarks pointing directly at the default panel.
+export function load() {
 	redirect(307, resolve("/editor/calendar"));
-};
+}

@@ -3,6 +3,7 @@ import { Atom } from "effect/reactivity";
 import { expect, it } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views";
+import type { Item } from "../../src/lib/editor/session/domain.ts";
 import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
@@ -12,22 +13,22 @@ import { openTestEditor } from "../helpers/open-editor.ts";
 import StorageHarness from "./StorageHarness.svelte";
 import WorkspaceHarness from "./WorkspaceHarness.svelte";
 
-function storageFixture() {
+function storageFixture(secondLocation?: string) {
 	const document = editorFixture();
 	const item = (name: string) => {
 		const value = createCatalogItem(name);
 		if (!value) throw new Error("Missing fixture item");
 		return value;
 	};
-	// Install two deterministic chests on the synthetic farm. The editor
-	// takes ownership when it opens the fixture.
-	const chest = (name: string, items: unknown[]) => ({
-		$type: "StardewValley.Objects.Chest",
+	// Keep both chests on the farm unless the test needs a second location.
+	// The editor takes ownership when it opens the fixture.
+	const chest = (name: string, items: Item[]) => ({
+		$type: "StardewValley.Objects.Chest" as const,
 		playerChest: true,
 		name,
 		itemId: "130",
 		specialChestType: "None",
-		items: items,
+		items,
 	});
 	const locations = document.SaveGame.locations;
 	if (!Array.isArray(locations)) throw new Error("Missing fixture locations");
@@ -40,15 +41,19 @@ function storageFixture() {
 	);
 	if (!farm || typeof farm !== "object")
 		throw new Error("Missing fixture farm");
-	Object.assign(farm, {
-		objects: [
-			chest("Apple Storage", [item("Parsnip"), item("Wood")]),
-			chest("Berry Storage", [item("Parsnip")]),
-		].map((raw, index) => ({
-			key: { X: index, Y: 0 },
-			value: raw,
-		})),
-	});
+	const objects = [
+		chest("Apple Storage", [item("Parsnip"), item("Wood")]),
+		chest("Berry Storage", [item("Parsnip")]),
+	].map((value, index) => ({ key: { X: index, Y: 0 }, value }));
+	if (secondLocation !== undefined) {
+		locations.push({
+			$type: "StardewValley.GameLocation",
+			name: "Beach",
+			uniqueName: secondLocation,
+			objects: objects.splice(1),
+		});
+	}
+	Object.assign(farm, { objects });
 	return document;
 }
 
@@ -269,8 +274,12 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			page.getByRole("combobox", { name: "Location" }),
 			HTMLSelectElement,
 		);
-		await fireEvent.change(location, { target: { value: "Farm" } });
-		expect(location.value).toBe("Farm");
+		const farmOption = requireInstance(
+			page.getByRole("option", { name: "Farm" }),
+			HTMLOptionElement,
+		);
+		await fireEvent.change(location, { target: { value: farmOption.value } });
+		expect(location.selectedOptions[0]).toBe(farmOption);
 		// Drive the published view directly so this component test can model a
 		// building rename without bypassing the save's inventory write authority.
 		const bindings = opened.model.atomBindings;
@@ -289,7 +298,9 @@ it("searches across chests, picks eligible items and changes quality with one Un
 			...originalView,
 			chests: originalView.chests.map((owner) => ({
 				...owner,
-				location: "Renamed Farm",
+				...(owner.address && {
+					address: { ...owner.address, parts: [{ custom: "Renamed Farm" }] },
+				}),
 			})),
 		});
 		await page.findByRole("option", { name: "Renamed Farm" });
@@ -304,8 +315,10 @@ it("searches across chests, picks eligible items and changes quality with one Un
 	}
 });
 
-it("translates both ends of a stored item move without rewriting custom chest names", async () => {
-	const opened = await openTestEditor(storageFixture());
+it("translates a stored item move without rewriting custom chest or location names", async () => {
+	// A saved unique name can contain a separator and a vanilla location ID.
+	// Both halves must stay literal in Review, history and Undo.
+	const opened = await openTestEditor(storageFixture("Beach / Supplies"));
 	const page = render(WorkspaceHarness, { model: opened.model });
 	try {
 		const [source, target] = readChests(
@@ -329,26 +342,26 @@ it("translates both ends of a stored item move without rewriting custom chest na
 			await page.findByText("Edit history", { selector: "summary" }),
 		);
 		const heading = await page.findByText(
-			/Move item from Farm - Apple Storage.*Farm - Berry Storage/,
+			/Move item from Farm - Apple Storage.*Beach \/ Supplies - Berry Storage/,
 			{ selector: "strong" },
 		);
 		await activeLanguage.activate("fr");
 		await waitFor(() =>
 			expect(heading.textContent).toMatch(
-				/Déplacement d’un objet de Ferme - Apple Storage.*Ferme - Berry Storage/,
+				/Déplacement d’un objet de Ferme - Apple Storage.*Beach \/ Supplies - Berry Storage/,
 			),
 		);
 		await page.findByRole("cell", {
 			name: "Ferme - Apple Storage (0, 0) · Emplacement 2",
 		});
 		await page.findByRole("cell", {
-			name: "Ferme - Berry Storage (1, 0) · Emplacement 3",
+			name: "Beach / Supplies - Berry Storage (1, 0) · Emplacement 3",
 		});
 		// The notice uses the recorded move, even though the item is back
 		// in its original chest by the time the message appears.
 		await fireEvent.click(page.getByRole("button", { name: "Annuler" }));
 		await page.findByText(
-			/Modification annulée.*Ferme - Apple Storage.*Ferme - Berry Storage/,
+			/Modification annulée.*Ferme - Apple Storage.*Beach \/ Supplies - Berry Storage/,
 		);
 	} finally {
 		page.unmount();

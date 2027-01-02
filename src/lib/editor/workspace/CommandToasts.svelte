@@ -7,6 +7,7 @@
 	import { fade } from "svelte/transition";
 
 	import type { EditorModel } from "../session/editor-model.ts";
+	import { noticeText } from "../session/i18n/errors.svelte.ts";
 	import NoticeCard from "./NoticeCard.svelte";
 
 	let { model, paused = false }: { model: EditorModel; paused?: boolean } =
@@ -99,7 +100,9 @@
 				{#if depth === 0}
 					<NoticeCard
 						kind={notice.kind}
-						message={notice.message}
+						message={notice.issue !== undefined
+							? noticeText(notice.issue)
+							: notice.message}
 						ondismiss={() => dismissFront(notice.id)}
 					/>
 				{/if}

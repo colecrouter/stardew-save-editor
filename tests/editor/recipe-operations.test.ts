@@ -2,7 +2,10 @@ import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { describe, expect } from "vitest";
 
-import { recipeDefinitions } from "../../src/lib/editor/progress/recipe-data.ts";
+import {
+	recipeDefinitions,
+	recipeOutputIds,
+} from "../../src/lib/editor/progress/recipe-data.ts";
 import {
 	readRecipes,
 	type RecipeChange,
@@ -389,4 +392,10 @@ it("reads production counters after the real XML codec roundtrip", () => {
 	expect(
 		readRecipes(parsed)[0]?.cooking.find((row) => row.name === "Fried Egg"),
 	).toMatchObject({ count: 5, countSupported: true, hasCookedEntry: true });
+});
+
+it("reuses pre-indexed recipe output maps without rebuilding per lookup", () => {
+	expect(recipeOutputIds("cooking")).toBe(recipeOutputIds("cooking"));
+	expect(recipeOutputIds("crafting")).toBe(recipeOutputIds("crafting"));
+	expect(recipeOutputIds("cooking").get("Fried Egg")).toBe("(O)194");
 });

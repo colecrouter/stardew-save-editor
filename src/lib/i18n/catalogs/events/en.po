@@ -204,3 +204,15 @@ msgstr "Mark {0} as seen"
 #: src/lib/editor/events/i18n/history.svelte.ts
 msgid "Mark {0} as not seen"
 msgstr "Mark {0} as not seen"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Try again"
+msgstr "Try again"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Event translations could not be loaded"
+msgstr "Event translations could not be loaded"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Translated event titles and descriptions are unavailable right now. Custom event IDs can still be added or removed."
+msgstr "Translated event titles and descriptions are unavailable right now. Custom event IDs can still be added or removed."

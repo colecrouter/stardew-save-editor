@@ -223,12 +223,12 @@ msgctxt "Summary of all categories removed from the map"
 msgid "Removed {0}."
 msgstr "Éléments retirés : {0}."
 
-#. 0: materialName(materials, seed.name); 1: count
+#. 0: seedName(seed); 1: count
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Planted {0} on {1} tile."
 msgstr "Plantation de {0} sur {1} case."
 
-#. 0: materialName(materials, seed.name); 1: count
+#. 0: seedName(seed); 1: count
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Planted {0} on {1} tiles."
 msgstr "Plantation de {0} sur {1} cases."
@@ -280,22 +280,22 @@ msgstr "Revêtement posé sur {0} case."
 msgid "Placed flooring on {0} tiles."
 msgstr "Revêtement posé sur {0} cases."
 
-#. 0: tiles.length; 1: materialName(materials, choice.name)
+#. 0: tiles.length; 1: objectName(choice)
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Replaced {0} object with {1}."
 msgstr "{0} objet remplacé par {1}."
 
-#. 0: tiles.length; 1: materialName(materials, choice.name)
+#. 0: tiles.length; 1: objectName(choice)
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Replaced {0} objects with {1}."
 msgstr "{0} objets remplacés par {1}."
 
-#. 0: materialName(materials, choice.name); 1: tiles.length
+#. 0: objectName(choice); 1: tiles.length
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Placed {0} on {1} tile."
 msgstr "Placement de {0} sur {1} case."
 
-#. 0: materialName(materials, choice.name); 1: tiles.length
+#. 0: objectName(choice); 1: tiles.length
 #: src/lib/editor/locations/LocationInspector.svelte
 msgid "Placed {0} on {1} tiles."
 msgstr "Placement de {0} sur {1} cases."

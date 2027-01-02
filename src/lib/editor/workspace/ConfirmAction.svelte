@@ -3,6 +3,7 @@
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import type { CommandResult } from "../session/command-result.ts";
+	import { sessionFeedback } from "../session/i18n/errors.svelte.ts";
 
 	interface Props {
 		title: string;
@@ -36,7 +37,7 @@
 	// Keep the rejection available for translation while the dialog stays open.
 	let failure = $state.raw<{ readonly message: string }>();
 	const error = $derived(
-		failure ? (formatError?.(failure) ?? failure.message) : "",
+		failure ? (formatError?.(failure) ?? sessionFeedback(failure)) : "",
 	);
 	// Keep validation failures inside the dialog for correction/retry. Success may
 	// remove this component, so its bound element can already be cleared on return.

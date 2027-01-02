@@ -37,6 +37,7 @@
 		storageOwner,
 		storageTypeName,
 	} from "./i18n/labels.svelte.ts";
+	import { storageLocationKey } from "./storage-address.ts";
 	import { createStorageDomain, searchStorage } from "./storage-domain.ts";
 	import { storageTypes } from "./storage-policy.ts";
 
@@ -74,29 +75,32 @@
 	const token = $props.id();
 	const inspectorId = `${token}-details`;
 	const containersId = `${token}-containers`;
-	// Keep the names available when the query was typed as aliases. Otherwise
-	// switching away from French could silently discard the current batch.
+	// A query keeps the catalog it was entered against. Language switches
+	// relabel the results without changing which items a bulk action targets.
 	let searchNames = $state.raw<typeof itemNames>({});
 	const matches = $derived(
 		searchStorage(owners, search, (item) => [
-			displayItemName(item, itemNames),
 			displayItemName(item, searchNames),
 		]),
 	);
 	const matchIds = $derived(new Set(matches.map((row) => row.item.entityId)));
-	// Filter on stable saved keys. Translate the fallback only in the option text.
-	const unknownLocation = /* @wc-ignore */ "Unknown location";
-	const locations = $derived([
-		...new Set(owners.map((owner) => owner.location ?? unknownLocation)),
-	]);
+	// Key the filter by the saved path, independently of the display language.
+	const locations = $derived(
+		new Map(
+			owners.map((owner) => [
+				storageLocationKey(owner.address),
+				owner.location ?? locationName(undefined, locationNames),
+			]),
+		),
+	);
 	// A save update can remove the selected location name. Show all locations
 	// immediately and clear the obsolete choice so Undo cannot reapply it.
-	const activeLocation = $derived(locations.includes(location) ? location : "");
+	const activeLocation = $derived(locations.has(location) ? location : "");
 	const shown = $derived(
 		owners.filter((owner) =>
 			!search.trim()
 				? !activeLocation ||
-					(owner.location ?? unknownLocation) === activeLocation
+					storageLocationKey(owner.address) === activeLocation
 				: matches.some((row) => row.owner.ownerId === owner.ownerId),
 		),
 	);
@@ -393,8 +397,8 @@
 						disabled={!!search.trim()}
 					>
 						<option value="">All locations</option>
-						{#each locations as name (name)}
-							<option value={name}>{locationName(name, locationNames)}</option>
+						{#each locations as [key, name] (key)}
+							<option value={key}>{name}</option>
 						{/each}
 					</select>
 				{/snippet}
@@ -482,7 +486,9 @@
 			tone="danger"
 			live="assertive"
 		>
-			<p>{inventoryFeedback(error)}</p>
+			<p>
+				{inventoryFeedback(error, { items: itemNames, places: locationNames })}
+			</p>
 		</StudyAlert>
 	{/if}
 	<!-- Stable guidance keeps the chest grids in place as selection grows. -->
@@ -516,7 +522,7 @@
 							<div>
 								<h2 data-sentry-mask="">{owner.name}</h2>
 								<small>
-									{locationName(owner.location, locationNames)} · {owner.slots.filter(
+									{owner.location ?? locationName(undefined, locationNames)} · {owner.slots.filter(
 										(item) => !item.empty,
 									).length}/{owner.capacity ?? owner.slots.length} occupied
 								</small>

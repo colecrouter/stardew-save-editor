@@ -9,7 +9,10 @@
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
-	import { storageOwner } from "../storage/i18n/labels.svelte.ts";
+	import {
+		storageOwner,
+		storageOwnerName,
+	} from "../storage/i18n/labels.svelte.ts";
 	import { createStorageDomain } from "../storage/storage-domain.ts";
 	import {
 		emptySlotLabel,
@@ -45,13 +48,26 @@
 	const backpack = $derived(
 		backpacks.find((owner) => owner.ownerId === selectedFarmer.current),
 	);
-	// Localize only built-in containers. Preserve saved location identifiers,
-	// custom chest names and coordinates. Search and selection use this same view.
+	const savedChests = $derived(view.current?.chests ?? []);
 	const chests = $derived(
-		(view.current?.chests ?? []).map((owner) =>
-			storageOwner(owner, names.items, names.places),
-		),
+		savedChests.map((owner) => storageOwner(owner, names.items, names.places)),
 	);
+
+	// Keep the catalog used to enter the query even when a save edit causes
+	// the matches to be recalculated after switching languages.
+	let chestSearchLabels = $state.raw<ReadonlyMap<string, string>>(new Map());
+	function matchingChestIds(term: string) {
+		const ids: string[] = [];
+		for (const owner of savedChests) {
+			const label = chestSearchLabels.get(owner.ownerId) ?? owner.name;
+			if (
+				owner.name.toLocaleLowerCase().includes(term) ||
+				label.toLocaleLowerCase().includes(term)
+			)
+				ids.push(owner.ownerId);
+		}
+		return new Set(ids);
+	}
 	const owners = $derived([...backpacks, ...chests]);
 	let operationError = $state.raw<{ readonly message: string }>();
 	const storage = $derived(createStorageDomain(model));
@@ -85,6 +101,7 @@
 		owners: () => owners,
 		backpack: () => backpack,
 		chests: () => chests,
+		matchingChestIds,
 		farmerId: () => selectedFarmer.current,
 		dragging: () => drag.source !== undefined,
 		root: () => inventory,
@@ -263,9 +280,16 @@
 								<input
 									type="search"
 									placeholder="Name or location"
-									bind:value={
-										() => navigation.query, (value) => navigation.search(value)
-									}
+									value={navigation.query}
+									oninput={(event) => {
+										chestSearchLabels = new Map(
+											savedChests.map((owner) => [
+												owner.ownerId,
+												storageOwnerName(owner, names.items, names.places),
+											]),
+										);
+										navigation.search(event.currentTarget.value);
+									}}
 								/>
 							</label>
 							{#if matchingChests.length}

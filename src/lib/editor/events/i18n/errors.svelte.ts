@@ -1,3 +1,4 @@
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import {
 	EventInvalid,
 	type EventIssue,
@@ -23,5 +24,5 @@ export function eventIssue(issue: EventIssue) {
 export function eventFeedback(failure: { readonly message: string }) {
 	return failure instanceof EventInvalid
 		? eventIssue(failure.issue)
-		: failure.message;
+		: sessionFeedback(failure);
 }

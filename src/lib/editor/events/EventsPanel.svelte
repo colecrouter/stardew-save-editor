@@ -6,6 +6,7 @@
 	import { getResources } from "$lib/editor/resources.svelte.ts";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
+	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
@@ -13,11 +14,11 @@
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
+	import type { EventCopy } from "./event-copy.svelte.ts";
 	import { createEventDomain } from "./event-domain.ts";
 	import {
 		eventCharacter,
 		eventLocation,
-		eventSearchIndex,
 		eventSearchTerms,
 		eventText,
 		searchText,
@@ -94,19 +95,20 @@
 		unseen: "Not seen",
 		example: /* @wc-include */ "1 or Mod.Id_Event",
 	});
-	const copy = $derived(await resources.eventCopy);
+	// Only a failed translation download triggers the Events retry state.
+	// Keep the DOM mounted across successful language switches, and never
+	// substitute English event copy when the selected translation fails.
+	async function resolveEventCopy(request: Promise<EventCopy>) {
+		try {
+			return { ok: true, value: await request } as const;
+		} catch {
+			return { ok: false } as const;
+		}
+	}
+	const copyState = $derived(await resolveEventCopy(resources.eventCopy));
 	// A mod ID outside this catalog keeps its original literal search behavior.
 	const term = $derived(search.trim().toLowerCase());
 	const query = $derived(searchText(term));
-	// The first query starts the bilingual download. English matches remain
-	// available while the additional search terms are loading.
-	let terms = $state.raw(eventSearchIndex.ready);
-	$effect(() => {
-		if (query && !terms)
-			void eventSearchIndex.promise.then((index) => {
-				terms = index;
-			});
-	});
 	const seen = $derived(new Set(domain?.seen.map((event) => event.id) ?? []));
 	const groups = $derived.by(() => {
 		// A shared event can appear under several NPCs. Every occurrence addresses
@@ -128,22 +130,22 @@
 			a === "other" ? 1 : b === "other" ? -1 : a.localeCompare(b),
 		);
 	});
-	const matches = (event: EventInfo) =>
-		(filter === "all" || seen.has(event.id) === (filter === "seen")) &&
-		(!query ||
-			(terms?.get(event.id) ?? eventSearchTerms(event, copy)).some((text) =>
-				text.includes(query),
-			));
-	const filteredGroups = $derived(
-		groups
+	const filteredGroups = $derived.by(() => {
+		if (!copyState.ok) return [];
+		const copy = copyState.value;
+		const matches = (event: EventInfo) =>
+			(filter === "all" || seen.has(event.id) === (filter === "seen")) &&
+			(!query ||
+				eventSearchTerms(event, copy).some((text) => text.includes(query)));
+		return groups
 			.map(([name, events]) => ({
 				name,
 				events: events.filter(matches),
 				seenCount: events.filter((event) => seen.has(event.id)).length,
 				total: events.length,
 			}))
-			.filter((group) => group.events.length),
-	);
+			.filter((group) => group.events.length);
+	});
 	const unknown = $derived(
 		filter === "unseen"
 			? []
@@ -337,52 +339,72 @@
 		</label>
 	</div>
 
+	{#if !copyState.ok}
+		<StudyAlert
+			title="Event translations could not be loaded"
+			tone="danger"
+			live="assertive"
+		>
+			<p>
+				Translated event titles and descriptions are unavailable right now.
+				Custom event IDs can still be added or removed.
+			</p>
+
+			<StudyButton onclick={() => resources.retryEventCopy()}>
+				Try again
+			</StudyButton>
+		</StudyAlert>
+	{/if}
+
 	{#key domain.farmerId}
 		<div class="event-groups">
-			{#each shown.groups as group (group.name)}
-				{const title = $derived(
-					grouping === "location"
-						? eventLocation(group.name, copy)
-						: group.name === "other"
-							? captions.other
-							: eventCharacter(group.name, copy),
-				)}
-				<section aria-label={`${title} events`}>
-					<h2>
-						{#if grouping === "npc"}
-							{const portrait = $derived(portraits.get(group.name))}
+			{#if copyState.ok}
+				{const copy = $derived(copyState.value)}
+				{#each shown.groups as group (group.name)}
+					{const title = $derived(
+						grouping === "location"
+							? eventLocation(group.name, copy)
+							: group.name === "other"
+								? captions.other
+								: eventCharacter(group.name, copy),
+					)}
+					<section aria-label={`${title} events`}>
+						<h2>
+							{#if grouping === "npc"}
+								{const portrait = $derived(portraits.get(group.name))}
 
-							{#if portrait}
-								<span class="portrait">
-									<img
-										src={asset(portrait)}
-										alt=""
-									/>
-								</span>
+								{#if portrait}
+									<span class="portrait">
+										<img
+											src={asset(portrait)}
+											alt=""
+										/>
+									</span>
+								{/if}
 							{/if}
-						{/if}
-						{title}
-						<small>{group.seenCount}/{group.total} seen</small>
-					</h2>
-					{#each group.events as event (event.id)}
-						{const text = $derived(eventText(event, copy))}
-						{const venue = $derived(eventLocation(event.location, copy))}
+							{title}
+							<small>{group.seenCount}/{group.total} seen</small>
+						</h2>
+						{#each group.events as event (event.id)}
+							{const text = $derived(eventText(event, copy))}
+							{const venue = $derived(eventLocation(event.location, copy))}
 
-						<div class="event">
-							<CheckboxField
-								field={domain.field(event.id, text.name)}
-								description={text.description || undefined}
-							/>
-							<p class="meta">
-								#{event.id} · {venue}{#if event.npcs.length}
-									· {event.npcs
-										.map((name) => eventCharacter(name, copy))
-										.join(", ")}{/if}
-							</p>
-						</div>
-					{/each}
-				</section>
-			{/each}
+							<div class="event">
+								<CheckboxField
+									field={domain.field(event.id, text.name)}
+									description={text.description || undefined}
+								/>
+								<p class="meta">
+									#{event.id} · {venue}{#if event.npcs.length}
+										· {event.npcs
+											.map((name) => eventCharacter(name, copy))
+											.join(", ")}{/if}
+								</p>
+							</div>
+						{/each}
+					</section>
+				{/each}
+			{/if}
 
 			{#if shown.unknown.length}
 				<section aria-label="Other seen events">
@@ -419,7 +441,7 @@
 		>
 			Show more events ({matchingCount - limit} remaining)
 		</button>
-	{:else if matchingCount === 0}
+	{:else if copyState.ok && matchingCount === 0}
 		<p role="status">No events match the current filters.</p>
 	{/if}
 

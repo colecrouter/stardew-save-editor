@@ -209,7 +209,13 @@ export function resolveCatalogItem(item: CatalogItem, catalog: ItemMetadata) {
 		helperName != null && helperName !== ""
 			? catalog.byName.get(helperName)
 			: undefined;
-	if (directMatch) return directMatch;
+	// A saved ID rules out name-only matches to a different catalog item.
+	const savedKey = normalizeItemKey(item.itemId);
+	if (
+		directMatch &&
+		(savedKey === undefined || savedKey === "" || directMatch._key === savedKey)
+	)
+		return directMatch;
 
 	return getPreservedMetadata(item, catalog);
 }

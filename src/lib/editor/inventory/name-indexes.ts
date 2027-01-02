@@ -14,24 +14,35 @@ export function giftNames(names: Names) {
 	}
 	return index;
 }
-// The placement palette indexes internal names, never saved custom labels.
-export function materials(names: Names) {
+
+// Placement and recipe outputs carry a game ID, but no flavor. Omit IDs
+// shared by multiple products so callers keep their own fallback instead
+// of picking an arbitrary flavor based on the catalog's iteration order.
+function productNames(names: Names, includeFurniture: boolean) {
 	const index = new Map<string, string>();
-	for (const [key, value] of Object.entries(names)) {
-		const name = key.split("\t")[2];
-		if (name !== undefined) index.set(name, value);
+	const ambiguous = new Set<string>();
+	for (const [key, label] of Object.entries(names)) {
+		const [family, id] = key.split("\t");
+		if (id === undefined) continue;
+		let qualified: string;
+		if (family === "Object") qualified = `(O)${id}`;
+		else if (family === "BigCraftable") qualified = `(BC)${id}`;
+		else if (family === "Furniture" && includeFurniture) qualified = `(F)${id}`;
+		else continue;
+		if (index.has(qualified)) ambiguous.add(qualified);
+		else index.set(qualified, label);
 	}
+	for (const id of ambiguous) index.delete(id);
 	return index;
 }
-// Only translated products replace recipe names. Match qualified IDs.
+
+export function materials(names: Names) {
+	return productNames(names, true);
+}
+
+// English recipe names can differ from the products they make.
 export function recipeNames(language: EditorLocale, items: Names) {
-	const index = new Map<string, string>();
-	if (language !== "en") {
-		for (const [key, label] of Object.entries(items)) {
-			const [family, id] = key.split("\t");
-			if (family === "Object") index.set(`(O)${id}`, label);
-			if (family === "BigCraftable") index.set(`(BC)${id}`, label);
-		}
-	}
-	return index;
+	return language === "en"
+		? new Map<string, string>()
+		: productNames(items, false);
 }

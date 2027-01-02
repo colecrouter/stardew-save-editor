@@ -1,4 +1,5 @@
-import { recipeDefinitions, type RecipeKind } from "../recipe-data.ts";
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
+import { type RecipeKind, recipeOutputIds } from "../recipe-data.ts";
 import {
 	RecipeInvalid,
 	type RecipeIssue,
@@ -26,32 +27,17 @@ export function recipeIssue(issue: RecipeIssue | undefined) {
 export function recipeFeedback(failure: { readonly message: string }) {
 	return failure instanceof RecipeInvalid
 		? issues[failure.issue]
-		: failure.message;
+		: sessionFeedback(failure);
 }
 
 // Recipe keys can differ from their products. Match qualified output IDs
 // instead of guessing from a name, and never look up modded recipe keys.
-// Label modules can load before a save opens. Defer indexing until a recipe is displayed.
-const outputs = $derived({
-	cooking: new Map(
-		recipeDefinitions("cooking").map((row) => [
-			row.name,
-			row.qualifiedOutputId,
-		]),
-	),
-	crafting: new Map(
-		recipeDefinitions("crafting").map((row) => [
-			row.name,
-			row.qualifiedOutputId,
-		]),
-	),
-});
 export function recipeName(
 	recipes: ReadonlyMap<string, string>,
 	kind: RecipeKind,
 	name: string,
 ) {
-	const id = outputs[kind].get(name);
+	const id = recipeOutputIds(kind).get(name);
 	return id === undefined ? name : (recipes.get(id) ?? name);
 }
 // Fold only for search. The captured save key remains case-sensitive.

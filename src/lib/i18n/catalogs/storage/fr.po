@@ -99,7 +99,7 @@ msgstr "Faites glisser les objets d’un contenant à l’autre. Les objets sél
 msgid "Organize keeps stacks separate."
 msgstr "Le rangement conserve les piles séparées."
 
-#. 0: locationName(owner.location, locationNames); 1: owner.slots.filter( (item) => !item.empty, ).length; 2: owner.capacity ?? owner.slots.length
+#. 0: owner.location ?? locationName(undefined, locationNames); 1: owner.slots.filter( (item) => !item.empty, ).length; 2: owner.capacity ?? owner.slots.length
 #: src/lib/editor/storage/StoragePanel.svelte
 msgid "{0} · {1}/{2} occupied"
 msgstr "{0} · Emplacements occupés : {1}/{2}"

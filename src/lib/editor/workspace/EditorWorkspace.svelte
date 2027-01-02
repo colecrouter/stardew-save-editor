@@ -4,6 +4,7 @@
 	import { afterNavigate, onNavigate } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
+	import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
@@ -36,7 +37,16 @@
 	import FarmPanel from "../farm/FarmPanel.svelte";
 	import FarmerRosterPanel from "../farmers/FarmerRosterPanel.svelte";
 	import { createRuneDraft } from "../fields/field.svelte.ts";
-	import type { ExportFeedback, ExportMode } from "../files/export-workflow.ts";
+	import type {
+		ExportFeedback,
+		ExportMode,
+		ExportProblem,
+		ExportProgress,
+	} from "../files/export-workflow.ts";
+	import {
+		SaveExportFailed,
+		SaveExportRejected,
+	} from "../files/save-processing.ts";
 	import LocationInspector from "../locations/LocationInspector.svelte";
 	import PetsPanel from "../pets/PetsPanel.svelte";
 	import ProgressPanel from "../progress/ProgressPanel.svelte";
@@ -53,6 +63,7 @@
 		historyShortcut,
 		usesAppleShortcuts,
 	} from "../session/history-shortcuts.ts";
+	import { sessionFeedback } from "../session/i18n/errors.svelte.ts";
 	import {
 		type EditorPanelPath,
 		getPanelDrafts,
@@ -73,7 +84,7 @@
 		onclose: () => void;
 		ondownload: (
 			mode: ExportMode,
-			onProgress: (status: string) => void,
+			onProgress: (status: ExportProgress) => void,
 		) => Promise<ExportFeedback>;
 	}
 	let {
@@ -192,22 +203,56 @@
 		localSection = section;
 	}
 
-	// The dialog can reformat a retained rejection. A toast takes a snapshot
-	// in the language active when the export finishes.
-	function exportFailure(
-		feedback: Extract<ExportFeedback, { outcome: "failed" }>,
-	) {
-		const [first, ...rest] = feedback.issues ?? [];
-		if (!first) return feedback.message;
-		const problem = diagnosticMessage(first);
+	// Every step that can stop an export. Opening, writing and closing the chosen
+	// file all leave it incomplete when they fail, so they share one message.
+	const exportStages = $derived({
+		picker: "The save picker couldn't open.",
+		export: "The edited save couldn't be prepared.",
+		download: "The browser couldn't start the download.",
+		file: "The edited save couldn't be written to the selected file.",
+	});
+	const exportFailures = $derived({
+		encode: "The save could not be prepared for download. Please try again.",
+		readback: "The exported save could not be read back. No file was written.",
+		worker:
+			"The save export worker is unavailable. Please try again or reopen the save.",
+	} satisfies Record<SaveExportFailed["stage"], string>);
+
+	// The dialog describes its retained problem in the current language. A toast
+	// instead takes a snapshot in the language active when the export finishes.
+	function exportFailure(problem: ExportProblem) {
+		if ("stage" in problem) {
+			const { stage } = problem;
+			return stage === "picker" || stage === "export" || stage === "download"
+				? exportStages[stage]
+				: exportStages.file;
+		}
+		const { failure } = problem;
+		if (failure instanceof SaveExportFailed)
+			return exportFailures[failure.stage];
+		// Name the first thing to fix and count the rest. Without any detail,
+		// the rejection falls back to its own diagnostic like other failures.
+		const [first, ...rest] =
+			failure instanceof SaveExportRejected ? failure.validation.errors : [];
+		if (!first) return sessionFeedback(failure);
+		const detail = diagnosticMessage(first);
 		return rest.length
-			? `Save file not downloaded: ${problem} (and ${rest.length} more)`
-			: `Save file not downloaded: ${problem}`;
+			? `Save file not downloaded: ${detail} (and ${rest.length} more)`
+			: `Save file not downloaded: ${detail}`;
 	}
 	let exportOpen = $state(false);
 	let exporting = $state(false);
-	let exportStatus = $state("");
-	let exportFeedback = $state<ExportFeedback>();
+	// Keep the step, not its caption, while the browser works on an attempt.
+	let exportProgress = $state<ExportProgress>("preparing");
+	const exportStatus = $derived(
+		exportProgress === "choosing"
+			? "Choose where to save…"
+			: exportProgress === "writing"
+				? "Writing save…"
+				: "Preparing save…",
+	);
+	// Raw state keeps the typed failure recognizable to its formatter.
+	let exportFeedback = $state.raw<ExportFeedback>();
 	let exportNoticeId: number | undefined;
 	let pickerAvailable = $state(false);
 
@@ -231,14 +276,13 @@
 	async function runExport(mode: ExportMode) {
 		if (exporting || exportBlocked) return;
 		exporting = true;
-		exportStatus =
-			mode === "picker" ? "Choose where to save…" : "Preparing save…";
+		exportProgress = mode === "picker" ? "choosing" : "preparing";
 		try {
 			// Invoke the native picker within the confirmation click. A cancelled
 			// picker restores the prior dialog state, including recovery actions.
 			const feedback = await ondownload(
 				mode,
-				(status) => (exportStatus = status),
+				(status) => (exportProgress = status),
 			);
 			if (feedback.outcome === "cancelled" || feedback.outcome === "abandoned")
 				return;
@@ -249,7 +293,7 @@
 			if (!exportOpen) {
 				if (feedback.outcome === "failed")
 					exportNoticeId = model.showNotice(
-						`${exportFailure(feedback)} Your edits are still open.`,
+						`${exportFailure(feedback.problem)} Your edits are still open.`,
 						"error",
 					);
 				else
@@ -265,20 +309,49 @@
 		}
 	}
 
+	// The label may wait for a catalog. If the language changes meanwhile, format
+	// it again so the edit's name matches the sentence written around it.
+	async function currentHistoryLabel(
+		entry: Parameters<HistoryLabels["historyLabel"]>[0],
+	) {
+		let language: string;
+		let label: string;
+		do {
+			language = activeLanguage.current;
+			// A catalog that cannot load must not hide that the edit was undone.
+			// Fall back to the label recorded with the edit.
+			label = await history.historyLabel(entry).catch((cause: unknown) => {
+				console.error(/* @wc-ignore */ "History label failed", cause);
+				return entry.label;
+			});
+		} while (language !== activeLanguage.current);
+		return label;
+	}
+
+	let historyNotices = Promise.resolve();
 	// Buttons and shortcuts share the same history feedback. Expected failures
 	// need a workspace notice because the affected field may be off-screen.
 	async function performHistory(action: "undo" | "redo") {
 		const result = await model.commands[action]();
 		if (!result) return;
-		if (Result.isFailure(result))
-			model.showNotice(result.failure.message, "error");
-		else if (result.success) {
-			const label = await history.historyLabel(result.success);
+		// Commands finish in the order they were requested. Join the line here,
+		// before any label loads, so the newest action's toast always ends up in
+		// front even when an earlier label needed a slower catalog.
+		const turn = historyNotices.then(async () => {
+			if (Result.isFailure(result)) {
+				model.showNotice(sessionFeedback(result.failure), "error");
+				return;
+			}
+			if (!result.success) return;
+			const label = await currentHistoryLabel(result.success);
 			model.showNotice(
 				action === "undo" ? `Undid: ${label}` : `Redid: ${label}`,
 				"info",
 			);
-		}
+		});
+		// One failed announcement must not silence the ones waiting behind it.
+		historyNotices = turn.catch(() => {});
+		await turn;
 	}
 	// Resolve platform hints after hydration, without browser globals during SSR.
 	let appleShortcuts = $state(false);
@@ -439,7 +512,9 @@
 							tone="danger"
 							live="assertive"
 						>
-							<p>{exportFailure(exportFeedback)} Your edits are still open.</p>
+							<p>
+								{exportFailure(exportFeedback.problem)} Your edits are still open.
+							</p>
 						</StudyAlert>
 					{:else if exportFeedback?.outcome === "written"}
 						<StudyAlert

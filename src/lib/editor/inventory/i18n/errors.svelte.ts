@@ -1,3 +1,6 @@
+import type { Resources } from "../../resources.svelte.ts";
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
+import { storageOwnerName } from "../../storage/i18n/labels.svelte.ts";
 import {
 	BackpackItemInvalid,
 	InventoryMutationError,
@@ -19,10 +22,11 @@ export function restrictionLabel(reason: InventoryRestriction) {
 	return restrictions[reason];
 }
 
-// The field contract also allows unrelated command failures. Keep their original
-// diagnostics intact, including messages that happen to match Inventory copy.
+// Let the session describe its own rejections. Unknown diagnostics stay
+// intact even when their text happens to match Inventory copy.
 export function inventoryFeedback(
 	failure: { readonly message: string } | undefined,
+	names?: Awaited<Resources["inventoryNames"]>,
 ): string {
 	if (!failure) return "";
 	if (
@@ -32,9 +36,9 @@ export function inventoryFeedback(
 			failure instanceof InventoryMutationError
 		)
 	)
-		return failure.message;
+		return sessionFeedback(failure);
 	const problem = failure.problem;
-	if (!problem) return failure.message;
+	if (!problem) return sessionFeedback(failure);
 	switch (problem.kind) {
 		case "quantity":
 			return `Enter a quantity from ${problem.minimum} to ${problem.maximum}.`;
@@ -95,8 +99,15 @@ export function inventoryFeedback(
 			return "This bin holds separate-wallet items that a Chest would not show.";
 		// Use labeled counts so a single free slot and an empty chest both
 		// read naturally, without inflecting two independent quantities.
-		case "transferSpace":
-			return `Not enough space in ${problem.owner}. Slots needed: ${problem.needed}. Free slots: ${problem.free}.`;
+		case "transferSpace": {
+			// Resolve the captured destination against the same catalogs as the panel.
+			const owner = problem.owner;
+			const label =
+				typeof owner === "string"
+					? owner
+					: storageOwnerName(owner, names?.items ?? {}, names?.places ?? {});
+			return `Not enough space in ${label}. Slots needed: ${problem.needed}. Free slots: ${problem.free}.`;
+		}
 		case "containerSpace":
 			return `The new container is too small. Occupied slots: ${problem.occupied}. Capacity: ${problem.capacity}.`;
 		case "organize":

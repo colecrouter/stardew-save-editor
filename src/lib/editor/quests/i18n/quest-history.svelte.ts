@@ -48,10 +48,10 @@ export function questRow(
 			after: added ? labels.present : labels.absent,
 		};
 	}
-	const status = quest.field === /* @wc-ignore */ "Status";
+	const status = quest.field === "status";
 	const label = status
 		? `${title} · Status`
-		: quest.field === /* @wc-ignore */ "Gold reward"
+		: quest.field === "reward"
 			? `${title} · Gold reward`
 			: `${title} · Days left`;
 	// Completion hides a timer, so its missing value must stay distinct from zero.

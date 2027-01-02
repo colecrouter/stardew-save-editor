@@ -517,7 +517,7 @@ msgstr "Un mini-bac d’expédition ne peut être transformé qu’en coffre."
 msgid "This bin holds separate-wallet items that a Chest would not show."
 msgstr "Ce bac contient des objets liés à des portefeuilles séparés. Ces objets seraient invisibles dans un coffre."
 
-#. 0: problem.owner; 1: problem.needed; 2: problem.free
+#. 0: label; 1: problem.needed; 2: problem.free
 #: src/lib/editor/inventory/i18n/errors.svelte.ts
 msgid "Not enough space in {0}. Slots needed: {1}. Free slots: {2}."
 msgstr "Espace insuffisant dans {0}. Emplacements nécessaires : {1}. Emplacements libres : {2}."

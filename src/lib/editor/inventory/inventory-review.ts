@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 
+import { storageAddress } from "../storage/storage-address.ts";
 import { storageCapabilities } from "../storage/storage-policy.ts";
 import { equipmentSlots } from "./equipment.ts";
 import type { InventoryContainer } from "./inventory-containers.ts";
@@ -11,8 +12,7 @@ const inventoryOwner = Schema.Union([
 	Schema.String,
 	Schema.Struct({
 		name: Schema.String,
-		location: Schema.String,
-		tile: Schema.String,
+		address: storageAddress,
 		storage: Schema.Struct({
 			source: Schema.Literals(["chest", "fridge", "machine", "building"]),
 			typeId: Schema.optionalKey(Schema.String),
@@ -24,13 +24,12 @@ export type ReviewOwner = typeof inventoryOwner.Type;
 export function reviewOwner(owner: InventoryContainer): ReviewOwner {
 	const chest = owner.storage;
 	if (!chest) return owner.name;
-	// Capture only scalar display facts. The live storage lens also contains
+	// Capture only the detached display facts. The live storage lens also contains
 	// the save's entire item list and must never escape into history.
 	const { source, typeId } = storageCapabilities(chest.container, chest.source);
 	return {
 		name: chest.label,
-		location: chest.location,
-		tile: chest.tile,
+		address: chest.address,
 		storage: { source, ...(typeId !== undefined ? { typeId } : {}) },
 	};
 }

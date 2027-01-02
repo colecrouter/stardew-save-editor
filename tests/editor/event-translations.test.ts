@@ -64,7 +64,7 @@ it("falls back independently for an untranslated title or description", () => {
 	).toEqual(source);
 });
 
-it("indexes character aliases while keeping the vanilla identity for English", () => {
+it("indexes character labels for the active language", () => {
 	const event = requireDefined(
 		VanillaEvents.find((row) => row.npcs.includes("Wizard")),
 	);
@@ -72,7 +72,7 @@ it("indexes character aliases while keeping the vanilla identity for English", (
 	expect(eventCharacter("Wizard", frenchCopy)).toBe("Sorcier");
 	expect(eventCharacter("Mod.Wizard", frenchCopy)).toBe("Mod.Wizard");
 	expect(eventSearchTerms(event, frenchCopy)).toEqual(
-		expect.arrayContaining(["wizard", "sorcier"]),
+		expect.arrayContaining(["sorcier"]),
 	);
 	expect(searchText("Événement à 2 cœurs d’Abigail")).toBe(
 		"evenement a 2 coeurs d'abigail",

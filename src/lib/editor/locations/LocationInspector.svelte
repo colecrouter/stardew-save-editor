@@ -262,6 +262,23 @@
 		placementChoice.kind === "object" && objectPlaceMode === "replace",
 	);
 
+	// The palette mixes ordinary items, fences and big craftables. Match the
+	// same item family as the placement command, even when names coincide.
+	type ObjectChoice =
+		| (typeof fenceChoices)[number]
+		| (typeof farmObjectChoices)[number];
+	function objectName(choice: ObjectChoice) {
+		const small = "health" in choice || isSmallFarmObject(choice);
+		return materialName(
+			materials,
+			small ? `(O)${choice.id}` : `(BC)${choice.id}`,
+			choice.name,
+		);
+	}
+	function seedName(seed: FarmSeedChoice) {
+		return materialName(materials, `(O)${seed.id}`, seed.name);
+	}
+
 	const craftableAtlas = uiAtlases.craftables;
 	const craftableSheet = asset(craftableAtlas.path);
 	// Ordinary objects use the 16-pixel object sheet; big craftables
@@ -382,13 +399,13 @@
 			case "flooring":
 				return floorLabel(entry.id, entry.name);
 			case "furniture":
-				return materialName(materials, entry.name);
+				return materialName(materials, `(F)${entry.id}`, entry.name);
 			case "ground": {
 				const name =
 					entry.action === "place-clump"
 						? clumpLabel(entry.id)
 						: entry.seed
-							? materialName(materials, entry.name)
+							? seedName(entry.seed)
 							: vegetationName(materials, entry.name);
 				return `${name} · ${soilLabel(entry.action)}`;
 			}
@@ -592,8 +609,7 @@
 	);
 	const placementName = $derived(
 		placementChoice.kind === "object"
-			? selectedPlacementObject &&
-					materialName(materials, selectedPlacementObject.name)
+			? selectedPlacementObject && objectName(selectedPlacementObject)
 			: placementLabel(placementChoice),
 	);
 
@@ -1499,8 +1515,8 @@
 			success:
 				id === "plant" && seed
 					? count === 1
-						? `Planted ${materialName(materials, seed.name)} on ${count} tile.`
-						: `Planted ${materialName(materials, seed.name)} on ${count} tiles.`
+						? `Planted ${seedName(seed)} on ${count} tile.`
+						: `Planted ${seedName(seed)} on ${count} tiles.`
 					: id === "place-clump"
 						? count === 1
 							? `Placed ${count} large obstacle.`
@@ -1596,11 +1612,11 @@
 					},
 					success: replacingObjects
 						? tiles.length === 1
-							? `Replaced ${tiles.length} object with ${materialName(materials, choice.name)}.`
-							: `Replaced ${tiles.length} objects with ${materialName(materials, choice.name)}.`
+							? `Replaced ${tiles.length} object with ${objectName(choice)}.`
+							: `Replaced ${tiles.length} objects with ${objectName(choice)}.`
 						: tiles.length === 1
-							? `Placed ${materialName(materials, choice.name)} on ${tiles.length} tile.`
-							: `Placed ${materialName(materials, choice.name)} on ${tiles.length} tiles.`,
+							? `Placed ${objectName(choice)} on ${tiles.length} tile.`
+							: `Placed ${objectName(choice)} on ${tiles.length} tiles.`,
 				};
 			}
 		}
@@ -1795,23 +1811,23 @@
 )}
 	{const searchTerm = $derived(query.trim().toLowerCase())}
 	{const matches = $derived(
-		(name: string, id: string) =>
-			materialName(materials, name).toLowerCase().includes(searchTerm) ||
-			name.toLowerCase().includes(searchTerm) ||
-			id.toLowerCase().includes(searchTerm),
+		(choice: ObjectChoice) =>
+			objectName(choice).toLowerCase().includes(searchTerm) ||
+			choice.name.toLowerCase().includes(searchTerm) ||
+			choice.id.toLowerCase().includes(searchTerm),
 	)}
 	{const fences = $derived(
 		fenceChoices.filter(
-			({ name, id }) =>
-				(allowedIds === undefined || allowedIds.includes(id)) &&
-				matches(name, id),
+			(choice) =>
+				(allowedIds === undefined || allowedIds.includes(choice.id)) &&
+				matches(choice),
 		),
 	)}
 	{const craftables = $derived(
 		farmObjectChoices.filter(
-			({ name, id }) =>
-				(allowedIds === undefined || allowedIds.includes(id)) &&
-				matches(name, id),
+			(choice) =>
+				(allowedIds === undefined || allowedIds.includes(choice.id)) &&
+				matches(choice),
 		),
 	)}
 	{const matchesPlacement = $derived((entry: PlacementEntry) =>
@@ -1855,7 +1871,7 @@
 				fenceFrame(fence.id, undefined, fence.id === "325"),
 			)}
 			<LocationSpriteButton
-				name={materialName(materials, fence.name)}
+				name={objectName(fence)}
 				pressed={fence.id === value}
 				sprite={frame && {
 					url: frame.url,
@@ -1871,7 +1887,7 @@
 		{#each craftables as craftable (craftable.id)}
 			{const frame = $derived(farmObjectFrame(craftable))}
 			<LocationSpriteButton
-				name={materialName(materials, craftable.name)}
+				name={objectName(craftable)}
 				pressed={craftable.id === value}
 				sprite={{
 					url: frame.url,
@@ -1880,7 +1896,7 @@
 					width: frame.width,
 					height: frame.height,
 				}}
-				fallback={materialName(materials, craftable.name)}
+				fallback={objectName(craftable)}
 				choose={() => choose(craftable.id)}
 			/>
 		{/each}
@@ -2642,10 +2658,10 @@
 												<div class="sprite-palette">
 													{#each farmSeedsForSeason(catalog.choices, location.farmSeason) as seed (seed.id)}
 														<LocationSpriteButton
-															name={`${materialName(materials, seed.name)} (${seed.seasons.map(seedSeason).join("/")})`}
+															name={`${seedName(seed)} (${seed.seasons.map(seedSeason).join("/")})`}
 															pressed={seed.id === seedId}
 															sprite={seedSprite(seed)}
-															fallback={materialName(materials, seed.name)}
+															fallback={seedName(seed)}
 															choose={() => (groundSeed = seed)}
 														/>
 													{/each}
@@ -2667,7 +2683,7 @@
 
 										{#if selectedSeed}
 											<p class="palette-summary">
-												{materialName(materials, selectedSeed.name)} · {selectedSeed.seasons
+												{seedName(selectedSeed)} · {selectedSeed.seasons
 													.map(seedSeason)
 													.join("/")}
 											</p>

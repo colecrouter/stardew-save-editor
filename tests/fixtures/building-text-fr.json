@@ -1,5 +1,9 @@
 {
-	"buildings": { "Coop": "Poulailler", "Barn": "Grange" },
+	"buildings": {
+		"Coop": "Poulailler",
+		"Big Coop": "Grand poulailler",
+		"Barn": "Grange"
+	},
 	"descriptions": { "Coop": "Abrite quatre poules." },
 	"animals": { "White Chicken": "Poulet blanc" }
 }

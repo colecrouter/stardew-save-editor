@@ -1,5 +1,6 @@
 import { MAX_YEAR } from "../../calendar/calendar.ts";
 import { formatDate } from "../../calendar/i18n/calendar.svelte.ts";
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import type { PregnancyRequirement, PregnancyView } from "../pregnancy-data.ts";
 import { PregnancyInvalid } from "../pregnancy-operations.ts";
 import { spouseName } from "./pregnancy-history.svelte.ts";
@@ -30,7 +31,7 @@ export function pregnancyReason(problem: PregnancyInvalid["problem"]) {
 export function pregnancyError(failure: { readonly message: string }) {
 	return failure instanceof PregnancyInvalid
 		? pregnancyReason(failure.problem)
-		: failure.message;
+		: sessionFeedback(failure);
 }
 
 // Translate the complete status, including its punctuation, around the condition.

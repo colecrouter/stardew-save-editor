@@ -21,8 +21,9 @@ export const relationshipsReviewSchema = Schema.Struct({
 export type RelationshipsReview = typeof relationshipsReviewSchema.Type;
 
 // Membership changes have no field. Scalar changes refer to the saved leaf.
+export const relationshipFields = ["points", "gifts"] as const;
 export interface RelationshipsComparison {
 	readonly name: string;
 	readonly farmer: string;
-	readonly field?: "Friendship points" | "Gifts this week";
+	readonly field?: (typeof relationshipFields)[number];
 }

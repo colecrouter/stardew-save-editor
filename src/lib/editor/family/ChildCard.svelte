@@ -8,6 +8,7 @@
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import { createRuneDraft } from "../fields/field.svelte.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
+	import { draftFeedback } from "../session/i18n/errors.svelte.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import ChildHatPicker from "./ChildHatPicker.svelte";
 	import ChildPortrait from "./ChildPortrait.svelte";
@@ -299,11 +300,7 @@
 					class="error"
 					role="status"
 				>
-					{childFeedback(
-						draft.current.failure,
-						draft.current.stale,
-						draft.current.error,
-					)}
+					{draftFeedback(draft.current, childFeedback)}
 				</p>
 			{/if}
 

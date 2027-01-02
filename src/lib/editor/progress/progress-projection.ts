@@ -29,7 +29,12 @@ export function progressRecords(document: SaveDocument) {
 					subject: farmer,
 					label: name,
 					progress: { kind, id, name, farmer, count },
-					fields: { [kind === "shipping" ? "Shipped" : "Caught"]: count },
+					fields: {
+						count: {
+							label: kind === "shipping" ? "Shipped" : "Caught",
+							value: count,
+						},
+					},
 				}));
 		});
 	});

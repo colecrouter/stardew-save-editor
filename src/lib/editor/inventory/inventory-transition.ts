@@ -376,7 +376,7 @@ export function applyInventoryMutation(
 				`${moving.length} items need room; ${owner.name} has ${free.length} free slots`,
 				{
 					kind: "transferSpace",
-					owner: owner.name,
+					owner: reviewOwner(owner),
 					needed: moving.length,
 					free: free.length,
 				},

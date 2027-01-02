@@ -152,7 +152,7 @@ export function applyFarmFurniture(
 		label: `Place ${choice.name}`,
 		description: {
 			kind: "map-edit",
-			edit: { action: "furniture", name: choice.name },
+			edit: { action: "furniture", id: choice.id, name: choice.name },
 		} as const,
 		review: "standalone" as const,
 	});

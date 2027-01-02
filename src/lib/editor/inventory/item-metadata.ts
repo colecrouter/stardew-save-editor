@@ -1,7 +1,7 @@
 import { Data } from "effect";
-import { readonly, writable } from "svelte/store";
 
 import { CommandResource } from "$lib/shared/command-resource.ts";
+import { RetrySignal } from "$lib/shared/localized-resource.svelte.ts";
 import type itemEntries from "$resources/iteminfo";
 import type { BigCraftable, Pants, RegularObject, Shirt } from "$types/items";
 
@@ -62,11 +62,14 @@ class ItemMetadataResource extends CommandResource<
 
 	// Consumers with a failed view can observe an explicit retry without
 	// invalidating a successful catalog or restarting an in-flight request.
-	#retryVersion = writable(0);
-	readonly retries = readonly(this.#retryVersion);
+	#retrySignal = new RetrySignal();
+
+	get retries() {
+		return this.#retrySignal.version;
+	}
 
 	retry() {
-		this.#retryVersion.update((version) => version + 1);
+		this.#retrySignal.retry();
 	}
 }
 

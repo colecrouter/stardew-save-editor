@@ -517,7 +517,7 @@ msgstr "Mini-Shipping Bins can only expand to a Chest"
 msgid "This bin holds separate-wallet items that a Chest would not show."
 msgstr "This bin holds separate-wallet items that a Chest would not show."
 
-#. 0: problem.owner; 1: problem.needed; 2: problem.free
+#. 0: label; 1: problem.needed; 2: problem.free
 #: src/lib/editor/inventory/i18n/errors.svelte.ts
 msgid "Not enough space in {0}. Slots needed: {1}. Free slots: {2}."
 msgstr "Not enough space in {0}. Slots needed: {1}. Free slots: {2}."

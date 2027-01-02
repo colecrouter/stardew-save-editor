@@ -17,9 +17,12 @@ it("command results retain expected errors without reporting defects", async () 
 		const result = await opened.model.commands.transact(
 			setCalendarWeather("today", "invalid"),
 		);
-		expect(result && Result.isFailure(result) && result.failure._tag).toBe(
-			"CalendarRuleViolation",
-		);
+		expect(result && Result.isFailure(result) && result.failure).toMatchObject({
+			_tag: "CalendarRuleViolation",
+			// The fixture opens on a season's first day, which is always sunny.
+			// Display code translates this issue, never the English message.
+			issue: { code: "forced", weather: "Sun" },
+		});
 		expect(await opened.model.snapshot()).toEqual(before);
 		expect(report).not.toHaveBeenCalled();
 	} finally {
@@ -94,5 +97,20 @@ it("closing a session cancels running and queued UI commands without toasts or r
 	} finally {
 		await opened.close();
 		report.mockRestore();
+	}
+});
+
+it("legacy calendar commands keep typed values for translated history", async () => {
+	const opened = await openTestEditor(calendarFarmFixture());
+	try {
+		await opened.model.commands.execute([
+			{ type: "calendar-date", change: { year: 3 } },
+		]);
+		const entry = (await opened.model.snapshot()).entries.at(-1);
+		expect(entry?.annotations).toMatchObject([
+			{ description: { kind: "calendar-date", date: { year: 3 } } },
+		]);
+	} finally {
+		await opened.close();
 	}
 });

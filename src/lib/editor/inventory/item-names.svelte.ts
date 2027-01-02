@@ -1,16 +1,25 @@
 import type { EditorLocale } from "$lib/i18n/languages.ts";
+import { LocalizedResource } from "$lib/shared/localized-resource.svelte.ts";
 
 type ItemText = Readonly<Record<string, string>>;
 
 export class ItemNames {
-	constructor(private readonly language: { readonly current: EditorLocale }) {}
+	readonly #resource;
 
-	// Keep inventory usable with saved labels if the selected download fails.
-	readonly promise = $derived.by(() =>
-		import(`$catalogs/item-names-${this.language.current}.json`)
-			.then((catalog: { default: ItemText }) => catalog.default)
-			.catch((): ItemText => ({})),
-	);
+	constructor(language: { readonly current: EditorLocale }) {
+		// Keep each downloaded language separate and retain load failures for callers.
+		this.#resource = new LocalizedResource<ItemText>(
+			language,
+			(locale) =>
+				import(`$catalogs/item-names-${locale}.json`).then(
+					(catalog: { default: ItemText }) => catalog.default,
+				),
+		);
+	}
+
+	get promise() {
+		return this.#resource.promise;
+	}
 }
 
 // Saved names are internal identifiers. The resolved catalog key determines

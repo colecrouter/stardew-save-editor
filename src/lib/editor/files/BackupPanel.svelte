@@ -21,40 +21,46 @@
 	let rows = $state<OriginalBackup[]>([]);
 	let loading = $state(true);
 	let busy = $state(false);
-	let error = $state("");
+	// Record which step failed and word it on display, so the alert follows a
+	// language change. "action" is an unexpected defect in any of them.
+	let problem = $state<"action" | "read" | "download">();
+	const problems = $derived({
+		action: "The backup action could not be completed. Please try again.",
+		read: "Backups could not be read. Browser storage may be unavailable.",
+		download: "The original backup could not be downloaded. Please try again.",
+		delete: "This backup could not be deleted. Please try again.",
+	});
+	const error = $derived(problem ? problems[problem] : "");
 	let mounted = true;
 	const downloads = new AbortController();
 	const report = () => {
-		if (mounted)
-			error = "The backup action could not be completed. Please try again.";
+		if (mounted) problem = "action";
 	};
 	async function refresh() {
 		if (mounted) {
 			loading = true;
-			error = "";
+			problem = undefined;
 		}
 		const result = await runBackupCommand(readOriginalBackups(), report);
 		if (!mounted) return;
 		if (result && Result.isSuccess(result)) rows = result.success;
-		if (result && Result.isFailure(result))
-			error = "Backups could not be read. Browser storage may be unavailable.";
+		if (result && Result.isFailure(result)) problem = "read";
 		loading = false;
 	}
 	async function download(file: File) {
 		busy = true;
-		error = "";
+		problem = undefined;
 		const result = await runBackupCommand(
 			downloadOriginalBackup(file, downloads.signal),
 			report,
 		);
 		if (!mounted) return;
-		if (result && Result.isFailure(result))
-			error = "The original backup could not be downloaded. Please try again.";
+		if (result && Result.isFailure(result)) problem = "download";
 		busy = false;
 	}
 	async function open(file: File) {
 		busy = true;
-		error = "";
+		problem = undefined;
 		// EditorApp owns import generations and expected import feedback. Opening an
 		// archived original uses that same flow without appending a duplicate backup.
 		await runBackupCommand(
@@ -65,14 +71,10 @@
 	}
 	async function remove(key: number | undefined) {
 		busy = true;
-		error = "";
+		problem = undefined;
 		const result = await runBackupCommand(deleteOriginalBackup(key), report);
 		if (mounted) busy = false;
 		// The confirmation dialog displays the failure in place for a retry.
-		if (result && Result.isFailure(result))
-			return Result.fail({
-				message: "This backup could not be deleted. Please try again.",
-			});
 		return result;
 	}
 	onMount(() => {
@@ -207,6 +209,7 @@
 									description="This removes only the selected browser backup. Download a copy first if you need to keep it. This deletion cannot be undone."
 									label="Delete backup"
 									disabled={busy || disabled}
+									formatError={() => problems.delete}
 									commit={() => remove(backup.key)}
 									oncomplete={() => void refresh()}
 								/>

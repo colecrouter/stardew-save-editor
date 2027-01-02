@@ -4,7 +4,9 @@ import type { EditorLocale } from "./languages.ts";
 import { editorLocale } from "./locale.ts";
 
 // Register every adapter before the first load, including unopened routes.
-// Wuchale generates the loaders. Their catalog imports remain lazy.
+// Wuchale generates the loaders. Each catalog is a separate download, but
+// choosing a language fetches every feature's catalog for it before the first
+// render. Later navigation then never waits for, or shows, untranslated text.
 import.meta.glob("./catalogs/*.loader.svelte.js", { eager: true });
 
 const preferenceKey = "stardew-editor.language";

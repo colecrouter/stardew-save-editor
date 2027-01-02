@@ -291,8 +291,10 @@
 					disabled={busy}
 				>
 					{#each building.tiers as row (row.name)}
+						<!-- Keep the canonical building type as the option value so upgrades
+						     and tier matching keep working when the visible label is translated. -->
 						<option
-							value={buildingName(row.name)}
+							value={row.name}
 							disabled={!!row.reason}
 							title={buildingReason(row.reason, buildingName)}
 						>

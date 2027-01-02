@@ -120,7 +120,7 @@ msgstr "Impossible de copier le chemin. Réessayez."
 msgid "The path could not be copied. Select it and copy it manually."
 msgstr "Impossible de copier le chemin. Sélectionnez-le et copiez-le manuellement."
 
-#. 0: os
+#. 0: copyOutcome.os
 #: src/lib/editor/files/UploadPanel.svelte
 msgid "Copied {0} save location."
 msgstr "Chemin des sauvegardes sous {0} copié."

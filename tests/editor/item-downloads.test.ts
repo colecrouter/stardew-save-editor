@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { ItemDescriptions } from "$lib/editor/inventory/item-descriptions.svelte.ts";
 import { ItemNames } from "$lib/editor/inventory/item-names.svelte.ts";
 
-// Track module evaluation even when a failed import is caught by the owner.
+// Track which localized modules are evaluated, including failed imports.
 const downloads = vi.hoisted(() => ({
 	names: vi.fn<() => void>(),
 	descriptions: vi.fn<() => void>(),
@@ -17,7 +17,7 @@ vi.mock("../fixtures/item-descriptions-en.json", () => {
 	throw new Error("offline");
 });
 
-it("loads French independently and keeps saved names usable on a failed download", async () => {
+it("loads French independently and reports failed downloads", async () => {
 	const language = { current: "fr" } as const;
 	const names = await new ItemNames(language).promise;
 	const descriptions = await new ItemDescriptions(language).promise;
@@ -28,9 +28,10 @@ it("loads French independently and keeps saved names usable on a failed download
 	expect(downloads.names).not.toHaveBeenCalled();
 	expect(downloads.descriptions).not.toHaveBeenCalled();
 
-	// A missing names table falls back to saved labels. Descriptions have
-	// their own error boundary and should report the rejection to it.
-	await expect(new ItemNames({ current: "en" }).promise).resolves.toEqual({});
+	// Both catalog owners pass the import failure to their presentation boundary.
+	await expect(new ItemNames({ current: "en" }).promise).rejects.toBeInstanceOf(
+		Error,
+	);
 	await expect(
 		new ItemDescriptions({ current: "en" }).promise,
 	).rejects.toBeInstanceOf(Error);

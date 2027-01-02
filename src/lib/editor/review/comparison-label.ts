@@ -117,7 +117,12 @@ export class ComparisonLabels {
 				return farmerRow(change, await this.resources.locationNames);
 		} else {
 			if (change.eventId !== undefined)
-				return eventRow(change, await this.resources.eventCopy);
+				// Keep the row readable when event titles could not be downloaded.
+				// Its label falls back to the event ID with a translated status.
+				return eventRow(
+					change,
+					await this.resources.eventCopy.catch(() => undefined),
+				);
 			if (change.farmerHost !== undefined)
 				return farmerRow(change, await this.resources.locationNames);
 		}

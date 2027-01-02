@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { expect, it, vi } from "vitest";
 
 import { CommandResource } from "../src/lib/shared/command-resource.ts";
+import { LocalizedResource } from "../src/lib/shared/localized-resource.svelte.ts";
 import { ResourceRequest } from "../src/lib/shared/resource-request.ts";
 
 it("shares an in-flight resource request and retries a failed load", async () => {
@@ -78,4 +79,17 @@ it("joins a view request from Effect and retries through the same command", asyn
 	await expect(Effect.runPromise(command)).resolves.toBe(42);
 	expect(resource.ready).toBe(42);
 	expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it("retries a localized import after exposing its rejection", async () => {
+	const load = vi
+		.fn<(locale: "en" | "fr") => Promise<string>>()
+		.mockRejectedValueOnce(new Error("offline"))
+		.mockResolvedValueOnce("french");
+	const resource = new LocalizedResource({ current: "fr" }, load);
+
+	await expect(resource.promise).rejects.toThrow("offline");
+	resource.retry();
+	await expect(resource.promise).resolves.toBe("french");
+	expect(load.mock.calls).toEqual([["fr"], ["fr"]]);
 });

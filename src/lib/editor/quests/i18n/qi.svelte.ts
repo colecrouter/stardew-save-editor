@@ -1,5 +1,6 @@
 import { SEASONS } from "../../calendar/calendar.ts";
 import { formatDate } from "../../calendar/i18n/calendar.svelte.ts";
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import type { QiText } from "../game-text.svelte.ts";
 import { type QiIssue, QiOrderInvalid } from "../qi-order-operations.ts";
 
@@ -28,7 +29,7 @@ export function qiReason(issue: QiIssue | undefined) {
 export function qiError(failure: { readonly message: string }) {
 	return failure instanceof QiOrderInvalid
 		? messages[failure.issue]
-		: failure.message;
+		: sessionFeedback(failure);
 }
 
 // Only templates have game translations. Plain imported text and custom IDs

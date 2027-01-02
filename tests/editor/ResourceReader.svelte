@@ -18,8 +18,7 @@
 					kind: "inventory-organize",
 					owner: {
 						name: "Beach - Supplies",
-						location: "Beach",
-						tile: "",
+						address: { parts: [{ id: "Beach" }], name: "Supplies", tile: "" },
 						storage: { source: "chest" },
 					},
 				},
@@ -46,6 +45,6 @@
 
 <span>{bundles["Spring Foraging"] ?? "Spring Foraging"}</span>
 
-<span>Palette: {materials.get("Wood")}</span>
+<span>Palette: {materials.get("(O)388")}</span>
 
 <strong>{await history.historyLabel(entry)}</strong>

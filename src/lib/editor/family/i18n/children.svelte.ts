@@ -2,6 +2,7 @@ import { FieldValidationError } from "../../fields/field.ts";
 import { displayItemName } from "../../inventory/item-names.svelte.ts";
 import { locationLabel } from "../../locations/i18n/labels.svelte.ts";
 import type { Resources } from "../../resources.svelte.ts";
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import type { ChildView } from "../children-data.ts";
 import { ChildRenameInvalid } from "../children-operations.ts";
 
@@ -19,7 +20,6 @@ const labels = $derived({
 	days: "Days old",
 	hat: "Hat",
 	stages: ["Newborn", "Baby", "Crawler", "Toddler"],
-	stale: "The save or selection changed. Reload the current value.",
 	invalid: "Choose valid child details.",
 	failures: {
 		opaque: "This custom child class is read-only.",
@@ -67,14 +67,10 @@ export function savedHat(
 }
 
 // A failed command can outlive a language switch. Keep unknown diagnostics intact.
-export function childFeedback(
-	failure: unknown,
-	stale: boolean,
-	diagnostic: string,
-) {
-	if (stale) return labels.stale;
+// The shared draft feedback handles a stale form before reaching this function.
+export function childFeedback(failure: { readonly message: string }) {
 	if (failure instanceof ChildRenameInvalid)
 		return labels.failures[failure.problem];
 	if (failure instanceof FieldValidationError) return labels.invalid;
-	return diagnostic;
+	return sessionFeedback(failure);
 }

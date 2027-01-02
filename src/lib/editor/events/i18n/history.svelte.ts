@@ -23,25 +23,25 @@ export function eventTitle() {
 }
 
 // Use the same catalog as the editor, retaining the ID to distinguish
-// similarly named scenes and to identify events missing from the wiki.
-function eventLabel(id: string, copy: Awaited<Resources["eventCopy"]>) {
+// similarly named scenes and to identify events missing from the wiki. The
+// copy is missing when its download failed. Name the event by ID then, rather
+// than passing off the English title as the selected language.
+type Copy = Awaited<Resources["eventCopy"]> | undefined;
+function eventLabel(id: string, copy: Copy) {
 	const event = VanillaEventsById.get(id);
-	return event
+	return event && copy
 		? /* @wc-include */ `${eventText(event, copy).name} (#${id})`
 		: `Event ${id}`;
 }
 
-export function eventHistory(
-	detail: EventReview,
-	copy: Awaited<Resources["eventCopy"]>,
-) {
+export function eventHistory(detail: EventReview, copy: Copy) {
 	const title = eventLabel(detail.id, copy);
 	return detail.seen ? `Mark ${title} as seen` : `Mark ${title} as not seen`;
 }
 
 export function eventRow(
 	change: EntityReviewChange | FieldReviewChange,
-	copy: Awaited<Resources["eventCopy"]>,
+	copy: Copy,
 ): ReviewRow {
 	// The seen list models membership, not whether a cutscene was played.
 	// Leave any unrelated field changes to the generic renderer.

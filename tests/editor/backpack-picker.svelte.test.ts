@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 
 import BackpackItemPicker from "../../src/lib/editor/inventory/BackpackItemPicker.svelte";
 import type { CatalogChoice } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
 
 // Small catalog fixtures isolate browsing from save construction; integration
@@ -48,6 +49,12 @@ it("searches name and both ID forms, previews without adding, and explicitly add
 			),
 		).toBeTruthy();
 		expect(onadd).not.toHaveBeenCalled();
+		// Dropping the chosen item still leaves Wood in the results. It must
+		// not inherit the Add action until the player chooses a new target.
+		await page.rerender({
+			entries: entries.filter((item) => item.id !== "Hardwood"),
+		});
+		expect(page.queryByRole("button", { name: "Add to slot 4" })).toBeNull();
 		for (const value of ["388", "(O)388"]) {
 			await fireEvent.input(search, { target: { value } });
 			expect(page.getAllByRole("button", { name: /^Preview / })).toHaveLength(
@@ -66,6 +73,25 @@ it("searches name and both ID forms, previews without adding, and explicitly add
 		await waitFor(() => expect(onadd).toHaveBeenCalledWith("Wood"));
 	} finally {
 		page.unmount();
+	}
+});
+
+it("keeps the preview and Add target when a French search no longer matches the English label", async () => {
+	const onadd = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
+	const page = render(BackpackItemPicker, { slotIndex: 0, entries, onadd });
+	try {
+		await activeLanguage.activate("fr");
+		await page.findByText("Bois", { selector: ".item-name" });
+		const search = page.getByRole("searchbox");
+		await fireEvent.input(search, { target: { value: "bois" } });
+		await page.findByRole("heading", { name: "Bois" });
+		await activeLanguage.activate("en");
+		await page.findByRole("heading", { name: "Wood" });
+		await fireEvent.click(page.getByRole("button", { name: "Add to slot 1" }));
+		expect(onadd).toHaveBeenCalledWith("Wood");
+	} finally {
+		page.unmount();
+		await activeLanguage.activate("en");
 	}
 });
 

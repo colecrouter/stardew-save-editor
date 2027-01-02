@@ -6,6 +6,10 @@ import {
 } from "../session/immutable-view.ts";
 import { discoverPlacedChests } from "../storage/chest-storage.ts";
 import {
+	type StorageAddress,
+	storageLocationKey,
+} from "../storage/storage-address.ts";
+import {
 	storageCapabilities,
 	type StorageCapabilities,
 } from "../storage/storage-policy.ts";
@@ -83,7 +87,7 @@ export interface InventoryView {
 	/** Chest IDs share the request owner namespace; they never denote a farmer. */
 	readonly kind?: "chest" | undefined;
 	readonly location?: string | undefined;
-	readonly tile?: string;
+	readonly address?: StorageAddress;
 	readonly capacity?: number | undefined;
 	readonly storage?: StorageCapabilities | undefined;
 	readonly supported: boolean;
@@ -249,7 +253,7 @@ function projectChestView(
 		name: chest.label,
 		kind: "chest",
 		location: chest.location,
-		tile: chest.tile,
+		address: chest.address,
 		capacity: chest.capacity,
 		storage: storageCapabilities(chest.container, chest.source),
 		supported,
@@ -345,7 +349,10 @@ export function projectChests(
 			cached &&
 			cached.name === chest.label &&
 			cached.location === chest.location &&
-			cached.tile === chest.tile &&
+			cached.address?.name === chest.address.name &&
+			cached.address.tile === chest.address.tile &&
+			storageLocationKey(cached.address) ===
+				storageLocationKey(chest.address) &&
 			cached.capacity === chest.capacity &&
 			cached.supported === supported &&
 			cached.reason === reason &&

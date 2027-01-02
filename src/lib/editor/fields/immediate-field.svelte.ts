@@ -1,6 +1,7 @@
 import { Result } from "effect";
 import { onDestroy } from "svelte";
 
+import { sessionFeedback } from "../session/i18n/errors.svelte.ts";
 import type { EditGesture } from "./edit-gesture.ts";
 import type { ImmediateField } from "./immediate-field.ts";
 
@@ -103,7 +104,7 @@ export function createImmediateFieldController<
 		},
 		get error() {
 			return failure
-				? (getField().formatError?.(failure) ?? failure.message)
+				? (getField().formatError?.(failure) ?? sessionFeedback(failure))
 				: "";
 		},
 		get pending() {

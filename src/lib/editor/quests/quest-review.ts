@@ -12,6 +12,7 @@ export const questReviewSchema = Schema.Struct({
 export type QuestReview = typeof questReviewSchema.Type;
 
 // Review reconstructs each side from saved data, independent of retained edits.
+export const questFields = ["status", "reward", "days"] as const;
 export interface QuestComparison {
 	readonly kind: "quest-edit";
 	readonly title: string;
@@ -19,5 +20,5 @@ export interface QuestComparison {
 	readonly unknown: boolean;
 	readonly untitled: boolean;
 	readonly unnamed: boolean;
-	readonly field?: "Status" | "Gold reward" | "Days left";
+	readonly field?: (typeof questFields)[number];
 }

@@ -6,9 +6,10 @@ import type { soilActions } from "../soil.ts";
 // description key and any explicit display override.
 export function materialName(
 	materials: ReadonlyMap<string, string>,
-	name: string,
+	qualifiedId: string,
+	fallback: string,
 ) {
-	return materials.get(name) ?? name;
+	return materials.get(qualifiedId) ?? fallback;
 }
 export function seedSeason(value: string) {
 	const key = value.toLowerCase();
@@ -82,8 +83,17 @@ export function vegetationName(
 			return "Banana";
 		case /* @wc-ignore */ "Mango":
 			return "Mango";
+		// The grass terrain IDs (1 and 7) are different from the starter items.
+		case /* @wc-ignore */ "Grass Starter":
+			return materialName(materials, /* @wc-ignore */ "(O)297", name);
+		case /* @wc-ignore */ "Blue Grass Starter":
+			return materialName(
+				materials,
+				/* @wc-ignore */ "(O)BlueGrassStarter",
+				name,
+			);
 		default:
-			return materialName(materials, name);
+			return name;
 	}
 }
 // Flooring IDs are terrain materials, distinct from inventory IDs.

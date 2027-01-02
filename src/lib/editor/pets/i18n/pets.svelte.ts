@@ -1,4 +1,5 @@
 import { locationLabel } from "../../locations/i18n/labels.svelte.ts";
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import type { PetAppearanceData } from "../pet-appearance.ts";
 import type { PetRestriction, PetView } from "../pet-data.ts";
 import { PetInvalid } from "../pet-operations.ts";
@@ -45,11 +46,12 @@ export function petRestriction(reason: PetRestriction | undefined) {
 	return reason === undefined ? undefined : labels.restrictions[reason];
 }
 
-// Only pet rejections have these codes. Preserve unrelated command errors.
+// Only pet rejections have these codes. The session describes its own
+// rejections, and unrelated command errors keep their diagnostic.
 export function petFeedback(failure: { readonly message: string }) {
 	return failure instanceof PetInvalid
 		? labels.failures[failure.problem]
-		: failure.message;
+		: sessionFeedback(failure);
 }
 
 // Translate known game IDs only at display time. Modded species, breed IDs

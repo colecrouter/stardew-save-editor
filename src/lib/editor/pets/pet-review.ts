@@ -18,7 +18,8 @@ export type PetReview = typeof petReviewSchema.Type;
 
 // The net comparison uses the pet's final name and each saved leaf, even
 // when one appearance command changed both the species and the breed.
+export const petFields = ["name", "friendship", "type", "breed"] as const;
 export interface PetComparison {
 	readonly name: string | undefined;
-	readonly field?: "Name" | "Friendship" | "Type" | "Breed";
+	readonly field?: (typeof petFields)[number];
 }

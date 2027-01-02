@@ -77,20 +77,15 @@ export function qiRow(
 	const { field, before, after } = comparison;
 	function value(row: QiRecord | undefined) {
 		if (!row) return labels.absent;
-		if (field === /* @wc-ignore */ "Deadline") return qiDeadline(row.dueDate);
-		if (field === /* @wc-ignore */ "Offered")
-			return row.offered ? labels.yes : labels.no;
+		if (field === "deadline") return qiDeadline(row.dueDate);
+		if (field === "offered") return row.offered ? labels.yes : labels.no;
 		return status(row);
 	}
-	const caption =
-		field === /* @wc-ignore */ "Deadline"
-			? labels.deadline
-			: field === /* @wc-ignore */ "Offered"
-				? labels.offered
-				: labels.status;
 	return {
 		label:
-			field !== undefined ? /* @wc-include */ `${name} · ${caption}` : name,
+			field !== undefined
+				? /* @wc-include */ `${name} · ${labels[field]}`
+				: name,
 		context: labels.farm,
 		before: value(before),
 		after: value(after),

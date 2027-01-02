@@ -53,16 +53,16 @@ export function petRow(
 	const field = pet.field;
 	if (field === undefined) return presentReviewChange(change);
 	const caption = {
-		Name: petLabels().name,
-		Friendship: petLabels().friendship,
-		Type: labels.type,
-		Breed: labels.breed,
+		name: petLabels().name,
+		friendship: petLabels().friendship,
+		type: labels.type,
+		breed: labels.breed,
 	}[field];
 	// Only species are catalog keys. Names and breed IDs such as "Cat"
 	// or "007" must survive exactly as the player or mod supplied them.
 	function valueLabel(value: ReviewValue) {
 		if (value === null) return "—";
-		return field === /* @wc-ignore */ "Type" && typeof value === "string"
+		return field === "type" && typeof value === "string"
 			? species(value)
 			: String(value);
 	}

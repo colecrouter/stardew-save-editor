@@ -1,3 +1,4 @@
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import type { FarmSettings } from "../farm-operations.ts";
 import { farmProfitLimits, FarmSettingsInvalid } from "../farm-settings.ts";
 
@@ -26,12 +27,13 @@ export function rewardCaption(value: string) {
 }
 
 // A field sends exactly one declared key, so a rejected Farm request can
-// only describe that field. Queue and session failures keep their diagnostics.
+// only describe that field. Queue and session failures use the shared session messages.
 export function farmFeedback(
 	property: keyof FarmSettings,
 	failure: { readonly message: string },
 ) {
-	if (!(failure instanceof FarmSettingsInvalid)) return failure.message;
+	if (!(failure instanceof FarmSettingsInvalid))
+		return sessionFeedback(failure);
 	switch (property) {
 		case "name":
 			return "Enter a farm name.";

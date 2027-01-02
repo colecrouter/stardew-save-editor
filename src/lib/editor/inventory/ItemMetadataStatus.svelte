@@ -9,12 +9,12 @@
 
 	let { model }: { model: EditorModel } = $props();
 	const metadata = useAtomValue(() => model.atomBindings.itemMetadata);
-	const metadataRetries = itemMetadataResource.retries;
 	// Picker retries also refresh the session view. Both readers share the
 	// metadata request, and the model publishes it for saved-item artwork.
 	const request = $derived.by(() => {
 		if (metadata.current) return undefined;
-		void $metadataRetries;
+		// Reading the retry rune registers the dependency even though its value is discarded.
+		void itemMetadataResource.retries;
 		return model.loadItemMetadata();
 	});
 </script>

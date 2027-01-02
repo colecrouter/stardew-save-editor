@@ -1,3 +1,4 @@
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import { FishingInvalid } from "../fishing-operations.ts";
 import { ShipmentInvalid } from "../shipment-operations.ts";
 
@@ -16,5 +17,5 @@ export function collectionError(failure: { message: string }) {
 	// Preserve diagnostic text from unrelated command failures.
 	return failure instanceof FishingInvalid || failure instanceof ShipmentInvalid
 		? errors[failure.issue]
-		: failure.message;
+		: sessionFeedback(failure);
 }

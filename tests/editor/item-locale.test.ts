@@ -4,6 +4,7 @@ import { searchCatalogChoices } from "$lib/editor/inventory/catalog-search.ts";
 import { ItemDescriptions } from "$lib/editor/inventory/item-descriptions.svelte.ts";
 import { displayItemName } from "$lib/editor/inventory/item-names.svelte.ts";
 import { readItemPresentation } from "$lib/editor/inventory/item-presentation.ts";
+import { materials, recipeNames } from "$lib/editor/inventory/name-indexes.ts";
 import { readLocations } from "$lib/editor/locations/inspection.ts";
 import { compareMap } from "$lib/editor/locations/map-comparison.ts";
 import { editorLocale } from "$lib/i18n/locale.ts";
@@ -35,6 +36,21 @@ it("keeps the original choice identity across localized, internal name and ID se
 	expect(displayItemName({ ...wood, displayNameFormat: "Custom" }, names)).toBe(
 		"Custom",
 	);
+});
+
+it("disambiguates map families and leaves flavored recipe IDs to their source recipe", () => {
+	const names = {
+		"BigCraftable\t0\tHouse Plant": "Plante",
+		"Furniture\t0\tOak Chair": "Chaise",
+		"Furniture\t1376\tHouse Plant": "Plante en pot",
+		"Object\t348\tWine": "Vin",
+		"Object\t348\tBlueberry Wine": "Vin de myrtille",
+	};
+	const palette = materials(names);
+	expect(palette.get("(BC)0")).toBe("Plante");
+	expect(palette.get("(F)0")).toBe("Chaise");
+	expect(palette.get("(F)1376")).toBe("Plante en pot");
+	expect(recipeNames("fr", names).has("(O)348")).toBe(false);
 });
 
 it("keeps French and English descriptions independent", async () => {

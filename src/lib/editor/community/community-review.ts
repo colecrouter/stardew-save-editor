@@ -41,8 +41,19 @@ export type CommunityRecord =
 				objectName: string | undefined;
 			})[];
 	  };
+export const communityFields = [
+	"route",
+	"theater",
+	"restored",
+	"completed",
+	"needed",
+	"requirements",
+	"reward",
+	"donations",
+] as const;
+export type CommunityField = (typeof communityFields)[number];
 export interface CommunityComparison {
-	field: string;
+	field: CommunityField;
 	before: CommunityRecord;
 	after: CommunityRecord;
 }

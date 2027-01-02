@@ -421,7 +421,6 @@ msgstr "Projet de cinéma terminé"
 
 #: src/lib/editor/community/JojaProjectBoard.svelte
 #: src/lib/editor/community/i18n/history.svelte.ts
-#: src/lib/editor/community/i18n/history.svelte.ts
 msgid "Movie Theater"
 msgstr "Cinéma"
 
@@ -624,7 +623,6 @@ msgid "Completed"
 msgstr "Terminé"
 
 #: src/lib/editor/community/i18n/history.svelte.ts
-#: src/lib/editor/community/i18n/history.svelte.ts
 msgid "Donations needed"
 msgstr "Dons requis"
 
@@ -632,7 +630,6 @@ msgstr "Dons requis"
 msgid "Requirements"
 msgstr "Contenu du paquet"
 
-#: src/lib/editor/community/i18n/history.svelte.ts
 #: src/lib/editor/community/i18n/history.svelte.ts
 msgid "Reward available"
 msgstr "Récompense disponible"
@@ -717,7 +714,7 @@ msgstr "{0} × {1} ({2} ou mieux)"
 msgid "{0} × {1}"
 msgstr "{0} × {1}"
 
-#. 0: recordName(after, bundles); 1: caption
+#. 0: recordName(after, bundles); 1: labels.fields[field]
 #: src/lib/editor/community/i18n/history.svelte.ts
 msgid "{0} · {1}"
 msgstr "{0} · {1}"

@@ -1,3 +1,4 @@
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import type { QuestText } from "../game-text.svelte.ts";
 import type { QuestReference } from "../quest-data.ts";
 import {
@@ -29,7 +30,7 @@ export function questReason(issue: QuestIssue | undefined) {
 }
 // Other command failures can share the same diagnostic. Leave those untouched.
 export function questFeedback(error: { readonly message: string }) {
-	if (!(error instanceof QuestInvalid)) return error.message;
+	if (!(error instanceof QuestInvalid)) return sessionFeedback(error);
 	if (error.issue === "duplicateStat")
 		return `The saved ${error.stat} stat is ambiguous.`;
 	if (error.issue === "overflowStat")

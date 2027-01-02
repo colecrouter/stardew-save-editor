@@ -1,7 +1,8 @@
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import type { CommunityIssue, communityIssues } from "../community-issues.ts";
 import { CommunityInvalid } from "../community-operations.ts";
 // Match the domain diagnostics at compile time so a changed explanation also
-// requires a fresh translation. Other command failures keep their own message.
+// requires a fresh translation. Other command failures go to the session fallback.
 const messages = $derived({
 	alias: "The game skips rewards under this room alias",
 	recipe: "Recipe rewards can crash the game",
@@ -50,7 +51,8 @@ export function communityReason(issue: CommunityIssue | undefined) {
 export function communityFeedback(
 	failure: { readonly message: string } | undefined,
 ) {
+	if (!failure) return undefined;
 	return failure instanceof CommunityInvalid
 		? messages[failure.problem]
-		: failure?.message;
+		: sessionFeedback(failure);
 }

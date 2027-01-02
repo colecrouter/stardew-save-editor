@@ -1,3 +1,4 @@
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import {
 	type AppearanceChange,
 	AppearanceInvalid,
@@ -42,5 +43,5 @@ const failures = $derived({
 export function appearanceFeedback(failure: { readonly message: string }) {
 	return failure instanceof AppearanceInvalid
 		? failures[failure.issue]
-		: failure.message;
+		: sessionFeedback(failure);
 }

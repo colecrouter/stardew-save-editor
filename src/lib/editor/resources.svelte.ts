@@ -74,6 +74,10 @@ export class Resources {
 	get eventCopy() {
 		return this.#eventCopy.promise;
 	}
+	retryEventCopy() {
+		this.#locationNames.retry();
+		this.#eventCopy.retry();
+	}
 	// Build each search index once per active catalog, only on demand.
 	readonly giftNames = $derived(this.itemNames.then(giftNames));
 	readonly materials = $derived(this.itemNames.then(materials));

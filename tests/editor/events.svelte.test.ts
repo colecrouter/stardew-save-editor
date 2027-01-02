@@ -1,6 +1,7 @@
-import { fireEvent, render, waitFor } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
+import { expect, it, vi } from "vitest";
 
+import { EventCopyResource } from "../../src/lib/editor/events/event-copy.svelte.ts";
 import { readEvents } from "../../src/lib/editor/events/event-operations.ts";
 import { VanillaEvents } from "../../src/lib/editor/events/Events.ts";
 import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
@@ -281,7 +282,7 @@ it("keeps Events search and ID drafts while switching to French", async () => {
 	}
 });
 
-it("keeps a bilingual search and the same event checkbox across venue translations", async () => {
+it("searches the active language and keeps the same checkbox for an event ID", async () => {
 	const opened = await openEvents();
 	const { page, model } = opened;
 	try {
@@ -289,11 +290,21 @@ it("keeps a bilingual search and the same event checkbox across venue translatio
 		await fireEvent.change(page.getByRole("combobox", { name: "Group by" }), {
 			target: { value: "location" },
 		});
-		// Search French prose while the editor still displays English. The
-		// description singles out one event at Pierre's shop.
+		// French prose becomes searchable when the editor switches to French.
 		await fireEvent.input(search, {
 			target: { value: "aventures du roi de la prairie" },
 		});
+		expect(
+			page.queryByRole("checkbox", { name: "Abigail's 2 heart event" }),
+		).toBeNull();
+		// Limit the list to recorded events so the short ID fits on the first page.
+		await fireEvent.change(
+			page.getByRole("combobox", { name: "Show events" }),
+			{
+				target: { value: "seen" },
+			},
+		);
+		await fireEvent.input(search, { target: { value: "1" } });
 		const box = await page.findByRole("checkbox", {
 			name: "Abigail's 2 heart event",
 		});
@@ -308,15 +319,10 @@ it("keeps a bilingual search and the same event checkbox across venue translatio
 		).toBe(venue);
 		expect(page.getByText(/Aventures du roi de la prairie/i)).toBeTruthy();
 
-		// Both venue spellings and the English source remain searchable.
-		for (const value of [
-			"Magasin general de Pierre",
-			"Pierre's General Store",
-			"Journey of the Prairie King",
-		]) {
-			await fireEvent.input(search, { target: { value } });
-			expect(page.getByRole("checkbox", { name: frenchName })).toBe(box);
-		}
+		await fireEvent.input(search, {
+			target: { value: "Magasin general de Pierre" },
+		});
+		expect(page.getByRole("checkbox", { name: frenchName })).toBe(box);
 		await fireEvent.click(box);
 		expect(
 			(await model.snapshot()).document.SaveGame.player.eventsSeen,
@@ -324,5 +330,39 @@ it("keeps a bilingual search and the same event checkbox across venue translatio
 	} finally {
 		await opened.dispose();
 		await activeLanguage.activate("en");
+	}
+});
+
+it("shows an explicit failure and retry when French event copy fails", async () => {
+	const opened = await openEvents();
+	const { page } = opened;
+	const copySpy = vi
+		.spyOn(EventCopyResource.prototype, "load")
+		.mockRejectedValueOnce(new Error("offline"));
+	try {
+		await activeLanguage.activate("fr");
+		const alert = await page.findByRole("alert");
+		// Never silently substitute English vanilla events when French copy fails.
+		expect(
+			page.queryByRole("checkbox", { name: "Abigail's 2 heart event" }),
+		).toBeNull();
+		// Custom saved event IDs remain editable without vanilla copy.
+		expect(
+			page.getByRole("button", { name: "Retirer Mod.Host_Event" }),
+		).toBeTruthy();
+
+		// Clicking Retry invokes LocalizedResource.retry() and loads French copy.
+		await fireEvent.click(within(alert).getByRole("button"));
+		expect(
+			await page.findByRole("checkbox", {
+				name: "Événement à 2 cœurs d’Abigail",
+			}),
+		).toBeTruthy();
+		expect(page.queryByRole("alert")).toBeNull();
+		expect(copySpy).toHaveBeenCalledTimes(2);
+	} finally {
+		copySpy.mockRestore();
+		await activeLanguage.activate("en");
+		await opened.dispose();
 	}
 });

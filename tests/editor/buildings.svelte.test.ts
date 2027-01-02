@@ -237,6 +237,12 @@ it("keeps a rejected animal edit and tier draft on the same controls across lang
 		expect(page.getByRole("combobox", { name: "Niveau du bâtiment" })).toBe(
 			tier,
 		);
+		// Translated tier labels must keep canonical building type keys as values.
+		const bigCoop = requireInstance(
+			within(tier).getByRole("option", { name: "Grand poulailler" }),
+			HTMLOptionElement,
+		);
+		expect(bigCoop.value).toBe("Big Coop");
 		expect(tier.value).toBe("Big Coop");
 		await page.findByRole("heading", { name: "Poulailler" });
 		await card.findByText("Poulet blanc");
@@ -248,8 +254,26 @@ it("keeps a rejected animal edit and tier draft on the same controls across lang
 		);
 		expect((await opened.model.snapshot()).entries).toHaveLength(0);
 
+		// Applying the selected French tier writes the canonical Big Coop type.
+		const applyTier = requireInstance(
+			page.getByRole("button", { name: "Appliquer le niveau" }),
+			HTMLButtonElement,
+		);
+		await waitFor(() => expect(applyTier.disabled).toBe(false));
+		await fireEvent.click(applyTier);
+		await waitFor(async () => {
+			const snapshot = await opened.model.snapshot();
+			expect(snapshot.entries).toHaveLength(1);
+			expect(
+				inspectBuildings(snapshot.document).buildings.find(
+					(row) => row.id === COOP_ID,
+				)?.raw.buildingType,
+			).toBe("Big Coop");
+		});
+		await page.findByRole("heading", { name: "Grand poulailler" });
+
 		// Correcting the name clears feedback. Gender choices still send the
-		// original game enum and only the two committed edits enter history.
+		// original game enum and only the committed edits enter history.
 		await fireEvent.input(name, { target: { value: "Pivoine" } });
 		name.blur();
 		await waitFor(() => expect(name.hasAttribute("aria-invalid")).toBe(false));
@@ -261,7 +285,7 @@ it("keeps a rejected animal edit and tier draft on the same controls across lang
 		await fireEvent.change(gender, { target: { value: female.value } });
 		await waitFor(async () => {
 			const snapshot = await opened.model.snapshot();
-			expect(snapshot.entries).toHaveLength(2);
+			expect(snapshot.entries).toHaveLength(3);
 			expect(
 				inspectBuildings(snapshot.document).animals.find(
 					(row) => row.id === COOP_ANIMALS.clucky,

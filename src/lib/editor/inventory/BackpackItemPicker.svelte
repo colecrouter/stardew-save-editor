@@ -59,17 +59,26 @@
 		),
 	);
 	const names = $derived(await resources.itemNames);
-	// Share name/ID matching and ranking with catalog callers, while pagination
-	// keeps every match reachable without rendering the entire catalog at once.
-	const results = $derived(searchCatalogChoices(query, kind, entries, names));
+	// Keep the result order and preview stable while the displayed labels change.
+	// Only a fresh search, filter or catalog should choose a new set of matches.
+	const results = $derived(
+		searchCatalogChoices(
+			query,
+			kind,
+			entries,
+			untrack(() => names),
+		),
+	);
 	const pages = $derived(Math.max(1, Math.ceil(results.length / pageSize)));
 	const currentPage = $derived(Math.min(page, pages - 1));
 	const start = $derived(currentPage * pageSize);
 	const visible = $derived(results.slice(start, start + pageSize));
-	// A new search or page previews its first match. Browsing is local UI state;
-	// only the explicit Add action asks the session to create a saved item.
+	// A new search or page previews its first match. If a refreshed catalog
+	// loses an explicit selection, wait for a new choice before offering Add.
 	const selected = $derived(
-		visible.find((entry) => entry.id === selectedId) ?? visible[0],
+		selectedId === undefined
+			? visible[0]
+			: visible.find((entry) => entry.id === selectedId),
 	);
 
 	$effect(() => {

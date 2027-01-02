@@ -51,10 +51,7 @@ export function relationshipsRow(
 		};
 	}
 	if (row.field === undefined) return presentReviewChange(change);
-	const field =
-		row.field === /* @wc-ignore */ "Friendship points"
-			? captions.points
-			: captions.gifts;
+	const field = captions[row.field];
 	return {
 		label: /* @wc-include */ `${name} · ${field}`,
 		context: row.farmer,

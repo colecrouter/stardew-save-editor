@@ -3,6 +3,7 @@
 	import { onDestroy, untrack } from "svelte";
 
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
+	import { sessionFeedback } from "../session/i18n/errors.svelte.ts";
 	import type { ImmediateField } from "./immediate-field.ts";
 	import NumberField from "./NumberField.svelte";
 
@@ -23,7 +24,7 @@
 	// repeating the edit or moving the current field's focus.
 	let failure = $state.raw<{ readonly message: string }>();
 	const error = $derived(
-		failure ? (field.formatError?.(failure) ?? failure.message) : "",
+		failure ? (field.formatError?.(failure) ?? sessionFeedback(failure)) : "",
 	);
 	let request = 0;
 	let key = untrack(() => field.key);

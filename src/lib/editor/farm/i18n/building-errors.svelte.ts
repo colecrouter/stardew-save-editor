@@ -1,3 +1,4 @@
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import { BuildingInvalid } from "../building-operations.ts";
 import type { BuildingReason } from "../building-reasons.ts";
 
@@ -59,6 +60,15 @@ export function buildingReason(
 	}
 }
 
+function hasMessage(value: unknown): value is { readonly message: string } {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"message" in value &&
+		typeof value.message === "string"
+	);
+}
+
 // Only translate a known rejection. Matching diagnostic text on a different
 // failure does not imply it came from a building command.
 export function buildingError(
@@ -67,6 +77,7 @@ export function buildingError(
 ): string {
 	if (error instanceof BuildingInvalid)
 		return buildingReason(error.problem, buildingName) ?? error.message;
+	if (hasMessage(error)) return sessionFeedback(error);
 	return typeof error === "object" && error !== null && "message" in error
 		? String(error.message)
 		: String(error);

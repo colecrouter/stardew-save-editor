@@ -445,13 +445,19 @@ it("finds a built-in fridge by its translated name and retains the saved locatio
 	await page.findAllByRole("button", { name: /^Slot \d+:/ });
 	try {
 		await activeLanguage.activate("fr");
-		await fireEvent.input(
+		const search = requireInstance(
 			await page.findByRole("searchbox", { name: "Rechercher un coffre" }),
-			{ target: { value: "réfrigérateur" } },
+			HTMLInputElement,
 		);
+		await fireEvent.input(search, { target: { value: "réfrigérateur" } });
+		const fridge = page.getByRole("option", {
+			name: "Maison de ferme - Réfrigérateur",
+		});
+		await activeLanguage.activate("en");
 		expect(
-			page.getByRole("option", { name: "Maison de ferme - Réfrigérateur" }),
-		).toBeTruthy();
+			await page.findByRole("option", { name: "Farmhouse - Fridge" }),
+		).toBe(fridge);
+		expect(search.value).toBe("réfrigérateur");
 	} finally {
 		await activeLanguage.activate("en");
 		page.unmount();

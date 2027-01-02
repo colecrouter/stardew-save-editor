@@ -34,17 +34,29 @@ export const recipeCatalog = new ResourceRequest(async () => {
 			import("$resources/craftingrecipes"),
 			import("$resources/craftingrecipeoutputs"),
 		]);
+	const cookingList = definitions(
+		cooking.default,
+		"cooking",
+		new Map(Object.entries(cookingOutputs.default)),
+	);
+	const craftingList = definitions(
+		crafting.default,
+		"crafting",
+		new Map(Object.entries(craftingOutputs.default)),
+	);
+	// Pre-index recipe output IDs once at catalog load so untracked callers
+	// (such as search input handlers and history labels) never rebuild Maps.
 	return {
-		cooking: definitions(
-			cooking.default,
-			"cooking",
-			new Map(Object.entries(cookingOutputs.default)),
-		),
-		crafting: definitions(
-			crafting.default,
-			"crafting",
-			new Map(Object.entries(craftingOutputs.default)),
-		),
+		cooking: cookingList,
+		crafting: craftingList,
+		outputs: {
+			cooking: new Map(
+				cookingList.map((row) => [row.name, row.qualifiedOutputId]),
+			),
+			crafting: new Map(
+				craftingList.map((row) => [row.name, row.qualifiedOutputId]),
+			),
+		},
 	};
 });
 
@@ -52,4 +64,10 @@ export function recipeDefinitions(
 	kind: RecipeKind,
 ): ReadonlyArray<ReturnType<typeof definitions>[number]> {
 	return recipeCatalog.required[kind];
+}
+
+export function recipeOutputIds(
+	kind: RecipeKind,
+): ReadonlyMap<string, string | undefined> {
+	return recipeCatalog.required.outputs[kind];
 }

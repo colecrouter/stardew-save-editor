@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
+import { EventCopyResource } from "../../src/lib/editor/events/event-copy.svelte.ts";
 import { setEventSeen } from "../../src/lib/editor/events/event-operations.ts";
 import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
@@ -56,5 +57,43 @@ it("translates both directions of event membership and preserves mod IDs", async
 		page.unmount();
 		await activeLanguage.activate("en");
 		await opened.close();
+	}
+});
+
+it("names an event by ID when its translated title cannot be downloaded", async () => {
+	const document = calendarFarmFixture();
+	Object.assign(document.SaveGame.player, {
+		UniqueMultiplayerID: 1n,
+		eventsSeen: [],
+	});
+	// English needs no download. Every French attempt fails.
+	const load = vi
+		.spyOn(EventCopyResource.prototype, "load")
+		.mockRejectedValue(new Error("offline"));
+	await activeLanguage.activate("fr");
+	const opened = await openTestEditor(document);
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		await opened.model.commands.transact(
+			setEventSeen({ farmerId: "1", id: "1", seen: true }),
+		);
+		await fireEvent.click(
+			page.getByRole("link", { name: "Vérifier les modifications" }),
+		);
+		const group = within(
+			await page.findByRole("region", { name: "Événements" }),
+		);
+		// The saved fact stays readable without borrowing the English title.
+		expect(
+			await group.findByRole("row", { name: /Événement 1 .*Non vu Vu/ }),
+		).toBeTruthy();
+		await fireEvent.click(page.getByRole("button", { name: "Annuler" }));
+		await page.findByText(/Modification annulée.*Événement 1/);
+		expect(page.queryByText(/Abigail/)).toBeNull();
+	} finally {
+		page.unmount();
+		await activeLanguage.activate("en");
+		await opened.close();
+		load.mockRestore();
 	}
 });

@@ -2,8 +2,7 @@ import { redirect } from "@sveltejs/kit";
 
 import { resolve } from "$app/paths";
 
-import type { PageLoad } from "./$types";
-
-export const load: PageLoad = () => {
+// Keep the public entry URL and prerender its redirect for GitHub Pages.
+export function load() {
 	redirect(307, resolve("/editor/calendar"));
-};
+}

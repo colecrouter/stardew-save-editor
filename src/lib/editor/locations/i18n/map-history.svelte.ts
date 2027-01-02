@@ -15,7 +15,7 @@ export function mapHistory(
 		const name =
 			edit.action === "building"
 				? buildingName(edit.name)
-				: materialName(materials, edit.name);
+				: materialName(materials, `(F)${edit.id}`, edit.name);
 		return `Place ${name}`;
 	}
 	// Each action owns its full phrase, including the noun the count modifies.

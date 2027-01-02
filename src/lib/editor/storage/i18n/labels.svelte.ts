@@ -1,7 +1,8 @@
 import type { InventoryView } from "../../inventory/inventory-views.ts";
 import { itemDescriptionKey } from "../../inventory/item-description-key.ts";
 import { displayItemName } from "../../inventory/item-names.svelte.ts";
-import { locationPathLabel } from "../../locations/i18n/labels.svelte.ts";
+import { locationLabel } from "../../locations/i18n/labels.svelte.ts";
+import type { StorageAddress } from "../storage-address.ts";
 import { type StorageCapabilities, storageTypes } from "../storage-policy.ts";
 
 type Names = Parameters<typeof displayItemName>[1];
@@ -38,7 +39,19 @@ export function locationName(location: string | undefined, places: Names) {
 	return location === undefined ||
 		location === /* @wc-ignore */ "Unknown location"
 		? labels.unknown
-		: locationPathLabel(location, places);
+		: locationLabel(location, places);
+}
+
+// Resolve only the game IDs. A custom location or a building segment
+// remains literal even when its text is a valid location key.
+function storageLocation(address: StorageAddress, places: Names) {
+	return address.parts
+		.map((part) => {
+			if ("missing" in part) return labels.unknown;
+			if ("custom" in part) return part.custom;
+			return locationLabel(part.id, places);
+		})
+		.join(" / ");
 }
 
 // History snapshots and the live panel use the same display rules. The
@@ -46,30 +59,26 @@ export function locationName(location: string | undefined, places: Names) {
 export function storageOwnerName(
 	owner: {
 		name: string;
-		location?: string | undefined;
-		tile?: string | undefined;
+		address?: StorageAddress | undefined;
 		storage?: Pick<StorageCapabilities, "source" | "typeId"> | undefined;
 	},
 	names: Names,
 	places: Names,
 ) {
-	if (owner.location === undefined || owner.tile === undefined)
-		return owner.name;
-	const location = locationName(owner.location, places);
+	const { address } = owner;
+	if (!address) return owner.name;
+	const location = storageLocation(address, places);
 	if (owner.storage?.source === "fridge") return `${location} - Fridge`;
 	const type = storageTypes.find(
 		(entry) => entry.itemId === owner.storage?.typeId,
 	);
-	if (!type || owner.name !== `${owner.location} - ${type.name}${owner.tile}`) {
-		// The storage projection prefixes custom labels with the location too.
-		// Replace that exact prefix only, leaving the saved suffix untouched.
-		const prefix = `${owner.location} - `;
-		return owner.name.startsWith(prefix)
-			? `${location} - ${owner.name.slice(prefix.length)}`
-			: owner.name;
-	}
-	const name = storageTypeName(type, names);
-	return `${location} - ${name}${owner.tile}`;
+	// Player and machine labels are literal. Only a built-in type with
+	// its original name can use the game's translated display name.
+	const name =
+		type && address.name === type.name
+			? storageTypeName(type, names)
+			: address.name;
+	return `${location} - ${name}${address.tile}`;
 }
 
 // Preserve identity when the original name is already suitable for display.
@@ -79,5 +88,10 @@ export function storageOwner(
 	places: Names,
 ) {
 	const name = storageOwnerName(owner, names, places);
-	return name === owner.name ? owner : { ...owner, name };
+	const location = owner.address
+		? storageLocation(owner.address, places)
+		: owner.location;
+	return name === owner.name && location === owner.location
+		? owner
+		: { ...owner, name, location };
 }

@@ -478,7 +478,7 @@ msgstr "Retirer l’offre « {0} »"
 msgid "Start {0}"
 msgstr "Commencer « {0} »"
 
-#. 0: name; 1: caption
+#. 0: name; 1: labels[field]
 #: src/lib/editor/quests/i18n/qi-history.svelte.ts
 msgid "{0} · {1}"
 msgstr "{0} · {1}"

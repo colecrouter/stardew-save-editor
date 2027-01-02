@@ -1,3 +1,4 @@
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import {
 	FarmerRosterInvalid,
 	type swapReasons,
@@ -30,5 +31,5 @@ export function rosterIssue(issue: keyof typeof swapReasons) {
 export function swapFeedback(failure: { readonly message: string }) {
 	return failure instanceof FarmerRosterInvalid && failure.issue !== undefined
 		? rosterIssue(failure.issue)
-		: failure.message;
+		: sessionFeedback(failure);
 }

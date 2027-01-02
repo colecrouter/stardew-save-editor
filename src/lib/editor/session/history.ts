@@ -27,6 +27,7 @@ import {
 	type SaveDocument,
 	type SessionState,
 } from "./domain.ts";
+import { SessionRejected } from "./mutation-error.ts";
 import { coreOperations, EditorOperations } from "./operations.ts";
 import { nonemptyText } from "./plain-data.ts";
 import { isSavedData, patchValue, savedBytes } from "./saved-data.ts";
@@ -355,7 +356,10 @@ export const makeHistorySession = (
 			// applying an action that cannot be undone would be misleading.
 			if (entry.bytes > byteLimit)
 				return Result.fail(
-					new MutationError("This action exceeds the undo history byte budget"),
+					new SessionRejected(
+						"history-limit",
+						"This action exceeds the undo history byte budget",
+					),
 				);
 			const entries = [...state.entries.slice(0, state.cursor), entry];
 			let retainedBytes = entries.reduce(
@@ -476,7 +480,8 @@ export const makeHistorySession = (
 							expectedRevision !== undefined &&
 							state.revision !== expectedRevision
 						)
-							return yield* new MutationError(
+							return yield* new SessionRejected(
+								"stale",
 								"The save changed while editing. Reload the current value.",
 							);
 						const proposed = change(state);
@@ -635,7 +640,8 @@ export const makeHistorySession = (
 												requested.entityId,
 											) ?? -1;
 										if (slot < 0)
-											return yield* new MutationError(
+											return yield* new SessionRejected(
+												"item-moved",
 												"Item no longer belongs to this inventory",
 											);
 										action = { ...requested, slot };

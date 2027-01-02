@@ -79,10 +79,6 @@ msgid "Reload current date"
 msgstr "Reload current date"
 
 #: src/lib/editor/calendar/CalendarPanel.svelte
-msgid "Choose Year 1–9999, a season, and Day 1–28."
-msgstr "Choose Year 1–9999, a season, and Day 1–28."
-
-#: src/lib/editor/calendar/CalendarPanel.svelte
 msgid "The save changed. Your date draft is kept; reload the current date before applying."
 msgstr "The save changed. Your date draft is kept; reload the current date before applying."
 
@@ -382,3 +378,66 @@ msgstr "Set today's weather to {0}"
 #: src/lib/editor/calendar/i18n/history.svelte.ts
 msgid "Set tomorrow's weather to {0}"
 msgstr "Set tomorrow's weather to {0}"
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "This save’s calendar data is unsupported."
+msgstr "This save’s calendar data is unsupported."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "This save’s season is not one the game recognizes."
+msgstr "This save’s season is not one the game recognizes."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "This save is missing the date, host statistics or locations needed to change the calendar."
+msgstr "This save is missing the date, host statistics or locations needed to change the calendar."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "Some farm objects share the same identity, so their watering cannot be updated safely."
+msgstr "Some farm objects share the same identity, so their watering cannot be updated safely."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "A pet bowl is missing its building ID."
+msgstr "A pet bowl is missing its building ID."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "A tilled tile is missing its map coordinates."
+msgstr "A tilled tile is missing its map coordinates."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "Farm objects changed. Undo that edit before changing the date or weather."
+msgstr "Farm objects changed. Undo that edit before changing the date or weather."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "The recorded watering no longer matches the farm."
+msgstr "The recorded watering no longer matches the farm."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "Choose a year, season or day to change."
+msgstr "Choose a year, season or day to change."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "Choose a valid season."
+msgstr "Choose a valid season."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "Choose today or tomorrow."
+msgstr "Choose today or tomorrow."
+
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "This weather is not allowed on this date."
+msgstr "This weather is not allowed on this date."
+
+#. 0: issue.max
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "The year must be from 1 to {0}."
+msgstr "The year must be from 1 to {0}."
+
+#. 0: issue.max
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "The day must be from 1 to {0}."
+msgstr "The day must be from 1 to {0}."
+
+#. 0: MAX_YEAR
+#: src/lib/editor/calendar/i18n/errors.svelte.ts
+msgid "Choose Year 1–{0}, a season, and Day 1–28."
+msgstr "Choose Year 1–{0}, a season, and Day 1–28."

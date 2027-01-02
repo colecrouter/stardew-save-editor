@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Result } from "effect";
 	import { tick } from "svelte";
-	import { SvelteMap } from "svelte/reactivity";
 
 	import { getResources } from "$lib/editor/resources.svelte.ts";
 
@@ -81,7 +80,9 @@
 				...row,
 				label: ingredientLabel(itemNames, row.id, catalog.objects),
 			}));
-			const counts = new SvelteMap<string, number>();
+			// This counting map never escapes this derived evaluation.
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Local temporary map consumed within one derived evaluation.
+			const counts = new Map<string, number>();
 			for (const { label } of choices)
 				counts.set(label, (counts.get(label) ?? 0) + 1);
 			return choices.map((row) => ({

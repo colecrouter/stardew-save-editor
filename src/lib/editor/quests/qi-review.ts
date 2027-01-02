@@ -18,8 +18,9 @@ export interface QiRecord {
 	readonly offered: boolean;
 	readonly dueDate: number | undefined;
 }
+export const qiFields = ["status", "offered", "deadline"] as const;
 export interface QiComparison {
 	readonly before: QiRecord | undefined;
 	readonly after: QiRecord | undefined;
-	readonly field?: string;
+	readonly field?: (typeof qiFields)[number] | undefined;
 }

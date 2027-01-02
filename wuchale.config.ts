@@ -78,10 +78,12 @@ const sources = {
 	shared: [
 		"src/lib/editor/fields/FarmerSelector.svelte",
 		"src/lib/editor/fields/StepperField.svelte",
+		"src/lib/editor/session/i18n/*.svelte.ts",
 		"src/lib/i18n/LanguagePicker.svelte",
 		"src/lib/ui/art/BuildingSprite.svelte",
 		"src/lib/ui/frame/EditorShell.svelte",
 		"src/lib/ui/kit/StudyDialog.svelte",
+		"src/routes/+layout.svelte",
 		"src/routes/editor/+layout.svelte",
 	],
 	storage: [

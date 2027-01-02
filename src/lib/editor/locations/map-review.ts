@@ -32,9 +32,12 @@ export const mapReviewSchema = Schema.Struct({
 	kind: Schema.Literal("map-edit"),
 	edit: Schema.Union([
 		counted,
-		// Placement names are stable vanilla catalog keys, independent of language.
+		// Buildings are keyed by name. Furniture also needs its game ID to
+		// disambiguate seats whose name is shared with another item.
+		Schema.Struct({ action: Schema.Literal("building"), name: Schema.String }),
 		Schema.Struct({
-			action: Schema.Literals(["building", "furniture"]),
+			action: Schema.Literal("furniture"),
+			id: Schema.String,
 			name: Schema.String,
 		}),
 	]),

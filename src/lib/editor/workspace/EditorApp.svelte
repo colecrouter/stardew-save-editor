@@ -11,15 +11,12 @@
 	import {
 		type ExportFeedback,
 		type ExportMode,
+		type ExportProgress,
 		startEditorExport,
 	} from "../files/export-workflow.ts";
 	import { diagnosticMessage } from "../files/i18n/diagnostics.svelte.ts";
 	import { describeImportError } from "../files/i18n/import.svelte.ts";
-	import {
-		SaveExportFailed,
-		SaveExportRejected,
-		type SaveProcessor,
-	} from "../files/save-processing.ts";
+	import type { SaveProcessor } from "../files/save-processing.ts";
 	import { SaveReadError } from "../files/save-service.ts";
 	import UploadPanel from "../files/UploadPanel.svelte";
 	import { openEditorBlob } from "../session/editor-model.ts";
@@ -61,7 +58,21 @@
 	let importController: AbortController | undefined;
 	// Retain the typed failure so changing languages can redraw recovery advice.
 	let readError = $state<SaveReadError>();
-	let error = $state("");
+	// Problems with no failure details to show. "backup" is an unexpected defect
+	// while "copy" is the browser refusing to store it. Both leave the save open.
+	let problem = $state<"backup" | "copy" | "open">();
+	const problems = $derived({
+		backup: "The backup action could not be completed. Please try again.",
+		copy: "The original file could not be backed up. Keep a separate copy before exporting.",
+		open: "The save could not be opened. Please try again.",
+	});
+	const error = $derived(
+		readError
+			? describeImportError(readError)
+			: problem
+				? problems[problem]
+				: "",
+	);
 	let downloading = false;
 	// File reads cannot be canceled reliably. A generation token prevents an older
 	// import from installing its session after replacement, cancellation or unmount.
@@ -89,7 +100,7 @@
 		generation++;
 		opening = false;
 		readError = undefined;
-		error = "";
+		problem = undefined;
 		await detach();
 	}
 	// Replacement releases the previous file before acquiring the next one.
@@ -99,7 +110,7 @@
 		opening = true;
 		phase = "reading";
 		readError = undefined;
-		error = "";
+		problem = undefined;
 		await detach();
 		if (token !== generation) return;
 		const controller = new AbortController();
@@ -127,21 +138,18 @@
 				const result = await runBackupCommand(
 					writeOriginalBackup(file, backupOriginal),
 					() => {
-						if (token === generation)
-							error =
-								"The backup action could not be completed. Please try again.";
+						if (token === generation) problem = "backup";
 					},
 				);
 				if (token === generation && result && Result.isFailure(result))
-					error =
-						"The original file could not be backed up. Keep a separate copy before exporting.";
+					problem = "copy";
 			}
 		} catch (cause) {
 			if (token === generation) {
 				if (cause instanceof SaveReadError) readError = cause;
 				else {
 					console.error(/* @wc-ignore */ "Save import failed", cause);
-					error = "The save could not be opened. Please try again.";
+					problem = "open";
 				}
 			}
 		} finally {
@@ -153,7 +161,7 @@
 	// an outcome only from the session that started the attempt.
 	async function download(
 		mode: ExportMode,
-		onProgress: (status: string) => void,
+		onProgress: (status: ExportProgress) => void,
 	): Promise<ExportFeedback> {
 		const current = active;
 		if (!current || downloading) return { outcome: "abandoned" };
@@ -166,54 +174,21 @@
 					downloadController.signal,
 					current.model.commands.export,
 					(status) => {
-						if (active === current)
-							onProgress(
-								status === "writing" ? "Writing save…" : "Preparing save…",
-							);
+						if (active === current) onProgress(status);
 					},
 				),
 			);
 			if (active !== current) return { outcome: "abandoned" };
-			if (result.outcome === "export_rejected") {
-				// Translate known worker failures while keeping the original diagnostic
-				// for unrelated failures and individual validation rules.
-				const failure = result.result.failure;
-				if (failure instanceof SaveExportFailed) {
-					const message =
-						failure.stage === "worker"
-							? "The save export worker is unavailable. Please try again or reopen the save."
-							: failure.stage === "readback"
-								? "The exported save could not be read back. No file was written."
-								: "The save could not be prepared for download. Please try again.";
-					return { outcome: "failed", message };
-				}
-				if (failure instanceof SaveExportRejected) {
-					// Keep the report available to the dialog if the locale changes.
-					return {
-						outcome: "failed",
-						message: failure.message,
-						issues: failure.validation.errors,
-					};
-				}
+			// Pass the cause through untouched. The dialog owns its wording and can
+			// describe it again if the language changes while it stays open.
+			if (result.outcome === "export_rejected")
 				return {
 					outcome: "failed",
-					message: failure.message,
+					problem: { failure: result.result.failure },
 				};
-			}
-			if (result.outcome !== "failed") return { outcome: result.outcome };
-
-			const message =
-				result.stage === "picker"
-					? "The save picker couldn't open."
-					: result.stage === "export"
-						? "The edited save couldn't be prepared."
-						: result.stage === "download"
-							? "The browser couldn't start the download."
-							: "The edited save couldn't be written to the selected file.";
-			return {
-				outcome: "failed",
-				message,
-			};
+			if (result.outcome === "failed")
+				return { outcome: "failed", problem: { stage: result.stage } };
+			return { outcome: result.outcome };
 		} finally {
 			if (active === current) downloading = false;
 		}
@@ -282,7 +257,7 @@
 			{languagePicker}
 			{opening}
 			status={openingStatus}
-			error={readError ? describeImportError(readError) : error}
+			{error}
 			{showBackups}
 			onfile={(file) => load(file)}
 			onoriginal={(file) => load(file, false)}

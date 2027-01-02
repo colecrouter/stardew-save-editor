@@ -48,7 +48,19 @@
 
 	{#snippet children(workspace)}
 		<EditorWorkspace {...workspace}>
-			{@render panel()}
+			<!-- A failed panel download must leave the open save and workspace controls available. -->
+			{#key page.route.id}
+				<svelte:boundary>
+					{@render panel()}
+					{#snippet failed(_error, reset)}
+						<p role="alert">This editor panel could not be loaded.</p>
+
+						<button class="study-button" type="button" onclick={reset}>
+							Try loading the panel again
+						</button>
+					{/snippet}
+				</svelte:boundary>
+			{/key}
 		</EditorWorkspace>
 	{/snippet}
 </EditorApp>

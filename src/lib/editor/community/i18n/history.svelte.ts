@@ -9,7 +9,11 @@ import {
 	presentReviewChange,
 	type ReviewRow,
 } from "../../review/review-presentation.ts";
-import type { CommunityRecord, CommunityReview } from "../community-review.ts";
+import type {
+	CommunityField,
+	CommunityRecord,
+	CommunityReview,
+} from "../community-review.ts";
 import {
 	bundleName,
 	bundleQuality,
@@ -29,15 +33,15 @@ const labels = $derived({
 	no: "No",
 	absent: "Not present",
 	fields: {
-		Route: "Route",
-		"Movie Theater": "Movie Theater",
-		Restored: "Restored",
-		Completed: "Completed",
-		"Donations needed": "Donations needed",
-		Requirements: "Requirements",
-		"Reward available": "Reward available",
-		Donations: "Donations",
-	},
+		route: "Route",
+		theater: "Movie Theater",
+		restored: "Restored",
+		completed: "Completed",
+		needed: "Donations needed",
+		requirements: "Requirements",
+		reward: "Reward available",
+		donations: "Donations",
+	} satisfies Record<CommunityField, string>,
 });
 export function communityTitle() {
 	return labels.title;
@@ -100,23 +104,22 @@ function recordName(
 function fieldValue(
 	items: Readonly<Record<string, string>>,
 	record: CommunityRecord,
-	field: string,
+	field: CommunityField,
 	value: ReviewValue,
 ) {
 	if (typeof value === "boolean") return value ? labels.yes : labels.no;
 	if (
 		record.type === "route" &&
-		field === /* @wc-ignore */ "Route" &&
+		field === "route" &&
 		record.membership !== undefined
 	)
 		return record.membership ? labels.joja : labels.center;
 	if (
 		record.type === "bundle" &&
-		(field === /* @wc-ignore */ "Requirements" ||
-			field === /* @wc-ignore */ "Donations")
+		(field === "requirements" || field === "donations")
 	) {
 		const rows = record.requirements.filter(
-			(item) => field === /* @wc-ignore */ "Requirements" || item.submitted,
+			(item) => field === "requirements" || item.submitted,
 		);
 		if (rows.length === 0) return labels.none;
 		return rows
@@ -141,11 +144,9 @@ export function communityRow(
 		const detail = change.community;
 		if (!detail) return row;
 		const { before, after, field } = detail;
-		const fields: Record<string, string> = labels.fields;
-		const caption = fields[field] ?? field;
 		return {
 			context: after.type === "bundle" ? labels.center : labels.farm,
-			label: /* @wc-include */ `${recordName(after, bundles)} · ${caption}`,
+			label: /* @wc-include */ `${recordName(after, bundles)} · ${labels.fields[field]}`,
 			before: fieldValue(items, before, field, change.before),
 			after: fieldValue(items, after, field, change.after),
 		};

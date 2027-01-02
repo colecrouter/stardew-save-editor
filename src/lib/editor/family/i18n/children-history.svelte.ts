@@ -41,39 +41,24 @@ export function childrenRow(
 			after: added ? name : labels.absent,
 		};
 	}
-	// Field keys belong to the technical comparison. Translate their captions
-	// and only the known game values, preserving player text on both sides.
+	// A field without a caption here keeps the English technical description.
+	const { field } = child;
+	if (field === undefined) return presentReviewChange(change);
+	// Translate captions and known game values, preserving player text on both
+	// sides. Only the name has wording specific to this comparison.
 	const l = childLabels();
-	const captions: Record<string, string> = {
-		/* @wc-ignore */ "Child name": labels.name,
-		Gender: l.gender,
-		/* @wc-ignore */ "Dark skin": l.skin,
-		/* @wc-ignore */ "Days old": l.days,
-		/* @wc-ignore */ "Development stage": l.stage,
-		Hat: l.hat,
-	};
-	const field = child.field ?? "";
-	const caption = captions[field];
-	if (caption === undefined || !Object.hasOwn(captions, field))
-		return presentReviewChange(change);
 	function value(v: ReviewValue, hat: ChildView["hat"] | undefined) {
 		if (v === null) return "—";
-		switch (field) {
-			case /* @wc-ignore */ "Gender":
-				if (v === /* @wc-ignore */ "Male") return l.male;
-				if (v === /* @wc-ignore */ "Female") return l.female;
-				break;
-			case /* @wc-ignore */ "Dark skin":
-				return v === true ? l.dark : l.light;
-			case /* @wc-ignore */ "Development stage":
-				return l.stages[Number(v)] ?? String(v);
-			case /* @wc-ignore */ "Hat":
-				if (hat) return savedHat(hat, items);
-		}
+		if (field === "gender" && v === /* @wc-ignore */ "Male") return l.male;
+		if (field === "gender" && v === /* @wc-ignore */ "Female") return l.female;
+		if (field === "skin") return v === true ? l.dark : l.light;
+		if (field === "stage") return l.stages[Number(v)] ?? String(v);
+		if (field === "hat" && hat) return savedHat(hat, items);
+		// Names, ages and unfamiliar saved values appear exactly as stored.
 		return String(v);
 	}
 	return {
-		label: caption,
+		label: field === "name" ? labels.name : l[field],
 		context,
 		before: value(change.before, child.previousHat),
 		after: value(change.after, child.hat),

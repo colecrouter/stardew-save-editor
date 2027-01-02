@@ -60,7 +60,12 @@ export class HistoryLabels {
 		if (detail.kind === "character-edit") return characterHistory(detail);
 		if (detail.kind === "appearance-edit") return appearanceHistory(detail);
 		if (detail.kind === "event-edit")
-			return eventHistory(detail, await this.resources.eventCopy);
+			// The Events panel reports a failed download and offers a retry. Here the
+			// edit must stay readable, so its label falls back to the event ID.
+			return eventHistory(
+				detail,
+				await this.resources.eventCopy.catch(() => undefined),
+			);
 		if (detail.kind === "farmer-edit") return farmerHistory(detail);
 		if (detail.kind === "pet-edit") return petHistory(detail);
 		return detail.kind === "calendar-date" || detail.kind === "calendar-weather"

@@ -92,8 +92,19 @@
 		if (file) void onfile(file);
 	}
 	let copying = $state(false);
-	let copyFeedback = $state("");
-	let copyFailed = $state(false);
+	// Keep the outcome rather than its sentence so it follows a language change.
+	// "denied" means the browser refused. "defect" is an unexpected failure.
+	let copyOutcome = $state<"denied" | "defect" | { readonly os: string }>();
+	const copyFailed = $derived(typeof copyOutcome === "string");
+	const copyFeedback = $derived(
+		copyOutcome === undefined
+			? ""
+			: copyOutcome === "denied"
+				? "The path could not be copied. Select it and copy it manually."
+				: copyOutcome === "defect"
+					? "The path could not be copied. Please try again."
+					: `Copied ${copyOutcome.os} save location.`,
+	);
 	let mounted = true;
 	const locations = /* @wc-ignore */ [
 		{ os: "Windows", path: String.raw`%appdata%\StardewValley\Saves` },
@@ -107,29 +118,21 @@
 	async function copyPath(os: string, path: string) {
 		if (copying) return;
 		copying = true;
-		copyFeedback = "";
-		copyFailed = false;
+		copyOutcome = undefined;
 		const result = await runEntryCommand(
 			copySaveLocation(path),
-			(message) => {
-				if (mounted) {
-					copyFeedback = message;
-					copyFailed = true;
-				}
+			() => {
+				if (mounted) copyOutcome = "defect";
 			},
 			{
 				context: "clipboard",
-				message: "The path could not be copied. Please try again.",
+				message: /* @wc-ignore */ "The save location could not be copied.",
 			},
 		);
 		// Clipboard promises cannot be canceled. A departed upload screen must not
 		// install feedback into a later screen or acquire another browser action.
 		if (!mounted) return;
-		if (result && Result.isFailure(result)) {
-			copyFeedback =
-				"The path could not be copied. Select it and copy it manually.";
-			copyFailed = true;
-		} else if (result) copyFeedback = `Copied ${os} save location.`;
+		if (result) copyOutcome = Result.isFailure(result) ? "denied" : { os };
 		copying = false;
 	}
 	onDestroy(() => {

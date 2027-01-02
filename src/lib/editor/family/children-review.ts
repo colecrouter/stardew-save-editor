@@ -11,10 +11,18 @@ export const childrenReviewSchema = Schema.Struct({
 export type ChildrenReview = typeof childrenReviewSchema.Type;
 
 // Net differences use the original and final hats independently of edit history.
+export const childFields = [
+	"name",
+	"gender",
+	"skin",
+	"days",
+	"stage",
+	"hat",
+] as const;
 export interface ChildrenComparison {
 	readonly name: string;
 	readonly home: string | undefined;
-	readonly field?: string;
+	readonly field?: (typeof childFields)[number] | undefined;
 	readonly hat: ChildView["hat"];
 	readonly previousHat?: ChildView["hat"] | undefined;
 }

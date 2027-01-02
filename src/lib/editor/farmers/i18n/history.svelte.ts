@@ -55,7 +55,7 @@ export function farmerRow(
 				before: role(change.farmerRole.before),
 				after: role(change.farmerRole.after),
 			};
-		if (change.farmerField === /* @wc-ignore */ "Home")
+		if (change.farmerField === "home")
 			return {
 				context,
 				label: labels.home,

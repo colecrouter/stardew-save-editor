@@ -9,7 +9,9 @@ vi.mock("$catalogs/location-names-fr.json", () => {
 });
 
 it("keeps an unavailable location catalog separate from English", async () => {
-	expect(await new LocationNames({ current: "fr" }).promise).toEqual({});
+	await expect(
+		new LocationNames({ current: "fr" }).promise,
+	).rejects.toBeInstanceOf(Error);
 	expect(await new LocationNames({ current: "en" }).promise).toHaveProperty(
 		"Beach",
 		"Pelican Beach",

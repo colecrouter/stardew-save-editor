@@ -42,7 +42,8 @@ export type ReviewFeature = (typeof reviewFeatures)[number];
 export type ReviewValue = string | number | boolean | null;
 interface QiOrderReviewLabel {
 	readonly key: string;
-	readonly field?: string;
+	/** English field caption for the technical report, never an identifier. */
+	readonly caption?: string;
 }
 // Keep the actual comparison values independent of any retained edit.
 // Undo history can be evicted while these differences still exist.
@@ -68,7 +69,7 @@ export interface FieldReviewChange {
 	readonly community?: CommunityComparison;
 	// Preserve display facts independently of the English technical report.
 	readonly pet?: PetComparison;
-	readonly farmerField?: "Role" | "Home";
+	readonly farmerField?: "role" | "home";
 	readonly farmerRole?: { readonly before: boolean; readonly after: boolean };
 	readonly calendar?: CalendarComparison;
 	readonly appearance?: AppearanceChange["kind"];

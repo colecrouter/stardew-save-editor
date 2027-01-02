@@ -19,17 +19,19 @@ import {
 } from "./calendar-document.ts";
 import { calendarDateSchema, type CalendarReview } from "./calendar-review.ts";
 import { formatDate, weatherLabel } from "./calendar.ts";
-import { CalendarDocumentError } from "./calendarErrors.ts";
+import { CalendarDocumentError, type CalendarIssue } from "./calendarErrors.ts";
 
 // Domain failures remain distinguishable through the generic history runner.
+// Both keep the planner's issue so the panel can describe it in any language.
 // Keep portable calendar arithmetic and planners independent of save commands.
 export class CalendarStateInvalid extends Data.TaggedError(
 	"CalendarStateInvalid",
-)<{ readonly message: string }> {}
+)<{ readonly issue: CalendarIssue; readonly message: string }> {}
 export class CalendarRuleViolation extends Data.TaggedError(
 	"CalendarRuleViolation",
 )<{
 	readonly operation: CalendarEdit["type"];
+	readonly issue: CalendarIssue;
 	readonly message: string;
 }> {}
 
@@ -92,11 +94,15 @@ const prepareEdit = Effect.fn("Calendar.prepare")(function* (
 		// cloning defect retains its original cause and stack.
 		catch: (cause) => {
 			if (!(cause instanceof CalendarDocumentError)) throw cause;
-			return new CalendarStateInvalid({ message: cause.message });
+			return new CalendarStateInvalid({
+				issue: cause.issue,
+				message: cause.message,
+			});
 		},
 	});
 	if (!Schema.is(stateSchema)(current) || !Schema.is(Schema.Json)(current))
 		return yield* new CalendarStateInvalid({
+			issue: { code: "state" },
 			message: "Calendar domain state is invalid",
 		});
 	const prepared = yield* Effect.try({
@@ -113,6 +119,7 @@ const prepareEdit = Effect.fn("Calendar.prepare")(function* (
 			if (!(cause instanceof CalendarDocumentError)) throw cause;
 			return new CalendarRuleViolation({
 				operation: action.type,
+				issue: cause.issue,
 				message: cause.message,
 			});
 		},
@@ -130,6 +137,7 @@ const prepareEdit = Effect.fn("Calendar.prepare")(function* (
 	const metadata: unknown = prepared.state;
 	if (!Schema.is(Schema.Json)(metadata))
 		return yield* new CalendarStateInvalid({
+			issue: { code: "state" },
 			message: "Calendar state requires plain JSON data",
 		});
 	// A receipt preserves the original command for technical consumers.
@@ -154,6 +162,9 @@ const prepareEdit = Effect.fn("Calendar.prepare")(function* (
 				{
 					intent: structuredClone(action),
 					label,
+					// Legacy commands publish only this receipt. Carry the typed
+					// values so their history entry can follow the language too.
+					description,
 					review: "standalone" as const,
 					changes,
 				},
@@ -169,14 +180,14 @@ export const prepareCalendarState = (
 ) => Effect.map(prepareEdit(state, action), (result) => result.state);
 
 // Adapt typed calendar failures to MutationError for compatibility callers.
-// The UI below uses typed failures directly, bypassing this lossy conversion
-// and the central command dispatcher.
+// Keep the original as the cause so its issue survives the conversion. The UI
+// below uses typed failures directly, bypassing the central dispatcher.
 export const prepareCalendarOperation = (
 	state: SessionState,
 	action: CalendarEdit,
 ): Effect.Effect<SessionState, MutationError> =>
 	prepareCalendarState(state, action).pipe(
-		Effect.mapError((error) => new MutationError(error.message)),
+		Effect.mapError((error) => new MutationError(error.message, error)),
 	);
 
 const runCalendarEdit = Effect.fn("Calendar.stageEdit")(function* (

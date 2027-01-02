@@ -1,4 +1,5 @@
 import type { EditorLocale } from "$lib/i18n/languages.ts";
+import { LocalizedResource } from "$lib/shared/localized-resource.svelte.ts";
 
 import { LocationNames } from "../locations/location-names.svelte.ts";
 import type { EventInfo } from "./Events.ts";
@@ -17,26 +18,42 @@ const original: EventCopy = {
 	characters: new Map(),
 };
 
-// Venue fallbacks belong to the editorial catalog. Missing game keys must
-// not substitute English map labels for translated wiki captions.
+// Venue fallbacks belong to the editorial catalog. Missing game location keys
+// degrade to the French editorial captions, but failing to load the French
+// translation tables must reject so the UI reports the failure and offers retry
+// instead of silently displaying English event copy.
 export class EventCopyResource {
+	readonly #locations;
+	readonly #resource;
+
 	constructor(
-		private readonly language: { readonly current: EditorLocale },
-		private readonly locations = new LocationNames(language),
-	) {}
-	readonly promise = $derived.by(() => {
-		const locale = this.language.current;
+		language: { readonly current: EditorLocale },
+		locations = new LocationNames(language),
+	) {
+		this.#locations = locations;
+		this.#resource = new LocalizedResource(language, (locale) =>
+			this.load(locale),
+		);
+	}
+
+	load(locale: EditorLocale): Promise<EventCopy> {
 		if (locale !== "fr") return Promise.resolve(original);
 		return Promise.all([
 			import("./translations/fr.json"),
 			import("./event-locations.ts"),
-			this.locations.promise,
-		])
-			.then(([summaries, venues, names]): EventCopy => ({
-				summaries: summaries.default,
-				venues: venues.frenchEventVenues(names),
-				characters: venues.frenchCharacters,
-			}))
-			.catch(() => original);
-	});
+			this.#locations.promise,
+		]).then(([summaries, venues, names]): EventCopy => ({
+			summaries: summaries.default,
+			venues: venues.frenchEventVenues(names),
+			characters: venues.frenchCharacters,
+		}));
+	}
+
+	get promise() {
+		return this.#resource.promise;
+	}
+
+	retry() {
+		this.#resource.retry();
+	}
 }

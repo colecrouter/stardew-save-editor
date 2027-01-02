@@ -1,4 +1,5 @@
 import { buildingLabel } from "../../farm/i18n/building-labels.svelte.ts";
+import { sessionFeedback } from "../../session/i18n/errors.svelte.ts";
 import type { LocationInspection } from "../inspection.ts";
 import {
 	type LocationIssue,
@@ -219,9 +220,9 @@ export function locationFailure(
 	names: Names,
 	buildingName: (key: string) => string = (key) => key,
 ) {
-	// Other commands can fail with identical English text. Only the map's
-	// typed rejection gives us enough information to replace the diagnostic.
+	// Only typed map rejections carry placement details. The session
+	// recognizes its own rejections and preserves unrelated diagnostics.
 	return failure instanceof LocationMutationError
 		? locationProblem(failure.problem, location, names, buildingName)
-		: failure.message;
+		: sessionFeedback(failure);
 }

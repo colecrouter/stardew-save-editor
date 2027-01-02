@@ -330,10 +330,6 @@ msgid "Toddler"
 msgstr "Premiers pas"
 
 #: src/lib/editor/family/i18n/children.svelte.ts
-msgid "The save or selection changed. Reload the current value."
-msgstr "La sauvegarde ou la sélection a changé. Rechargez la valeur actuelle."
-
-#: src/lib/editor/family/i18n/children.svelte.ts
 msgid "Choose valid child details."
 msgstr "Choisissez des informations valides pour l’enfant."
 

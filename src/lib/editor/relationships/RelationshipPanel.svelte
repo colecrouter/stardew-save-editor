@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
-	import { SvelteMap } from "svelte/reactivity";
 
 	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
@@ -67,12 +66,12 @@
 		domain?.relationships.filter((row) => row.present).length ?? 0,
 	);
 	const searching = $derived(search.trim() !== "");
-	const metadataRetries = itemMetadataResource.retries;
 	const giftSearchRequest = $derived.by(() => {
 		if (!searching) return undefined;
 		// The list retries both catalogs together and remounts for each farmer.
 		// Follow the same gift table request on retry or farmer selection.
-		void $metadataRetries;
+		// Reading the retry rune registers the dependency even though its value is discarded.
+		void itemMetadataResource.retries;
 		void selection.current;
 		return giftTastesResource.promise;
 	});
@@ -105,7 +104,9 @@
 				.filter((row) => villagerName(row.name).toLowerCase().includes(needle))
 				.map((row) => row.name),
 		);
-		const labels = new SvelteMap(giftNames);
+		// This snapshot is immutable once stored in $state.raw; avoid SvelteMap signal overhead.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- The map is never mutated after captureSearch returns.
+		const labels = new Map(giftNames);
 		const group = /* @wc-ignore */ "Any book";
 		labels.set(group, giftName(group, giftNames));
 		searchGifts = labels;

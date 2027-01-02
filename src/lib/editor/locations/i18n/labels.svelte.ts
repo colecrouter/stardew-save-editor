@@ -1,7 +1,7 @@
 import { displayLocationName } from "../location-names.svelte.ts";
 
-// FarmHouse has no DisplayName in Data/Locations. Keep the editor's labels
-// for common homes available even with resource bundles predating extraction.
+// FarmHouse has no DisplayName in Data/Locations. Keep common home labels
+// available for IDs without game text and while a failed download is retried.
 const homes = $derived({
 	farm: "Farm",
 	house: "Farmhouse",
@@ -21,13 +21,4 @@ export function locationLabel(id: string, places: Places) {
 		default:
 			return id;
 	}
-}
-
-// Storage and the map join nested interiors with this separator. Translate
-// only complete location keys, never substrings of a custom location name.
-export function locationPathLabel(path: string, places: Places) {
-	return path
-		.split(" / ")
-		.map((id) => locationLabel(id, places))
-		.join(" / ");
 }

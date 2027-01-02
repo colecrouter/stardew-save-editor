@@ -86,7 +86,10 @@ export function readCalendarView(game: Save): CalendarViewState {
 		SEASONS[seasonNumber] ??
 		SEASONS.find((value) => value.toLowerCase() === seasonText);
 	if (season === undefined)
-		throw new CalendarDocumentError("Choose a valid saved season");
+		throw new CalendarDocumentError(
+			{ code: "season-saved" },
+			"Choose a valid saved season",
+		);
 	const weather = valleyWeather(game);
 	const loadedFlags = {
 		isRaining: game.isRaining === true,
@@ -188,7 +191,10 @@ function bindings(game: Save): Map<string, TargetBinding> {
 	const locations = new Set<string>();
 	const add = (binding: TargetBinding) => {
 		if (result.has(binding.key))
-			throw new CalendarDocumentError("Calendar target key is ambiguous");
+			throw new CalendarDocumentError(
+				{ code: "ambiguous" },
+				"Calendar target key is ambiguous",
+			);
 		result.set(binding.key, binding);
 	};
 	for (const location of game.locations ?? []) {
@@ -208,13 +214,17 @@ function bindings(game: Save): Map<string, TargetBinding> {
 				? location.uniqueName
 				: location.name;
 		if (locations.has(locationKey))
-			throw new CalendarDocumentError("Calendar location key is ambiguous");
+			throw new CalendarDocumentError(
+				{ code: "ambiguous" },
+				"Calendar location key is ambiguous",
+			);
 		locations.add(locationKey);
 		for (const building of location.buildings ?? []) {
 			if (!building || building.$type !== "StardewValley.Buildings.PetBowl")
 				continue;
 			if (!(building.id != null && building.id !== ""))
 				throw new CalendarDocumentError(
+					{ code: "bowl" },
 					"A pet bowl is missing its building ID",
 				);
 			const { watered: _watered, ...detail } = building;
@@ -229,7 +239,10 @@ function bindings(game: Save): Map<string, TargetBinding> {
 				},
 				write: (write) => {
 					if (write.kind !== "bowl")
-						throw new CalendarDocumentError("Calendar target kind changed");
+						throw new CalendarDocumentError(
+							{ code: "changed" },
+							"Calendar target kind changed",
+						);
 					if (write.value === undefined) delete building.watered;
 					else building.watered = write.value;
 				},
@@ -241,6 +254,7 @@ function bindings(game: Save): Map<string, TargetBinding> {
 			const tile = entry.key;
 			if (!Number.isInteger(tile.X) || !Number.isInteger(tile.Y))
 				throw new CalendarDocumentError(
+					{ code: "tile" },
 					"A tilled tile is missing its map coordinates",
 				);
 			const { state: _state, ...detail } = feature;
@@ -250,7 +264,10 @@ function bindings(game: Save): Map<string, TargetBinding> {
 				target: { context, outdoors: true, kind: "soil", value: feature.state },
 				write: (write) => {
 					if (write.kind !== "soil")
-						throw new CalendarDocumentError("Calendar target kind changed");
+						throw new CalendarDocumentError(
+							{ code: "changed" },
+							"Calendar target kind changed",
+						);
 					if (write.value === undefined) delete feature.state;
 					else feature.state = write.value;
 				},
@@ -270,6 +287,7 @@ function assertCalendarDocument(game: Save) {
 		game.locations === undefined
 	)
 		throw new CalendarDocumentError(
+			{ code: "missing" },
 			"Calendar requires a date, host stats and locations",
 		);
 }
@@ -300,7 +318,10 @@ export function prepareCalendarDocument<T extends Save>(
 	const resolve = (key: string) => {
 		const binding = live.get(key);
 		if (!binding)
-			throw new CalendarDocumentError("A farm object is no longer available");
+			throw new CalendarDocumentError(
+				{ code: "changed" },
+				"A farm object is no longer available",
+			);
 		return binding;
 	};
 	if (
@@ -310,6 +331,7 @@ export function prepareCalendarDocument<T extends Save>(
 		)
 	)
 		throw new CalendarDocumentError(
+			{ code: "changed" },
 			"Farm objects changed. Undo that edit before changing the date or weather.",
 		);
 	const ids = new Set(state.targets.map((target) => target.id));
@@ -319,6 +341,7 @@ export function prepareCalendarDocument<T extends Save>(
 			state.targets.length
 	)
 		throw new CalendarDocumentError(
+			{ code: "ambiguous" },
 			"Some farm objects could not be matched uniquely",
 		);
 	const owned = new Map(
@@ -334,6 +357,7 @@ export function prepareCalendarDocument<T extends Save>(
 			marks.has(mark.id)
 		)
 			throw new CalendarDocumentError(
+				{ code: "watering" },
 				"Recorded watering no longer matches the farm",
 			);
 		marks.add(mark.id);
@@ -356,7 +380,10 @@ export function prepareCalendarDocument<T extends Save>(
 				(targetCandidate) => targetCandidate.id === write.id,
 			);
 			if (!target)
-				throw new CalendarDocumentError("A farm object is no longer available");
+				throw new CalendarDocumentError(
+					{ code: "changed" },
+					"A farm object is no longer available",
+				);
 			resolve(target.key).write(write);
 		}
 		state.watering = prepared.provenance;
@@ -370,14 +397,20 @@ export function prepareCalendarDocument<T extends Save>(
 				(key) => !["year", "season", "day"].includes(key),
 			)
 		)
-			throw new CalendarDocumentError("Choose a calendar date field");
+			throw new CalendarDocumentError(
+				{ code: "field" },
+				"Choose a calendar date field",
+			);
 		if (
 			"year" in change &&
 			(!Number.isInteger(change.year) ||
 				change.year < 1 ||
 				change.year > MAX_YEAR)
 		)
-			throw new CalendarDocumentError(`The year must be from 1 to ${MAX_YEAR}`);
+			throw new CalendarDocumentError(
+				{ code: "year", max: MAX_YEAR },
+				`The year must be from 1 to ${MAX_YEAR}`,
+			);
 		if (
 			"day" in change &&
 			(!Number.isInteger(change.day) ||
@@ -385,13 +418,17 @@ export function prepareCalendarDocument<T extends Save>(
 				change.day > DAYS_PER_SEASON)
 		)
 			throw new CalendarDocumentError(
+				{ code: "day", max: DAYS_PER_SEASON },
 				`The day must be from 1 to ${DAYS_PER_SEASON}`,
 			);
 		if (
 			"season" in change &&
 			!SEASONS.some((season) => season === change.season)
 		)
-			throw new CalendarDocumentError("Choose a valid season");
+			throw new CalendarDocumentError(
+				{ code: "season" },
+				"Choose a valid season",
+			);
 		state.date = dateInRange({ ...state.date, ...change });
 		writeCalendarDate(game, state.date);
 		state.daysPlayed = totalDays(state.date) + 1;
@@ -410,7 +447,10 @@ export function prepareCalendarDocument<T extends Save>(
 	} else {
 		const tomorrow = edit.day === "tomorrow";
 		if (edit.day !== "today" && !tomorrow)
-			throw new CalendarDocumentError("Choose today or tomorrow");
+			throw new CalendarDocumentError(
+				{ code: "weekday" },
+				"Choose today or tomorrow",
+			);
 		const forced = fixed(game, state, tomorrow);
 		const date = tomorrow ? nextDay(state.date) : state.date;
 		const allowed: WeatherId[] = forced
@@ -419,9 +459,15 @@ export function prepareCalendarDocument<T extends Save>(
 					(id) => tomorrow || id !== "GreenRain",
 				);
 		if (!allowed.some((weather) => weather === edit.value))
-			throw new CalendarDocumentError(
-				forced?.reason ?? "Weather is not allowed on this date",
-			);
+			throw forced
+				? new CalendarDocumentError(
+						{ code: "forced", weather: forced.weather, date },
+						forced.reason,
+					)
+				: new CalendarDocumentError(
+						{ code: "weather" },
+						"Weather is not allowed on this date",
+					);
 		if (tomorrow) {
 			if (!forced) state.choices = { ...state.choices, tomorrow: edit.value };
 			writeCalendarTomorrow(game, edit.value);

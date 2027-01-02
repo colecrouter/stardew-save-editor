@@ -1,5 +1,5 @@
 import { readAppearances } from "../appearance/appearance-operations.ts";
-import { appearanceReviewFields } from "../appearance/appearance-review.ts";
+import { appearanceFields } from "../appearance/appearance-review.ts";
 import {
 	type CalendarViewState,
 	readCalendarView,
@@ -7,16 +7,21 @@ import {
 import { formatDate, weatherLabel } from "../calendar/calendar.ts";
 import { professionDefinitions } from "../character/character-data.ts";
 import { readCharacters } from "../character/character-operations.ts";
-import { characterRecord } from "../character/character-review.ts";
 import {
 	type CommunityRequirementView,
 	readCommunity,
 } from "../community/community-data.ts";
-import type { CommunityRecord } from "../community/community-review.ts";
+import {
+	communityFields,
+	type CommunityRecord,
+} from "../community/community-review.ts";
 import { readEvents } from "../events/event-operations.ts";
 import { VanillaEventsById } from "../events/Events.ts";
 import { readChildren } from "../family/children-data.ts";
-import type { ChildrenComparison } from "../family/children-review.ts";
+import {
+	childFields,
+	type ChildrenComparison,
+} from "../family/children-review.ts";
 import {
 	type PregnancyComparison,
 	pregnancyState,
@@ -33,15 +38,19 @@ import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import { resolveItemMetadata } from "../inventory/resolve-item-metadata.ts";
 import { compareMap } from "../locations/map-comparison.ts";
 import { inspectPets, readPets } from "../pets/pet-data.ts";
+import { petFields } from "../pets/pet-review.ts";
 import { progressRecords } from "../progress/progress-projection.ts";
 import type { ProgressComparison } from "../progress/progress-review.ts";
 import { readRecipes } from "../progress/recipe-operations.ts";
 import { readQiOrders } from "../quests/qi-order-operations.ts";
-import type { QiRecord } from "../quests/qi-review.ts";
+import { qiFields, type QiRecord } from "../quests/qi-review.ts";
 import { readQuestJournals } from "../quests/quest-operations.ts";
-import type { QuestComparison } from "../quests/quest-review.ts";
+import { type QuestComparison, questFields } from "../quests/quest-review.ts";
 import { readRelationships } from "../relationships/relationship-operations.ts";
-import type { RelationshipsComparison } from "../relationships/relationships-review.ts";
+import {
+	relationshipFields,
+	type RelationshipsComparison,
+} from "../relationships/relationships-review.ts";
 import { farmers, type SaveDocument } from "../session/domain.ts";
 import type { HistoryState } from "../session/history.ts";
 import { nonemptyText, record, savedScalarId } from "../session/plain-data.ts";
@@ -57,6 +66,14 @@ import {
 } from "./review-contract.ts";
 import { projectInventoryReview } from "./review-inventory.ts";
 
+/** One comparable fact about a record. */
+interface ReviewField {
+	/** Caption for the English technical report only. */
+	readonly label: string;
+	readonly value: ReviewValue | undefined;
+	/** Only explicit serialized leaves are claimed; derived and opaque side effects remain visible. */
+	readonly paths?: readonly string[] | undefined;
+}
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
 interface ReviewRecord {
@@ -69,10 +86,11 @@ interface ReviewRecord {
 	readonly progress?: ProgressComparison;
 	readonly recipe?: RecipeComparison;
 	readonly community?: CommunityRecord;
-	// Retain each feature's field identities alongside technical captions.
-	readonly appearanceFields?: ReturnType<typeof appearanceReviewFields>;
-	readonly character?: ReturnType<typeof characterRecord>;
-	readonly farmFields?: ReadonlyMap<string, keyof FarmSettings>;
+	// These sections identify a change by its field alone. Professions also
+	// need their saved IDs, since the report's value is a list of names.
+	readonly appearance?: true;
+	readonly character?: { readonly professions: readonly number[] };
+	readonly farm?: true;
 	// Source identities and raw roles keep comparisons independent of locale.
 	readonly eventId?: string;
 	readonly farmerHost?: boolean;
@@ -80,14 +98,15 @@ interface ReviewRecord {
 	readonly key: string;
 	readonly subject: string;
 	readonly label: string;
-	readonly fields: Readonly<Record<string, ReviewValue | undefined>>;
+	/** Set when one record covers its whole section, so that its fields need no
+	 * record name in the English report. */
+	readonly fieldOnly?: true;
+	/** Keyed by a stable ID shared by both saves. Comparison and presentation
+	 * use the ID. Captions are free to change without affecting either. */
+	readonly fields: Readonly<Record<string, ReviewField | undefined>>;
 	/** Saved identity lets the Qi section resolve its own catalog label. */
 	readonly qiOrderKey?: string;
 	readonly calendar?: Pick<CalendarViewState, "date" | "today" | "tomorrow">;
-	/** Only explicit serialized leaves are claimed; derived and opaque side effects remain visible. */
-	readonly paths?:
-		| Readonly<Record<string, readonly string[] | undefined>>
-		| undefined;
 }
 interface FeatureProjection {
 	readonly changes: readonly ReviewChange[];
@@ -100,55 +119,60 @@ interface FeatureDefinition {
 		catalog?: ItemMetadata,
 	) => readonly ReviewRecord[];
 }
-// Match technical field captions to stable identifiers while the record
-// kind is known. Both animals and buildings can have a name change.
+// Records share one comparison, so a field ID arrives as plain text. Recover the
+// feature's own ID type, or nothing when that feature does not present the field.
+function knownField<const T extends string>(
+	fields: readonly T[],
+	id: string,
+): T | undefined {
+	return fields.find((field) => field === id);
+}
+// Animals and buildings share a section but not their fields. Both have a name.
 function buildingField(
 	row: BuildingComparison,
-	label: string,
+	id: string,
 ): BuildingComparison {
 	if (row.kind === "building") {
-		const fields: Readonly<Record<string, typeof row.field>> = {
-			Building: "name",
-			Capacity: "capacity",
-			Repaired: "repaired",
-		};
-		const field = fields[label];
+		const field = knownField(["name", "capacity", "repaired"], id);
 		return field === undefined ? row : { ...row, field };
 	}
-	const fields: Readonly<Record<string, typeof row.field>> = {
-		Name: "name",
-		Type: "type",
-		"Days owned": "daysOwned",
-		Friendship: "friendship",
-		Happiness: "happiness",
-		Fullness: "fullness",
-		Gender: "gender",
-		Reproduction: "reproduction",
-		"Golden Animal Cracker": "cracker",
-	};
-	const field = fields[label];
+	const field = knownField(
+		[
+			"name",
+			"type",
+			"daysOwned",
+			"friendship",
+			"happiness",
+			"fullness",
+			"gender",
+			"reproduction",
+			"cracker",
+		],
+		id,
+	);
 	return field === undefined ? row : { ...row, field };
 }
-const farmLabels = {
-	name: "Farm name",
-	profitPercent: "Profit margin (%)",
-	monsters: "Monsters at night",
-	mineRewards: "Mine rewards",
-} satisfies Record<keyof FarmSettings, string>;
-// Farm settings use a fixed set of keys. Resolve the report's labels once
-// so the UI can format each field using its original domain key.
-const farmFields = new Map<string, keyof FarmSettings>();
-for (const key of Object.keys(farmLabels)) {
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- farmLabels is a closed literal checked against every FarmSettings key.
-	const field = key as keyof FarmSettings;
-	farmFields.set(farmLabels[field], field);
-}
-const farmPaths = {
-	name: ["/SaveGame/player/farmName"],
-	profitPercent: ["/SaveGame/player/difficultyModifier"],
-	monsters: ["/SaveGame/shouldSpawnMonsters"],
-	mineRewards: ["/SaveGame/shuffleMineChests"],
-} satisfies Record<keyof FarmSettings, readonly string[]>;
+const farmSettings = [
+	"name",
+	"profitPercent",
+	"monsters",
+	"mineRewards",
+] as const satisfies readonly (keyof FarmSettings)[];
+const farmDetails = {
+	name: { label: "Farm name", paths: ["/SaveGame/player/farmName"] },
+	profitPercent: {
+		label: "Profit margin (%)",
+		paths: ["/SaveGame/player/difficultyModifier"],
+	},
+	monsters: {
+		label: "Monsters at night",
+		paths: ["/SaveGame/shouldSpawnMonsters"],
+	},
+	mineRewards: {
+		label: "Mine rewards",
+		paths: ["/SaveGame/shuffleMineChests"],
+	},
+} satisfies Record<keyof FarmSettings, Omit<ReviewField, "value">>;
 const scalar = (value: unknown): value is ReviewValue =>
 	value === null ||
 	typeof value === "string" ||
@@ -210,21 +234,14 @@ const definitions = {
 			return [
 				{
 					key: "farm",
-					farmFields,
+					farm: true,
+					fieldOnly: true,
 					subject: "Farm",
 					label: "Farm settings",
 					fields: Object.fromEntries(
-						Object.entries(farmLabels).map(([key, label]) => [
-							label,
-							// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.entries enumerates the complete typed farmLabels map; its keys are exactly FarmSettings fields.
-							view[key as keyof FarmSettings],
-						]),
-					),
-					paths: Object.fromEntries(
-						Object.entries(farmLabels).map(([key, label]) => [
-							label,
-							// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The complete typed label and path maps share exactly the FarmSettings keys.
-							farmPaths[key as keyof FarmSettings],
+						farmSettings.map((key) => [
+							key,
+							{ ...farmDetails[key], value: view[key] },
 						]),
 					),
 				},
@@ -242,25 +259,33 @@ const definitions = {
 					calendar: view,
 					subject: "Farm",
 					label: "Date and weather",
+					fieldOnly: true,
 					fields: {
-						Date: formatDate(view.date),
-						Today: weatherLabel(view.today),
-						Tomorrow: weatherLabel(view.tomorrow),
-					},
-					paths: {
-						Date: [
-							"/SaveGame/year",
-							"/SaveGame/currentSeason",
-							"/SaveGame/dayOfMonth",
-						],
-						Today: [
-							"/SaveGame/isRaining",
-							"/SaveGame/isSnowing",
-							"/SaveGame/isLightning",
-							"/SaveGame/isDebrisWeather",
-							"/SaveGame/isGreenRain",
-						],
-						Tomorrow: ["/SaveGame/weatherForTomorrow"],
+						date: {
+							label: "Date",
+							value: formatDate(view.date),
+							paths: [
+								"/SaveGame/year",
+								"/SaveGame/currentSeason",
+								"/SaveGame/dayOfMonth",
+							],
+						},
+						today: {
+							label: "Today",
+							value: weatherLabel(view.today),
+							paths: [
+								"/SaveGame/isRaining",
+								"/SaveGame/isSnowing",
+								"/SaveGame/isLightning",
+								"/SaveGame/isDebrisWeather",
+								"/SaveGame/isGreenRain",
+							],
+						},
+						tomorrow: {
+							label: "Tomorrow",
+							value: weatherLabel(view.tomorrow),
+							paths: ["/SaveGame/weatherForTomorrow"],
+						},
 					},
 				},
 			];
@@ -278,57 +303,86 @@ const definitions = {
 						(candidate) => ownerIdentity(candidate) === owner.farmerId,
 					);
 					const path = paths.get(owner.farmerId);
+					// Without one unambiguous owner there is no saved leaf to claim.
+					const leaf = (name: string) =>
+						path != null && path !== "" ? [`${path}/${name}`] : undefined;
 					return {
 						key: owner.farmerId,
 						subject: owner.name,
 						label: "Character",
-						character: characterRecord(owner),
+						fieldOnly: true,
+						character: { professions: owner.professions.values },
 						fields: {
-							Gold: typeof raw?.money === "number" ? raw.money : undefined,
+							gold: {
+								label: "Gold",
+								value: typeof raw?.money === "number" ? raw.money : undefined,
+								paths: leaf("money"),
+							},
 							...Object.fromEntries(
 								// Gold already claims the farmer's money path above. The
 								// Current funds control edits that same value.
 								owner.details.numbers
 									.filter((field) => field.key !== "money")
-									.map((field) => [field.label, field.value]),
+									.map((field) => [
+										field.key,
+										{ label: field.label, value: field.value },
+									]),
 							),
 							...Object.fromEntries(
 								owner.details.wallet.map((field) => [
-									field.label,
-									field.available ? field.value : undefined,
+									field.key,
+									{
+										label: field.label,
+										value: field.available ? field.value : undefined,
+									},
 								]),
 							),
-							"Backpack slots": owner.details.backpackSize,
-							"House level": owner.details.houseLevel,
+							slots: {
+								label: "Backpack slots",
+								value: owner.details.backpackSize,
+								paths: leaf("maxItems"),
+							},
+							houseLevel: {
+								label: "House level",
+								value: owner.details.houseLevel,
+								paths: leaf("houseUpgradeLevel"),
+							},
 							...Object.fromEntries(
 								owner.skills.flatMap((skill) => [
-									[`${skill.label} level`, skill.level],
-									[`${skill.label} experience`, skill.xp],
+									[
+										`level:${skill.key}`,
+										{ label: `${skill.label} level`, value: skill.level },
+									],
+									[
+										`experience:${skill.key}`,
+										{ label: `${skill.label} experience`, value: skill.xp },
+									],
 								]),
 							),
-							Professions: owner.professions.supported
-								? (nonemptyText(
-										owner.professions.values
-											.map(
-												(id) =>
-													professionDefinitions.find(
-														(profession) => profession.id === id,
-													)?.name ?? `Unknown profession ${id}`,
-											)
-											.join(", "),
-									) ?? "None")
-								: undefined,
-							"Mastery experience": owner.mastery.xp,
-							"Mastery levels spent": owner.mastery.spent,
+							professions: {
+								label: "Professions",
+								value: owner.professions.supported
+									? (nonemptyText(
+											owner.professions.values
+												.map(
+													(id) =>
+														professionDefinitions.find(
+															(profession) => profession.id === id,
+														)?.name ?? `Unknown profession ${id}`,
+												)
+												.join(", "),
+										) ?? "None")
+									: undefined,
+							},
+							masteryExperience: {
+								label: "Mastery experience",
+								value: owner.mastery.xp,
+							},
+							masterySpent: {
+								label: "Mastery levels spent",
+								value: owner.mastery.spent,
+							},
 						},
-						paths:
-							path != null && path !== ""
-								? {
-										Gold: [`${path}/money`],
-										"Backpack slots": [`${path}/maxItems`],
-										"House level": [`${path}/houseUpgradeLevel`],
-									}
-								: {},
 					};
 				});
 		},
@@ -346,19 +400,33 @@ const definitions = {
 				children: { name: child.name, home: child.homeId, hat: child.hat },
 				label: "Child",
 				fields: {
-					"Child name": child.name,
-					Gender: child.gender,
-					"Dark skin": child.darkSkinned,
-					"Days old": child.daysOld,
-					"Development stage": child.stage,
-					Hat: child.hat.name,
-				},
-				paths: {
-					"Child name": [`${child.key}/name`],
-					Gender: [`${child.key}/gender`],
-					"Dark skin": [`${child.key}/darkSkinned`],
-					"Days old": [`${child.key}/daysOld`],
-					"Development stage": [`${child.key}/age`],
+					name: {
+						label: "Child name",
+						value: child.name,
+						paths: [`${child.key}/name`],
+					},
+					gender: {
+						label: "Gender",
+						value: child.gender,
+						paths: [`${child.key}/gender`],
+					},
+					skin: {
+						label: "Dark skin",
+						value: child.darkSkinned,
+						paths: [`${child.key}/darkSkinned`],
+					},
+					days: {
+						label: "Days old",
+						value: child.daysOld,
+						paths: [`${child.key}/daysOld`],
+					},
+					stage: {
+						label: "Development stage",
+						value: child.stage,
+						paths: [`${child.key}/age`],
+					},
+					// The hat is an opaque object, so its patch stays inspectable.
+					hat: { label: "Hat", value: child.hat.name },
 				},
 			})),
 			...readRelationships(document)
@@ -372,8 +440,8 @@ const definitions = {
 							label: row.name,
 							relationships: { name: row.name, farmer: owner.name },
 							fields: {
-								"Friendship points": row.points,
-								"Gifts this week": row.gifts,
+								points: { label: "Friendship points", value: row.points },
+								gifts: { label: "Gifts this week", value: row.gifts },
 							},
 						})),
 					// Due dates are absolute facts. Do not include relative days here:
@@ -398,8 +466,14 @@ const definitions = {
 									},
 									label: `Family planning with ${owner.pregnancy.spouse ?? "Other farmer"}`,
 									fields: {
-										"Expecting a baby": owner.pregnancy.expecting,
-										"Baby due date": owner.pregnancy.dueDate ?? null,
+										expecting: {
+											label: "Expecting a baby",
+											value: owner.pregnancy.expecting,
+										},
+										date: {
+											label: "Baby due date",
+											value: owner.pregnancy.dueDate ?? null,
+										},
 									},
 								},
 							]),
@@ -426,10 +500,19 @@ const definitions = {
 							unnamed: owner.unnamed,
 						},
 						fields: {
-							Status: quest.completed ? "Reward waiting" : "Active",
-							"Gold reward": quest.secret ? undefined : quest.reward,
-							"Days left":
-								quest.timed && !quest.completed ? quest.daysLeft : undefined,
+							status: {
+								label: "Status",
+								value: quest.completed ? "Reward waiting" : "Active",
+							},
+							reward: {
+								label: "Gold reward",
+								value: quest.secret ? undefined : quest.reward,
+							},
+							days: {
+								label: "Days left",
+								value:
+									quest.timed && !quest.completed ? quest.daysLeft : undefined,
+							},
 						},
 					})),
 				),
@@ -453,14 +536,17 @@ const definitions = {
 					subject: "Farm",
 					label: row.name,
 					fields: {
-						Status:
-							row.state === "InProgress"
-								? "Active"
-								: row.state === "Complete"
-									? "Reward waiting"
-									: (row.state ?? "Board offer"),
-						Offered: row.offered,
-						Deadline: row.deadline,
+						status: {
+							label: "Status",
+							value:
+								row.state === "InProgress"
+									? "Active"
+									: row.state === "Complete"
+										? "Reward waiting"
+										: (row.state ?? "Board offer"),
+						},
+						offered: { label: "Offered", value: row.offered },
+						deadline: { label: "Deadline", value: row.deadline },
 					},
 				})),
 	},
@@ -475,13 +561,16 @@ const definitions = {
 					label: "Restoration route",
 					community: { type: "route" as const, membership: view.membership },
 					fields: {
-						Route:
-							view.membership === undefined
-								? undefined
-								: view.membership
-									? "Joja membership"
-									: "Community Center",
-						"Movie Theater": view.theater,
+						route: {
+							label: "Route",
+							value:
+								view.membership === undefined
+									? undefined
+									: view.membership
+										? "Joja membership"
+										: "Community Center",
+						},
+						theater: { label: "Movie Theater", value: view.theater },
 					},
 				},
 				...view.bundles
@@ -506,22 +595,31 @@ const definitions = {
 							})),
 						},
 						fields: {
-							Completed: bundle.completed,
-							"Donations needed": bundle.needed,
-							Requirements: bundle.requirements
-								.map((item) => donationLabel(item, catalog))
-								.join(", "),
-							"Reward available":
-								bundle.rewardSupported || bundle.rewardIdentified === true
-									? bundle.rewardAvailable
-									: undefined,
-							Donations:
-								nonemptyText(
-									bundle.requirements
-										.filter((item) => item.submitted)
-										.map((item) => donationLabel(item, catalog))
-										.join(", "),
-								) ?? "None",
+							completed: { label: "Completed", value: bundle.completed },
+							needed: { label: "Donations needed", value: bundle.needed },
+							requirements: {
+								label: "Requirements",
+								value: bundle.requirements
+									.map((item) => donationLabel(item, catalog))
+									.join(", "),
+							},
+							reward: {
+								label: "Reward available",
+								value:
+									bundle.rewardSupported || bundle.rewardIdentified === true
+										? bundle.rewardAvailable
+										: undefined,
+							},
+							donations: {
+								label: "Donations",
+								value:
+									nonemptyText(
+										bundle.requirements
+											.filter((item) => item.submitted)
+											.map((item) => donationLabel(item, catalog))
+											.join(", "),
+									) ?? "None",
+							},
 						},
 					})),
 				...view.rooms.map((room) => ({
@@ -529,7 +627,7 @@ const definitions = {
 					subject: "Farm",
 					label: room.name,
 					community: { type: "room" as const, room: room.id },
-					fields: { Restored: room.restored },
+					fields: { restored: { label: "Restored", value: room.restored } },
 				})),
 			];
 		},
@@ -544,32 +642,41 @@ const definitions = {
 				.filter((pet) => pet.supported)
 				.map((pet) => {
 					const path = graph.pets.find((row) => row.id === pet.id)?.path;
+					const leaf = (name: string) =>
+						path != null && path !== "" ? [`${path}/${name}`] : undefined;
 					return {
 						key: pet.key,
 						subject: "Pet",
 						pet: { name: pet.nameEditable ? pet.name : undefined },
 						label: pet.name,
 						fields: {
-							Name: pet.nameEditable ? pet.name : undefined,
-							Friendship: pet.friendship,
-							Type:
-								pet.appearance.value != null && pet.appearance.value !== ""
-									? pet.type
-									: undefined,
-							Breed:
-								pet.appearance.value != null && pet.appearance.value !== ""
-									? pet.breed
-									: undefined,
+							name: {
+								label: "Name",
+								value: pet.nameEditable ? pet.name : undefined,
+								paths: leaf("name"),
+							},
+							friendship: {
+								label: "Friendship",
+								value: pet.friendship,
+								paths: leaf("friendshipTowardFarmer"),
+							},
+							type: {
+								label: "Type",
+								value:
+									pet.appearance.value != null && pet.appearance.value !== ""
+										? pet.type
+										: undefined,
+								paths: leaf("petType"),
+							},
+							breed: {
+								label: "Breed",
+								value:
+									pet.appearance.value != null && pet.appearance.value !== ""
+										? pet.breed
+										: undefined,
+								paths: leaf("whichBreed"),
+							},
 						},
-						paths:
-							path != null && path !== ""
-								? {
-										Name: [`${path}/name`],
-										Friendship: [`${path}/friendshipTowardFarmer`],
-										Type: [`${path}/petType`],
-										Breed: [`${path}/whichBreed`],
-									}
-								: undefined,
 					};
 				});
 		},
@@ -590,9 +697,9 @@ const definitions = {
 						location: building.location,
 					},
 					fields: {
-						Building: building.name,
-						Capacity: building.capacity,
-						Repaired: building.repaired,
+						name: { label: "Building", value: building.name },
+						capacity: { label: "Capacity", value: building.capacity },
+						repaired: { label: "Repaired", value: building.repaired },
 					},
 				})),
 				...[
@@ -611,15 +718,15 @@ const definitions = {
 						location: animal.location,
 					},
 					fields: {
-						Name: animal.name,
-						Type: animal.type,
-						"Days owned": animal.daysOwned,
-						Friendship: animal.friendship,
-						Happiness: animal.happiness,
-						Fullness: animal.fullness,
-						Gender: animal.gender,
-						Reproduction: animal.reproduction,
-						"Golden Animal Cracker": animal.cracker,
+						name: { label: "Name", value: animal.name },
+						type: { label: "Type", value: animal.type },
+						daysOwned: { label: "Days owned", value: animal.daysOwned },
+						friendship: { label: "Friendship", value: animal.friendship },
+						happiness: { label: "Happiness", value: animal.happiness },
+						fullness: { label: "Fullness", value: animal.fullness },
+						gender: { label: "Gender", value: animal.gender },
+						reproduction: { label: "Reproduction", value: animal.reproduction },
+						cracker: { label: "Golden Animal Cracker", value: animal.cracker },
 					},
 				})),
 			];
@@ -633,7 +740,10 @@ const definitions = {
 				subject: player.name,
 				label: "Farm role",
 				farmerHost: player.host,
-				fields: { Role: player.host ? "Host" : "Farmhand", Home: player.home },
+				fields: {
+					role: { label: "Role", value: player.host ? "Host" : "Farmhand" },
+					home: { label: "Home", value: player.home },
+				},
 			})),
 	},
 	progress: { label: "Progress", records: progressRecords },
@@ -656,8 +766,13 @@ const definitions = {
 									key: JSON.stringify([owner.farmerId, kind, row.name]),
 									recipe: { kind, name: row.name, field: "knowledge" },
 									fields: {
-										Kind:
-											kind === "cooking" ? "Cooking recipe" : "Crafting recipe",
+										kind: {
+											label: "Kind",
+											value:
+												kind === "cooking"
+													? "Cooking recipe"
+													: "Crafting recipe",
+										},
 									},
 								});
 							// An omitted cooking entry differs from an explicitly saved zero.
@@ -673,10 +788,13 @@ const definitions = {
 									]),
 									recipe: { kind, name: row.name, field: "count" },
 									fields: {
-										Count:
-											kind === "cooking" && !row.hasCookedEntry
-												? null
-												: row.count,
+										count: {
+											label: "Count",
+											value:
+												kind === "cooking" && !row.hasCookedEntry
+													? null
+													: row.count,
+										},
 									},
 								});
 							return records;
@@ -695,7 +813,7 @@ const definitions = {
 						subject: owner.name,
 						eventId: event.id,
 						label: VanillaEventsById.get(event.id)?.name ?? `Event ${event.id}`,
-						fields: { Status: "Seen" },
+						fields: { status: { label: "Status", value: "Seen" } },
 					})),
 				),
 	},
@@ -707,34 +825,47 @@ const definitions = {
 				.filter((owner) => owner.supported)
 				.map((owner) => {
 					const path = paths.get(owner.farmerId);
+					const leaf = (name: string) =>
+						path != null && path !== "" ? [`${path}/${name}`] : undefined;
 					return {
 						key: owner.farmerId,
 						subject: owner.name,
 						label: "Appearance",
-						appearanceFields: appearanceReviewFields(owner),
+						fieldOnly: true,
+						appearance: true,
 						fields: {
-							Name: owner.texts.name.value,
-							"Favorite thing": owner.texts.favorite.value,
-							Gender: owner.gender.value,
+							name: {
+								label: "Name",
+								value: owner.texts.name.value,
+								paths: leaf("name"),
+							},
+							favorite: {
+								label: "Favorite thing",
+								value: owner.texts.favorite.value,
+								paths: leaf("favoriteThing"),
+							},
+							gender: {
+								label: "Gender",
+								value: owner.gender.value,
+								paths: leaf("gender"),
+							},
 							...Object.fromEntries(
 								// Review describes the stored ID without asking for picker data.
 								owner.numbers.map((field) => [
-									field.key === "hair" ? "Hairstyle ID" : field.label,
-									field.value,
+									field.key,
+									{
+										label: field.key === "hair" ? "Hairstyle ID" : field.label,
+										value: field.value,
+									},
 								]),
 							),
 							...Object.fromEntries(
-								owner.colors.map((field) => [field.label, field.value]),
+								owner.colors.map((field) => [
+									field.key,
+									{ label: field.label, value: field.value },
+								]),
 							),
 						},
-						paths:
-							path != null && path !== ""
-								? {
-										Name: [`${path}/name`],
-										"Favorite thing": [`${path}/favoriteThing`],
-										Gender: [`${path}/gender`],
-									}
-								: {},
 					};
 				});
 		},
@@ -777,24 +908,22 @@ function rawAt(document: SaveDocument, path: string): unknown {
 	}
 	return value;
 }
-// Calendar uses fixed field keys. Carry the same pair of snapshots used for
-// the comparison instead of parsing a formatted English date or weather name.
-function calendarPair(a: ReviewRecord, b: ReviewRecord, key: string) {
+// Carry the same pair of snapshots used for the comparison instead of parsing
+// a formatted English date or weather name.
+function calendarPair(a: ReviewRecord, b: ReviewRecord, id: string) {
 	if (!a.calendar || !b.calendar) return {};
-	if (key === "Date")
+	if (id === "date")
 		return {
 			calendar: {
-				field: "date",
+				field: id,
 				before: a.calendar.date,
 				after: b.calendar.date,
 			},
 		} as const;
-	if (key === "Today" || key === "Tomorrow") {
-		const field = key === "Today" ? "today" : "tomorrow";
+	if (id === "today" || id === "tomorrow")
 		return {
-			calendar: { field, before: a.calendar[field], after: b.calendar[field] },
+			calendar: { field: id, before: a.calendar[id], after: b.calendar[id] },
 		} as const;
-	}
 	return {};
 }
 
@@ -828,7 +957,7 @@ function compareRecords(
 				_tag: b ? "EntityAdded" : "EntityRemoved",
 				subject: target.subject,
 				// A removed record supplies its own identity even after its slot is gone.
-				...(target.appearanceFields && { appearance: true as const }),
+				...(target.appearance && { appearance: true as const }),
 				...(target.quest && { quest: target.quest }),
 				...(target.qi && { qi: { before: a?.qi, after: b?.qi } }),
 				...(target.building && { building: target.building }),
@@ -858,64 +987,74 @@ function compareRecords(
 					: { qiOrder: { key: target.qiOrderKey } }),
 				value:
 					target.recipe?.field === "count"
-						? (target.fields["Count"] ?? 0)
-						: (target.fields["Status"] ??
-							target.fields["Kind"] ??
+						? (target.fields["count"]?.value ?? 0)
+						: (target.fields["status"]?.value ??
+							target.fields["kind"]?.value ??
 							target.label),
 			});
 			continue;
 		}
-		for (const label of new Set([
+		// Pair fields by ID. Everything presented below is chosen by that ID, and
+		// the caption is only added to the English report at the end.
+		for (const id of new Set([
 			...Object.keys(a.fields),
 			...Object.keys(b.fields),
 		])) {
-			const previous = a.fields[label] ?? null,
-				current = b.fields[label] ?? null;
+			const was = a.fields[id],
+				now = b.fields[id];
+			const previous = was?.value ?? null,
+				current = now?.value ?? null;
 			if (previous === current) continue;
-			// Preserve raw profession IDs for locale-specific comparisons.
-			// Resolve the changed field only after pairing the same farmer.
-			const appearance = b.appearanceFields?.[label];
-			const farmField = b.farmFields?.get(label);
+			const label = (now ?? was)?.label ?? id;
+			const appearance = b.appearance && knownField(appearanceFields, id);
+			const farmField = b.farm && knownField(farmSettings, id);
+			const questField = knownField(questFields, id);
+			const relationshipField = knownField(relationshipFields, id);
+			const petField = knownField(petFields, id);
+			const communityField = knownField(communityFields, id);
 			changes.push({
 				_tag: "FieldChanged",
-				...calendarPair(a, b, label),
+				...calendarPair(a, b, id),
 				// Status, offers and deadlines come from the two compared saves.
 				// Presentation must not depend on which notice is currently open.
 				...(a.qi &&
-					b.qi && { qi: { before: a.qi, after: b.qi, field: label } }),
+					b.qi && {
+						qi: { before: a.qi, after: b.qi, field: knownField(qiFields, id) },
+					}),
 				...(b.quest &&
-					(label === "Status" ||
-						label === "Gold reward" ||
-						label === "Days left") && { quest: { ...b.quest, field: label } }),
-				...(b.building && { building: buildingField(b.building, label) }),
+					questField !== undefined && {
+						quest: { ...b.quest, field: questField },
+					}),
+				...(b.building && { building: buildingField(b.building, id) }),
 				// Pair display facts from both revisions so hat and due-date
 				// comparisons never depend on the latest selected family.
 				...(a.children &&
 					b.children && {
 						children: {
 							...b.children,
-							field: label,
+							field: knownField(childFields, id),
 							previousHat: a.children.hat,
 						},
 					}),
 				...(b.relationships &&
-					(label === "Friendship points" || label === "Gifts this week") && {
-						relationships: { ...b.relationships, field: label },
+					relationshipField !== undefined && {
+						relationships: { ...b.relationships, field: relationshipField },
 					}),
 				...(a.pregnancy &&
 					b.pregnancy && {
 						pregnancy: {
 							...b.pregnancy,
 							before: a.pregnancy.after,
-							field: label === "Baby due date" ? "date" : "expecting",
+							field: id === "date" ? "date" : "expecting",
 						},
 					}),
 				...(b.progress && { progress: b.progress }),
 				...(b.recipe && { recipe: b.recipe }),
 				...(a.community &&
-					b.community && {
+					b.community &&
+					communityField !== undefined && {
 						community: {
-							field: label,
+							field: communityField,
 							before: a.community,
 							after: b.community,
 						},
@@ -925,9 +1064,10 @@ function compareRecords(
 				...(b.character &&
 					a.character && {
 						character: {
-							field: b.character.fields[label] ?? label,
-							// Only profession rows need the underlying IDs.
-							...(label === "Professions" && {
+							field: id,
+							// Preserve raw profession IDs for locale-specific comparisons.
+							// Only profession rows need them.
+							...(id === "professions" && {
 								before: a.character.professions,
 								after: b.character.professions,
 							}),
@@ -936,35 +1076,26 @@ function compareRecords(
 				// Pair on the stable record key. Only the field being compared
 				// determines how to display its original and current values.
 				...(b.pet &&
-					(label === "Name" ||
-						label === "Friendship" ||
-						label === "Type" ||
-						label === "Breed") && { pet: { ...b.pet, field: label } }),
+					petField !== undefined && { pet: { ...b.pet, field: petField } }),
 				...(b.farmerHost !== undefined &&
 					a.farmerHost !== undefined &&
-					(label === "Role" || label === "Home") && {
-						farmerField: label,
-						...(label === "Role" && {
+					(id === "role" || id === "home") && {
+						farmerField: id,
+						...(id === "role" && {
 							farmerRole: { before: a.farmerHost, after: b.farmerHost },
 						}),
 					}),
 				subject: b.subject,
-				label:
-					b.label === "Farm settings" ||
-					b.label === "Character" ||
-					b.label === "Appearance" ||
-					b.label === "Date and weather"
-						? label
-						: `${b.label} · ${label}`,
+				label: b.fieldOnly ? label : `${b.label} · ${label}`,
 				...(b.qiOrderKey === undefined
 					? {}
-					: { qiOrder: { key: b.qiOrderKey, field: label } }),
+					: { qiOrder: { key: b.qiOrderKey, caption: label } }),
 				before: previous,
 				after: current,
 			});
 			for (const path of new Set([
-				...(a.paths?.[label] ?? []),
-				...(b.paths?.[label] ?? []),
+				...(was?.paths ?? []),
+				...(now?.paths ?? []),
 			])) {
 				const rawBefore = rawAt(state.baseline, path),
 					rawAfter = rawAt(state.document, path);

@@ -15,15 +15,13 @@ export class BuildingLabels {
 	constructor(language: { readonly current: EditorLocale }) {
 		// Saved types and source descriptions remain usable if the overlay is unavailable.
 		// Keep label helpers statically imported so only the JSON overlay is lazy.
-		this.#resource = new LocalizedResource(
-			language,
-			(locale) =>
-				locale === "en"
-					? Promise.resolve(makeBuildingLabels(undefined))
-					: import(`$catalogs/building-text-${locale}.json`).then(
-							(catalog: { default: BuildingText }) =>
-								makeBuildingLabels(catalog.default),
-						),
+		this.#resource = new LocalizedResource(language, (locale) =>
+			locale === "en"
+				? Promise.resolve(makeBuildingLabels(undefined))
+				: import(`$catalogs/building-text-${locale}.json`).then(
+						(catalog: { default: BuildingText }) =>
+							makeBuildingLabels(catalog.default),
+					),
 		);
 	}
 

@@ -9,14 +9,12 @@ export class AchievementText {
 
 	constructor(language: { readonly current: EditorLocale }) {
 		// The diagnostic model already retains the source name and description.
-		this.#resource = new LocalizedResource<Achievements>(
-			language,
-			(locale) =>
-				locale === "en"
-					? Promise.resolve<Achievements>({})
-					: import(`$catalogs/achievement-text-${locale}.json`).then(
-							(catalog: { default: Achievements }) => catalog.default,
-						),
+		this.#resource = new LocalizedResource<Achievements>(language, (locale) =>
+			locale === "en"
+				? Promise.resolve<Achievements>({})
+				: import(`$catalogs/achievement-text-${locale}.json`).then(
+						(catalog: { default: Achievements }) => catalog.default,
+					),
 		);
 	}
 

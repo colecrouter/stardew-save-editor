@@ -8,12 +8,10 @@ export class ItemNames {
 
 	constructor(language: { readonly current: EditorLocale }) {
 		// Keep each downloaded language separate and retain load failures for callers.
-		this.#resource = new LocalizedResource<ItemText>(
-			language,
-			(locale) =>
-				import(`$catalogs/item-names-${locale}.json`).then(
-					(catalog: { default: ItemText }) => catalog.default,
-				),
+		this.#resource = new LocalizedResource<ItemText>(language, (locale) =>
+			import(`$catalogs/item-names-${locale}.json`).then(
+				(catalog: { default: ItemText }) => catalog.default,
+			),
 		);
 	}
 

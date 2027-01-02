@@ -30,14 +30,12 @@ export class QiOrders {
 
 	constructor(language: { readonly current: EditorLocale }) {
 		// The order definitions supply the original objectives.
-		this.#resource = new LocalizedResource<QiText>(
-			language,
-			(locale) =>
-				locale === "en"
-					? Promise.resolve<QiText>({})
-					: import(`$catalogs/qi-text-${locale}.json`).then(
-							(catalog: { default: QiText }) => catalog.default,
-						),
+		this.#resource = new LocalizedResource<QiText>(language, (locale) =>
+			locale === "en"
+				? Promise.resolve<QiText>({})
+				: import(`$catalogs/qi-text-${locale}.json`).then(
+						(catalog: { default: QiText }) => catalog.default,
+					),
 		);
 	}
 
@@ -51,20 +49,18 @@ export class QuestLabels {
 	constructor(language: { readonly current: EditorLocale }) {
 		// Match vanilla fields before translating. English can use saved text directly.
 		// Keep label helpers statically imported so only optional JSON downloads can fail.
-		this.#resource = new LocalizedResource(
-			language,
-			(locale) =>
-				locale === "en"
-					? Promise.resolve(makeQuestLabels(new Map(), {}))
-					: Promise.all([
-							storyQuestsResource.promise,
-							import(`$catalogs/quest-text-${locale}.json`),
-						]).then(
-							([definitions, catalog]: [
-								QuestDefinitions,
-								{ default: QuestText },
-							]) => makeQuestLabels(definitions, catalog.default),
-						),
+		this.#resource = new LocalizedResource(language, (locale) =>
+			locale === "en"
+				? Promise.resolve(makeQuestLabels(new Map(), {}))
+				: Promise.all([
+						storyQuestsResource.promise,
+						import(`$catalogs/quest-text-${locale}.json`),
+					]).then(
+						([definitions, catalog]: [
+							QuestDefinitions,
+							{ default: QuestText },
+						]) => makeQuestLabels(definitions, catalog.default),
+					),
 		);
 	}
 

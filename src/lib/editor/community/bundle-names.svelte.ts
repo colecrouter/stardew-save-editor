@@ -7,14 +7,12 @@ export class BundleNames {
 
 	constructor(language: { readonly current: EditorLocale }) {
 		// English bundle definitions already carry the source names.
-		this.#resource = new LocalizedResource<Names>(
-			language,
-			(locale) =>
-				locale === "en"
-					? Promise.resolve<Names>({})
-					: import(`$catalogs/bundle-names-${locale}.json`).then(
-							(catalog: { default: Names }) => catalog.default,
-						),
+		this.#resource = new LocalizedResource<Names>(language, (locale) =>
+			locale === "en"
+				? Promise.resolve<Names>({})
+				: import(`$catalogs/bundle-names-${locale}.json`).then(
+						(catalog: { default: Names }) => catalog.default,
+					),
 		);
 	}
 

@@ -10,12 +10,10 @@ export class LocationNames {
 		this.#language = language;
 		// Both languages have complete tables. Saved IDs survive a failed download
 		// while leaving the failed locale eligible for retry.
-		this.#resource = new LocalizedResource<Names>(
-			language,
-			(locale) =>
-				import(`$catalogs/location-names-${locale}.json`).then(
-					(catalog: { default: Names }) => catalog.default,
-				),
+		this.#resource = new LocalizedResource<Names>(language, (locale) =>
+			import(`$catalogs/location-names-${locale}.json`).then(
+				(catalog: { default: Names }) => catalog.default,
+			),
 		);
 	}
 	// The removal summary joins translated nouns with a conjunction in the same language.

@@ -2,6 +2,7 @@ import { createContext } from "svelte";
 
 import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 import type { EditorLocale } from "$lib/i18n/languages.ts";
+import { RetrySignal } from "$lib/shared/localized-resource.svelte.ts";
 
 import { BundleNames } from "./community/bundle-names.svelte.ts";
 import { EventCopyResource } from "./events/event-copy.svelte.ts";
@@ -18,6 +19,7 @@ import { VillagerDescriptions } from "./relationships/villager-descriptions.svel
 // imports remain cached independently of the lifetime of this editor.
 export class Resources {
 	readonly #selection;
+	readonly #panelAttempt = new RetrySignal();
 	readonly #itemNames;
 	readonly #itemDescriptions;
 	readonly #locationNames;
@@ -29,17 +31,26 @@ export class Resources {
 	readonly #buildingLabels;
 	readonly #eventCopy;
 	constructor(language: { readonly current: EditorLocale }) {
-		this.#selection = language;
-		this.#itemNames = new ItemNames(language);
-		this.#itemDescriptions = new ItemDescriptions(language);
-		this.#locationNames = new LocationNames(language);
-		this.#achievementText = new AchievementText(language);
-		this.#bundleNames = new BundleNames(language);
-		this.#villagerDescriptions = new VillagerDescriptions(language);
-		this.#qiText = new QiOrders(language);
-		this.#questLabels = new QuestLabels(language);
-		this.#buildingLabels = new BuildingLabels(language);
-		this.#eventCopy = new EventCopyResource(language, this.#locationNames);
+		const attempt = this.#panelAttempt;
+		// Panel recovery invalidates the lazy imports without starting unused loads.
+		const selection = {
+			get current() {
+				// oxlint-disable-next-line typescript/no-meaningless-void-operator -- Track each panel retry alongside the selected locale.
+				void attempt.version;
+				return language.current;
+			},
+		};
+		this.#selection = selection;
+		this.#itemNames = new ItemNames(selection);
+		this.#itemDescriptions = new ItemDescriptions(selection);
+		this.#locationNames = new LocationNames(selection);
+		this.#achievementText = new AchievementText(selection);
+		this.#bundleNames = new BundleNames(selection);
+		this.#villagerDescriptions = new VillagerDescriptions(selection);
+		this.#qiText = new QiOrders(selection);
+		this.#questLabels = new QuestLabels(selection);
+		this.#buildingLabels = new BuildingLabels(selection);
+		this.#eventCopy = new EventCopyResource(selection, this.#locationNames);
 	}
 	get itemNames() {
 		return this.#itemNames.promise;
@@ -73,6 +84,9 @@ export class Resources {
 	}
 	get eventCopy() {
 		return this.#eventCopy.promise;
+	}
+	retryPanel() {
+		this.#panelAttempt.retry();
 	}
 	retryEventCopy() {
 		this.#locationNames.retry();

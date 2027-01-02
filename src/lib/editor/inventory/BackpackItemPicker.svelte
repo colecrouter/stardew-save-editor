@@ -58,16 +58,16 @@
 			(kindLabels[a] ?? a).localeCompare(kindLabels[b] ?? b),
 		),
 	);
-	const names = $derived(await resources.itemNames);
+	const namesRequest = $derived(resources.itemNames);
+	const names = $derived(await namesRequest);
+	let searchRequest = $state.raw(untrack(() => namesRequest));
+	// Await the catalog selected when the query or filter changed. A later
+	// language switch can relabel results without replacing that search.
+	const searchNames = $derived(await searchRequest);
 	// Keep the result order and preview stable while the displayed labels change.
 	// Only a fresh search, filter or catalog should choose a new set of matches.
 	const results = $derived(
-		searchCatalogChoices(
-			query,
-			kind,
-			entries,
-			untrack(() => names),
-		),
+		searchCatalogChoices(query, kind, entries, searchNames),
 	);
 	const pages = $derived(Math.max(1, Math.ceil(results.length / pageSize)));
 	const currentPage = $derived(Math.min(page, pages - 1));
@@ -151,6 +151,7 @@
 				bind:value={
 					() => query,
 					(value) => {
+						searchRequest = namesRequest;
 						query = value;
 						resetResults();
 					}
@@ -164,6 +165,7 @@
 				bind:value={
 					() => kind,
 					(value) => {
+						searchRequest = namesRequest;
 						kind = value;
 						resetResults();
 					}

@@ -43,7 +43,8 @@
 
 	const resources = getResources();
 
-	const itemNames = $derived(await resources.itemNames);
+	const itemNamesRequest = $derived(resources.itemNames);
+	const itemNames = $derived(await itemNamesRequest);
 	const locationNames = $derived(await resources.locationNames);
 
 	interface Props {
@@ -77,7 +78,8 @@
 	const containersId = `${token}-containers`;
 	// A query keeps the catalog it was entered against. Language switches
 	// relabel the results without changing which items a bulk action targets.
-	let searchNames = $state.raw<typeof itemNames>({});
+	let searchRequest = $state.raw<typeof itemNamesRequest>();
+	const searchNames = $derived(await (searchRequest ?? itemNamesRequest));
 	const matches = $derived(
 		searchStorage(owners, search, (item) => [
 			displayItemName(item, searchNames),
@@ -375,7 +377,7 @@
 					type="search"
 					bind:value={search}
 					oninput={() => {
-						searchNames = itemNames;
+						searchRequest = itemNamesRequest;
 					}}
 					placeholder="Item name or ID"
 					onkeydown={(event) => {

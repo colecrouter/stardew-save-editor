@@ -1,0 +1,888 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Selected equipment item"
+msgstr "Objet équipé sélectionné"
+
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Selected chest item"
+msgstr "Objet sélectionné dans le coffre"
+
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Selected backpack item"
+msgstr "Objet sélectionné dans le sac à dos"
+
+#. 0: "slot" in item ? item.slot + 1 \\: ""
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Slot {0}"
+msgstr "Emplacement {0}"
+
+#. 0: item.quantity
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Quantity: {0}"
+msgstr "Quantité : {0}"
+
+#. 0: item.quality
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Current: Custom ({0})"
+msgstr "Qualité actuelle : personnalisée ({0})"
+
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Quality"
+msgstr "Qualité"
+
+#. 0: item.quality
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Quality: {0}"
+msgstr "Qualité : {0}"
+
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Quantity and quality are preserved but cannot be edited for this item."
+msgstr "La quantité et la qualité de cet objet sont conservées, mais ne peuvent pas être modifiées."
+
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Removing…"
+msgstr "Retrait…"
+
+#: src/lib/editor/inventory/BackpackItemEditor.svelte
+msgid "Remove item"
+msgstr "Retirer l’objet"
+
+#. 0: name
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Organized {0}."
+msgstr "Rangement terminé : {0}."
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Organized inventory."
+msgstr "Inventaire rangé."
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Inventory"
+msgstr "Inventaire"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Selected item"
+msgstr "Objet sélectionné"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "No supported backpack is available."
+msgstr "Aucun sac à dos compatible n’est disponible."
+
+#. 0: backpack?.reason ? restrictionLabel(backpack.reason) \\: "No supported backpack is available."
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "{0} Other save settings remain available."
+msgstr "{0} Les autres paramètres de la sauvegarde restent accessibles."
+
+#. 0: backpack.name
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "{0}'s equipment"
+msgstr "Équipement de {0}"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Equipment"
+msgstr "Équipement"
+
+#. 0: backpack.name
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "{0}'s backpack"
+msgstr "Sac à dos de {0}"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Backpack"
+msgstr "Sac à dos"
+
+#. 0: backpack.slots.length
+#. 0: chest.slots.length
+#: src/lib/editor/inventory/BackpackPanel.svelte
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "{0} slots"
+msgstr "{0} emplacements"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Organize backpack"
+msgstr "Ranger le sac à dos"
+
+#. 0: backpack?.reason ? restrictionLabel(backpack.reason) \\: "No supported backpack is available."
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "{0} Chest inventories remain available below."
+msgstr "{0} Le contenu des coffres reste accessible ci-dessous."
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Chest inventory"
+msgstr "Contenu du coffre"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Organize chest"
+msgstr "Ranger le coffre"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Chests"
+msgstr "Coffres"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Name or location"
+msgstr "Nom ou lieu"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Find a chest"
+msgstr "Rechercher un coffre"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Chest"
+msgstr "Coffre"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Chest slot"
+msgstr "Emplacement du coffre"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "No chests match. Try another name or location."
+msgstr "Aucun coffre trouvé. Essayez un autre nom ou lieu."
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "No placed chests were found in this save."
+msgstr "Aucun coffre placé dans cette sauvegarde."
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Selected slot details"
+msgstr "Détails de l’emplacement sélectionné"
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "The selected item is no longer available. Select another slot."
+msgstr "L’objet sélectionné n’est plus disponible. Sélectionnez un autre emplacement."
+
+#: src/lib/editor/inventory/BackpackPanel.svelte
+msgid "Selected slot"
+msgstr "Emplacement sélectionné"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Objects"
+msgstr "Objets"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Craftables"
+msgstr "Objets à fabriquer"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Boots"
+msgstr "Bottes"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Furniture"
+msgstr "Meubles"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Hats"
+msgstr "Chapeaux"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Mannequins"
+msgstr "Mannequins"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Pants"
+msgstr "Pantalons"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Shirts"
+msgstr "Chemises"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Tools"
+msgstr "Outils"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Trinkets"
+msgstr "Bijoux"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Weapons"
+msgstr "Armes"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Add chest item"
+msgstr "Ajouter un objet au coffre"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Add backpack item"
+msgstr "Ajouter un objet au sac à dos"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Add an item"
+msgstr "Ajouter un objet"
+
+#. 0: slot + 1
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Choose an item for slot {0}."
+msgstr "Choisissez un objet pour l’emplacement {0}."
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Back to backpack"
+msgstr "Retour au sac à dos"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Name or ID, e.g. Wood or (O)388"
+msgstr "Nom ou identifiant, par ex. Bois ou (O)388"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Search items"
+msgstr "Rechercher des objets"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "All items"
+msgstr "Tous les objets"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Item type"
+msgstr "Type d’objet"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "1–1 of 1 item"
+msgstr "1–1 sur 1 objet"
+
+#. 0: start + 1; 1: start + visible.length; 2: results.length.toLocaleString()
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "{0}–{1} of {2} items"
+msgstr "{0}–{1} sur {2} objets"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "No items found"
+msgstr "Aucun objet trouvé"
+
+#. 0: displayItemName(entry, names); 1: entry.qualifiedId
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Preview {0} ({1})"
+msgstr "Aperçu de {0} ({1})"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Item result pages"
+msgstr "Pages de résultats"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Previous"
+msgstr "Précédent"
+
+#. 0: currentPage + 1; 1: pages
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Page {0} of {1}"
+msgstr "Page {0} sur {1}"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Next"
+msgstr "Suivant"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Try another name or ID, or choose a different item type. Specialized items such as chests and beds are not available to add yet."
+msgstr "Essayez un autre nom ou identifiant, ou changez de type d’objet. Certains objets comme les coffres et les lits ne peuvent pas encore être ajoutés."
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Item preview"
+msgstr "Aperçu de l’objet"
+
+#. 0: selected ? displayItemName(selected, names) \\: ""
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "{0} description"
+msgstr "Description de {0}"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Adding…"
+msgstr "Ajout…"
+
+#. 0: slot + 1
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "Add to slot {0}"
+msgstr "Ajouter à l’emplacement {0}"
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "New items start with quantity 1."
+msgstr "La quantité initiale est de 1."
+
+#: src/lib/editor/inventory/BackpackItemPicker.svelte
+msgid "No item selected. Search for an item to preview it here."
+msgstr "Aucun objet sélectionné. Recherchez un objet pour afficher son aperçu ici."
+
+#: src/lib/editor/inventory/InventoryGrid.svelte
+msgid "Slot"
+msgstr "Emplacement"
+
+#. 0: label
+#: src/lib/editor/inventory/InventorySlotButton.svelte
+msgid "{0} (locked)"
+msgstr "{0} (verrouillé)"
+
+#. 0: selectedOwner.name; 1: selected.slot + 1
+#. 0: owner; 1: slot + 1
+#: src/lib/editor/inventory/InventorySlotDetails.svelte
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "{0} · Slot {1}"
+msgstr "{0} · Emplacement {1}"
+
+#: src/lib/editor/inventory/InventorySlotDetails.svelte
+msgid "Empty equipment slot"
+msgstr "Emplacement d’équipement vide"
+
+#: src/lib/editor/inventory/InventorySlotDetails.svelte
+msgid "This slot is locked in this save."
+msgstr "Cet emplacement est verrouillé dans cette sauvegarde."
+
+#: src/lib/editor/inventory/InventorySlotDetails.svelte
+msgid "Drag a compatible item here from the backpack."
+msgstr "Faites glisser ici un objet compatible depuis le sac à dos."
+
+#: src/lib/editor/inventory/InventorySlotDetails.svelte
+msgid "Loading items…"
+msgstr "Chargement des objets…"
+
+#: src/lib/editor/inventory/InventorySlotDetails.svelte
+msgid "Could not load the item picker."
+msgstr "Impossible de charger le sélecteur d’objets."
+
+#: src/lib/editor/inventory/InventorySlotDetails.svelte
+msgid "If retrying fails, export any edits before reloading the editor."
+msgstr "Si le problème persiste, exportez vos modifications avant de recharger l’éditeur."
+
+#: src/lib/editor/inventory/InventorySlotDetails.svelte
+msgid "Try again"
+msgstr "Réessayer"
+
+#: src/lib/editor/inventory/ItemMetadataStatus.svelte
+msgid "Loading game item data…"
+msgstr "Chargement des données des objets du jeu…"
+
+#: src/lib/editor/inventory/ItemMetadataStatus.svelte
+msgid "Game item data could not be loaded. Export any edits before reloading the editor."
+msgstr "Impossible de charger les données des objets du jeu. Exportez vos modifications avant de recharger l’éditeur."
+
+#: src/lib/editor/inventory/ItemPropertyControls.svelte
+msgid "Item properties"
+msgstr "Propriétés de l’objet"
+
+#: src/lib/editor/inventory/UnknownItemVisual.svelte
+msgid "Unknown or unreadable item. Saved data is preserved."
+msgstr "Objet inconnu ou illisible. Les données sauvegardées sont conservées."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This backpack format is not supported."
+msgstr "Ce format de sac à dos n’est pas pris en charge."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Farmer IDs are ambiguous."
+msgstr "Les identifiants des agriculteurs sont ambigus."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This chest's inventory identity is ambiguous."
+msgstr "Impossible d’identifier avec certitude le contenu de ce coffre."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Junimo Chests use a shared inventory, which is not supported yet."
+msgstr "Les coffres Junimos utilisent un inventaire partagé qui n’est pas encore pris en charge."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This special chest inventory is not supported."
+msgstr "L’inventaire de ce coffre spécial n’est pas pris en charge."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This chest uses a shared or unsupported global inventory."
+msgstr "Ce coffre utilise un inventaire global partagé ou non pris en charge."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This Enricher contains more than one fertilizer stack."
+msgstr "Cet enrichisseur contient plusieurs piles d’engrais."
+
+#. 0: problem.minimum; 1: problem.maximum
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Enter a quantity from {0} to {1}."
+msgstr "Saisissez une quantité comprise entre {0} et {1}."
+
+#. 0: equipmentLabel(problem.slot).toLowerCase()
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This item cannot go in the {0} slot."
+msgstr "Cet objet ne peut pas être placé dans l’emplacement « {0} »."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Choose a supported backpack with matching saved capacity and slots."
+msgstr "Choisissez un sac à dos compatible dont la capacité enregistrée correspond au nombre d’emplacements."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Empty the backpack's last slots before shrinking it; slots with extra saved data must be preserved."
+msgstr "Videz les derniers emplacements du sac à dos avant de réduire sa taille. Les emplacements contenant des données supplémentaires doivent être conservés."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Choose a supported item quality."
+msgstr "Choisissez une qualité d’objet prise en charge."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Choose valid backpack item settings."
+msgstr "Choisissez des paramètres valides pour l’objet du sac à dos."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Enter a valid item property."
+msgstr "Saisissez une valeur valide pour cette propriété."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Choose valid trinket settings."
+msgstr "Choisissez des paramètres valides pour le bijou."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "No matching trinket roll was found. Try a different value."
+msgstr "Aucune combinaison ne correspond à ces paramètres. Essayez une autre valeur."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Finish the inventory change before editing this item."
+msgstr "Terminez la modification de l’inventaire avant de modifier cet objet."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This item is no longer editable in this inventory."
+msgstr "Cet objet ne peut plus être modifié dans cet inventaire."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This item is no longer editable in this backpack."
+msgstr "Cet objet ne peut plus être modifié dans ce sac à dos."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This item does not support that edit."
+msgstr "Cette modification n’est pas possible pour cet objet."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This item does not support that property edit."
+msgstr "Cette propriété ne peut pas être modifiée pour cet objet."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This saved color cannot be edited safely."
+msgstr "Cette couleur ne peut pas être modifiée sans risque pour la sauvegarde."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This trinket's saved seed or context is not supported."
+msgstr "La graine aléatoire ou le contexte de ce bijou n’est pas pris en charge."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "The trinket slot is locked for this farmer."
+msgstr "L’emplacement de bijou est verrouillé pour cet agriculteur."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This slot is occupied. Choose an empty slot."
+msgstr "Cet emplacement est occupé. Choisissez un emplacement vide."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Choose an item to move; the source slot is empty."
+msgstr "Choisissez un objet à déplacer. L’emplacement de départ est vide."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "A selected slot is no longer available in its backpack. Choose the destination again."
+msgstr "Un emplacement sélectionné n’est plus disponible dans le sac à dos. Choisissez à nouveau la destination."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "A selected equipment location changed. Choose the destination again."
+msgstr "Un emplacement d’équipement sélectionné a changé. Choisissez à nouveau la destination."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Choose the items to transfer"
+msgstr "Sélectionnez les objets à transférer."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Selected item handles must be unique"
+msgstr "Chaque objet ne peut être sélectionné qu’une fois."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "A selected item no longer belongs to its inventory"
+msgstr "Un objet sélectionné ne se trouve plus dans son inventaire d’origine."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "A selected item is no longer available"
+msgstr "Un objet sélectionné n’est plus disponible."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This container's type cannot be changed"
+msgstr "Impossible de changer le type de ce contenant."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Mini-Shipping Bins can only expand to a Chest"
+msgstr "Un mini-bac d’expédition ne peut être transformé qu’en coffre."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This bin holds separate-wallet items that a Chest would not show."
+msgstr "Ce bac contient des objets liés à des portefeuilles séparés. Ces objets seraient invisibles dans un coffre."
+
+#. 0: label; 1: problem.needed; 2: problem.free
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Not enough space in {0}. Slots needed: {1}. Free slots: {2}."
+msgstr "Espace insuffisant dans {0}. Emplacements nécessaires : {1}. Emplacements libres : {2}."
+
+#. 0: problem.occupied; 1: problem.capacity
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "The new container is too small. Occupied slots: {0}. Capacity: {1}."
+msgstr "Le nouveau contenant est trop petit. Emplacements occupés : {0}. Capacité : {1}."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This inventory cannot be organized safely"
+msgstr "Impossible de ranger cet inventaire sans risque pour la sauvegarde."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This slot is no longer available in this backpack."
+msgstr "Cet emplacement n’est plus disponible dans ce sac à dos."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This slot is already empty."
+msgstr "Cet emplacement est déjà vide."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "This item is not available in the catalog."
+msgstr "Cet objet n’est pas disponible dans le catalogue."
+
+#: src/lib/editor/inventory/i18n/errors.svelte.ts
+msgid "Could not load the item catalog."
+msgstr "Impossible de charger le catalogue d’objets."
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Not present"
+msgstr "Absent"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Unknown item"
+msgstr "Objet inconnu"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Location"
+msgstr "Emplacement"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Yes"
+msgstr "Oui"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "No"
+msgstr "Non"
+
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Quantity unavailable"
+msgstr "Quantité indisponible"
+
+#. 0: owner; 1: equipmentLabel(slot)
+#. 0: label; 1: caption(change.field)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "{0} · {1}"
+msgstr "{0} · {1}"
+
+#. 0: owner; 1: slot + 1
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "{0} · Backpack · Slot {1}"
+msgstr "{0} · Sac à dos · Emplacement {1}"
+
+#. 0: value
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Custom quality {0}"
+msgstr "Qualité personnalisée {0}"
+
+#. 0: ownerLabel(edit.owner, names); 1: item; 2: caption(field); 3: valueLabel(field, edit.value)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "{0}: {1} · {2}: {3}"
+msgstr "{0} : {1} · {2} : {3}"
+
+#. 0: position(edit.position, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Add item to {0}"
+msgstr "Ajout d’un objet dans {0}"
+
+#. 0: position(edit.position, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Remove item from {0}"
+msgstr "Retrait d’un objet de {0}"
+
+#. 0: position(edit.position, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Set stack size in {0}"
+msgstr "Modification de la quantité dans {0}"
+
+#. 0: position(edit.from, names); 1: position(edit.to, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Move item from {0} to {1}"
+msgstr "Déplacement d’un objet de {0} vers {1}"
+
+#. 0: position(edit.from, names); 1: position(edit.to, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Swap items between {0} and {1}"
+msgstr "Échange d’objets entre {0} et {1}"
+
+#. 0: ownerLabel(edit.owner, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Organize {0}"
+msgstr "Rangement de {0}"
+
+#. 0: ownerLabel(edit.owner, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Reorder {0}'s backpack"
+msgstr "Réorganisation du sac à dos de {0}"
+
+#. 0: ownerLabel(edit.owner, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Transfer one item to {0}"
+msgstr "Transfert d’un objet vers {0}"
+
+#. 0: edit.count; 1: ownerLabel(edit.owner, names)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Transfer {0} items to {1}"
+msgstr "Transfert de {0} objets vers {1}"
+
+#. 0: displayItemName(edit, names.items)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Change container to {0}"
+msgstr "Changement de contenant : {0}"
+
+#. 0: quality
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Set quality of one stored item to {0}"
+msgstr "Qualité d’un objet stocké définie sur « {0} »"
+
+#. 0: edit.count; 1: quality
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Set quality of {0} stored items to {1}"
+msgstr "Qualité de {0} objets stockés définie sur « {1} »"
+
+#. 0: count; 1: valueLabel("quality", quality)
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "{0} · {1} quality"
+msgstr "{0} · Qualité : {1}"
+
+#. 0: location
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Added · {0}"
+msgstr "Ajout · {0}"
+
+#. 0: location
+#: src/lib/editor/inventory/i18n/history.svelte.ts
+msgid "Removed · {0}"
+msgstr "Retrait · {0}"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgctxt "Slot state"
+msgid "Empty"
+msgstr "Vide"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Hat"
+msgstr "Chapeau"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Left ring"
+msgstr "Anneau gauche"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Right ring"
+msgstr "Anneau droit"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Shirt"
+msgstr "Chemise"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Trinket"
+msgstr "Bijou"
+
+#. 0: name
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Added {0}."
+msgstr "Objet ajouté : {0}."
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Added item."
+msgstr "Objet ajouté."
+
+#. 0: name
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Removed {0}."
+msgstr "Objet retiré : {0}."
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Removed item."
+msgstr "Objet retiré."
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Normal"
+msgstr "Normale"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Silver"
+msgstr "Argent"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Gold"
+msgstr "Or"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Iridium"
+msgstr "Iridium"
+
+#: src/lib/editor/inventory/i18n/labels.svelte.ts
+msgid "Quantity"
+msgstr "Quantité"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Defense"
+msgstr "Défense"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Immunity"
+msgstr "Immunité"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Minimum damage"
+msgstr "Dégâts minimums"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Maximum damage"
+msgstr "Dégâts maximums"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Knockback"
+msgstr "Recul"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Speed"
+msgstr "Vitesse"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Precision"
+msgstr "Précision"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Area of effect"
+msgstr "Zone d’effet"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Critical chance"
+msgstr "Chance de coup critique"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Critical multiplier"
+msgstr "Multiplicateur de coup critique"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Base price"
+msgstr "Prix de base"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Edibility"
+msgstr "Comestibilité"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Bottomless"
+msgstr "Sans fond"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Color"
+msgstr "Couleur"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Level"
+msgstr "Niveau"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Orb interval"
+msgstr "Intervalle entre les orbes"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Freeze time"
+msgstr "Durée du gel"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Speed boost"
+msgstr "Bonus de vitesse"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Type"
+msgstr "Type"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Damage"
+msgstr "Dégâts"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Fire rate"
+msgstr "Cadence de tir"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Seconds · best 3.0"
+msgstr "Secondes · optimum : 3,0"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Seconds · best 4.0"
+msgstr "Secondes · optimum : 4,0"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Seconds · best 10"
+msgstr "Secondes · optimum : 10"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Seconds between shots"
+msgstr "Secondes entre les tirs"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Maximum level depends on this farmer's total money earned."
+msgstr "Le niveau maximal dépend des gains totaux de cet agriculteur."
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgctxt "Quiver type"
+msgid "Normal"
+msgstr "Normal"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Rapid"
+msgstr "Rapide"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Heavy"
+msgstr "Lourd"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Perfect"
+msgstr "Parfait"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Green"
+msgstr "Vert"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Brown"
+msgstr "Marron"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Blue-Green"
+msgstr "Bleu-vert"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Blue"
+msgstr "Bleu"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Red"
+msgstr "Rouge"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Yellow"
+msgstr "Jaune"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Void"
+msgstr "Du Néant"
+
+#: src/lib/editor/inventory/i18n/properties.svelte.ts
+msgid "Prismatic"
+msgstr "Prismatique"

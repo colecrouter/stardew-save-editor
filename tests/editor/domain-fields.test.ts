@@ -1,12 +1,16 @@
 import { Result } from "effect";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { createCharacterDomain } from "../../src/lib/editor/character/character-domain.ts";
 import { readCharacters } from "../../src/lib/editor/character/character-operations.ts";
 import { createFarmFields } from "../../src/lib/editor/farm/farm-domain.ts";
 import { readFarmSettings } from "../../src/lib/editor/farm/farm-operations.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
+
+// Field construction resolves translated labels outside the browser layout.
+beforeAll(() => activeLanguage.activate("en"));
 
 // Field grouping needs populated skill counters, not a complete imported farm.
 function fixture() {

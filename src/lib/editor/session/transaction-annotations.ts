@@ -1,11 +1,64 @@
 import { Context, Data, Effect, Schema } from "effect";
 
+import { appearanceReviewSchema } from "../appearance/appearance-review.ts";
+import { calendarReviewSchema } from "../calendar/calendar-review.ts";
+import { characterReviewSchema } from "../character/character-review.ts";
+import { communityReviewSchema } from "../community/community-review.ts";
+import { eventReviewSchema } from "../events/event-review.ts";
+import { childrenReviewSchema } from "../family/children-review.ts";
+import { pregnancyReviewSchema } from "../family/pregnancy-review.ts";
+import { buildingReviewSchema } from "../farm/building-review.ts";
+import { farmReviewSchema } from "../farm/farm-review.ts";
+import { farmerReviewSchema } from "../farmers/farmer-review.ts";
+import { inventoryReviewSchema } from "../inventory/inventory-review.ts";
+import { mapReviewSchema } from "../locations/map-review.ts";
+import { petReviewSchema } from "../pets/pet-review.ts";
+import { progressReviewSchema } from "../progress/progress-review.ts";
+import { recipeReviewSchema } from "../progress/recipe-review.ts";
+import { qiReviewSchema } from "../quests/qi-review.ts";
+import { questReviewSchema } from "../quests/quest-review.ts";
+import { relationshipsReviewSchema } from "../relationships/relationships-review.ts";
+
+// The same schema checks incoming annotations and determines which
+// descriptions the presentation layer must handle.
+const descriptionSchema = Schema.Union([
+	childrenReviewSchema,
+	pregnancyReviewSchema,
+	relationshipsReviewSchema,
+	questReviewSchema,
+	qiReviewSchema,
+	buildingReviewSchema,
+	mapReviewSchema,
+	progressReviewSchema,
+	communityReviewSchema,
+	recipeReviewSchema,
+	farmReviewSchema,
+	characterReviewSchema,
+	appearanceReviewSchema,
+	calendarReviewSchema,
+	inventoryReviewSchema,
+	eventReviewSchema,
+	farmerReviewSchema,
+	petReviewSchema,
+]);
+
 // Review information describes how to present a transaction, not every possible
 // domain command. Features can add namespaced tags without extending an action union.
 export interface ReviewMetadata {
 	readonly label?: string;
+	// Optional display facts supplement the stable technical label.
+	readonly description?: typeof descriptionSchema.Type;
 	readonly emphasis?: "standalone" | "compact";
 	readonly tags?: readonly string[];
+}
+
+// Both the technical heading and its localized presentation must select
+// the same operations, including groups made entirely of compact edits.
+export function headingOperations(annotations: readonly ReviewMetadata[]) {
+	const emphasized = annotations.filter(
+		(value) => value.emphasis !== "compact",
+	);
+	return emphasized.length > 0 ? emphasized : annotations;
 }
 
 // Invalid annotations must reject a commit, not disappear through JSON encoding.
@@ -17,6 +70,7 @@ export class ReviewMetadataError extends Data.TaggedError(
 }> {}
 const metadataSchema = Schema.Struct({
 	label: Schema.optionalKey(Schema.String),
+	description: Schema.optionalKey(descriptionSchema),
 	emphasis: Schema.optionalKey(Schema.Literals(["standalone", "compact"])),
 	tags: Schema.optionalKey(Schema.Array(Schema.String)),
 });

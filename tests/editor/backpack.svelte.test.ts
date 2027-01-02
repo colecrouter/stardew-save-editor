@@ -34,6 +34,7 @@ describe("backpack workflow", () => {
 	it("initial and explicit selections follow their entity through reorder and undo", async () => {
 		const opened = await openTestEditor(backpackFixture());
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			const document = backpackFixture();
 			const farmer = document.SaveGame.player;
@@ -254,7 +255,7 @@ describe("backpack workflow", () => {
 		const page = render(BackpackHarness, { model: opened.model });
 		try {
 			await fireEvent.click(
-				page.getByRole("button", { name: "Slot 5: Parsnip" }),
+				await page.findByRole("button", { name: "Slot 5: Parsnip" }),
 			);
 			const quantity = requireInstance(
 				page.getByRole("spinbutton", {

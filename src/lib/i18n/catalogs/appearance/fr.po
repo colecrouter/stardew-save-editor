@@ -1,0 +1,187 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "Farmer preview"
+msgstr "Aperçu de l’agriculteur"
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "Farmer"
+msgstr "Agriculteur"
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "Edit clothing in Inventory"
+msgstr "Modifier les vêtements dans l’inventaire"
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "Identity"
+msgstr "Identité"
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "Style"
+msgstr "Style"
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "Loading style options…"
+msgstr "Chargement des options de style…"
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "Style options could not be loaded."
+msgstr "Impossible de charger les options de style."
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "Colors"
+msgstr "Couleurs"
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "Appearance unavailable"
+msgstr "Apparence indisponible"
+
+#: src/lib/editor/appearance/AppearancePanel.svelte
+msgid "No supported farmer is available."
+msgstr "Aucun agriculteur pris en charge n’est disponible."
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "This saved appearance cannot be previewed."
+msgstr "Impossible d’afficher un aperçu de l’apparence enregistrée."
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "This custom skin cannot be previewed."
+msgstr "Impossible d’afficher un aperçu de cette couleur de peau personnalisée."
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "Some imported equipment cannot be previewed; clothing stand-ins may be shown."
+msgstr "Certains équipements importés ne peuvent pas être affichés dans l’aperçu. Des vêtements de remplacement peuvent apparaître."
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "This custom hairstyle cannot be previewed."
+msgstr "Impossible d’afficher un aperçu de cette coiffure personnalisée."
+
+#: src/lib/editor/appearance/AppearancePreview.svelte
+msgid "Character appearance preview"
+msgstr "Aperçu de l’apparence du personnage"
+
+#: src/lib/editor/appearance/FarmerPortrait.svelte
+msgid "Loading farmer preview…"
+msgstr "Chargement de l’aperçu de l’agriculteur…"
+
+#: src/lib/editor/appearance/FarmerPortrait.svelte
+msgid "Farmer preview could not be loaded."
+msgstr "Impossible de charger l’aperçu de l’agriculteur."
+
+#: src/lib/editor/appearance/i18n/history.svelte.ts
+msgctxt "Farmer appearance"
+msgid "Appearance"
+msgstr "Apparence"
+
+#: src/lib/editor/appearance/i18n/history.svelte.ts
+msgid "Hairstyle ID"
+msgstr "Identifiant de coiffure"
+
+#: src/lib/editor/appearance/i18n/history.svelte.ts
+msgid "Not present"
+msgstr "Absent"
+
+#: src/lib/editor/appearance/i18n/history.svelte.ts
+msgid "Unnamed farmer"
+msgstr "Personnage sans nom"
+
+#. 0: farmer; 1: caption(field); 2: valueLabel(field, value)
+#: src/lib/editor/appearance/i18n/history.svelte.ts
+msgid "{0} · {1}: {2}"
+msgstr "{0} · {1} : {2}"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgctxt "Farmer name"
+msgid "Name"
+msgstr "Nom"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Favorite thing"
+msgstr "Chose préférée"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Gender"
+msgstr "Genre"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Hairstyle"
+msgstr "Coiffure"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Skin"
+msgstr "Teint"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Accessory"
+msgstr "Accessoire"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Hair color"
+msgstr "Couleur des cheveux"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Eye color"
+msgstr "Couleur des yeux"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Male"
+msgstr "Masculin"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Female"
+msgstr "Féminin"
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Choose a farmer with an unambiguous saved identifier."
+msgstr "Choisissez un agriculteur dont l’identifiant est unique dans la sauvegarde."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "This saved appearance index is unsupported."
+msgstr "Cet indice d’apparence n’est pas pris en charge."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "This saved appearance value is unsupported."
+msgstr "Cette valeur d’apparence n’est pas prise en charge."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Choose a valid appearance value."
+msgstr "Choisissez une valeur d’apparence valide."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "This farmer is no longer available."
+msgstr "Cet agriculteur n’est plus disponible."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Enter a supported character name or favorite thing."
+msgstr "Saisissez un nom de personnage ou une chose préférée valide."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "This saved gender cannot be edited safely."
+msgstr "Ce genre ne peut pas être modifié sans risque pour la sauvegarde."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "This saved color cannot be edited safely."
+msgstr "Cette couleur ne peut pas être modifiée sans risque pour la sauvegarde."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "This saved appearance index cannot be edited safely."
+msgstr "Cet indice d’apparence ne peut pas être modifié sans risque pour la sauvegarde."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "Farmer appearance data could not be loaded."
+msgstr "Impossible de charger les données d’apparence de l’agriculteur."
+
+#: src/lib/editor/appearance/i18n/labels.svelte.ts
+msgid "This hairstyle is unavailable."
+msgstr "Cette coiffure n’est pas disponible."

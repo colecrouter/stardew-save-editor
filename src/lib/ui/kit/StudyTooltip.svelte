@@ -31,7 +31,7 @@
 		>
 			{#snippet child({ props })}
 				{#if informative}
-					{@const { type: _type, ...attributes } = props}
+					{const { type: _type, ...attributes } = $derived(props)}
 					<!-- The trigger supplies focusability so keyboard users can reach the informational graphic. -->
 					<span
 						{...attributes}

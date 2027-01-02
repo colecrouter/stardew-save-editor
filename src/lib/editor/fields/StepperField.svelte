@@ -3,6 +3,7 @@
 	import { onDestroy, untrack } from "svelte";
 
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
+	import { sessionFeedback } from "../session/i18n/errors.svelte.ts";
 	import type { ImmediateField } from "./immediate-field.ts";
 	import NumberField from "./NumberField.svelte";
 
@@ -19,7 +20,12 @@
 	// Typing keeps NumberField's focus gesture. Each arrow is instead a complete
 	// decision that opens and closes one Undo group for each accepted click.
 	let pending = $state(false);
-	let error = $state("");
+	// Keep the rejection so a language change can reformat it without
+	// repeating the edit or moving the current field's focus.
+	let failure = $state.raw<{ readonly message: string }>();
+	const error = $derived(
+		failure ? (field.formatError?.(failure) ?? sessionFeedback(failure)) : "",
+	);
 	let request = 0;
 	let key = untrack(() => field.key);
 	let scope = untrack(() => field.scope);
@@ -31,9 +37,9 @@
 			scope = field.scope;
 			request++;
 			pending = false;
-			error = "";
+			failure = undefined;
 		}
-		if (field.value !== committed) error = "";
+		if (field.value !== committed) failure = undefined;
 		committed = field.value;
 	});
 	onDestroy(() => {
@@ -66,7 +72,7 @@
 		const gesture = captured.begin();
 		const current = ++request;
 		pending = true;
-		error = "";
+		failure = undefined;
 		try {
 			// Submit before ending so the file queue closes this arrow's own group.
 			// Do not compare next with a stale descriptor: typing may already have
@@ -76,7 +82,7 @@
 			const result = await completion;
 			await ending;
 			if (current === request && result && Result.isFailure(result))
-				error = result.failure.message;
+				failure = result.failure;
 		} finally {
 			if (current === request) pending = false;
 		}

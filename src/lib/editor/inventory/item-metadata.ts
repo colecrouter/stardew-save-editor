@@ -1,9 +1,11 @@
-import { Data, Effect } from "effect";
-import { readonly, writable } from "svelte/store";
+import { Data } from "effect";
 
-import { ResourceRequest } from "$lib/shared/resource-request.ts";
+import { CommandResource } from "$lib/shared/command-resource.ts";
+import { RetrySignal } from "$lib/shared/localized-resource.svelte.ts";
 import type itemEntries from "$resources/iteminfo";
 import type { BigCraftable, Pants, RegularObject, Shirt } from "$types/items";
+
+import { spriteDimensions } from "../../ui/art/Sprite.svelte.ts";
 
 function indexItemMetadata(entries: typeof itemEntries) {
 	// Name lookups retain the generator's last-entry-wins behavior. Keep the
@@ -42,33 +44,33 @@ export class ItemMetadataLoadError extends Data.TaggedError(
 	}
 }
 
-class ItemMetadataResource {
-	#request = new ResourceRequest(() =>
-		import("$resources/iteminfo").then(({ default: entries }) =>
-			indexItemMetadata(entries),
-		),
-	);
+class ItemMetadataResource extends CommandResource<
+	ItemMetadata,
+	ItemMetadataLoadError
+> {
+	constructor() {
+		// Both presentation and commands need the same indexed entries and sprite geometry.
+		super(
+			() =>
+				Promise.all([
+					import("$resources/iteminfo"),
+					spriteDimensions.promise,
+				]).then(([{ default: entries }]) => indexItemMetadata(entries)),
+			(cause) => new ItemMetadataLoadError({ cause }),
+		);
+	}
 
 	// Consumers with a failed view can observe an explicit retry without
 	// invalidating a successful catalog or restarting an in-flight request.
-	#retryVersion = writable(0);
-	readonly retries = readonly(this.#retryVersion);
+	#retrySignal = new RetrySignal();
+
+	get retries() {
+		return this.#retrySignal.version;
+	}
 
 	retry() {
-		this.#retryVersion.update((version) => version + 1);
+		this.#retrySignal.retry();
 	}
-
-	get promise() {
-		// The first UI region or command that needs metadata starts the request.
-		// Later consumers share the same indexes, including across save sessions.
-		return this.#request.promise;
-	}
-
-	// Capture the same request that a Svelte consumer awaits, when the Effect runs.
-	readonly load = Effect.tryPromise({
-		try: () => this.promise,
-		catch: (cause) => new ItemMetadataLoadError({ cause }),
-	});
 }
 
 export const itemMetadataResource = new ItemMetadataResource();

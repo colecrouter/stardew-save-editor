@@ -42,8 +42,7 @@
 <!-- The adjacent text owns the accessible award status. Artwork is decorative;
      its locked/unlocked variant reflects this save, not a connected Steam account. -->
 <span
-	class="achievement-icon"
-	class:concealed
+	class={["achievement-icon", { concealed }]}
 	aria-hidden="true"
 >
 	<!-- Separate image nodes keep an old request's URL intact for late errors.

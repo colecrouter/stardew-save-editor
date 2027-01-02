@@ -1,0 +1,112 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#: src/lib/i18n/LanguagePicker.svelte
+msgid "Language"
+msgstr "Langue"
+
+#: src/lib/i18n/LanguagePicker.svelte
+msgid "Could not load the selected language."
+msgstr "Impossible de charger la langue sélectionnée."
+
+#: src/routes/editor/+layout.svelte
+msgid "Leave this panel and discard its unapplied changes?"
+msgstr "Quitter cette section et abandonner les modifications non appliquées ?"
+
+#: src/routes/editor/+layout.svelte
+msgid "Stardew Save Editor"
+msgstr "Stardew Save Editor"
+
+#. 0: field.label
+#: src/lib/editor/fields/StepperField.svelte
+msgid "Previous {0}"
+msgstr "Valeur précédente pour « {0} »"
+
+#. 0: field.label
+#: src/lib/editor/fields/StepperField.svelte
+msgid "Next {0}"
+msgstr "Valeur suivante pour « {0} »"
+
+#: src/lib/editor/fields/FarmerSelector.svelte
+msgid "Farmer"
+msgstr "Agriculteur"
+
+#: src/lib/editor/fields/FarmerSelector.svelte
+msgid "Farmers with missing or ambiguous identities cannot be selected."
+msgstr "Les agriculteurs dont l’identifiant est absent ou ambigu ne peuvent pas être sélectionnés."
+
+#: src/lib/ui/art/BuildingSprite.svelte
+#: src/lib/ui/art/BuildingSprite.svelte
+msgid "Preview unavailable"
+msgstr "Aperçu indisponible"
+
+#: src/lib/ui/frame/EditorShell.svelte
+msgid "Exit"
+msgstr "Quitter"
+
+#: src/lib/ui/kit/StudyDialog.svelte
+msgid "Close dialog"
+msgstr "Fermer la boîte de dialogue"
+
+#: src/lib/editor/session/i18n/errors.svelte.ts
+msgid "The save changed while editing. Reload the current value."
+msgstr "La sauvegarde a changé pendant la modification. Rechargez la valeur actuelle."
+
+#: src/lib/editor/session/i18n/errors.svelte.ts
+msgid "This change is too large to undo, so it was not applied."
+msgstr "Cette modification est trop volumineuse pour pouvoir être annulée. Elle n’a pas été appliquée."
+
+#: src/lib/editor/session/i18n/errors.svelte.ts
+msgid "This item is no longer in that inventory."
+msgstr "Cet objet n’est plus dans cet inventaire."
+
+#: src/lib/editor/session/i18n/errors.svelte.ts
+msgid "This edit belongs to another open save."
+msgstr "Cette modification appartient à une autre sauvegarde ouverte."
+
+#: src/lib/editor/session/i18n/errors.svelte.ts
+msgid "Choose a farmer with an unambiguous saved identifier."
+msgstr "Choisissez un agriculteur dont l’identifiant est unique dans la sauvegarde."
+
+#: src/lib/editor/session/i18n/errors.svelte.ts
+msgid "The save view couldn’t be refreshed. Please reopen the save."
+msgstr "Impossible d’actualiser l’affichage de la sauvegarde. Rouvrez-la."
+
+#: src/lib/editor/session/i18n/errors.svelte.ts
+msgid "The action couldn’t be completed. Please try again."
+msgstr "Impossible d’effectuer l’action. Réessayez."
+
+#: src/lib/editor/session/i18n/errors.svelte.ts
+msgid "The save or selection changed. Reload the current value."
+msgstr "La sauvegarde ou la sélection a changé. Rechargez la valeur actuelle."
+
+#: src/lib/editor/session/i18n/errors.svelte.ts
+msgid "The edit could not be completed. Please try again."
+msgstr "Impossible d’effectuer la modification. Réessayez."
+
+#: src/routes/+layout.svelte
+msgid "GitHub repository link"
+msgstr "Lien vers le dépôt GitHub"
+
+#: src/routes/+layout.svelte
+msgid "GitHub Logo"
+msgstr "Logo GitHub"
+
+#: src/routes/+layout.svelte
+msgid "Some assets utilized belong to ConcernedApe. Used under Fair Use and not affiliated with ConcernedApe or Stardew Valley"
+msgstr "Certains éléments utilisés appartiennent à ConcernedApe. Ils sont utilisés au titre du « Fair Use », sans affiliation avec ConcernedApe ni Stardew Valley."
+
+#: src/routes/editor/+layout.svelte
+msgid "This editor panel could not be loaded."
+msgstr "Impossible de charger ce panneau de l’éditeur."
+
+#: src/routes/editor/+layout.svelte
+msgid "Try loading the panel again"
+msgstr "Réessayer de charger le panneau"

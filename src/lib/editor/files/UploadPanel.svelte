@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Result } from "effect";
-	import { onDestroy } from "svelte";
+	import { onDestroy, type Snippet } from "svelte";
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
 	import ParchmentPane from "../../ui/frame/ParchmentPane.svelte";
@@ -15,6 +15,7 @@
 	import BackupPanel from "./BackupPanel.svelte";
 
 	interface Props {
+		languagePicker?: Snippet | undefined;
 		opening: boolean;
 		status?: string;
 		error: string;
@@ -24,6 +25,7 @@
 		oncancel: () => void;
 	}
 	let {
+		languagePicker,
 		opening,
 		status = "Opening save…",
 		error,
@@ -48,7 +50,9 @@
 	let dragging = $state(false);
 	// Only react to drags that carry files (not dragged text or links).
 	function hasFiles(event: DragEvent): boolean {
-		return event.dataTransfer?.types.includes("Files") ?? false;
+		return (
+			event.dataTransfer?.types.includes(/* @wc-ignore */ "Files") ?? false
+		);
 	}
 	function handleDragOver(event: DragEvent) {
 		// Other drags (text, links) keep their default behavior.
@@ -88,10 +92,21 @@
 		if (file) void onfile(file);
 	}
 	let copying = $state(false);
-	let copyFeedback = $state("");
-	let copyFailed = $state(false);
+	// Keep the outcome rather than its sentence so it follows a language change.
+	// "denied" means the browser refused. "defect" is an unexpected failure.
+	let copyOutcome = $state<"denied" | "defect" | { readonly os: string }>();
+	const copyFailed = $derived(typeof copyOutcome === "string");
+	const copyFeedback = $derived(
+		copyOutcome === undefined
+			? ""
+			: copyOutcome === "denied"
+				? "The path could not be copied. Select it and copy it manually."
+				: copyOutcome === "defect"
+					? "The path could not be copied. Please try again."
+					: `Copied ${copyOutcome.os} save location.`,
+	);
 	let mounted = true;
-	const locations = [
+	const locations = /* @wc-ignore */ [
 		{ os: "Windows", path: String.raw`%appdata%\StardewValley\Saves` },
 		{ os: "macOS", path: "~/Library/Application Support/StardewValley/Saves" },
 		{ os: "Linux", path: "~/.config/StardewValley/Saves" },
@@ -103,28 +118,21 @@
 	async function copyPath(os: string, path: string) {
 		if (copying) return;
 		copying = true;
-		copyFeedback = "";
-		copyFailed = false;
+		copyOutcome = undefined;
 		const result = await runEntryCommand(
 			copySaveLocation(path),
-			(message) => {
-				if (mounted) {
-					copyFeedback = message;
-					copyFailed = true;
-				}
+			() => {
+				if (mounted) copyOutcome = "defect";
 			},
 			{
 				context: "clipboard",
-				message: "The path could not be copied. Please try again.",
+				message: /* @wc-ignore */ "The save location could not be copied.",
 			},
 		);
 		// Clipboard promises cannot be canceled. A departed upload screen must not
 		// install feedback into a later screen or acquire another browser action.
 		if (!mounted) return;
-		if (result && Result.isFailure(result)) {
-			copyFeedback = result.failure.message;
-			copyFailed = true;
-		} else if (result) copyFeedback = `Copied ${os} save location.`;
+		if (result) copyOutcome = Result.isFailure(result) ? "denied" : { os };
 		copying = false;
 	}
 	onDestroy(() => {
@@ -139,6 +147,10 @@
 		<AppMark size={144} />
 
 		<h1>Stardew Save Editor</h1>
+
+		{#if languagePicker}
+			<div class="language">{@render languagePicker()}</div>
+		{/if}
 	</header>
 
 	<StudyFrame>
@@ -155,8 +167,7 @@
 					</p>
 
 					<div
-						class="file-picker"
-						class:dragging
+						class={["file-picker", { dragging }]}
 						aria-busy={opening}
 						role="presentation"
 						ondragover={handleDragOver}
@@ -431,6 +442,37 @@
 		width: 96px;
 		height: 96px;
 	}
+	/* Balance the picker with space on the left so the brand stays centered. */
+	.brand:has(.language) {
+		position: relative;
+		padding-inline: 140px;
+	}
+	.language {
+		position: absolute;
+		right: 0;
+		text-shadow: none;
+	}
+	/* Over the sky, echo the title's cream lettering and let the scenery
+	   show through. Keep the open native menu on opaque parchment. */
+	.language :global(select.study-input) {
+		background: rgb(14 40 62 / 72%);
+		border-color: rgb(255 241 208 / 45%);
+		color: #fff1d0;
+	}
+	.language :global(select.study-input:is(:hover, :focus-visible)) {
+		background: rgb(14 40 62 / 90%);
+		border-color: #fff1d0;
+		outline-color: #fff1d0;
+	}
+	.language :global(option) {
+		background: var(--study-paper-light);
+		color: var(--study-ink);
+	}
+	@media (max-width: 900px) {
+		.brand:has(.language) {
+			padding-inline: 52px;
+		}
+	}
 	.brand h1 {
 		margin: 0;
 		font-size: clamp(26px, 5vw, 42px);
@@ -564,6 +606,13 @@
 		.brand {
 			flex-direction: column;
 			gap: 6px;
+		}
+		/* Align with the mark above the full-width title on phones. */
+		.brand:has(.language) {
+			padding-inline: 0;
+		}
+		.language {
+			top: 10px;
 		}
 		.brand :global(.app-mark) {
 			width: 64px;

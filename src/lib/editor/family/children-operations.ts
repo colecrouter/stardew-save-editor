@@ -8,10 +8,28 @@ import {
 	withReviewMetadata,
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
-import { childStage, inspectResidents, readChildren } from "./children-data.ts";
+import {
+	childStage,
+	type ChildView,
+	inspectResidents,
+	readChildren,
+} from "./children-data.ts";
 import { characterNames } from "./reserved-character-names.ts";
 
 export class ChildRenameInvalid extends Data.TaggedError("ChildRenameInvalid")<{
+	readonly problem:
+		| NonNullable<ChildView["problem"]>
+		| "details"
+		| "changed"
+		| "crib"
+		| "hatAge"
+		| "load"
+		| "unsupported"
+		| "rename"
+		| "invalidName"
+		| "reopen"
+		| "collision"
+		| "removed";
 	readonly message: string;
 	readonly cause?: unknown;
 }> {}
@@ -75,6 +93,7 @@ export const editChild = Effect.fn("Children.edit")(function* (
 	);
 	if (Result.isFailure(decoded))
 		return yield* new ChildRenameInvalid({
+			problem: "details",
 			message:
 				"Choose valid child details and a whole-number age between 0 and 2147483646.",
 		});
@@ -96,6 +115,7 @@ export const editChild = Effect.fn("Children.edit")(function* (
 		row.parentId !== request.parentId
 	)
 		return yield* new ChildRenameInvalid({
+			problem: row?.problem ?? "changed",
 			message: row?.reason ?? "This child changed. Reload the current details.",
 		});
 	const changes = request.changes;
@@ -114,6 +134,7 @@ export const editChild = Effect.fn("Children.edit")(function* (
 		(target.home.cribStyle === undefined || target.home.cribStyle <= 0)
 	)
 		return yield* new ChildRenameInvalid({
+			problem: "crib",
 			message:
 				"Restore a crib in this home before choosing a younger development stage.",
 		});
@@ -127,6 +148,7 @@ export const editChild = Effect.fn("Children.edit")(function* (
 		(changes.hat?.kind === "catalog" && stage !== 3)
 	)
 		return yield* new ChildRenameInvalid({
+			problem: "hatAge",
 			message:
 				"Hats can be equipped on toddlers. Choose Remove hat before making this child younger.",
 		});
@@ -140,6 +162,7 @@ export const editChild = Effect.fn("Children.edit")(function* (
 			Effect.mapError(
 				(cause) =>
 					new ChildRenameInvalid({
+						problem: "load",
 						message: "The hat catalog could not be loaded. Please try again.",
 						cause,
 					}),
@@ -148,6 +171,7 @@ export const editChild = Effect.fn("Children.edit")(function* (
 		const hat = catalog.createCatalogItem(changes.hat.id);
 		if (hat?.$type !== "StardewValley.Objects.Hat")
 			return yield* new ChildRenameInvalid({
+				problem: "unsupported",
 				message: "Choose a supported hat from the catalog.",
 			});
 		resident.hat = hat;
@@ -180,6 +204,7 @@ export const editChild = Effect.fn("Children.edit")(function* (
 	if (changed)
 		yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 			withReviewMetadata({
+				description: { kind: "children-edit", name: request.name },
 				label: `Edit child ${request.name}`,
 				emphasis: "standalone",
 				tags: ["relationships", "children:edit"],
@@ -209,6 +234,7 @@ export const renameChild = Effect.fn("Children.rename")(function* (
 	const decoded = decode({ ...input });
 	if (Result.isFailure(decoded))
 		return yield* new ChildRenameInvalid({
+			problem: "rename",
 			message: "Choose a valid child rename.",
 		});
 	const request = decoded.success;
@@ -225,6 +251,7 @@ export const renameChild = Effect.fn("Children.rename")(function* (
 		)
 	)
 		return yield* new ChildRenameInvalid({
+			problem: "invalidName",
 			message:
 				"Enter a name without surrounding whitespace, control characters or invisible formatting marks.",
 		});
@@ -238,6 +265,7 @@ export const renameChild = Effect.fn("Children.rename")(function* (
 		row.parentId !== request.parentId
 	)
 		return yield* new ChildRenameInvalid({
+			problem: row?.problem ?? "reopen",
 			message: row?.reason ?? "This child changed. Reopen the rename form.",
 		});
 	if (request.newName === request.name) return;
@@ -246,7 +274,7 @@ export const renameChild = Effect.fn("Children.rename")(function* (
 	// Name-keyed progress belongs to all farmers, including offline farmhands.
 	// Reject destination collisions instead of merging unrelated relationships.
 	if (
-		characterNames.has(request.newName) ||
+		characterNames.required.has(request.newName) ||
 		residents.some(({ resident }) => resident.name === request.newName) ||
 		owners.some((owner) =>
 			[owner.friendshipData, owner.giftedItems].some(
@@ -256,12 +284,14 @@ export const renameChild = Effect.fn("Children.rename")(function* (
 		)
 	)
 		return yield* new ChildRenameInvalid({
+			problem: "collision",
 			message:
 				"That name already identifies a character or saved relationship. Choose another name.",
 		});
 	const target = residents.find((resident) => resident.key === request.key);
 	if (!target || target.resident.$type !== "StardewValley.Characters.Child")
 		return yield* new ChildRenameInvalid({
+			problem: "removed",
 			message: "This child is no longer available.",
 		});
 	// Only keys move: friendship points, daily interaction flags, gift history,
@@ -273,6 +303,11 @@ export const renameChild = Effect.fn("Children.rename")(function* (
 				if (entry.key === request.name) entry.key = request.newName;
 	yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: {
+				kind: "children-edit",
+				name: request.name,
+				newName: request.newName,
+			},
 			label: `Rename child ${request.name} to ${request.newName}`,
 			emphasis: "standalone",
 			tags: ["relationships", "children:rename"],

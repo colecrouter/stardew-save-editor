@@ -1,4 +1,4 @@
-import { Context, Data, Effect, Result, Schema, SchemaIssue } from "effect";
+import { Context, Effect, Result, Schema, SchemaIssue } from "effect";
 import { create as createCopyOnWrite } from "mutative";
 
 import type { UnplacedItem } from "../farm/animal-buildings.ts";
@@ -39,6 +39,15 @@ import {
 } from "./inventory-containers.ts";
 import { inventoryQualities, inventoryQuantity } from "./inventory-policy.ts";
 import {
+	BackpackItemInvalid,
+	type InventoryProblem,
+} from "./inventory-problem.ts";
+import {
+	type InventoryReview,
+	type ReviewOwner,
+	reviewOwner,
+} from "./inventory-review.ts";
+import {
 	type InventoryIdentityState,
 	replaceInventorySlot,
 	resizeInventorySlots,
@@ -49,6 +58,7 @@ import {
 	type KnownItem,
 } from "./inventory-values.ts";
 import { itemConstructionResource } from "./item-construction.svelte.ts";
+import { itemDescriptionKey, savedItemLabel } from "./item-description-key.ts";
 import { itemMetadataResource } from "./item-metadata.ts";
 import {
 	decodeItemPropertyChange,
@@ -67,12 +77,7 @@ import {
 } from "./trinket-properties.ts";
 
 /** Expected unsupported, invalid or stale backpack request. */
-export class BackpackItemInvalid extends Data.TaggedError(
-	"BackpackItemInvalid",
-)<{
-	readonly message: string;
-	readonly cause?: unknown;
-}> {}
+export { BackpackItemInvalid };
 // Each branch owns its value rules, so UI feedback and command enforcement
 // cannot disagree about integer quantities or the game's sparse quality values.
 export const InventoryItemChangeSchema = Schema.Union([
@@ -86,7 +91,9 @@ export const InventoryItemChangeSchema = Schema.Union([
 				minimum: inventoryQuantity.min,
 				maximum: inventoryQuantity.max,
 			}),
-		).annotate({ message: "Enter a quantity from 1 to 9999." }),
+		).annotate({
+			message: `Enter a quantity from ${inventoryQuantity.min} to ${inventoryQuantity.max}.`,
+		}),
 	}),
 	Schema.Struct({
 		ownerId: Schema.String,
@@ -109,20 +116,39 @@ const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 export function decodeInventoryItemChange(
 	input: unknown,
 ): Result.Result<InventoryItemChange, BackpackItemInvalid> {
-	const result = decodeChange(
+	const request =
 		input !== null && typeof input === "object" && !Array.isArray(input)
 			? { ...input }
-			: input,
+			: input;
+	const result = decodeChange(request);
+	if (Result.isSuccess(result)) return Result.succeed(result.success);
+	// Only a value rejection should suggest changing the quantity or quality.
+	// Malformed identities and extra keys retain the general request diagnostic.
+	const issue = formatIssues(result.failure.issue).issues[0];
+	const property =
+		issue?.path?.[0] === "value" &&
+		request !== null &&
+		typeof request === "object" &&
+		"property" in request
+			? request.property
+			: undefined;
+	const problem: InventoryProblem =
+		property === "stack"
+			? {
+					kind: "quantity",
+					minimum: inventoryQuantity.min,
+					maximum: inventoryQuantity.max,
+				}
+			: property === "quality"
+				? { kind: "quality" }
+				: { kind: "settings" };
+	return Result.fail(
+		new BackpackItemInvalid({
+			problem,
+			message: issue?.message ?? "Choose valid backpack item settings.",
+			cause: result.failure,
+		}),
 	);
-	return Result.isFailure(result)
-		? Result.fail(
-				new BackpackItemInvalid({
-					message:
-						formatIssues(result.failure.issue).issues[0]?.message ??
-						"Choose valid backpack item settings.",
-				}),
-			)
-		: Result.succeed(result.success);
 }
 
 /** Captured instance handles for one checked batch; sparse quality rules share the single-item policy. */
@@ -286,16 +312,22 @@ export class InventoryEdits extends Context.Service<
 			BackpackItemInvalid | MutationError
 		>;
 
-		set: (
-			change: InventoryItemChange,
-		) => Effect.Effect<
-			{ changed: boolean; label: string; tags: readonly string[] },
+		set: (change: InventoryItemChange) => Effect.Effect<
+			{
+				changed: boolean;
+				description: InventoryReview;
+				label: string;
+				tags: readonly string[];
+			},
 			BackpackItemInvalid | MutationError
 		>;
-		setProperty: (
-			change: ItemPropertyChange,
-		) => Effect.Effect<
-			{ changed: boolean; label: string; tags: readonly string[] },
+		setProperty: (change: ItemPropertyChange) => Effect.Effect<
+			{
+				changed: boolean;
+				description: InventoryReview;
+				label: string;
+				tags: readonly string[];
+			},
 			ItemPropertyInvalid | MutationError
 		>;
 	}
@@ -313,6 +345,7 @@ export const setInventoryItem = Effect.fn("Backpack.setItem")(function* (
 		yield* recordAnnotatedOperation(Effect.void).pipe(
 			withReviewMetadata({
 				label: result.label,
+				description: result.description,
 				emphasis: "standalone",
 				tags: result.tags,
 			}),
@@ -328,6 +361,7 @@ export const setInventoryItemProperty = Effect.fn("Inventory.setProperty")(
 			yield* recordAnnotatedOperation(Effect.void).pipe(
 				withReviewMetadata({
 					label: result.label,
+					description: result.description,
 					emphasis: "standalone",
 					tags: result.tags,
 				}),
@@ -537,6 +571,7 @@ export function makeInventoryEdits(
 		)
 			return Result.fail(
 				new ItemPropertyInvalid({
+					problem: { kind: "pending" },
 					message: "Finish the inventory change before editing this item.",
 				}),
 			);
@@ -548,6 +583,7 @@ export function makeInventoryEdits(
 		if (!owner || !ids || items === undefined || ids.length !== items.length)
 			return Result.fail(
 				new ItemPropertyInvalid({
+					problem: { kind: "stale" },
 					message: "This item is no longer editable in this inventory.",
 				}),
 			);
@@ -570,13 +606,14 @@ export function makeInventoryEdits(
 		if (location === undefined || !isKnownItem(item) || emptySlot(item))
 			return Result.fail(
 				new ItemPropertyInvalid({
+					problem: { kind: "stale" },
 					message: "This item is no longer editable in this inventory.",
 				}),
 			);
 		return Result.succeed({
 			location,
 			item,
-			ownerName: owner.name,
+			reviewOwner: owner.name === "" ? ownerId : reviewOwner(owner),
 			context: owner.farmer
 				? readItemPropertyContext(document, owner.farmer)
 				: undefined,
@@ -650,6 +687,8 @@ export function makeInventoryEdits(
 				if (Result.isFailure(result))
 					return yield* new BackpackItemInvalid({
 						message: result.failure.message,
+						problem: result.failure.problem,
+						cause: result.failure,
 					});
 				if (typeof result.success.location !== "number")
 					return yield* new BackpackItemInvalid({
@@ -679,15 +718,27 @@ export function makeInventoryEdits(
 	const reviewFor = (
 		ownerId: string,
 		entityId: string,
-		ownerName: string | undefined,
+		capturedOwner: ReviewOwner,
 		item: KnownItem,
 		label: string,
-		property: string,
+		change: InventoryItemChange | ItemPropertyChange,
+		info: ReturnType<typeof resolveItemMetadata>,
 	) => ({
-		label: `${typeof ownerName === "string" && ownerName !== "" ? ownerName : ownerId}: ${typeof item.name === "string" && item.name !== "" ? item.name : "Item"} ${label}`,
+		// Use the original catalog match, including flavored variants, when the
+		// same entity is renamed, moved or removed later in the session.
+		description: {
+			kind: "inventory-field",
+			owner: capturedOwner,
+			name: item.name ?? "",
+			property: change.property,
+			value: change.value,
+			...savedItemLabel(item, info),
+			...(info ? { descriptionKey: itemDescriptionKey(info) } : {}),
+		} satisfies InventoryReview,
+		label: `${typeof capturedOwner === "string" ? capturedOwner : capturedOwner.name}: ${typeof item.name === "string" && item.name !== "" ? item.name : "Item"} ${label}`,
 		tags: [
 			"inventory",
-			`inventory:${property}`,
+			`inventory:${change.property}`,
 			// Preserve the existing review tag vocabulary, including for chest owners.
 			`farmer:${ownerId}`,
 			`entity:${entityId}`,
@@ -775,9 +826,7 @@ export function makeInventoryEdits(
 				) ||
 				!contextMatches(snapshot.state.document)
 			)
-				return yield* new operations.BuildingInvalid({
-					message: "Inventory changed outside a supported operation.",
-				});
+				return yield* new operations.BuildingInvalid("inventory");
 			// Discover before mutation on the same private snapshot: raw chest identity
 			// survives tile movement and object-array compaction even when its path changes.
 			const before = discoverPlacedChests(snapshot.state.document);
@@ -790,10 +839,7 @@ export function makeInventoryEdits(
 			// Distinct owner paths need distinct lifetime arrays. A shared raw
 			// chest would collapse this reassociation; preserve the save by rejecting it.
 			if (handles.size !== before.length)
-				return yield* new operations.BuildingInvalid({
-					message:
-						"Shared storage references cannot be moved by a building upgrade.",
-				});
+				return yield* new operations.BuildingInvalid("shared");
 
 			const { warnings, construction } =
 				yield* operations.prepareBuildingUpgrade(
@@ -821,9 +867,7 @@ export function makeInventoryEdits(
 						),
 				)
 			)
-				return yield* new operations.BuildingInvalid({
-					message: "This upgrade cannot preserve the placed storage handles.",
-				});
+				return yield* new operations.BuildingInvalid("storage");
 			yield* draft.replace(snapshot);
 			identities = nextIds;
 			preparedInventory = { ...preparedInventory, identities: nextIds };
@@ -919,6 +963,7 @@ export function makeInventoryEdits(
 				)
 			)
 				return yield* new BackpackItemInvalid({
+					problem: { kind: "resizeUnsupported" },
 					message:
 						"Choose a supported backpack with matching saved capacity and slots.",
 				});
@@ -926,6 +971,7 @@ export function makeInventoryEdits(
 			// item, retains its position until the user explicitly moves or removes it.
 			if (owner.slots.slice(size).some((slot) => slot !== null))
 				return yield* new BackpackItemInvalid({
+					problem: { kind: "resizeOccupied" },
 					message:
 						"Empty the backpack's last slots before shrinking it; slots with extra saved data must be preserved.",
 				});
@@ -1015,11 +1061,15 @@ export function makeInventoryEdits(
 			const resolved = yield* target(change.ownerId, change.entityId).pipe(
 				Effect.mapError((error) =>
 					error._tag === "ItemPropertyInvalid"
-						? new BackpackItemInvalid({ message: error.message })
+						? new BackpackItemInvalid({
+								message: error.message,
+								problem: error.problem,
+								cause: error,
+							})
 						: error,
 				),
 			);
-			const { item, ownerName } = resolved;
+			const { item } = resolved;
 			// Quantity/quality keep their existing ordinary-object policy and must not
 			// become generic fields merely because equipment now shares the resolver.
 			if (
@@ -1028,6 +1078,7 @@ export function makeInventoryEdits(
 				!numeric(item[change.property])
 			)
 				return yield* new BackpackItemInvalid({
+					problem: { kind: "backpackStale" },
 					message: "This item is no longer editable in this backpack.",
 				});
 			const info = yield* metadataFor(item);
@@ -1044,15 +1095,17 @@ export function makeInventoryEdits(
 					: !capabilities.canQuality
 			)
 				return yield* new BackpackItemInvalid({
+					problem: { kind: "unsupportedEdit" },
 					message: "This item does not support that edit.",
 				});
 			const review = reviewFor(
 				change.ownerId,
 				change.entityId,
-				ownerName,
+				resolved.reviewOwner,
 				item,
 				change.property === "stack" ? "quantity" : "quality",
-				change.property,
+				change,
+				info,
 			);
 			return {
 				changed: yield* apply(resolved, change.ownerId, {
@@ -1068,13 +1121,14 @@ export function makeInventoryEdits(
 			if (Result.isFailure(decoded)) return yield* decoded.failure;
 			const change = decoded.success;
 			const resolved = yield* target(change.ownerId, change.entityId);
-			const { item, ownerName, context } = resolved;
+			const { item, context } = resolved;
 			const info = yield* metadataFor(item);
 			const field = getItemPropertyFields(item, info, context).find(
 				(fieldCandidate) => fieldCandidate.property === change.property,
 			);
 			if (!field)
 				return yield* new ItemPropertyInvalid({
+					problem: { kind: "unsupportedProperty" },
 					message: "This item does not support that property edit.",
 				});
 			let patch: ItemPatch;
@@ -1100,7 +1154,12 @@ export function makeInventoryEdits(
 					originalContext,
 				).pipe(
 					Effect.mapError(
-						(error) => new ItemPropertyInvalid({ message: error.message }),
+						(error) =>
+							new ItemPropertyInvalid({
+								message: error.message,
+								problem: error.problem,
+								cause: error,
+							}),
 					),
 				);
 			} else if (
@@ -1118,6 +1177,7 @@ export function makeInventoryEdits(
 				const color = itemColorPatch(savedColor, change.value);
 				if (!color)
 					return yield* new ItemPropertyInvalid({
+						problem: { kind: "unsupportedColor" },
 						message: "This saved color cannot be edited safely.",
 					});
 				patch = { [change.property]: color };
@@ -1136,10 +1196,11 @@ export function makeInventoryEdits(
 			const review = reviewFor(
 				change.ownerId,
 				change.entityId,
-				ownerName,
+				resolved.reviewOwner,
 				item,
 				field.label.toLowerCase(),
-				change.property,
+				change,
+				info,
 			);
 			return {
 				changed: yield* apply(resolved, change.ownerId, patch),

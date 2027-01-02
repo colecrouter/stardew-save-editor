@@ -1,12 +1,14 @@
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { SaveDocument } from "../session/domain.ts";
+import { describeDiagnostic } from "./diagnostic-report.ts";
+import { validationSchema } from "./save-diagnostics.ts";
 import {
 	SaveCodec,
 	SaveCodecLive,
 	type SaveReadError,
 } from "./save-service.ts";
-import { describeProblems, validateSave } from "./save-validation.ts";
+import { describeProblems, inspectSave } from "./save-validation.ts";
 
 // Expected failures cross the worker boundary as schemas, without parser causes
 // that could include private save content. Validation retains actionable details.
@@ -15,11 +17,7 @@ export class SaveExportRejected extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("SaveExportRejected", {
 	message: Schema.String,
-	validation: Schema.Struct({
-		valid: Schema.Boolean,
-		errors: Schema.mutable(Schema.Array(Schema.String)),
-		warnings: Schema.mutable(Schema.Array(Schema.String)),
-	}),
+	validation: validationSchema,
 }) {}
 
 export class SaveExportFailed extends Schema.TaggedError<
@@ -51,7 +49,7 @@ export class SaveProcessor extends Context.Service<
 
 export interface ImportedSave {
 	document: SaveDocument;
-	validation: ReturnType<typeof validateSave>;
+	validation: ReturnType<typeof inspectSave>;
 }
 
 // Decode and inspect the original in the same execution context. The browser
@@ -59,7 +57,7 @@ export interface ImportedSave {
 export const importSave = (codec: SaveCodec["Service"], bytes: Uint8Array) =>
 	Effect.map(codec.decode(bytes), (document): ImportedSave => ({
 		document,
-		validation: validateSave(document),
+		validation: inspectSave(document),
 	}));
 
 // Both the browser worker and synchronous tools use this exact round trip.
@@ -90,10 +88,10 @@ export const exportSave = (
 					}),
 			),
 		);
-		const validation = validateSave(reparsed);
+		const validation = inspectSave(reparsed);
 		if (validate && !validation.valid)
 			return yield* new SaveExportRejected({
-				message: `Save file not downloaded: ${describeProblems(validation.errors)}`,
+				message: `Save file not downloaded: ${describeProblems(validation.errors.map(describeDiagnostic))}`,
 				validation,
 			});
 		return bytes;
@@ -113,7 +111,7 @@ export const makeSaveProcessor = (
 					importBlob: (blob: Blob) =>
 						Effect.map(decodeBlob(blob), (document): ImportedSave => ({
 							document,
-							validation: validateSave(document),
+							validation: inspectSave(document),
 						})),
 				}
 			: {}),

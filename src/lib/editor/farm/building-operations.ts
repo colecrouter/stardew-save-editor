@@ -28,62 +28,31 @@ import {
 	safeInterior,
 	tierRecord,
 } from "./building-data.ts";
+import { buildingDiagnostic, type BuildingReason } from "./building-reasons.ts";
+import { animalSchema } from "./building-review.ts";
 import { createFarmAnimal, newAnimalId } from "./farm-animal-data.ts";
 import { farmAnimalsResource } from "./farm-animals.ts";
 
 export class BuildingInvalid extends Data.TaggedError("BuildingInvalid")<{
 	readonly message: string;
+	readonly problem: BuildingReason;
 	readonly cause?: unknown;
-}> {}
-const invalid = (message: string) =>
-	Effect.fail(new BuildingInvalid({ message }));
-const loadFarmAnimals = farmAnimalsResource.load.pipe(
-	Effect.mapError(
-		(cause) =>
-			new BuildingInvalid({
-				message: "Could not load farm animal data.",
-				cause,
-			}),
-	),
-);
-const bounded = (max: number) =>
-	Schema.Number.check(
-		Schema.isInt(),
-		Schema.isBetween({ minimum: 0, maximum: max }),
+}> {
+	constructor(problem: BuildingReason, cause?: unknown) {
+		super({ problem, message: buildingDiagnostic(problem), cause });
+	}
+}
+const invalid = (problem: BuildingReason) =>
+	Effect.fail(new BuildingInvalid(problem));
+// The shared roster check rejects missing names. Preserve its original
+// failure for diagnostics while exposing the specific cause to this panel.
+const buildingFarmers = (document: SaveDocument) =>
+	progressionFarmers(document).pipe(
+		Effect.mapError((cause) => new BuildingInvalid("players", cause)),
 	);
-const handles = { animalId: Schema.String };
-const animalSchema = Schema.Union([
-	Schema.Struct({
-		...handles,
-		kind: Schema.Literal("name"),
-		value: Schema.String,
-	}),
-	Schema.Struct({
-		...handles,
-		kind: Schema.Literal("daysOwned"),
-		value: bounded(2147483647),
-	}),
-	Schema.Struct({
-		...handles,
-		kind: Schema.Literal("friendship"),
-		value: bounded(1000),
-	}),
-	Schema.Struct({
-		...handles,
-		kind: Schema.Literals(["happiness", "fullness"]),
-		value: bounded(255),
-	}),
-	Schema.Struct({
-		...handles,
-		kind: Schema.Literal("gender"),
-		value: Schema.String.check(Schema.isPattern(/^(Male|Female|Undefined)$/)),
-	}),
-	Schema.Struct({
-		...handles,
-		kind: Schema.Literals(["reproduction", "cracker"]),
-		value: Schema.Boolean,
-	}),
-]);
+const loadFarmAnimals = farmAnimalsResource.load.pipe(
+	Effect.mapError((cause) => new BuildingInvalid("animals", cause)),
+);
 export type AnimalChange = typeof animalSchema.Type;
 const decode = Schema.decodeUnknownResult(animalSchema, {
 	onExcessProperty: "error",
@@ -95,8 +64,7 @@ export const setAnimal = Effect.fn("Buildings.setAnimal")(function* (
 	const decoded = decode(
 		input !== null && typeof input === "object" ? { ...input } : input,
 	);
-	if (Result.isFailure(decoded))
-		return yield* invalid("Choose a valid animal field value.");
+	if (Result.isFailure(decoded)) return yield* invalid("field");
 	const change = decoded.success;
 	const draft = yield* TransactionDraft,
 		snapshot = yield* draft.read;
@@ -114,25 +82,22 @@ export const setAnimal = Effect.fn("Buildings.setAnimal")(function* (
 		!target.raw ||
 		!(animal?.supported === true)
 	)
-		return yield* invalid(
-			"This animal no longer has an unambiguous saved record.",
-		);
-	if (animal[change.kind] === undefined)
-		return yield* invalid("This saved field is unsupported.");
+		return yield* invalid("identity");
+	if (animal[change.kind] === undefined) return yield* invalid("unsupported");
 	// Save-backed fields do not need the animal export. Only these capabilities
 	// depend on the animal type's game rules.
 	if (change.kind === "reproduction" || change.kind === "cracker") {
 		const catalog = yield* loadFarmAnimals;
 		const data = catalog.get(animal.type);
 		if (change.kind === "reproduction" && data?.canReproduce !== true)
-			return yield* invalid("This animal cannot reproduce.");
+			return yield* invalid("pregnancy");
 		if (change.kind === "cracker" && data?.canEatGoldenCrackers !== true)
-			return yield* invalid("This animal cannot eat Golden Animal Crackers.");
+			return yield* invalid("cracker");
 	}
 	if (change.kind === "name" && !animal.nameEditable)
-		return yield* invalid("This saved name is unsupported.");
+		return yield* invalid("savedName");
 	if (change.kind === "name" && !(change.value.trim() !== ""))
-		return yield* invalid("The animal needs a name.");
+		return yield* invalid("empty");
 	const property = {
 		name: "name",
 		daysOwned: "daysOwned",
@@ -152,6 +117,14 @@ export const setAnimal = Effect.fn("Buildings.setAnimal")(function* (
 	}
 	yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: {
+				kind: "building-edit",
+				edit: {
+					kind: "animal",
+					name: animal.nameEditable ? animal.name : null,
+					change,
+				},
+			},
 			label: `Update ${animal.name} ${change.kind}`,
 			tags: ["buildings", "animals", `animal:${change.animalId}`],
 		}),
@@ -166,7 +139,7 @@ const checkedStrings = Effect.fn("Buildings.strings")(function* (
 	// Nullable strings are decoded faithfully; progression edits require every
 	// entry to name a flag, rather than silently dropping null slots.
 	if (entries.some((value) => value === null))
-		return yield* invalid("A progression mail/building list is unsupported.");
+		return yield* invalid("progression");
 	return {
 		entries: entries.filter((value): value is string => value !== null),
 	};
@@ -193,7 +166,7 @@ const sendMail = Effect.fn("Buildings.mail")(function* (
 	key: string,
 ) {
 	yield* addString(document.SaveGame, "broadcastedMail", `%&SM&%${key}`);
-	for (const farmer of yield* progressionFarmers(document)) {
+	for (const farmer of yield* buildingFarmers(document)) {
 		const received = yield* checkedStrings(farmer.mailReceived),
 			mailbox = yield* checkedStrings(farmer.mailbox),
 			tomorrow = yield* checkedStrings(farmer.mailForTomorrow);
@@ -249,31 +222,19 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 			!raw ||
 			!(view?.supported === true) ||
 			!option ||
-			(option.reason ?? "") !== ""
+			option.reason !== undefined
 		)
-			return yield* invalid(
-				option?.reason ?? "Choose a supported building tier.",
-			);
-		if (!safeInterior(building.interior))
-			return yield* invalid(
-				"This interior has unsupported object or furniture data.",
-			);
+			return yield* invalid(option?.reason ?? "tier");
+		if (!safeInterior(building.interior)) return yield* invalid("interior");
 		const target = upgradeTiers(raw.buildingType).find(
 			(row) => row.name === targetName,
 		);
-		if (!target)
-			return yield* invalid("This building tier is no longer available.");
+		if (!target) return yield* invalid("unavailable");
 		// Resolve required defaults before touching the private draft. The
 		// inventory verifier will replay with the same resolved inputs.
 		const construction = option.needsItemConstruction
 			? yield* itemConstructionResource.loadIndoorItems.pipe(
-					Effect.mapError(
-						(cause) =>
-							new BuildingInvalid({
-								message: "Could not load building item defaults.",
-								cause,
-							}),
-					),
+					Effect.mapError((cause) => new BuildingInvalid("items", cause)),
 				)
 			: undefined;
 		// Collect the shared engine's progression consequences, then validate and
@@ -300,7 +261,7 @@ export const prepareBuildingUpgrade = Effect.fn("Buildings.prepareUpgrade")(
 		for (const name of built)
 			yield* addString(document.SaveGame, "constructedBuildings", name);
 		for (const key of mail) yield* sendMail(document, key);
-		for (const farmer of yield* progressionFarmers(document)) {
+		for (const farmer of yield* buildingFarmers(document)) {
 			for (const id of topics) yield* topic(farmer, id);
 		}
 		return { warnings, construction };
@@ -316,6 +277,7 @@ export const upgradeBuilding = Effect.fn("Buildings.upgrade")(function* (
 		inventory.upgradeBuilding(buildingId, target),
 	).pipe(
 		withReviewMetadata({
+			description: { kind: "building-edit", edit: { kind: "upgrade", target } },
 			label: `Change building to ${target}`,
 			tags: ["buildings", "buildings:tier", `building:${buildingId}`],
 		}),
@@ -335,7 +297,7 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 		typeof name !== "string" ||
 		typeof farmerId !== "string"
 	)
-		return yield* invalid("Choose a building, animal, name and owner.");
+		return yield* invalid("adoption");
 	const draft = yield* TransactionDraft,
 		snapshot = yield* draft.read,
 		document = snapshot.state.document;
@@ -351,11 +313,9 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 		building.raw.$type === "$unknown" ||
 		!building.interior ||
 		!view ||
-		(view.adoptionReason ?? "") !== ""
+		view.adoptionReason !== undefined
 	)
-		return yield* invalid(
-			view?.adoptionReason ?? "This animal cannot be adopted here.",
-		);
+		return yield* invalid(view?.adoptionReason ?? "housing");
 
 	// Match the same house and tier rules as the picker before constructing a
 	// record. Keep the checked row for the saved type and housing fields.
@@ -367,26 +327,20 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 	).find((row) => row.type === type);
 	const data = catalog.get(type);
 	if (!data || option?.allowed !== true)
-		return yield* invalid(
-			option?.reason ?? "This animal cannot be adopted here.",
-		);
+		return yield* invalid(option?.reason ?? "housing");
 
 	const trimmed = name.trim();
 	if (
 		!(trimmed !== "") ||
 		graph.animals.some((row) => row.raw?.name === trimmed)
 	)
-		return yield* invalid(
-			trimmed !== ""
-				? "Another animal already has this name."
-				: "The animal needs a name.",
-		);
-	const owners = (yield* progressionFarmers(document)).filter(
+		return yield* invalid(trimmed !== "" ? "duplicate" : "empty");
+	const owners = (yield* buildingFarmers(document)).filter(
 		(owner) => owner.UniqueMultiplayerID?.toString() === farmerId,
 	);
 	const owner = owners.length === 1 ? owners[0] : undefined;
 	if (!owner || long(owner.UniqueMultiplayerID) === undefined)
-		return yield* invalid("Choose an owner with a unique saved player ID.");
+		return yield* invalid("owner");
 	// Reserve every live and resident ID, including absent/outside animals, so
 	// the new 64-bit key cannot collide with a home list that outlives its record.
 	const taken = new Set(
@@ -398,7 +352,7 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 		for (const id of residents(row.interior).ids) taken.add(id);
 	const game = document.SaveGame;
 	if (game.latestID !== undefined && long(game.latestID) === undefined)
-		return yield* invalid("The saved animal ID sequence is unsupported.");
+		return yield* invalid("sequence");
 	const id = newAnimalId(farmerId, { latestId: long(game.latestID), taken });
 	const raw = createFarmAnimal(data, trimmed, farmerId, id),
 		interior = building.interior;
@@ -412,11 +366,15 @@ export const adoptAnimal = Effect.fn("Buildings.adopt")(function* (
 	interior.animalsThatLiveHere = [...home.ids.map(BigInt), BigInt(id)];
 	building.raw.currentOccupants = dictionary.entries.length + 1;
 	game.latestID = BigInt(id);
-	for (const farmer of yield* progressionFarmers(document)) {
+	for (const farmer of yield* buildingFarmers(document)) {
 		yield* topic(farmer, purchasedAnimalTopic(type));
 	}
 	yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: {
+				kind: "building-edit",
+				edit: { kind: "adopt", name: trimmed, type },
+			},
 			label: `Adopt ${trimmed} the ${type}`,
 			tags: ["buildings", "animals:adopt", `building:${buildingId}`],
 		}),
@@ -441,10 +399,14 @@ export const setGreenhouseRepaired = Effect.fn("Buildings.greenhouse")(
 			farms.length !== 1 ||
 			!isKnownLocation(farms[0])
 		)
-			return yield* invalid("The saved Greenhouse flag is unsupported.");
+			return yield* invalid("greenhouse");
 		farms[0].greenhouseUnlocked = value;
 		yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(
 			withReviewMetadata({
+				description: {
+					kind: "building-edit",
+					edit: { kind: "greenhouse", value },
+				},
 				label: value ? "Repair Greenhouse" : "Unrepair Greenhouse",
 				tags: ["buildings", "greenhouse"],
 			}),

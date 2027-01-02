@@ -24,5 +24,7 @@
 	"js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
 	"js/ts.tsdk.promptToUseWorkspaceVersion": true,
 	"oxc.path.tsgolint": "./node_modules/.bin/tsgolint",
-	"npm.scriptRunner": "vp"
+	"npm.scriptRunner": "vp",
+	// Oxc conflicts with rsvelte, rsvelte bundles Oxc today, so just disable it.
+	"oxc.enable": false
 }

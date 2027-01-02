@@ -101,7 +101,6 @@ export function rollIridiumSpur(rng: DotNetRandom): IridiumSpurStats {
 export type QuiverType = "normal" | "rapid" | "heavy" | "perfect";
 
 export interface QuiverRange {
-	label: string;
 	/** Lowest/highest min damage (max damage is always min + 5) */
 	minDamage: [number, number];
 	/** Fastest/slowest seconds between shots */
@@ -111,25 +110,21 @@ export interface QuiverRange {
 
 export const QUIVER_TYPES = {
 	normal: {
-		label: "Normal",
 		minDamage: [13, 28],
 		delay: [1.1, 2.1],
 		delayStep: 0.1,
 	},
 	rapid: {
-		label: "Rapid",
 		minDamage: [8, 12],
 		delay: [0.6, 0.7],
 		delayStep: 0.01,
 	},
 	heavy: {
-		label: "Heavy",
 		minDamage: [23, 38],
 		delay: [1.5, 2.0],
 		delayStep: 0.1,
 	},
 	perfect: {
-		label: "Perfect",
 		minDamage: [30, 30],
 		delay: [0.9, 0.9],
 		delayStep: 0.1,
@@ -172,17 +167,8 @@ export function rollMagicQuiver(rng: DotNetRandom): MagicQuiverStats {
 	return { type, minDamage, maxDamage: minDamage + 5, delay };
 }
 
-export const FROG_VARIANTS = [
-	"Green",
-	"Brown",
-	"Blue-Green",
-	"Blue",
-	"Red",
-	"Yellow",
-	"Void",
-	"Prismatic",
-] as const;
-
+// The save and random roll use these numeric variant IDs. Captions live in the inspector.
+export const FROG_VARIANTS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 export interface FrogEggStats {
 	/** Index into FROG_VARIANTS */
 	variant: number;

@@ -1,0 +1,758 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "Stats and upgrades"
+msgstr "Stats and upgrades"
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "<0/> Stats and upgrades"
+msgstr "<0/> Stats and upgrades"
+
+#. 0: fields.houseLevel ?? "—"
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "House level {0}"
+msgstr "House level {0}"
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "To shrink a backpack, empty its last slots on Inventory first."
+msgstr "To shrink a backpack, empty its last slots on Inventory first."
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "Stop Robin's current upgrade without a refund."
+msgstr "Stop Robin's current upgrade without a refund."
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "One house upgrade day finishes after the next sleep; the game moves furniture. Cancelling does not refund the purchase. Farmhands must play for their timer to advance."
+msgstr "One house upgrade day finishes after the next sleep; the game moves furniture. Cancelling does not refund the purchase. Farmhands must play for their timer to advance."
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "Clint's tool timer: 0 means ready to collect. Trash can levels 0–4 reclaim 0–60% of the sale price."
+msgstr "Clint's tool timer: 0 means ready to collect. Trash can levels 0–4 reclaim 0–60% of the sale price."
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "Mine floors 1–120 are the Mines; 121 onward is Skull Cavern."
+msgstr "Mine floors 1–120 are the Mines; 121 onward is Skull Cavern."
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "About upgrades and mine progress"
+msgstr "About upgrades and mine progress"
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "Wallet"
+msgstr "Wallet"
+
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "<0/> Wallet"
+msgstr "<0/> Wallet"
+
+#. 0: collected; 1: fields.wallet.length
+#: src/lib/editor/character/CharacterDetails.svelte
+msgid "{0} / {1} collected"
+msgstr "{0} / {1} collected"
+
+#: src/lib/editor/character/CharacterPanel.svelte
+#: src/lib/editor/character/i18n/history.svelte.ts
+msgid "Character"
+msgstr "Character"
+
+#: src/lib/editor/character/CharacterPanel.svelte
+msgid "Character views"
+msgstr "Character views"
+
+#: src/lib/editor/character/CharacterPanel.svelte
+msgid "Profile & appearance"
+msgstr "Profile & appearance"
+
+#: src/lib/editor/character/CharacterPanel.svelte
+msgid "Skills & progression"
+msgstr "Skills & progression"
+
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "Character unavailable"
+msgstr "Character unavailable"
+
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "No supported farmer is available."
+msgstr "No supported farmer is available."
+
+#. 0: skill.label
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "{0} skill"
+msgstr "{0} skill"
+
+#. 0: skill.label; 1: skill.level ?? "—"
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "{0} level {1} of 10"
+msgstr "{0} level {1} of 10"
+
+#. 0: skill.label
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "{0} professions"
+msgstr "{0} professions"
+
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "Level 10"
+msgstr "Level 10"
+
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "Level 5"
+msgstr "Level 5"
+
+#: src/lib/editor/character/CharacterProgression.svelte
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "Mastery"
+msgstr "Mastery"
+
+#. 0: character.mastery.level ?? "—"
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "Level {0} / 5"
+msgstr "Level {0} / 5"
+
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "Mastery XP is earned after every skill reaches level 10. Claims are made in the Mastery Cave."
+msgstr "Mastery XP is earned after every skill reaches level 10. Claims are made in the Mastery Cave."
+
+#. 0: character.mastery.minXp.toLocaleString()
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "Keep at least {0} XP for existing claims."
+msgstr "Keep at least {0} XP for existing claims."
+
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "No mastery claims recorded."
+msgstr "No mastery claims recorded."
+
+#. 0: character.mastery.spent; 1: character.mastery.minXp ? `Keep at least ${character.mastery.minXp.toLocaleString()} XP for existing claims.` \\: "No mastery claims recorded."
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "{0} claimed. {1}"
+msgstr "{0} claimed. {1}"
+
+#: src/lib/editor/character/CharacterProgression.svelte
+msgid "Skills & professions"
+msgstr "Skills & professions"
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This saved value is missing, malformed, or ambiguous."
+msgstr "This saved value is missing, malformed, or ambiguous."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "The house is fully upgraded."
+msgstr "The house is fully upgraded."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "The house upgrade level is unsupported."
+msgstr "The house upgrade level is unsupported."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "No supported tool is being upgraded by Clint."
+msgstr "No supported tool is being upgraded by Clint."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Collect the trash can from Clint before changing its level."
+msgstr "Collect the trash can from Clint before changing its level."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This farmer's saved mail flags are unsupported."
+msgstr "This farmer's saved mail flags are unsupported."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This backpack has an unsupported saved capacity."
+msgstr "This backpack has an unsupported saved capacity."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This farmer does not have an unambiguous saved identifier."
+msgstr "This farmer does not have an unambiguous saved identifier."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This skill's saved experience is missing or unsupported."
+msgstr "This skill's saved experience is missing or unsupported."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This farmer's saved professions cannot be edited safely."
+msgstr "This farmer's saved professions cannot be edited safely."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This farmer's mastery stats are missing, malformed, or ambiguous."
+msgstr "This farmer's mastery stats are missing, malformed, or ambiguous."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose valid character settings."
+msgstr "Choose valid character settings."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose a valid character edit."
+msgstr "Choose a valid character edit."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose 12, 24 or 36 backpack slots."
+msgstr "Choose 12, 24 or 36 backpack slots."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose an unambiguous farmer."
+msgstr "Choose an unambiguous farmer."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose a valid upgrade or stat value."
+msgstr "Choose a valid upgrade or stat value."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This saved value is unavailable."
+msgstr "This saved value is unavailable."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose a numeric value."
+msgstr "Choose a numeric value."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose a supported character field."
+msgstr "Choose a supported character field."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose a farmer with an unambiguous saved identifier."
+msgstr "Choose a farmer with an unambiguous saved identifier."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose a supported skill."
+msgstr "Choose a supported skill."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This skill's saved experience cannot be edited safely."
+msgstr "This skill's saved experience cannot be edited safely."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose a level from 0 to 10."
+msgstr "Choose a level from 0 to 10."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "Choose a supported profession."
+msgstr "Choose a supported profession."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This farmer's mastery stats cannot be edited safely."
+msgstr "This farmer's mastery stats cannot be edited safely."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This farmer's mastery stats are unavailable."
+msgstr "This farmer's mastery stats are unavailable."
+
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "This mastery stat is malformed."
+msgstr "This mastery stat is malformed."
+
+#. 0: error.spent; 1: error.minimum
+#: src/lib/editor/character/i18n/errors.svelte.ts
+msgid "{0} claimed masteries require at least {1} Mastery XP."
+msgstr "{0} claimed masteries require at least {1} Mastery XP."
+
+#: src/lib/editor/character/i18n/history.svelte.ts
+msgid "Yes"
+msgstr "Yes"
+
+#: src/lib/editor/character/i18n/history.svelte.ts
+msgid "No"
+msgstr "No"
+
+#: src/lib/editor/character/i18n/history.svelte.ts
+msgctxt "No professions"
+msgid "None"
+msgstr "None"
+
+#. 0: value
+#: src/lib/editor/character/i18n/history.svelte.ts
+msgid "Resize backpack to {0} slots"
+msgstr "Resize backpack to {0} slots"
+
+#. 0: caption
+#: src/lib/editor/character/i18n/history.svelte.ts
+msgid "Enable {0}"
+msgstr "Enable {0}"
+
+#. 0: caption
+#: src/lib/editor/character/i18n/history.svelte.ts
+msgctxt "Remove profession or wallet unlock"
+msgid "Remove {0}"
+msgstr "Remove {0}"
+
+#. 0: caption; 1: amount
+#: src/lib/editor/character/i18n/history.svelte.ts
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#. 0: farmer; 1: caption; 2: amount
+#: src/lib/editor/character/i18n/history.svelte.ts
+msgid "{0} · {1}: {2}"
+msgstr "{0} · {1}: {2}"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Rancher"
+msgstr "Rancher"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Animal products sell for more."
+msgstr "Animal products sell for more."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Tiller"
+msgstr "Tiller"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Crops sell for more."
+msgstr "Crops sell for more."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Coopmaster"
+msgstr "Coopmaster"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Befriend coop animals faster; incubate eggs faster."
+msgstr "Befriend coop animals faster; incubate eggs faster."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Shepherd"
+msgstr "Shepherd"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Befriend barn animals faster; sheep grow wool faster."
+msgstr "Befriend barn animals faster; sheep grow wool faster."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Artisan"
+msgstr "Artisan"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Artisan goods sell for more."
+msgstr "Artisan goods sell for more."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Agriculturist"
+msgstr "Agriculturist"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Crops grow faster."
+msgstr "Crops grow faster."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Fisher"
+msgstr "Fisher"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Fish sell for more."
+msgstr "Fish sell for more."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Trapper"
+msgstr "Trapper"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Crab pots cost fewer resources to craft."
+msgstr "Crab pots cost fewer resources to craft."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Angler"
+msgstr "Angler"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Pirate"
+msgstr "Pirate"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Find more treasure while fishing."
+msgstr "Find more treasure while fishing."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Mariner"
+msgstr "Mariner"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Crab pots no longer catch trash."
+msgstr "Crab pots no longer catch trash."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Luremaster"
+msgstr "Luremaster"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Crab pots no longer need bait."
+msgstr "Crab pots no longer need bait."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Forester"
+msgstr "Forester"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Trees yield more wood."
+msgstr "Trees yield more wood."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Gatherer"
+msgstr "Gatherer"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Chance to collect double forage."
+msgstr "Chance to collect double forage."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Lumberjack"
+msgstr "Lumberjack"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "All trees can drop hardwood."
+msgstr "All trees can drop hardwood."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Tapper"
+msgstr "Tapper"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Syrups sell for more."
+msgstr "Syrups sell for more."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Botanist"
+msgstr "Botanist"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Foraged items have the highest quality."
+msgstr "Foraged items have the highest quality."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Tracker"
+msgstr "Tracker"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Reveals nearby forage locations."
+msgstr "Reveals nearby forage locations."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Miner"
+msgstr "Miner"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Ore veins yield extra ore."
+msgstr "Ore veins yield extra ore."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Geologist"
+msgstr "Geologist"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Chance for gems to appear in pairs."
+msgstr "Chance for gems to appear in pairs."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Blacksmith"
+msgstr "Blacksmith"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Metal bars sell for more."
+msgstr "Metal bars sell for more."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Prospector"
+msgstr "Prospector"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Find more coal."
+msgstr "Find more coal."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Excavator"
+msgstr "Excavator"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Find more geodes."
+msgstr "Find more geodes."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Gemologist"
+msgstr "Gemologist"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Gems sell for more."
+msgstr "Gems sell for more."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Fighter"
+msgstr "Fighter"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Deal more damage and gain health."
+msgstr "Deal more damage and gain health."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Scout"
+msgstr "Scout"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Critical strikes happen more often."
+msgstr "Critical strikes happen more often."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Brute"
+msgstr "Brute"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Deal more damage."
+msgstr "Deal more damage."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Defender"
+msgstr "Defender"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Gain more health."
+msgstr "Gain more health."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Acrobat"
+msgstr "Acrobat"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Special moves recharge faster."
+msgstr "Special moves recharge faster."
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill profession"
+msgid "Desperado"
+msgstr "Desperado"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Critical strikes deal more damage."
+msgstr "Critical strikes deal more damage."
+
+#. 0: id
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "Unknown profession {0}"
+msgstr "Unknown profession {0}"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill"
+msgid "Farming"
+msgstr "Farming"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill"
+msgid "Fishing"
+msgstr "Fishing"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill"
+msgid "Foraging"
+msgstr "Foraging"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill"
+msgid "Mining"
+msgstr "Mining"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Skill"
+msgid "Combat"
+msgstr "Combat"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Current funds"
+msgstr "Current funds"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Lifetime earnings"
+msgstr "Lifetime earnings"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Maximum health"
+msgstr "Maximum health"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Maximum stamina"
+msgstr "Maximum stamina"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Qi Gems"
+msgstr "Qi Gems"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Qi Coins"
+msgstr "Qi Coins"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Hay (shared farm)"
+msgstr "Hay (shared farm)"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Golden Walnuts (shared)"
+msgstr "Golden Walnuts (shared)"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Deepest mine (host)"
+msgstr "Deepest mine (host)"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "House upgrade days"
+msgstr "House upgrade days"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Tool upgrade days"
+msgstr "Tool upgrade days"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Trash can level"
+msgstr "Trash can level"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Dwarvish Translation Guide"
+msgstr "Dwarvish Translation Guide"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Rusty Key"
+msgstr "Rusty Key"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Club Card"
+msgstr "Club Card"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Special Charm"
+msgstr "Special Charm"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Skull Key"
+msgstr "Skull Key"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Magnifying Glass"
+msgstr "Magnifying Glass"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Dark Talisman"
+msgstr "Dark Talisman"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Magic Ink"
+msgstr "Magic Ink"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Town Key"
+msgstr "Town Key"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Gold"
+msgstr "Gold"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Backpack slots"
+msgstr "Backpack slots"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "House level"
+msgstr "House level"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Professions"
+msgstr "Professions"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Mastery experience"
+msgstr "Mastery experience"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Mastery levels spent"
+msgstr "Mastery levels spent"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Backpack capacity"
+msgstr "Backpack capacity"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Cancel house upgrade"
+msgstr "Cancel house upgrade"
+
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgctxt "Character field"
+msgid "Mastery XP"
+msgstr "Mastery XP"
+
+#. 0: caption
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "{0} level"
+msgstr "{0} level"
+
+#. 0: caption
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "{0} experience"
+msgstr "{0} experience"
+
+#. 0: caption
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "{0} XP"
+msgstr "{0} XP"
+
+#. 0: size
+#: src/lib/editor/character/i18n/labels.svelte.ts
+msgid "{0} slots"
+msgstr "{0} slots"

@@ -7,6 +7,11 @@ internal static class CatalogTests
 {
     public static void Run()
     {
+        CheckLocalizedItemText();
+        CheckLocationNames();
+        CheckBuildingText();
+        CheckProgressText();
+        CheckQuestText();
         // These small input/output cases were captured from the original focused
         // TypeScript tests before removing that implementation. They exercise the
         // C# code directly, without requiring copyrighted game data or a display.
@@ -65,6 +70,144 @@ internal static class CatalogTests
                 throw new Exception($"{test["name"]} ({test["op"]}): expected {test["expected"]}, got {actual}. {failure}");
         }
         Console.WriteLine($"Passed: {cases.Count} catalog regression cases");
+    }
+
+    private static void CheckLocalizedItemText()
+    {
+        // A flavored row contains the ingredient token and the product description.
+        // Give the ingredient its own grammar so a generic or untranslated name fails.
+        var root = Directory.CreateTempSubdirectory("item-text-");
+        try
+        {
+            var strings = root.CreateSubdirectory("Strings");
+            File.WriteAllText(Path.Combine(strings.FullName, "Objects.json"),
+                """{"Fruit":"Apple","Wine_Flavored_Name":"{0} wine","Drink":"Made with {1}."}""");
+            File.WriteAllText(Path.Combine(strings.FullName, "Objects.fr-FR.json"),
+                """{"Fruit":"Abricot","Wine_Flavored_Name":"Vin de {1}","Wine_Flavored_(O)8_Name":"Vin d’{1}","Drink":"Avec {1}."}""");
+            // A third installed language must produce both item files without
+            // an editor registration or a new branch in the exporter.
+            File.WriteAllText(Path.Combine(strings.FullName, "Objects.de-DE.json"),
+                """{"Fruit":"Apfel","Wine_Flavored_Name":"{0}wein","Drink":"Mit {0}."}""");
+            var wine = Object(("_type", "Object"), ("_key", "348"), ("name", "Example wine"),
+                ("unpreservedItemId", "8"), ("displayName", @"[LocalizedText Strings\Objects:Fruit]"),
+                ("description", @"[LocalizedText Strings\Objects:Drink]"));
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteItemText([wine], word => word);
+            string Lookup(string file) => Text(JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, file + ".json")))["Object\t348\tExample wine"]);
+            if (Lookup("item-names-en") != "Apple wine" || Lookup("item-names-fr") != "Vin d’abricot"
+                || Lookup("item-names-de") != "Apfelwein" || Lookup("item-descriptions-de") != "Mit Apfel."
+                || Lookup("item-descriptions-fr") != "Avec abricot." || Lookup("item-descriptions-en") != "Made with apple.")
+                throw new Exception("Localized artisan text must retain the same lookup identity in each language.");
+        }
+        finally { root.Delete(true); }
+    }
+
+    private static void CheckQuestText()
+    {
+        var root = Directory.CreateTempSubdirectory("quest-text-");
+        try
+        {
+            var strings = root.CreateSubdirectory("Strings");
+            var data = root.CreateSubdirectory("Data");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.fr-FR.json"), "{}");
+            File.WriteAllText(Path.Combine(data.FullName, "Quests.fr-FR.json"),
+                """{"1":"Basic/Titre/Récit/But/condition/-1/20/Prime/false","2":"Incomplete"}""");
+            File.WriteAllText(Path.Combine(strings.FullName, "SpecialOrderStrings.fr-FR.json"),
+                """{"Name":"Défi","Detail":"Texte","Task":"Livrer [Item]","Item":"du bois"}""");
+            // A missing token affects only its own order. The remaining order
+            // keeps its key and resolves nested text in objective order.
+            var orders = JObject.Parse("""
+                {"A":{"OrderType":"Qi","Name":"[Name]","Text":"[Detail]","Objectives":[{"Text":"[Task]"}]},
+                 "B":{"OrderType":"Qi","Name":"[Missing]","Text":"[Detail]","Objectives":[]}}
+                """);
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteQuestText(orders);
+            JObject Read(string key) => JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, key + "-text-fr.json")));
+            if (!JToken.DeepEquals(Read("quest"), JObject.Parse(
+                    """{"1":{"title":"Titre","description":"Récit","objective":"But","rewardDescription":"Prime"}}""")) ||
+                !JToken.DeepEquals(Read("qi"), JObject.Parse(
+                    """{"A":{"name":"Défi","description":"Texte","objectives":["Livrer du bois"]}}""")))
+                throw new Exception("Quest translations must contain only resolved display fields under the original keys.");
+        }
+        finally { root.Delete(true); }
+    }
+
+    private static void CheckProgressText()
+    {
+        var root = Directory.CreateTempSubdirectory("progress-text-");
+        try
+        {
+            // A partial installation should still yield both kinds of bundle
+            // title and leave malformed records to the English fallback.
+            var strings = root.CreateSubdirectory("Strings");
+            var data = root.CreateSubdirectory("Data");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.fr-FR.json"), "{}");
+            File.WriteAllText(Path.Combine(strings.FullName, "BundleNames.fr-FR.json"),
+                """{"Rare":"Rarement"}""");
+            File.WriteAllText(Path.Combine(data.FullName, "Bundles.fr-FR.json"),
+                """{"Room/0":"Spring//////Printemps","Room/1":"Unknown///"}""");
+            File.WriteAllText(Path.Combine(data.FullName, "Achievements.fr-FR.json"),
+                """{"5":"Titre (10)^Description^false","6":"Incomplete"}""");
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteProgressText();
+            JObject Read(string key) => JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, key + "-fr.json")));
+            if (!JToken.DeepEquals(Read("achievement-text"), Object(("5", Object(("name", "Titre"), ("description", "Description"))))) ||
+                !JToken.DeepEquals(Read("bundle-names"), Object(("Spring", "Printemps"), ("Rare", "Rarement"))))
+                throw new Exception("Progress text must preserve game keys and omit incomplete translations.");
+        }
+        finally { root.Delete(true); }
+    }
+
+    private static void CheckBuildingText()
+    {
+        var root = Directory.CreateTempSubdirectory("building-text-");
+        try
+        {
+            var strings = root.CreateSubdirectory("Strings");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.fr-FR.json"), "{}");
+            File.WriteAllText(Path.Combine(strings.FullName, "Buildings.fr-FR.json"),
+                """{"Name":"Grange","Detail":"Capacité : {0}","Cow":"Vache blanche"}""");
+            // Missing labels and unbound parameters fall back independently.
+            var buildings = Object(
+                ("Barn", Object(("Name", @"[LocalizedText Strings\Buildings:Name]"),
+                    ("Description", @"[LocalizedText Strings\Buildings:Detail 4]"))),
+                ("Custom", Object(("Name", @"[LocalizedText Strings\Buildings:Missing]"),
+                    ("Description", @"[LocalizedText Strings\Buildings:Detail]"))));
+            var animals = Object(("White Cow", Object(("DisplayName", @"[LocalizedText Strings\Buildings:Cow]"))));
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteBuildingText(buildings, animals);
+            var actual = JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, "building-text-fr.json")));
+            var expected = Object(("buildings", Object(("Barn", "Grange"))),
+                ("descriptions", Object(("Barn", "Capacité : 4"))), ("animals", Object(("White Cow", "Vache blanche"))));
+            if (!JToken.DeepEquals(actual, expected))
+                throw new Exception("Building text must preserve type keys and omit unresolved tokens.");
+        }
+        finally { root.Delete(true); }
+    }
+
+    private static void CheckLocationNames()
+    {
+        // Test language discovery with no item tables. Missing text must stay
+        // absent in French so a caller can choose its own fallback.
+        var root = Directory.CreateTempSubdirectory("location-names-");
+        try
+        {
+            var strings = root.CreateSubdirectory("Strings");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.json"),
+                """{"Town":"Town","Shop":"Shop","Name":"{0} Farm"}""");
+            File.WriteAllText(Path.Combine(strings.FullName, "StringsFromCSFiles.fr-FR.json"),
+                """{"Town":"Ville ","Name":"Ferme {0}"}""");
+            File.WriteAllText(Path.Combine(strings.FullName, "WorldMap.fr-FR.json"),
+                """{"GingerIsland_East_JungleHut":"Hutte"}""");
+            var locations = Object(
+                ("Town", Object(("DisplayName", @"[LocalizedText Strings\StringsFromCSFiles:Town]"))),
+                ("SeedShop", Object(("DisplayName", @"[LocalizedText Strings\StringsFromCSFiles:Shop]"))),
+                ("Farm_Standard", Object(("DisplayName", @"[LocalizedText Strings\StringsFromCSFiles:Name]"))),
+                ("FarmHouse", new JObject()));
+            new CatalogGenerator(root.FullName, root.FullName, root.FullName).WriteLocationNames(locations);
+            JObject ReadNames(string language) =>
+                JObject.Parse(File.ReadAllText(Path.Combine(root.FullName, $"location-names-{language}.json")));
+            if (!JToken.DeepEquals(ReadNames("en"), Object(("Town", "Town"), ("SeedShop", "Shop"))) ||
+                !JToken.DeepEquals(ReadNames("fr"), Object(("Town", "Ville"), ("IslandHut", "Hutte"))))
+                throw new Exception("Location labels must keep vanilla IDs and omit unresolved or dynamic text.");
+        }
+        finally { root.Delete(true); }
     }
 
     private static bool ValidateItemCatalog(JArray args)

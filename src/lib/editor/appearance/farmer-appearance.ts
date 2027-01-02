@@ -1,6 +1,6 @@
-import { Data, Effect } from "effect";
+import { Data } from "effect";
 
-import { ResourceRequest } from "$lib/shared/resource-request.ts";
+import { CommandResource } from "$lib/shared/command-resource.ts";
 import type appearance from "$resources/farmer-appearance";
 
 function indexAppearance(data: typeof appearance) {
@@ -37,22 +37,14 @@ class FarmerAppearanceLoadError extends Data.TaggedError(
 	cause: unknown;
 }> {}
 
-class FarmerAppearanceResource {
-	// Style controls, portraits and numeric edits share the import and index.
-	#request = new ResourceRequest<FarmerAppearance>(() =>
+// Style controls, portraits and numeric edits share the import and index.
+export const farmerAppearanceResource = new CommandResource<
+	FarmerAppearance,
+	FarmerAppearanceLoadError
+>(
+	() =>
 		import("$resources/farmer-appearance").then(({ default: data }) =>
 			indexAppearance(data),
 		),
-	);
-
-	get promise() {
-		return this.#request.promise;
-	}
-
-	readonly load = Effect.tryPromise({
-		try: () => this.promise,
-		catch: (cause) => new FarmerAppearanceLoadError({ cause }),
-	});
-}
-
-export const farmerAppearanceResource = new FarmerAppearanceResource();
+	(cause) => new FarmerAppearanceLoadError({ cause }),
+);

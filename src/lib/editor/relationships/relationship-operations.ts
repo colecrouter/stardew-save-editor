@@ -15,7 +15,20 @@ export const POINTS_PER_HEART = 250;
 /** Expected rejection of an ambiguous target or unsupported imported relationship. */
 export class RelationshipInvalid extends Data.TaggedError(
 	"RelationshipInvalid",
-)<{ readonly message: string }> {}
+)<{
+	readonly message: string;
+	readonly problem:
+		| "invalid"
+		| "farmer"
+		| "dictionary"
+		| "add"
+		| "remove"
+		| "edit"
+		| "missing"
+		| "malformed"
+		| "gone"
+		| { readonly name: string; readonly maximum: number };
+}> {}
 const integer = (max: number) =>
 	Schema.Number.check(
 		Schema.isInt(),
@@ -66,6 +79,7 @@ export interface RelationshipView {
 }
 export interface RelationshipFarmerView {
 	farmerId: string;
+	unique: boolean;
 	name: string;
 	supported: boolean;
 	reason?: string | undefined;
@@ -162,6 +176,7 @@ function project(
 	}
 	return {
 		farmerId: farmerId(farmer) ?? "",
+		unique,
 		name: typeof farmer.name === "string" ? farmer.name : "Unnamed farmer",
 		supported: unique && data.supported,
 		reason: !unique
@@ -198,6 +213,7 @@ export const setRelationship = Effect.fn("Relationships.set")(function* (
 	const decoded = decode({ ...input });
 	if (Result.isFailure(decoded))
 		return yield* new RelationshipInvalid({
+			problem: "invalid",
 			message: "Choose a valid relationship edit.",
 		});
 	const request = decoded.success;
@@ -209,11 +225,13 @@ export const setRelationship = Effect.fn("Relationships.set")(function* (
 	const owner = matching[0];
 	if (matching.length !== 1 || !owner)
 		return yield* new RelationshipInvalid({
+			problem: "farmer",
 			message: "Choose a farmer with an unambiguous saved identifier.",
 		});
 	const view = project(owner, true);
 	if (!view.supported)
 		return yield* new RelationshipInvalid({
+			problem: "dictionary",
 			message: view.reason ?? "Relationships are unavailable.",
 		});
 	const data = dictionary(owner);
@@ -226,6 +244,7 @@ export const setRelationship = Effect.fn("Relationships.set")(function* (
 			data.entries.some((entry) => entryName(entry) === request.name)
 		)
 			return yield* new RelationshipInvalid({
+				problem: "add",
 				message: "This villager is already present or cannot be added.",
 			});
 		owner.friendshipData = [
@@ -251,6 +270,7 @@ export const setRelationship = Effect.fn("Relationships.set")(function* (
 		);
 		if (!(row?.present === true) || !row.supported)
 			return yield* new RelationshipInvalid({
+				problem: "remove",
 				message: "This relationship cannot be removed safely.",
 			});
 		// Removal is explicit and reversible through Undo. Preserve dictionary
@@ -269,10 +289,13 @@ export const setRelationship = Effect.fn("Relationships.set")(function* (
 			(request.kind === "gifts" && !row.giftsSupported)
 		)
 			return yield* new RelationshipInvalid({
+				problem:
+					row?.present === false ? "missing" : row ? "malformed" : "edit",
 				message: row?.reason ?? "This relationship cannot be edited safely.",
 			});
 		if (request.kind === "points" && request.value > row.maxPoints)
 			return yield* new RelationshipInvalid({
+				problem: { name: request.name, maximum: row.maxPoints },
 				message: `${request.name} currently supports at most ${row.maxPoints} friendship points.`,
 			});
 		const saved = friendship(
@@ -280,6 +303,7 @@ export const setRelationship = Effect.fn("Relationships.set")(function* (
 		);
 		if (!saved)
 			return yield* new RelationshipInvalid({
+				problem: "gone",
 				message: "This relationship is no longer available.",
 			});
 		const property = request.kind === "points" ? "Points" : "GiftsThisWeek";
@@ -292,6 +316,7 @@ export const setRelationship = Effect.fn("Relationships.set")(function* (
 	}
 	yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: { kind: "relationships-edit", edit: request },
 			label,
 			emphasis: "standalone",
 			tags: [

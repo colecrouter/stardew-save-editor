@@ -1,0 +1,416 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "The backup action could not be completed. Please try again."
+msgstr "The backup action could not be completed. Please try again."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Backups could not be read. Browser storage may be unavailable."
+msgstr "Backups could not be read. Browser storage may be unavailable."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "The original backup could not be downloaded. Please try again."
+msgstr "The original backup could not be downloaded. Please try again."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This backup could not be deleted. Please try again."
+msgstr "This backup could not be deleted. Please try again."
+
+#: src/lib/editor/files/BackupPanel.svelte
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Original save backups"
+msgstr "Original save backups"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "The five latest distinct originals, kept in this browser. Originals contain the file as it was opened, before any edits."
+msgstr "The five latest distinct originals, kept in this browser. Originals contain the file as it was opened, before any edits."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Refresh backups"
+msgstr "Refresh backups"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Backups unavailable"
+msgstr "Backups unavailable"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Loading backups…"
+msgstr "Loading backups…"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Your originals will appear here"
+msgstr "Your originals will appear here"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "No original backups are stored in this browser."
+msgstr "No original backups are stored in this browser."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Open a save file to keep its original here. Keep a separate copy for safekeeping."
+msgstr "Open a save file to keep its original here. Keep a separate copy for safekeeping."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Unreadable backup"
+msgstr "Unreadable backup"
+
+#. 0: name
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "{0} backup"
+msgstr "{0} backup"
+
+#. 0: new Date(backup.lastModified).toLocaleString()
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "File modified {0}"
+msgstr "File modified {0}"
+
+#. 0: (backup.size / 1024 / 1024).toLocaleString(undefined, { minimumFractionDigits\\: 2, maximumFractionDigits\\: 2, })
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "{0} MB"
+msgstr "{0} MB"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This stored entry has unsupported metadata. Its original data has been retained."
+msgstr "This stored entry has unsupported metadata. Its original data has been retained."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This backup's stored bytes could not be restored."
+msgstr "This backup's stored bytes could not be restored."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This stored entry has an unsupported archive key."
+msgstr "This stored entry has an unsupported archive key."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Open original"
+msgstr "Open original"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Download original"
+msgstr "Download original"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Delete this original backup?"
+msgstr "Delete this original backup?"
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "This removes only the selected browser backup. Download a copy first if you need to keep it. This deletion cannot be undone."
+msgstr "This removes only the selected browser backup. Download a copy first if you need to keep it. This deletion cannot be undone."
+
+#: src/lib/editor/files/BackupPanel.svelte
+msgid "Delete backup"
+msgstr "Delete backup"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Opening save…"
+msgstr "Opening save…"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "The path could not be copied. Please try again."
+msgstr "The path could not be copied. Please try again."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "The path could not be copied. Select it and copy it manually."
+msgstr "The path could not be copied. Select it and copy it manually."
+
+#. 0: copyOutcome.os
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Copied {0} save location."
+msgstr "Copied {0} save location."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Stardew Save Editor"
+msgstr "Stardew Save Editor"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Save file"
+msgstr "Save file"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Drag your save file here, or choose it below."
+msgstr "Drag your save file here, or choose it below."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Choose the main save from your farm’s folder, usually named like <0/> (not <1/> or a ZIP). Supports Stardew Valley 1.6.x saves; older versions cannot be opened."
+msgstr "Choose the main save from your farm’s folder, usually named like <0/> (not <1/> or a ZIP). Supports Stardew Valley 1.6.x saves; older versions cannot be opened."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Cancel import"
+msgstr "Cancel import"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Could not open this save"
+msgstr "Could not open this save"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Lost your save?"
+msgstr "Lost your save?"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Check Original save backups below for a copy of your old farm. If you can’t find one, start a new farm in Stardew Valley and save your game. Open that save here, then choose <0>Rebuild lost progress</0> in the editor menu."
+msgstr "Check Original save backups below for a copy of your old farm. If you can’t find one, start a new farm in Stardew Valley and save your game. Open that save here, then choose <0>Rebuild lost progress</0> in the editor menu."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Open your farm"
+msgstr "Open your farm"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Make yourself at home. Edit your farmer, tend to your inventory, or give the farm a new beginning."
+msgstr "Make yourself at home. Edit your farmer, tend to your inventory, or give the farm a new beginning."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Keep your original."
+msgstr "Keep your original."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Up to five distinct originals are backed up in this browser. Keep a separate copy too."
+msgstr "Up to five distinct originals are backed up in this browser. Keep a separate copy too."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Make it yours."
+msgstr "Make it yours."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Review your changes and use Undo as you edit."
+msgstr "Review your changes and use Undo as you edit."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Take it back to the farm."
+msgstr "Take it back to the farm."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Export, close the game, then replace the main save. Check the filename for a duplicate suffix."
+msgstr "Export, close the game, then replace the main save. Check the filename for a duplicate suffix."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Before you begin"
+msgstr "Before you begin"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Save locations & replacement guide ↗"
+msgstr "Save locations & replacement guide ↗"
+
+#. 0: location.os
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Copy {0} save location"
+msgstr "Copy {0} save location"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Copy path"
+msgstr "Copy path"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "iOS / iPadOS"
+msgstr "iOS / iPadOS"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Files → On My iPhone/iPad → Stardew Valley"
+msgstr "Files → On My iPhone/iPad → Stardew Valley"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Default save locations"
+msgstr "Default save locations"
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Copy a path, then use the Save file picker above. Platform access restrictions can vary; see the guide for details."
+msgstr "Copy a path, then use the Save file picker above. Platform access restrictions can vary; see the guide for details."
+
+#: src/lib/editor/files/UploadPanel.svelte
+msgid "Original save backups <0>Reopen or download an imported original</0>"
+msgstr "Original save backups <0>Reopen or download an imported original</0>"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The main player"
+msgstr "The main player"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "missing"
+msgstr "missing"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "unnamed"
+msgstr "unnamed"
+
+#. 0: index
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Farmhand {0}"
+msgstr "Farmhand {0}"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Not a Stardew Valley save (no <SaveGame> data)"
+msgstr "Not a Stardew Valley save (no <SaveGame> data)"
+
+#. 0: issue.version.length > 0 ? issue.version \\: labels.missing
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Unsupported game version \"{0}\""
+msgstr "Unsupported game version \"{0}\""
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Missing or invalid unique ID (uniqueIDForThisGame)"
+msgstr "Missing or invalid unique ID (uniqueIDForThisGame)"
+
+#. 0: issue.value ?? labels.missing
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The season ({0}) isn't spring, summer, fall or winter"
+msgstr "The season ({0}) isn't spring, summer, fall or winter"
+
+#. 0: issue.value
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The day of the month ({0}) isn't a number the game can read"
+msgstr "The day of the month ({0}) isn't a number the game can read"
+
+#. 0: issue.day; 1: issue.max
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The day of the month ({0}) isn't 1 to {1}"
+msgstr "The day of the month ({0}) isn't 1 to {1}"
+
+#. 0: issue.value
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The year ({0}) isn't a number the game can read"
+msgstr "The year ({0}) isn't a number the game can read"
+
+#. 0: issue.year
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The year ({0}) is less than 1"
+msgstr "The year ({0}) is less than 1"
+
+#. 0: seasonName(issue.season)
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "It's snowing in {0}, and only snows in winter"
+msgstr "It's snowing in {0}, and only snows in winter"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Missing the main player"
+msgstr "Missing the main player"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The main player has no name"
+msgstr "The main player has no name"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The farm has no name"
+msgstr "The farm has no name"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The wedding countdown points to a missing spouse friendship"
+msgstr "The wedding countdown points to a missing spouse friendship"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The farmhand list contains a nil farmer"
+msgstr "The farmhand list contains a nil farmer"
+
+#. 0: farmerName(issue.farmer); 1: issue.value
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "{0}'s money ({1}) is out of range"
+msgstr "{0}'s money ({1}) is out of range"
+
+#. 0: farmerName(issue.farmer); 1: issue.amount
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "{0}'s money ({1}) is negative"
+msgstr "{0}'s money ({1}) is negative"
+
+#. 0: farmerName(issue.farmer); 1: issue.stat ?? labels.unnamed; 2: issue.value
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "{0}'s {1} stat ({2}) is out of range"
+msgstr "{0}'s {1} stat ({2}) is out of range"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The location list contains a nil location"
+msgstr "The location list contains a nil location"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The save has no locations"
+msgstr "The save has no locations"
+
+#. 0: issue.location
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Missing the {0} location"
+msgstr "Missing the {0} location"
+
+#. 0: issue.key
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The game cannot read bundle definition \"{0}\""
+msgstr "The game cannot read bundle definition \"{0}\""
+
+#. 0: issue.id
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Multiple bundle definitions use ID {0}"
+msgstr "Multiple bundle definitions use ID {0}"
+
+#. 0: issue.key
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Bundle \"{0}\" has a pending recipe reward that can crash the game if already learned. Mark it collected in the Community Center."
+msgstr "Bundle \"{0}\" has a pending recipe reward that can crash the game if already learned. Mark it collected in the Community Center."
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The Community Center's missed-rewards chest tries to claim an empty Missing Bundle reward"
+msgstr "The Community Center's missed-rewards chest tries to claim an empty Missing Bundle reward"
+
+#. 0: issue.key
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Bundle \"{0}\" has an unreadable pending reward that may crash the game."
+msgstr "Bundle \"{0}\" has an unreadable pending reward that may crash the game."
+
+#. 0: issue.count
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "The Community Center has {0} rooms recorded; the game expects 6 or 7"
+msgstr "The Community Center has {0} rooms recorded; the game expects 6 or 7"
+
+#. 0: issue.id
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "Reward {0} has no saved bundle definition and may crash the game if missing from game defaults."
+msgstr "Reward {0} has no saved bundle definition and may crash the game if missing from game defaults."
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "1 item has a quality the game can't read"
+msgstr "1 item has a quality the game can't read"
+
+#. 0: issue.count
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "{0} items have a quality the game can't read"
+msgstr "{0} items have a quality the game can't read"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "1 item has an unusual quality (not normal, silver, gold or iridium)"
+msgstr "1 item has an unusual quality (not normal, silver, gold or iridium)"
+
+#. 0: issue.count
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "{0} items have an unusual quality (not normal, silver, gold or iridium)"
+msgstr "{0} items have an unusual quality (not normal, silver, gold or iridium)"
+
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "1 item has a stack of less than 1"
+msgstr "1 item has a stack of less than 1"
+
+#. 0: issue.count
+#: src/lib/editor/files/i18n/diagnostics.svelte.ts
+msgid "{0} items have a stack of less than 1"
+msgstr "{0} items have a stack of less than 1"
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "The save could not be processed. Please try opening it again."
+msgstr "The save could not be processed. Please try opening it again."
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "This editor supports Stardew Valley 1.6 saves."
+msgstr "This editor supports Stardew Valley 1.6 saves."
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "Choose the main farm save file, not SaveGameInfo. This file is missing required save data."
+msgstr "Choose the main farm save file, not SaveGameInfo. This file is missing required save data."
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "This file could not be read as a Stardew Valley save. Choose another file."
+msgstr "This file could not be read as a Stardew Valley save. Choose another file."
+
+#: src/lib/editor/files/i18n/import.svelte.ts
+msgid "This file is incomplete or could not be decompressed. Choose another copy of your save."
+msgstr "This file is incomplete or could not be decompressed. Choose another copy of your save."

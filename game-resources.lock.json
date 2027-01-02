@@ -1,7 +1,7 @@
 {
 	"gameVersion": "1.6.15",
 	"repository": "colecrouter/stardew-save-editor",
-	"releaseTag": "game-assets-1.6.15-r1",
+	"releaseTag": "game-assets-1.6.15-r2",
 	"filename": "game-resources.tar.gz.age",
-	"sha256": "f13c9cca8bb4c798891b85be21123682eac02ea9bdc9c3e152119b09cfdda1df"
+	"sha256": "dedf271f624539aac7102aaf8546a56120c97da7b71386f7d0503010a50f6115"
 }

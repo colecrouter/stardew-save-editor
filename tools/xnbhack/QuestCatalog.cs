@@ -40,6 +40,53 @@ internal sealed partial class CatalogGenerator
         return output[0];
     }
 
+    internal void WriteQuestText(JObject orders)
+    {
+        foreach (var (language, load) in LanguageTables("StringsFromCSFiles"))
+        {
+            if (language == "en") continue;
+            // Story translations follow the same slash-delimited format as the
+            // base definitions. Never export translated conditions or rewards.
+            var journal = new JObject();
+            foreach (var entry in Entries(load("Data/Quests") ?? new JObject()))
+            {
+                var quest = ParseQuest(entry.Key, Text(entry.Value));
+                if (quest == null) continue;
+                var text = new JObject();
+                foreach (var key in new[] { "title", "description", "objective", "rewardDescription" })
+                    if (quest[key]?.Type == JTokenType.String) text[key] = quest[key];
+                journal[entry.Key] = text;
+            }
+            Write("quest-text-" + language, journal);
+
+            // Qi uses shared order definitions with localized string tokens.
+            // Keep objective positions aligned with the original template.
+            var board = new JObject();
+            var strings = load("Strings/SpecialOrderStrings") ?? new JObject();
+            foreach (var entry in Entries(orders).Where(p => Text(p.Value!["OrderType"]) == "Qi"))
+            {
+                var order = entry.Value!;
+                var resolve = ObjectiveResolver(entry.Key, order["RandomizedElements"] as JArray, strings);
+                try
+                {
+                    board[entry.Key] = new JObject
+                    {
+                        ["name"] = resolve(Text(order["Name"])),
+                        ["description"] = resolve(Text(order["Text"])),
+                        ["objectives"] = new JArray(((JArray)order["Objectives"]!).Select(o => resolve(Text(o["Text"]))))
+                    };
+                }
+                catch (InvalidDataException)
+                {
+                    // A missing or cyclic translation must not expose a token
+                    // or prevent other orders from loading in this language.
+                    continue;
+                }
+            }
+            Write("qi-text-" + language, board);
+        }
+    }
+
     internal static JObject? ParseQuest(string id, string raw)
     {
         // The game ignores entries missing required fields or a valid reward.

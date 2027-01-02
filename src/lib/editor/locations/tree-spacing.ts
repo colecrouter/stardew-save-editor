@@ -1,5 +1,6 @@
 import type { MapTile } from "./interaction.ts";
 import type { FarmOccupancy } from "./placement.ts";
+import { growthProblem, issue } from "./problems.ts";
 
 /** Bare soil and walkable approaches reserve tiles without blocking growth. */
 export function fruitGrowthOccupancy(occupancy: FarmOccupancy): FarmOccupancy {
@@ -60,8 +61,7 @@ export function fruitSaplingClearance(occupancy: FarmOccupancy) {
 		// for growth space out to two tiles.
 		for (let y = tile.y - radius; y <= tile.y + radius; y++)
 			for (let x = tile.x - radius; x <= tile.x + radius; x++)
-				if (trunks.has(`${x},${y}`))
-					return `Fruit tree at (${x}, ${y}) needs clear ground around it to grow.`;
+				if (trunks.has(`${x},${y}`)) return growthProblem(x, y);
 		return undefined;
 	};
 }
@@ -82,6 +82,6 @@ export function matureWildTreeSpacingProblem(
 ) {
 	for (let y = tile.y - 1; y <= tile.y + 1; y++)
 		for (let x = tile.x - 1; x <= tile.x + 1; x++)
-			if (trees.has(`${x},${y}`)) return "Too close to a mature wild tree";
+			if (trees.has(`${x},${y}`)) return issue("matureTree");
 	return undefined;
 }

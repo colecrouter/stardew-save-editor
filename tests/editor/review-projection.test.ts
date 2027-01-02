@@ -32,13 +32,16 @@ it.effect(
 			expect(state.dropped).toBeGreaterThan(0);
 			expect(
 				review.groups.find((group) => group.feature === "character")?.changes,
-			).toContainEqual({
-				_tag: "FieldChanged",
-				subject: document.SaveGame.player.name,
-				label: "Gold",
-				before: original,
-				after: 30000,
-			});
+			).toEqual([
+				{
+					_tag: "FieldChanged",
+					subject: document.SaveGame.player.name,
+					label: "Gold",
+					character: { field: "gold" },
+					before: original,
+					after: 30000,
+				},
+			]);
 			expect(review.otherChanges).toEqual([]);
 			// Returning to the imported value has no export summary even while history
 			// still contains a deliberate edit and older actions have been evicted.
@@ -135,6 +138,15 @@ it.effect(
 				_tag: "EntityAdded",
 				subject: document.SaveGame.player.name,
 				label: "A new request",
+				// Keep the custom ID and title available for language switches.
+				quest: {
+					kind: "quest-edit",
+					id: "custom-review",
+					title: "A new request",
+					unknown: false,
+					untitled: false,
+					unnamed: false,
+				},
 				value: "Active",
 			});
 			expect(review.otherChanges.length).toBeGreaterThan(0);
@@ -191,6 +203,7 @@ it.effect(
 				_tag: "FieldChanged",
 				subject: "Farm",
 				label: "Farm name",
+				farmField: "name",
 				before: document.SaveGame.player.farmName,
 				after: "Changed farm",
 			});
@@ -217,13 +230,16 @@ it.effect(
 			const review = projectReview(yield* session.snapshot, testItemMetadata);
 			expect(
 				review.groups.find((group) => group.feature === "character")?.changes,
-			).toContainEqual({
-				_tag: "FieldChanged",
-				subject: "Guest",
-				label: "Gold",
-				before: 100,
-				after: 200,
-			});
+			).toEqual([
+				{
+					_tag: "FieldChanged",
+					subject: "Guest",
+					label: "Gold",
+					character: { field: "gold" },
+					before: 100,
+					after: 200,
+				},
+			]);
 		}),
 );
 

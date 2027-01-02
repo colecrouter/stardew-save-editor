@@ -1,23 +1,28 @@
 <script lang="ts">
 	import { Result } from "effect";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import BuildingSprite from "../../ui/art/BuildingSprite.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyTooltip from "../../ui/kit/StudyTooltip.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
-	import FarmerSelector from "../fields/FarmerSelector.svelte";
 
 	import "../../ui/kit/styles.css";
+	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import type { ImmediateField } from "../fields/immediate-field.ts";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
 	import { itemConstructionResource } from "../inventory/item-construction.svelte.ts";
+	import { itemDescriptionKey } from "../inventory/item-description-key.ts";
 	import {
 		type ItemMetadata,
 		itemMetadataResource,
 	} from "../inventory/item-metadata.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
-	import { describeUnplaced } from "./animal-buildings.ts";
+	import { locationName } from "../storage/i18n/labels.svelte.ts";
+	import type { UnplacedItem } from "./animal-buildings.ts";
 	import {
 		animalOptions,
 		defaultAnimalName,
@@ -31,6 +36,23 @@
 		buildingGuidanceResource,
 	} from "./building-guidance.ts";
 	import { farmAnimalsResource } from "./farm-animals.ts";
+	import {
+		buildingError,
+		buildingReason,
+	} from "./i18n/building-errors.svelte.ts";
+	import { describeUnplaced } from "./i18n/building-labels.svelte.ts";
+
+	const resources = getResources();
+
+	const {
+		buildingLabel,
+		buildingName,
+		buildingDescription,
+		animalType: typeLabel,
+	} = $derived(await resources.buildingLabels);
+
+	const itemNames = $derived(await resources.itemNames);
+	const locationNames = $derived(await resources.locationNames);
 
 	let {
 		building,
@@ -61,8 +83,10 @@
 			animalType !== appliedAnimalType ||
 			name !== undefined,
 	);
-	let error = $state("");
-	let notices = $state<string[]>([]);
+	// Keep rejected commands and placement facts intact for live translation.
+	let error = $state.raw<unknown>();
+	const title = $derived(buildingLabel(building));
+	let notices = $state.raw<UnplacedItem[]>([]);
 	const tier = $derived(target || building.name);
 	const selectedTier = $derived(
 		building.tiers.find((row) => row.name === tier),
@@ -77,16 +101,16 @@
 		if (busy || !selectedTier || selectedTier.reason || tier === building.name)
 			return;
 		busy = true;
-		error = "";
+		error = undefined;
 		notices = [];
 		try {
 			const upgradeTier = tier;
 			const result = await building.upgrade(upgradeTier);
-			if (result && Result.isFailure(result)) error = result.failure.message;
+			if (result && Result.isFailure(result)) error = result.failure;
 			if (result && Result.isSuccess(result)) {
 				// Keep placement details inline and confirm the committed tier separately.
-				notices = result.success.map(describeUnplaced);
-				onnotice(`Upgraded to ${upgradeTier}.`);
+				notices = result.success;
+				onnotice(`Upgraded to ${buildingName(upgradeTier)}.`);
 				target = "";
 			}
 		} finally {
@@ -97,16 +121,16 @@
 		event.preventDefault();
 		if (busy || type === "" || !ownerId) return;
 		busy = true;
-		error = "";
+		error = undefined;
 		notices = [];
 		try {
 			const result = await building.adopt(type, proposedName, ownerId);
-			if (result && Result.isFailure(result)) error = result.failure.message;
+			if (result && Result.isFailure(result)) error = result.failure;
 			if (result && Result.isSuccess(result)) {
 				// Keep the chosen species available for another adoption, with
 				// no unapplied changes until the user changes the form again.
 				appliedAnimalType = animalType;
-				onnotice(`Adopted ${proposedName || type}.`);
+				onnotice(`Adopted ${proposedName.trim()}.`);
 				name = undefined;
 			}
 		} finally {
@@ -115,7 +139,7 @@
 	}
 </script>
 
-<section aria-label={`${building.name} details`}>
+<section aria-label={`${title} details`}>
 	<header>
 		<div class="identity">
 			<BuildingSprite
@@ -123,8 +147,10 @@
 				size={96}
 			/>
 			<div>
-				<h2>{building.name}</h2>
-				<p class="location">{building.location}</p>
+				<h2>{title}</h2>
+				<p class="location">
+					{locationName(building.location, locationNames)}
+				</p>
 				{#if building.animalHouse}
 					<p class="capacity">
 						{building.residents} / {building.capacity ?? "?"} residents
@@ -148,64 +174,74 @@
 	</header>
 	<!-- Reference information loads independently of saved fields, tiers and
 	     residents. Material names and counts stay visible if artwork is missing. -->
-	{#await buildingGuidanceResource.promise}
-		<p role="status">Loading building guidance…</p>
-	{:then guides}
-		{@const guidance = guides.get(building.name)}
+	<ResourceView request={buildingGuidanceResource.promise}>
+		{#snippet loading()}
+			<p role="status">Loading building guidance…</p>
+		{/snippet}
+		{#snippet ready(guides)}
+			{const guidance = $derived(guides.get(building.name))}
 
-		{#if guidance?.description}
-			<p class="description">{guidance.description}</p>
-		{/if}
-
-		{#if guidance && (guidance.buildCost || guidance.buildMaterials.length)}
-			<aside
-				class="construction-cost"
-				aria-label="In-game construction cost"
-			>
-				<p>In-game construction cost</p>
-
-				{#if guidance.buildMaterials.length}
-					{#await itemMetadataResource.promise}
-						{@render materials(guidance, undefined)}
-
-						<p role="status">Loading material illustrations…</p>
-					{:then catalog}
-						{@render materials(guidance, catalog)}
-					{:catch}
-						{@render materials(guidance, undefined)}
-
-						<StudyAlert
-							tone="warning"
-							live="polite"
-							compact
-						>
-							<p>Material illustrations could not be loaded.</p>
-						</StudyAlert>
-					{/await}
-				{:else}
-					{@render materials(guidance, undefined)}
-				{/if}
-
-				<p class="reference-note">
-					Reference only. Editing does not spend gold or materials.
+			{#if guidance?.description}
+				<p class="description">
+					{buildingDescription(building.name, guidance.description)}
 				</p>
-			</aside>
-		{/if}
-	{:catch}
-		<StudyAlert
-			tone="danger"
-			live="assertive"
-			compact
-		>
-			<p>Building guidance could not be loaded.</p>
-		</StudyAlert>
-	{/await}
+			{/if}
+
+			{#if guidance && (guidance.buildCost || guidance.buildMaterials.length)}
+				<aside
+					class="construction-cost"
+					aria-label="In-game construction cost"
+				>
+					<p>In-game construction cost</p>
+
+					{#if guidance.buildMaterials.length}
+						<ResourceView request={itemMetadataResource.promise}>
+							{#snippet loading()}
+								{@render materials(guidance, undefined)}
+
+								<p role="status">Loading material illustrations…</p>
+							{/snippet}
+							{#snippet ready(catalog)}
+								{@render materials(guidance, catalog)}
+							{/snippet}
+							{#snippet rejected()}
+								{@render materials(guidance, undefined)}
+
+								<StudyAlert
+									tone="warning"
+									live="polite"
+									compact
+								>
+									<p>Material illustrations could not be loaded.</p>
+								</StudyAlert>
+							{/snippet}
+						</ResourceView>
+					{:else}
+						{@render materials(guidance, undefined)}
+					{/if}
+
+					<p class="reference-note">
+						Reference only. Editing does not spend gold or materials.
+					</p>
+				</aside>
+			{/if}
+		{/snippet}
+		{#snippet rejected()}
+			<StudyAlert
+				tone="danger"
+				live="assertive"
+				compact
+			>
+				<p>Building guidance could not be loaded.</p>
+			</StudyAlert>
+		{/snippet}
+	</ResourceView>
 	{#if building.reason}
 		<StudyAlert
 			title="Read-only building"
 			tone="warning"
 		>
-			<p>{building.reason}</p>
+			<p>{buildingReason(building.reason, buildingName)}</p>
 		</StudyAlert>
 	{/if}
 	{#if building.construction || building.upgrading}
@@ -223,7 +259,7 @@
 			tone="danger"
 			live="assertive"
 		>
-			<p>{error}</p>
+			<p>{buildingError(error, buildingName)}</p>
 		</StudyAlert>
 	{/if}
 	<!-- Report positions identify occurrences: separate failures may have identical text. -->
@@ -233,7 +269,7 @@
 			tone="warning"
 			live="polite"
 		>
-			<p>{notice}</p>
+			<p>{describeUnplaced(notice, itemNames)}</p>
 		</StudyAlert>
 	{/each}
 	{#if building.repaired !== undefined}
@@ -255,12 +291,14 @@
 					disabled={busy}
 				>
 					{#each building.tiers as row (row.name)}
+						<!-- Keep the canonical building type as the option value so upgrades
+						     and tier matching keep working when the visible label is translated. -->
 						<option
 							value={row.name}
 							disabled={!!row.reason}
-							title={row.reason}
+							title={buildingReason(row.reason, buildingName)}
 						>
-							{row.name}
+							{buildingName(row.name)}
 						</option>
 					{/each}
 				</select>
@@ -286,13 +324,17 @@
 			<!-- The selector and other building fields stay available while
 				only the selected tier's Apply action waits for defaults. -->
 			{#if needsDefaults}
-				{#await itemConstructionResource.indoorItemsPromise}
-					{@render applyTier("Loading building item defaults…")}
-				{:then}
-					{@render applyTier(undefined)}
-				{:catch}
-					{@render applyTier("Could not load building item defaults.")}
-				{/await}
+				<ResourceView request={itemConstructionResource.indoorItemsPromise}>
+					{#snippet loading()}
+						{@render applyTier("Loading building item defaults…")}
+					{/snippet}
+					{#snippet ready()}
+						{@render applyTier(undefined)}
+					{/snippet}
+					{#snippet rejected()}
+						{@render applyTier("Could not load building item defaults.")}
+					{/snippet}
+				</ResourceView>
 			{:else}
 				{@render applyTier(undefined)}
 			{/if}
@@ -308,7 +350,7 @@
 				</StudyAlert>
 			</details>
 			{#if selectedTier?.reason}
-				<p role="status">{selectedTier.reason}</p>
+				<p role="status">{buildingReason(selectedTier.reason, buildingName)}</p>
 			{/if}
 		</form>
 	{/if}
@@ -329,94 +371,110 @@
 			<summary>Adopt an animal</summary>
 
 			{#if adoptionOpen}
-				{#await farmAnimalsResource.promise}
-					<p role="status">Loading animal types…</p>
-				{:then catalog}
-					{@const options = animalOptions(
-						upgradeTiers(building.name),
-						building.name,
-						catalog,
-					)}
-					{@const option =
-						options.find((row) => row.type === animalType) ??
-						options.find((row) => row.allowed)}
-					{@const proposedName =
-						name ??
-						defaultAnimalName(option?.type ?? "Animal", new Set(takenNames))}
+				<ResourceView request={farmAnimalsResource.promise}>
+					{#snippet loading()}
+						<p role="status">Loading animal types…</p>
+					{/snippet}
+					{#snippet ready(catalog)}
+						{const options = $derived(
+							animalOptions(
+								upgradeTiers(building.name),
+								building.name,
+								catalog,
+							),
+						)}
+						{const option = $derived(
+							options.find((row) => row.type === animalType) ??
+								options.find((row) => row.allowed),
+						)}
+						{const proposedName = $derived(
+							name ??
+								defaultAnimalName(
+									option ? typeLabel(option.type) : "Animal",
+									new Set(takenNames),
+								),
+						)}
 
-					<form
-						class="study-theme"
-						onsubmit={(event) => adopt(event, option?.type ?? "", proposedName)}
-						aria-label="Adopt an animal"
-					>
-						<p>
-							Choose a resident to move into this home. New animals start
-							inside, happy and fed; no gold is deducted.
-						</p>
-						{#if building.adoptionReason}
-							<p role="status">{building.adoptionReason}</p>
-						{/if}
-						<div class="adoption-fields">
-							<label>
-								Animal type
-								<select
-									class="study-input"
-									value={option?.type ?? ""}
-									onchange={(event) => {
-										animalType = event.currentTarget.value;
-										name = undefined;
-									}}
-									disabled={busy || !!building.adoptionReason}
-								>
-									{#each options as row (row.type)}
-										<option
-											value={row.type}
-											disabled={!row.allowed}
-										>
-											{row.type}{row.reason ? ` · ${row.reason}` : ""}
-										</option>
-									{/each}
-								</select>
-							</label>
-							<label>
-								New animal name
-								<input
-									class="study-input"
-									value={proposedName}
-									oninput={(event) => {
-										name = event.currentTarget.value;
-									}}
-									disabled={busy || !!building.adoptionReason}
-									data-sentry-mask=""
-								/>
-							</label>
-							<FarmerSelector field={ownerField} />
-						</div>
-						{#if !options.length}
-							<p>This building has no known compatible animal types.</p>
-						{/if}
-						<StudyButton
-							type="submit"
-							intent="constructive"
-							variant="filled"
-							disabled={busy ||
-								!!building.adoptionReason ||
-								!option?.allowed ||
-								!ownerId ||
-								!proposedName.trim()}
+						<form
+							class="study-theme"
+							onsubmit={(event) =>
+								adopt(event, option?.type ?? "", proposedName)}
+							aria-label="Adopt an animal"
 						>
-							Adopt animal
-						</StudyButton>
-					</form>
-				{:catch}
-					<StudyAlert
-						tone="danger"
-						live="assertive"
-						compact
-					>
-						<p>Animal types could not be loaded.</p>
-					</StudyAlert>
-				{/await}
+							<p>
+								Choose a resident to move into this home. New animals start
+								inside, happy and fed; no gold is deducted.
+							</p>
+							{#if building.adoptionReason}
+								<p role="status">
+									{buildingReason(building.adoptionReason, buildingName)}
+								</p>
+							{/if}
+							<div class="adoption-fields">
+								<label>
+									Animal type
+									<select
+										class="study-input"
+										value={option?.type ?? ""}
+										onchange={(event) => {
+											animalType = event.currentTarget.value;
+											name = undefined;
+										}}
+										disabled={busy || !!building.adoptionReason}
+									>
+										{#each options as row (row.type)}
+											<option
+												value={row.type}
+												disabled={!row.allowed}
+											>
+												{row.reason
+													? `${typeLabel(row.type)} · ${buildingReason(row.reason, buildingName)}`
+													: typeLabel(row.type)}
+											</option>
+										{/each}
+									</select>
+								</label>
+								<label>
+									New animal name
+									<input
+										class="study-input"
+										value={proposedName}
+										oninput={(event) => {
+											name = event.currentTarget.value;
+										}}
+										disabled={busy || !!building.adoptionReason}
+										data-sentry-mask=""
+									/>
+								</label>
+								<FarmerSelector field={ownerField} />
+							</div>
+							{#if !options.length}
+								<p>This building has no known compatible animal types.</p>
+							{/if}
+							<StudyButton
+								type="submit"
+								intent="constructive"
+								variant="filled"
+								disabled={busy ||
+									!!building.adoptionReason ||
+									!option?.allowed ||
+									!ownerId ||
+									!proposedName.trim()}
+							>
+								Adopt animal
+							</StudyButton>
+						</form>
+					{/snippet}
+					{#snippet rejected()}
+						<StudyAlert
+							tone="danger"
+							live="assertive"
+							compact
+						>
+							<p>Animal types could not be loaded.</p>
+						</StudyAlert>
+					{/snippet}
+				</ResourceView>
 			{/if}
 		</details>
 		<div class="animals">
@@ -431,23 +489,30 @@
 	guidance: BuildingGuidance,
 	catalog: ItemMetadata | undefined,
 )}
-	{@const cost = buildingConstructionCost(guidance, catalog)}
+	{const cost = $derived(buildingConstructionCost(guidance, catalog))}
 	<div class="materials">
 		{#if cost.gold}
 			<span>{cost.gold.toLocaleString()}g</span>
 		{/if}
 
 		{#each cost.materials as material (material.name)}
+			<!-- Keep a readable fallback while metadata is pending or unavailable.
+			     The item ID distinguishes materials sharing a display name. -->
+			{const data = $derived(catalog?.byName.get(material.name))}
+			{const label = $derived(
+				(data && itemNames[itemDescriptionKey(data)]) ?? material.name,
+			)}
+
 			<StudyTooltip
 				informative
-				text={material.name}
-				aria-label={`${material.amount.toLocaleString()} ${material.name}`}
+				text={label}
+				aria-label={`${material.amount.toLocaleString()} ${label}`}
 				class="material"
 			>
 				{#if material.visual}
 					<BackpackItemVisual visual={material.visual} />
 				{:else}
-					<span>{material.name}</span>
+					<span>{label}</span>
 				{/if}
 
 				<span>{material.amount.toLocaleString()}</span>

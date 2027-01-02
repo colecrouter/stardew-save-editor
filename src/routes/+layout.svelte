@@ -4,10 +4,18 @@
 	import { beforeNavigate } from "$app/navigation";
 	import { asset, resolve } from "$app/paths";
 	import { page, updated } from "$app/state";
+	import { provideResources } from "$lib/editor/resources.svelte.ts";
+	import { activeLanguage } from "$lib/i18n/language.svelte.ts";
 
 	let { children } = $props();
 	// The editor's section routes share the root workspace layout and styling.
 	const inWorkspace = $derived(page.route.id?.startsWith("/editor/") ?? false);
+
+	// Descendants capture resource owners once and follow subsequent switches.
+	provideResources(activeLanguage);
+	$effect(() => {
+		document.documentElement.lang = activeLanguage.current;
+	});
 
 	// Signal that the initial page mounted so the static startup fallback
 	// can stop watching for errors and let the app handle later failures.
@@ -34,7 +42,7 @@
 
 <!-- GITHUB LOGO -->
 <a
-	class:v2-repository={inWorkspace}
+	class={{ "v2-repository": inWorkspace }}
 	href="https://github.com/colecrouter/stardew-save-editor"
 	aria-label="GitHub repository link"
 	target="_blank"
@@ -43,12 +51,12 @@
 	<img src={asset("img/github.svg")} alt="GitHub Logo" />
 </a>
 
-<main class:calendar-workspace={inWorkspace}>
+<main class={{ "calendar-workspace": inWorkspace }}>
 	{@render children?.()}
 </main>
 
 <!-- FOOTER -->
-<small class:v2-credits={inWorkspace}>
+<small class={{ "v2-credits": inWorkspace }}>
 	Some assets utilized belong to ConcernedApe. Used under Fair Use and not
 	affiliated with ConcernedApe or Stardew Valley
 </small>

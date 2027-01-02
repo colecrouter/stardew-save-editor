@@ -6,6 +6,7 @@ import {
 	isBlueprint,
 	parseReward,
 } from "./bundle-reward.ts";
+import { type CommunityIssue, communityIssues } from "./community-issues.ts";
 import { CCRoom, communityRooms } from "./communityCenterData.ts";
 
 export interface CommunityRequirementView {
@@ -20,10 +21,12 @@ export interface CommunityBundleView {
 	key: string;
 	id?: number | undefined;
 	room?: number | undefined;
+	unnamed?: boolean;
 	name: string;
 	/** Known vanilla seal colour; unknown colours use the UI fallback. */
 	color?: number | undefined;
 	supported: boolean;
+	problem?: CommunityIssue | undefined;
 	reason?: string | undefined;
 	completed: boolean;
 	needed: number;
@@ -38,11 +41,13 @@ export interface CommunityBundleView {
 		| undefined;
 	rewardAvailable: boolean;
 	rewardSupported: boolean;
+	rewardIssue?: CommunityIssue | undefined;
 	rewardBlockReason?: string | undefined;
 	rewardIdentified?: boolean;
 }
 export interface CommunityView {
 	supported: boolean;
+	problem?: CommunityIssue | undefined;
 	reason?: string | undefined;
 	membership?: boolean | undefined;
 	bundles: CommunityBundleView[];
@@ -130,6 +135,9 @@ function definition(key: string, value: string) {
 	return {
 		id,
 		room: room?.id,
+		unnamed:
+			nonemptyText(parts[6]) === undefined &&
+			nonemptyText(parts[0]) === undefined,
 		name: nonemptyText(parts[6]) ?? nonemptyText(parts[0]) ?? "Unknown bundle",
 		color,
 		requirements,
@@ -137,11 +145,11 @@ function definition(key: string, value: string) {
 		reward,
 		// The game indexes aliases but GetBundleRewards searches the saved
 		// key for the canonical room name. Keep existing flags clearable.
-		rewardBlockReason:
+		rewardIssue:
 			room && split[0] !== room.key
-				? "The game skips rewards under this room alias"
+				? ("alias" as const)
 				: isBlueprint(reward)
-					? "Recipe rewards can crash the game"
+					? ("recipe" as const)
 					: undefined,
 		// Imported counts can be read even when unsafe to activate.
 		rewardMalformed: Boolean(parts[1]) && (!reward || reward.quantity <= 0),
@@ -217,18 +225,22 @@ export function readCommunity(document: SaveDocument): CommunityView {
 			key,
 			id: parsed?.id,
 			room: parsed?.room,
+			unnamed: parsed.unnamed,
 			name: parsed?.name ?? "Unsupported saved bundle",
 			color: parsed?.color,
 			supported,
-			reason: supported
-				? undefined
-				: "The saved definition, identity or donation flags are unsupported or ambiguous.",
+			problem: supported ? undefined : "definition",
+			reason: supported ? undefined : communityIssues.definition,
 			requirements,
 			needed: parsed?.needed ?? 0,
 			submitted,
 			completed: supported && submitted >= (parsed?.needed ?? 0),
 			reward: parsed?.reward,
-			rewardBlockReason: parsed.rewardBlockReason,
+			rewardIssue: parsed.rewardIssue,
+			rewardBlockReason:
+				parsed.rewardIssue !== undefined
+					? communityIssues[parsed.rewardIssue]
+					: undefined,
 			// Clearing a unique flag does not require editable donation slots.
 			rewardIdentified:
 				data.supported &&
@@ -252,7 +264,8 @@ export function readCommunity(document: SaveDocument): CommunityView {
 			id,
 			name: `Unknown bundle ${id ?? "record"}`,
 			supported: false,
-			reason: "No supported saved definition was found.",
+			problem: "missing",
+			reason: communityIssues.missing,
 			requirements: [],
 			needed: 0,
 			submitted: 0,
@@ -279,9 +292,8 @@ export function readCommunity(document: SaveDocument): CommunityView {
 	});
 	return {
 		supported: data.supported,
-		reason: data.supported
-			? undefined
-			: "A unique supported Community Center location is required.",
+		problem: data.supported ? undefined : "location",
+		reason: data.supported ? undefined : communityIssues.location,
 		membership: hostMail.supported
 			? hostMail.entries.includes("JojaMember")
 			: undefined,

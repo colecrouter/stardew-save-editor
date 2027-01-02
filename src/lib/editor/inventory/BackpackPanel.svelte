@@ -3,11 +3,23 @@
 	import { useAtomValue } from "effect-atom-svelte";
 	import { onDestroy } from "svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
+	import {
+		storageOwner,
+		storageOwnerName,
+	} from "../storage/i18n/labels.svelte.ts";
 	import { createStorageDomain } from "../storage/storage-domain.ts";
+	import {
+		emptySlotLabel,
+		equipmentLabel,
+		inventoryFeedback,
+		restrictionLabel,
+	} from "./i18n/index.ts";
 	import { createInventoryDrag } from "./inventory-drag.svelte.ts";
 	import { createBackpackSelection } from "./inventory-selection.svelte.ts";
 	import { createInventorySlotActions } from "./inventory-slot-actions.svelte.ts";
@@ -15,7 +27,10 @@
 	import InventoryGrid from "./InventoryGrid.svelte";
 	import InventorySlotButton from "./InventorySlotButton.svelte";
 	import InventorySlotDetails from "./InventorySlotDetails.svelte";
+	import { displayItemName } from "./item-names.svelte.ts";
 	import ItemMetadataStatus from "./ItemMetadataStatus.svelte";
+
+	const resources = getResources();
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -33,9 +48,28 @@
 	const backpack = $derived(
 		backpacks.find((owner) => owner.ownerId === selectedFarmer.current),
 	);
-	const chests = $derived(view.current?.chests ?? []);
+	const savedChests = $derived(view.current?.chests ?? []);
+	const chests = $derived(
+		savedChests.map((owner) => storageOwner(owner, names.items, names.places)),
+	);
+
+	// Keep the catalog used to enter the query even when a save edit causes
+	// the matches to be recalculated after switching languages.
+	let chestSearchLabels = $state.raw<ReadonlyMap<string, string>>(new Map());
+	function matchingChestIds(term: string) {
+		const ids: string[] = [];
+		for (const owner of savedChests) {
+			const label = chestSearchLabels.get(owner.ownerId) ?? owner.name;
+			if (
+				owner.name.toLocaleLowerCase().includes(term) ||
+				label.toLocaleLowerCase().includes(term)
+			)
+				ids.push(owner.ownerId);
+		}
+		return new Set(ids);
+	}
 	const owners = $derived([...backpacks, ...chests]);
-	let operationError = $state("");
+	let operationError = $state.raw<{ readonly message: string }>();
 	const storage = $derived(createStorageDomain(model));
 	let organizing = $state(false);
 	async function organize(ownerId: string) {
@@ -43,11 +77,10 @@
 		// Capture the container before the user can browse elsewhere.
 		const name = owners.find((owner) => owner.ownerId === ownerId)?.name;
 		organizing = true;
-		operationError = "";
+		operationError = undefined;
 		try {
 			const result = await storage.organize(ownerId);
-			if (result && Result.isFailure(result))
-				operationError = result.failure.message;
+			if (result && Result.isFailure(result)) operationError = result.failure;
 			else if (result)
 				model.showNotice(
 					name ? `Organized ${name}.` : "Organized inventory.",
@@ -68,6 +101,7 @@
 		owners: () => owners,
 		backpack: () => backpack,
 		chests: () => chests,
+		matchingChestIds,
 		farmerId: () => selectedFarmer.current,
 		dragging: () => drag.source !== undefined,
 		root: () => inventory,
@@ -79,7 +113,7 @@
 			// Leave the possessions pane and outer page exactly where they were.
 			if (inspector) inspector.scrollTop = 0;
 			drag.clearHighlight();
-			operationError = "";
+			operationError = undefined;
 		},
 	});
 	const { selection } = navigation;
@@ -107,8 +141,8 @@
 	const actions = createInventorySlotActions(
 		() => model,
 		selection,
-		(message) => {
-			operationError = message;
+		(failure) => {
+			operationError = failure;
 		},
 		() => organizing,
 		() => drag.clearHighlight(),
@@ -129,6 +163,7 @@
 			(a, b) => equipmentOrder.indexOf(a.key) - equipmentOrder.indexOf(b.key),
 		),
 	);
+	const names = $derived(await resources.inventoryNames);
 </script>
 
 <div class="inventory-workbench">
@@ -147,8 +182,9 @@
 	</div>
 	{#if (!backpack || !backpack.supported) && chests.length === 0}
 		<p role="status">
-			{backpack?.reason ?? "No supported backpack is available."} Other save settings
-			remain available.
+			{backpack?.reason
+				? restrictionLabel(backpack.reason)
+				: "No supported backpack is available."} Other save settings remain available.
 		</p>
 	{:else}
 		<!-- The same workbench geometry serves occupied, empty and equipped slots.
@@ -171,10 +207,12 @@
 						<div class="equipment-slots">
 							{#each equipment as item (item.entityId)}
 								<div class="equipment-entry">
-									<span class="equipment-label">{item.label}</span>
+									<span class="equipment-label">
+										{equipmentLabel(item.key)}
+									</span>
 									<InventorySlotButton
 										{item}
-										label={`${item.label}: ${item.empty ? "Empty" : item.name}`}
+										label={`${equipmentLabel(item.key)}: ${item.empty ? emptySlotLabel() : displayItemName(item, names.items)}`}
 										active={selected?.entityId === item.entityId}
 										disabled={organizing || moving}
 										{drag}
@@ -210,8 +248,10 @@
 					</section>
 				{:else}
 					<p role="status">
-						{backpack?.reason ?? "No supported backpack is available."} Chest inventories
-						remain available below.
+						{backpack?.reason
+							? restrictionLabel(backpack.reason)
+							: "No supported backpack is available."} Chest inventories remain available
+						below.
 					</p>
 				{/if}
 
@@ -236,18 +276,25 @@
 					{#if chests.length}
 						<div class="chest-controls">
 							<label>
-								Find a chest
+								<span>Find a chest</span>
 								<input
 									type="search"
 									placeholder="Name or location"
-									bind:value={
-										() => navigation.query, (value) => navigation.search(value)
-									}
+									value={navigation.query}
+									oninput={(event) => {
+										chestSearchLabels = new Map(
+											savedChests.map((owner) => [
+												owner.ownerId,
+												storageOwnerName(owner, names.items, names.places),
+											]),
+										);
+										navigation.search(event.currentTarget.value);
+									}}
 								/>
 							</label>
 							{#if matchingChests.length}
 								<label>
-									Chest
+									<span>Chest</span>
 									<select
 										bind:value={
 											() => chest?.ownerId,
@@ -284,7 +331,7 @@
 									live="polite"
 									compact
 								>
-									<p>{chest.reason}</p>
+									<p>{chest.reason && restrictionLabel(chest.reason)}</p>
 								</StudyAlert>
 							{/if}
 						{:else}
@@ -313,7 +360,7 @@
 					{selected}
 					{selectedOwner}
 					{actions}
-					error={operationError}
+					error={inventoryFeedback(operationError)}
 				>
 					{#snippet fallback()}
 						<p role="status">
@@ -327,7 +374,7 @@
 						live="polite"
 						compact
 					>
-						<p>{operationError}</p>
+						<p>{inventoryFeedback(operationError)}</p>
 					</StudyAlert>
 				{/if}
 			</div>

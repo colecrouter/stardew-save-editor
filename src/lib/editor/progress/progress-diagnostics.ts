@@ -7,10 +7,10 @@ export type ProgressDiagnosticData = {
 	readonly requirements: typeof requirements;
 };
 
-class ProgressDiagnosticsResource {
-	// Both diagnostic tabs use these exports. Open them together on demand and
-	// share the result across revisions and saves.
-	#request = new ResourceRequest<ProgressDiagnosticData>(() =>
+// Both diagnostic tabs use these exports. Open them together on demand and
+// share the result across revisions and saves.
+export const progressDiagnosticsResource =
+	new ResourceRequest<ProgressDiagnosticData>(() =>
 		Promise.all([
 			import("$resources/progress"),
 			import("$resources/achievement-requirements"),
@@ -19,10 +19,3 @@ class ProgressDiagnosticsResource {
 			requirements,
 		})),
 	);
-
-	get promise() {
-		return this.#request.promise;
-	}
-}
-
-export const progressDiagnosticsResource = new ProgressDiagnosticsResource();

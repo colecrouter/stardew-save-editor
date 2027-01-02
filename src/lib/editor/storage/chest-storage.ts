@@ -1,9 +1,11 @@
 import type { T_StardewValley_Objects_Chest as Chest } from "../../../../generated/save-format/save.ts";
+import type { ChestRestriction } from "../inventory/inventory-problem.ts";
 import type { InventorySlot } from "../inventory/inventory-values.ts";
 import type { SavedObject } from "../locations/placement.ts";
 import type { Location, SaveDocument } from "../session/domain.ts";
 import { nonemptyText } from "../session/plain-data.ts";
 import { isKnownLocation } from "../session/saved-types.ts";
+import type { StorageAddress } from "./storage-address.ts";
 
 /** A reachable local storage inventory; raw references belong only to the supplied document. */
 export interface PlacedChest {
@@ -12,11 +14,14 @@ export interface PlacedChest {
 	source: "chest" | "fridge" | "machine" | "building";
 	name: string;
 	label: string;
+	// Presentation uses the structured address. The plain label and location
+	// remain available for command diagnostics and inventory snapshots.
+	address: StorageAddress;
 	location: string;
 	capacity: number;
 	container: Chest;
 	supported: boolean;
-	reason?: string;
+	reason?: ChestRestriction;
 	slots: InventorySlot[];
 	serializedLength: number;
 }
@@ -85,7 +90,7 @@ function heldObjectStorage(value: SavedObject) {
 function describe(
 	container: Chest,
 	id: string,
-	location: string,
+	parts: StorageAddress["parts"],
 	tile: string,
 	source: PlacedChest["source"],
 	labelName?: string,
@@ -107,12 +112,10 @@ function describe(
 				: special === "Enricher"
 					? 1
 					: 36;
-	let reason: string | undefined;
+	let reason: ChestRestriction | undefined;
 	// Shared inventories are stored elsewhere in the save; their local item list
 	// is not a valid transfer target. Unknown special modes are equally conservative.
-	if (special === "JunimoChest")
-		reason =
-			"Junimo Chests use a shared inventory, which is not supported yet.";
+	if (special === "JunimoChest") reason = "junimo";
 	else if (
 		special !== undefined &&
 		special !== "" &&
@@ -125,10 +128,10 @@ function describe(
 			labelName === "Enricher"
 		)
 	)
-		reason = "This special chest inventory is not supported.";
+		reason = "specialChest";
 	// A nonempty ID addresses shared storage rather than this local inventory.
 	if (container.globalInventoryId != null && container.globalInventoryId !== "")
-		reason = "This chest uses a shared or unsupported global inventory.";
+		reason = "globalChest";
 
 	// The codec already supplies nullable Item slots at every cardinality.
 	const entries = container.items ?? [];
@@ -136,20 +139,31 @@ function describe(
 		special === "Enricher" &&
 		entries.filter((item) => item != null).length > 1
 	)
-		reason = "This Enricher contains more than one fertilizer stack.";
+		reason = "enricher";
 	const supported = reason === undefined;
 	const slotCount =
 		special === "Enricher" ? capacity : Math.max(capacity, entries.length);
+	const location = parts
+		.map((part) =>
+			"custom" in part
+				? part.custom
+				: "id" in part
+					? part.id
+					: "Unknown location",
+		)
+		.join(" / ");
+	const address = { parts, name: labelName ?? name, tile };
 	return {
 		id,
 		name,
-		label: `${location} - ${labelName ?? name}${tile}`,
+		label: `${location} - ${address.name}${tile}`,
+		address,
 		source,
 		location,
 		capacity: slotCount,
 		container,
 		supported,
-		...(reason != null && reason !== "" ? { reason } : {}),
+		...(reason !== undefined ? { reason } : {}),
 		serializedLength: entries.length,
 		// Virtual nils give every empty display target an identity without writing
 		// capacity-sized arrays into a chest just because it was inspected.
@@ -188,7 +202,7 @@ export function discoverPlacedChests(
 	const add = (
 		container: Chest | null | undefined,
 		path: string,
-		location: string,
+		parts: StorageAddress["parts"],
 		source: PlacedChest["source"],
 		tile = "",
 		labelName?: string,
@@ -198,20 +212,24 @@ export function discoverPlacedChests(
 		// Targeted resolution still visits identity roots but reads item lists only
 		// for the selected owner, keeping item property edits bounded.
 		if (ownerId === undefined || ownerId === id)
-			result.push(describe(container, id, location, tile, source, labelName));
+			result.push(describe(container, id, parts, tile, source, labelName));
 	};
 	const visit = (
 		knownLocation: Location | null | undefined,
 		path: string,
-		parent?: string,
+		parent: StorageAddress["parts"] = [],
 	) => {
 		if (!isKnownLocation(knownLocation)) return;
-		const ownName =
-			nonemptyText(knownLocation.uniqueName) ??
-			nonemptyText(knownLocation.name) ??
-			"Unknown location";
-		const location =
-			parent != null && parent !== "" ? `${parent} / ${ownName}` : ownName;
+		const custom = nonemptyText(knownLocation.uniqueName);
+		const id = nonemptyText(knownLocation.name);
+		const parts: StorageAddress["parts"] = [
+			...parent,
+			custom !== undefined
+				? { custom }
+				: id !== undefined
+					? { id }
+					: { missing: "location" },
+		];
 		// Only generated house contracts define a fridge. Similarly named extension
 		// data on other locations is retained without granting storage authority.
 		if (
@@ -222,7 +240,7 @@ export function discoverPlacedChests(
 			add(
 				knownLocation.fridge,
 				`${path}.fridge`,
-				location,
+				parts,
 				"fridge",
 				"",
 				"Fridge",
@@ -243,7 +261,7 @@ export function discoverPlacedChests(
 				add(
 					storage.container,
 					objectPath + storage.suffix,
-					location,
+					parts,
 					storage.source,
 					tile,
 					"name" in storage
@@ -259,22 +277,20 @@ export function discoverPlacedChests(
 			if (!building || building.$type === "$unknown") continue;
 			const label =
 				nonemptyText(building.buildingType) ?? `Building ${index + 1}`;
+			// Building types belong to a different catalog from location IDs.
+			const buildingParts = [...parts, { custom: label }];
 			const buildingPath = `${path}.buildings.${index}`;
 			const chests = building.buildingChests ?? [];
 			for (const [chestIndex, chest] of chests.entries())
 				add(
 					chest,
 					`${buildingPath}.buildingChests.${chestIndex}`,
-					`${location} / ${label}`,
+					buildingParts,
 					"building",
 					"",
 					nonemptyText(chest?.name) ?? `Chest ${chestIndex + 1}`,
 				);
-			visit(
-				building.indoors,
-				`${buildingPath}.indoors`,
-				`${location} / ${label}`,
-			);
+			visit(building.indoors, `${buildingPath}.indoors`, buildingParts);
 		}
 	};
 	(locations ?? []).forEach((location, index) => {

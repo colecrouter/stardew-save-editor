@@ -9,6 +9,7 @@
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import type { FarmerRosterView } from "./farmer-roster-data.ts";
 	import { createFarmerRosterDomain } from "./farmer-roster-domain.ts";
+	import { rosterIssue, swapFeedback } from "./i18n/errors.svelte.ts";
 
 	let {
 		model,
@@ -22,7 +23,8 @@
 	const domain = $derived(createFarmerRosterDomain(roster, model));
 	let dragging = $state<string>();
 	let pending = $state(false);
-	let error = $state("");
+	// Preserve the failure so a visible rejection follows language changes.
+	let error = $state<{ readonly message: string }>();
 	function previewFor(farmerId: string) {
 		// Match by identity rather than slot: a promotion moves the farmer's look
 		// with their progress. Ambiguous imported identities must not pick a winner.
@@ -36,11 +38,11 @@
 	async function swap(source: string, target: string) {
 		if (pending || !domain.supported || source === target) return;
 		pending = true;
-		error = "";
+		error = undefined;
 		dragging = undefined;
 		try {
 			const result = await domain.swap(source, target);
-			if (result && Result.isFailure(result)) error = result.failure.message;
+			if (result && Result.isFailure(result)) error = result.failure;
 		} finally {
 			pending = false;
 		}
@@ -51,12 +53,12 @@
 
 <p class="intro">Your farmers, their homes, and who hosts the save.</p>
 
-{#if domain.reason}
+{#if domain.issue}
 	<StudyAlert
 		title="Farmer slots unavailable"
 		tone="warning"
 	>
-		<p>{domain.reason}</p>
+		<p>{rosterIssue(domain.issue)}</p>
 	</StudyAlert>
 {/if}
 
@@ -66,7 +68,7 @@
 		tone="danger"
 		live="assertive"
 	>
-		<p>{error}</p>
+		<p>{swapFeedback(error)}</p>
 	</StudyAlert>
 {/if}
 
@@ -76,11 +78,10 @@
 	aria-busy={pending}
 >
 	{#each domain.players as farmer, index (farmer.position)}
-		{@const preview = previewFor(farmer.farmerId)}
+		{const preview = $derived(previewFor(farmer.farmerId))}
 		<article
 			aria-label={`${farmer.name} slot`}
-			class:dragging={dragging === farmer.farmerId}
-			class:host={farmer.host}
+			class={{ dragging: dragging === farmer.farmerId, host: farmer.host }}
 		>
 			<div
 				class="drop-target"
@@ -129,7 +130,11 @@
 								class="farm-name"
 								data-sentry-mask=""
 							>
-								{farmer.farmName} Farm
+								{#if farmer.farmName !== undefined}
+									{farmer.farmName} Farm
+								{:else}
+									Unknown Farm
+								{/if}
 							</p>
 						</div>
 					</header>
@@ -137,7 +142,7 @@
 					<dl>
 						<div>
 							<dt>Home slot</dt>
-							<dd>{farmer.home}</dd>
+							<dd>{farmer.home || "Unsupported home"}</dd>
 						</div>
 						{#if farmer.played}
 							<div>
@@ -148,7 +153,9 @@
 						{#if farmer.moneyEarned !== undefined}
 							<div>
 								<dt>Lifetime earnings</dt>
-								<dd>{farmer.moneyEarned.toLocaleString()}g</dd>
+								<dd>
+									{farmer.moneyEarned.toLocaleString()}g
+								</dd>
 							</div>
 						{/if}
 					</dl>
@@ -210,9 +217,12 @@
 {#if domain.placeholders > 0}
 	<StudyAlert compact>
 		<p>
-			{domain.placeholders} unclaimed cabin {domain.placeholders === 1
-				? "placeholder stays"
-				: "placeholders stay"} in the original saved slots.
+			{#if domain.placeholders === 1}
+				1 unclaimed cabin placeholder stays in its original saved slot.
+			{:else}
+				{domain.placeholders} unclaimed cabin placeholders stay in their original
+				saved slots.
+			{/if}
 		</p>
 	</StudyAlert>
 {/if}

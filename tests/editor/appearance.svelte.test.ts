@@ -4,8 +4,10 @@ import { expect, it, vi } from "vitest";
 import { readAppearances } from "../../src/lib/editor/appearance/appearance-operations.ts";
 import { appearanceLayers as projectAppearance } from "../../src/lib/editor/appearance/appearance-preview.ts";
 import AppearanceFigure from "../../src/lib/editor/appearance/AppearanceFigure.svelte";
+import AppearancePreview from "../../src/lib/editor/appearance/AppearancePreview.svelte";
 import { farmerAppearanceResource } from "../../src/lib/editor/appearance/farmer-appearance.ts";
 import { itemMetadataResource } from "../../src/lib/editor/inventory/item-metadata.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -225,4 +227,30 @@ it("loads a shipped custom shoe palette and clears it when the portrait changes"
 	await page.rerender({ preview: appearanceLayers({ ...farmer, shoes: "7" }) });
 	const fallback = farmerAppearance.shoeColors[7]?.[3]?.slice(0, 3).join(",");
 	await waitFor(() => expect(primary()).toBe(`rgba(${fallback},1)`));
+});
+
+it("updates an existing portrait warning when the language changes", async () => {
+	// A custom hairstyle may be unavailable even when the rest of the
+	// portrait renders. Keep the same preview mounted across both languages.
+	const page = render(AppearancePreview, {
+		preview: { layers: [], gender: "female", notice: "hair" },
+	});
+	try {
+		const portrait = page.getByRole("img", {
+			name: "Character appearance preview",
+		});
+		const warning = page.getByText(
+			"This custom hairstyle cannot be previewed.",
+		);
+		await activeLanguage.activate("fr");
+		await waitFor(() => {
+			expect(warning.textContent).toContain("cette coiffure personnalisée");
+			expect(portrait.getAttribute("aria-label")).toBe(
+				"Aperçu de l’apparence du personnage",
+			);
+		});
+	} finally {
+		page.unmount();
+		await activeLanguage.activate("en");
+	}
 });

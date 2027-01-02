@@ -7,6 +7,15 @@
 		preview: AppearancePreviewView;
 	}
 	let { preview }: Props = $props();
+
+	// Preview warnings describe the projection, not a change to the save.
+	const warnings = $derived({
+		appearance: "This saved appearance cannot be previewed.",
+		skin: "This custom skin cannot be previewed.",
+		equipment:
+			"Some imported equipment cannot be previewed; clothing stand-ins may be shown.",
+		hair: "This custom hairstyle cannot be previewed.",
+	} satisfies Record<NonNullable<AppearancePreviewView["notice"]>, string>);
 </script>
 
 <div
@@ -21,7 +30,7 @@
 		tone="warning"
 		compact
 	>
-		<p>{preview.notice}</p>
+		<p>{warnings[preview.notice]}</p>
 	</StudyAlert>
 {/if}
 

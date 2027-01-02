@@ -63,12 +63,13 @@
 						<div
 							class="level-blocks"
 							role="img"
-							aria-label={`${skill.label} level ${skill.level ?? "unavailable"} of 10`}
+							aria-label={`${skill.label} level ${skill.level ?? "—"} of 10`}
 						>
 							{#each Array.from({ length: 10 }, (_, index) => index) as index (index)}
 								<span
-									class:filled={skill.level !== undefined &&
-										index < skill.level}
+									class={{
+										filled: skill.level !== undefined && index < skill.level,
+									}}
 								></span>
 							{/each}
 						</div>
@@ -137,7 +138,7 @@
 
 					<p class="hint">
 						{character.mastery.spent} claimed. {character.mastery.minXp
-							? `Keep at least ${character.mastery.minXp.toLocaleString("en-US")} XP for existing claims.`
+							? `Keep at least ${character.mastery.minXp.toLocaleString()} XP for existing claims.`
 							: "No mastery claims recorded."}
 					</p>
 				{:else}

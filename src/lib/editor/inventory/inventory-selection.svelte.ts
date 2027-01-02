@@ -127,6 +127,7 @@ export function createInventorySelection(input: SelectionInput) {
 interface BackpackSelectionInput extends SelectionInput {
 	readonly backpack: () => InventoryView | undefined;
 	readonly chests: () => readonly InventoryView[];
+	readonly matchingChestIds: (term: string) => ReadonlySet<string>;
 	readonly farmerId: () => string | undefined;
 	readonly dragging: () => boolean;
 	readonly revealFarmer: (ownerId: string) => void;
@@ -138,12 +139,13 @@ export function createBackpackSelection(input: BackpackSelectionInput) {
 	const chests = $derived(input.chests());
 	let chestQuery = $state("");
 	let chestId = $state<string>();
+	// Keep matches independent of the live display labels.
+	const term = $derived(chestQuery.trim().toLocaleLowerCase());
+	const matches = $derived(
+		term !== "" ? input.matchingChestIds(term) : undefined,
+	);
 	const matchingChests = $derived(
-		chests.filter((owner) =>
-			`${owner.name} ${owner.location ?? ""}`
-				.toLocaleLowerCase()
-				.includes(chestQuery.trim().toLocaleLowerCase()),
-		),
+		matches ? chests.filter((owner) => matches.has(owner.ownerId)) : chests,
 	);
 	const chest = $derived(
 		matchingChests.find((owner) => owner.ownerId === chestId) ??

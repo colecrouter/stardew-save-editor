@@ -1,7 +1,4 @@
-import { objectCategoryName } from "$lib/game/item-constants.ts";
-
 import type { DomainEditPort } from "../fields/field-binding.ts";
-import { inventoryQualities } from "../inventory/inventory-policy.ts";
 import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
@@ -20,6 +17,17 @@ import {
 	type CommunityIngredientEdit,
 	setCommunityRequirements,
 } from "./community-requirements.ts";
+import { communityReason } from "./i18n/errors.svelte.ts";
+import {
+	bundleItemName,
+	bundleName,
+	bundleQuality,
+	categoryName,
+	goldPrice,
+	roomCaption,
+	unknownBundle,
+	unknownItem,
+} from "./i18n/labels.svelte.ts";
 
 /** The UI receives drawing instructions and game meaning, never a saved item/proxy. */
 const itemTypes: Record<
@@ -34,6 +42,7 @@ const itemTypes: Record<
 	W: "MeleeWeapon",
 };
 function presentItem(
+	items: Readonly<Record<string, string>>,
 	catalog: ItemMetadata | undefined,
 	itemId: string,
 	quantity: number,
@@ -43,22 +52,13 @@ function presentItem(
 ) {
 	if (currency)
 		return {
-			name: `${quantity.toLocaleString()}g`,
+			name: goldPrice(quantity),
 			visual: undefined,
 			quantity,
 			quality,
 		};
 	if (/^-\d+$/.test(itemId)) {
-		const category = objectCategoryName(Number(itemId));
-		return {
-			name:
-				category != null && category !== ""
-					? `Any ${category.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()}`
-					: `Any item in category ${itemId}`,
-			visual: undefined,
-			quantity,
-			quality,
-		};
+		return { name: categoryName(itemId), visual: undefined, quantity, quality };
 	}
 
 	const item = {
@@ -83,8 +83,8 @@ function presentItem(
 	return {
 		name:
 			presentation.name === "Unknown item"
-				? `Item ${itemId}`
-				: presentation.name,
+				? unknownItem(itemId)
+				: bundleItemName(items, presentation),
 		visual: presentation.visual,
 		quantity,
 		quality,
@@ -129,6 +129,7 @@ function bundleSeal(
 	};
 }
 export function createCommunityBundle(
+	items: Readonly<Record<string, string>>,
 	port: DomainEditPort,
 	bundle: ImmutableView<CommunityBundleView>,
 	catalog: ItemMetadata | undefined,
@@ -162,10 +163,9 @@ export function createCommunityBundle(
 			),
 		requirements: bundle.requirements.map((requirement) => ({
 			...requirement,
-			qualityLabel:
-				inventoryQualities.find((row) => row.value === requirement.quality)
-					?.label ?? `Custom quality ${requirement.quality}`,
+			qualityLabel: bundleQuality(requirement.quality),
 			...presentItem(
+				items,
 				catalog,
 				requirement.itemId,
 				requirement.quantity,
@@ -177,6 +177,7 @@ export function createCommunityBundle(
 		})),
 		rewardItem: bundle.reward
 			? presentItem(
+					items,
 					catalog,
 					bundle.reward.itemId,
 					bundle.reward.quantity,
@@ -195,12 +196,27 @@ export function createCommunityBundle(
 }
 /** Membership and project commands are whole transactions; donations consume no inventory items or gold. */
 export function createCommunityDomain(
+	items: Readonly<Record<string, string>>,
 	port: DomainEditPort,
 	view: ImmutableView<CommunityView>,
 	catalog: ItemMetadata | undefined,
+	names: Readonly<Record<string, string>>,
 ) {
 	return {
 		...view,
+		// Project only display values. The commands still use numeric rooms and
+		// saved bundle keys, including when the language changes during an edit.
+		reason: communityReason(view.problem),
+		rooms: view.rooms.map((room) => ({ ...room, ...roomCaption(room.id) })),
+		bundles: view.bundles.map((bundle) => ({
+			...bundle,
+			name:
+				bundle.problem === "missing" || bundle.unnamed === true
+					? unknownBundle(bundle.id)
+					: bundleName(bundle.name, names),
+			reason: communityReason(bundle.problem),
+			rewardBlockReason: communityReason(bundle.rewardIssue),
+		})),
 		membershipChange: (value: boolean, revision?: number) =>
 			port.commands.transact(
 				setCommunityProgress({ type: "membership", value }),
@@ -218,7 +234,7 @@ export function createCommunityDomain(
 			port.commands.transact(setCommunityProgress({ type: "theater", value })),
 		// Resolve only visible bundle presentation in the panel, not every global revision.
 		bundle: (bundle: ImmutableView<CommunityBundleView>) =>
-			createCommunityBundle(port, bundle, catalog),
+			createCommunityBundle(items, port, bundle, catalog),
 	};
 }
 export type CommunityBundleDomain = ReturnType<typeof createCommunityBundle>;

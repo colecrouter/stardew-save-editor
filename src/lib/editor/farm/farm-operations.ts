@@ -23,15 +23,16 @@ export interface FarmSettings extends Omit<
 > {
 	mineRewards: string;
 }
-/** A recorded creation setting and why the editor presents it as read-only. */
-export interface FarmCreationSetting {
-	label: string;
-	value: string;
-	reason: string;
-}
-/** Committed farm read model; creation details are explanatory, never edit targets. */
+// Only capture the source facts. Captions and explanations depend on the
+// active language, while unsupported values must not masquerade as map IDs.
 export interface FarmView extends FarmSettings {
-	creation: FarmCreationSetting[];
+	creation: {
+		layout: string | null | undefined;
+		guarantee: boolean;
+		separate: boolean;
+		seed: string | undefined;
+		legacy: boolean;
+	};
 }
 /**
  * Project committed farm settings without modifying or normalizing the source.
@@ -42,30 +43,6 @@ export interface FarmView extends FarmSettings {
 export function readFarmSettings(document: SaveDocument): FarmView {
 	const game = document.SaveGame;
 	const multiplier = game.player?.difficultyModifier;
-	// The typed XML codec preserves whichFarm as System.String, including vanilla
-	// numeric-looking IDs. Match that representation instead of coercing modded IDs.
-	const layouts = new Map([
-		["0", "Standard"],
-		["1", "Riverland"],
-		["2", "Forest"],
-		["3", "Hill-top"],
-		["4", "Wilderness"],
-		["5", "Four Corners"],
-		["6", "Beach"],
-		["MeadowlandsFarm", "Meadowlands"],
-	]);
-	// Modded layout IDs are strings. Keep their names visible, but do not turn
-	// malformed records into misleading map names such as "[object Object]".
-	const customLayout =
-		typeof game.whichFarm === "string"
-			? game.whichFarm
-			: game.whichFarm == null
-				? "not recorded"
-				: "unsupported saved value";
-	const layout =
-		typeof game.whichFarm === "string"
-			? (layouts.get(game.whichFarm) ?? `Custom (${customLayout})`)
-			: `Custom (${customLayout})`;
 	return {
 		name:
 			typeof game.player?.farmName === "string" ? game.player?.farmName : "",
@@ -79,50 +56,19 @@ export function readFarmSettings(document: SaveDocument): FarmView {
 			game.shuffleMineChests !== undefined
 				? game.shuffleMineChests
 				: "Default",
-		creation: [
-			{
-				label: "Farm type",
-				value: layout,
-				reason:
-					"The map layout is fixed. Changing it leaves buildings, crops and objects in invalid spots.",
-			},
-			{
-				label: "Community Center bundles",
-				value: "Not recorded",
-				reason:
-					"The save retains the selected bundles, not the original creation option.",
-			},
-			{
-				label: "Guarantee Year 1 completable",
-				value:
-					(game.visitsUntilY1Guarantee ?? -1) >= 0
-						? "On"
-						: "Off, or already used",
-				reason:
-					"The save keeps a Traveling Cart visit countdown; the game stops it after the guaranteed seed visit.",
-			},
-			{
-				label: "Money",
-				value:
-					game.player?.useSeparateWallets === true
-						? "Separate wallets"
-						: "Shared",
-				reason:
-					"Change wallet mode with the ledger in the Mayor’s Manor so the game can split or merge the gold overnight.",
-			},
-			{
-				label: "Random seed",
-				value: String(game.uniqueIDForThisGame ?? "Not recorded"),
-				reason:
-					"The save’s folder and file use this number, and it seeds much of the game’s randomness.",
-			},
-			{
-				label: "Legacy randomization",
-				value: game.useLegacyRandom === true ? "On" : "Off",
-				reason:
-					"Changing this recalculates rolled items and other random outcomes.",
-			},
-		],
+		creation: {
+			// Distinguish a missing layout from a malformed nonstring import.
+			layout:
+				game.whichFarm == null
+					? undefined
+					: typeof game.whichFarm === "string"
+						? game.whichFarm
+						: null,
+			guarantee: (game.visitsUntilY1Guarantee ?? -1) >= 0,
+			separate: game.player?.useSeparateWallets === true,
+			seed: game.uniqueIDForThisGame?.toString(),
+			legacy: game.useLegacyRandom === true,
+		},
 	};
 }
 
@@ -186,6 +132,7 @@ export const setFarmSettings = Effect.fn("Farm.setSettings")(function* (
 	].filter(Boolean);
 	yield* recordAnnotatedOperation(Effect.void).pipe(
 		withReviewMetadata({
+			description: { kind: "farm-edit", change },
 			label: `Update ${labels.join(", ")}`,
 			emphasis: "standalone",
 			tags: ["farm", ...keys.map((key) => `farm:${key}`)],

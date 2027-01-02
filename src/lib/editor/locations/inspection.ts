@@ -1,8 +1,13 @@
+import {
+	itemDescriptionKey,
+	savedItemLabel,
+} from "../inventory/item-description-key.ts";
 import type { ItemMetadata } from "../inventory/item-metadata.ts";
 import {
 	type ItemVisual,
 	readItemVisual,
 } from "../inventory/item-presentation.ts";
+import { resolveItemMetadata } from "../inventory/resolve-item-metadata.ts";
 import type { Location, SaveDocument } from "../session/domain.ts";
 import { isKnownLocation, savedType } from "../session/saved-types.ts";
 import {
@@ -30,7 +35,15 @@ import { farmPlantingSeason } from "./soil.ts";
 import { readFarmTerrain, type TerrainMarker } from "./terrain.ts";
 import { fenceFrame, type WorldFrame } from "./world-art.ts";
 
+// A saved uniqueName may itself contain the path separator. Keep each
+// component intact and distinguish generated placeholders from saved text.
+type LocationPart =
+	| { id: string }
+	| { custom: string }
+	| { missing: "location" | "interior" | "unnamed" };
+
 export interface LocationInspection {
+	parts: readonly LocationPart[];
 	id: string;
 	name: string;
 	readable: boolean;
@@ -45,6 +58,8 @@ export interface LocationInspection {
 		| readonly {
 				index: number;
 				name: string;
+				descriptionKey?: string | undefined;
+				nameFallback?: "furniture" | undefined;
 				x: number;
 				y: number;
 				width: number;
@@ -70,6 +85,9 @@ export interface LocationInspection {
 		x?: number | undefined;
 		y?: number | undefined;
 		name: string;
+		descriptionKey?: string | undefined;
+		displayNameFormat?: string | undefined;
+		nameFallback?: "unknown" | "unnamed" | undefined;
 		type: string;
 		chestOwnerId?: string | undefined;
 		visual?: ItemVisual | undefined;
@@ -112,12 +130,17 @@ export function readLocations(
 		id: string,
 		path: string,
 		parent?: string,
+		ancestors: readonly LocationPart[] = [],
 	) {
 		// The path identifies one saved record even when interiors share map names.
 		// Keep opaque locations in the list without attempting to decode their data.
 		if (!isKnownLocation(location)) {
 			locations.push({
 				id,
+				parts: [
+					...ancestors,
+					{ missing: parent === undefined ? "location" : "interior" },
+				],
 				name:
 					parent === undefined
 						? "Unknown location"
@@ -128,6 +151,13 @@ export function readLocations(
 			return;
 		}
 		const name = location.uniqueName ?? location.name ?? "Unnamed location";
+		const part: LocationPart =
+			location.uniqueName != null
+				? { custom: location.uniqueName }
+				: location.name != null
+					? { id: location.name }
+					: { missing: "unnamed" };
+		const parts = [...ancestors, part];
 		const label = parent === undefined ? name : `${parent} / ${name}`;
 		// Farm records share their saved name across layouts. Use the save's
 		// layout ID to select the export whose grid matches the saved tiles.
@@ -145,6 +175,7 @@ export function readLocations(
 		locations.push({
 			id,
 			name: label,
+			parts,
 			farmMap,
 			farmLayout,
 			farmSeason: isFarm
@@ -164,13 +195,24 @@ export function readLocations(
 					? (location.furniture ?? []).flatMap((item, index) => {
 							if (!item || item.$type === "$unknown") return [];
 							const bounds = farmFurnitureBounds(item);
+							const metadata = resolveItemMetadata(item, catalog);
 							return bounds
 								? [
 										{
 											...bounds,
 											index,
 											name: item.name ?? item.itemId ?? "Furniture",
-											sprite: readFurnitureSprite(item, catalog),
+											descriptionKey: metadata
+												? itemDescriptionKey(metadata)
+												: undefined,
+											nameFallback:
+												item.name == null && item.itemId == null
+													? ("furniture" as const)
+													: undefined,
+											sprite: readFurnitureSprite(
+												item,
+												metadata && readItemVisual(item, catalog, metadata),
+											),
 										},
 									]
 								: [];
@@ -201,6 +243,9 @@ export function readLocations(
 			// values visible as unknown rather than guessing from the object payload.
 			objects: (location.objects ?? []).map(({ key, value }, index) => {
 				const storage = objectStorage(value);
+				// Resolve the catalog identity once for both map art and labels.
+				// Unmapped objects still need a name in the record chooser.
+				const metadata = resolveItemMetadata(value, catalog);
 				return {
 					index,
 					// Storage and the map use the same path for direct and nested containers.
@@ -208,7 +253,9 @@ export function readLocations(
 						? chestOwnerId(placedObjectPath(path, index) + storage.suffix)
 						: undefined,
 					visual:
-						farmMap === undefined ? undefined : readItemVisual(value, catalog),
+						farmMap === undefined || !metadata
+							? undefined
+							: readItemVisual(value, catalog, metadata),
 					worldFrame:
 						farmMap !== undefined && value.$type === "StardewValley.Fence"
 							? fenceFrame(value.itemId, value.whichType, value.isGate === true)
@@ -219,6 +266,14 @@ export function readLocations(
 						value.$type === "$unknown"
 							? "Unknown object"
 							: (value.name ?? value.itemId ?? "Unnamed object"),
+					...savedItemLabel(value, metadata),
+					descriptionKey: metadata ? itemDescriptionKey(metadata) : undefined,
+					nameFallback:
+						value.$type === "$unknown"
+							? "unknown"
+							: value.name == null && value.itemId == null
+								? "unnamed"
+								: undefined,
 					type:
 						value.$type === "$unknown"
 							? "Unknown type"
@@ -233,6 +288,7 @@ export function readLocations(
 					`${id}/${index}`,
 					`${path}.buildings.${index}.indoors`,
 					label,
+					parts,
 				);
 		}
 	}
@@ -251,8 +307,7 @@ type Furniture = Exclude<
 >;
 
 /** Project the saved world frame only when it matches the shipped vanilla sheet. */
-function readFurnitureSprite(item: Furniture, catalog?: ItemMetadata) {
-	const visual = readItemVisual(item, catalog);
+function readFurnitureSprite(item: Furniture, visual: ItemVisual | undefined) {
 	const box = item.boundingBox;
 	const { X, Y, Width, Height } = item.sourceRect ?? {};
 	if (

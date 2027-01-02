@@ -2,16 +2,31 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
 	import NumberField from "../fields/NumberField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
+	import {
+		type JournalTitle,
+		questFeedback,
+		questReason,
+	} from "./i18n/quest-labels.svelte.ts";
 	import { previewQuestFollowUps } from "./quest-data.ts";
 	import { createQuestDomain } from "./quest-domain.ts";
+	import type { QuestCompletionResult } from "./quest-operations.ts";
 	import QuestNoticeBoard from "./QuestNoticeBoard.svelte";
 	import { storyQuestsResource } from "./story-quests.ts";
+
+	const resources = getResources();
+
+	const { followUps, journalName, questCopy } = $derived(
+		await resources.questLabels,
+	);
 
 	interface Props {
 		model: EditorModel;
@@ -35,16 +50,89 @@
 		selected ? createQuestDomain(selected, model) : undefined,
 	);
 	let search = $state("");
+	const count = $derived(domain?.quests.length ?? 0);
+	// Keep command keys and saved values independent of localized card text.
+	const cards = $derived(
+		(domain?.quests ?? []).map((row) => {
+			const title = journalName(row);
+			const reason = questReason(row.reason);
+			return {
+				...row,
+				source: row,
+				title,
+				reason,
+				description: questCopy(row.id, "description", row.description),
+				objective: questCopy(row.id, "objective", row.objective),
+				rewardText:
+					row.rewardText &&
+					questCopy(row.id, "rewardDescription", row.rewardText),
+				fields: {
+					reward: {
+						...row.fields.reward,
+						label: `${title} gold reward`,
+						reason,
+						formatError: questFeedback,
+					},
+					days: {
+						...row.fields.days,
+						label: /* @wc-context: Quest field */ `${title} days left`,
+						reason,
+						formatError: questFeedback,
+					},
+				},
+			};
+		}),
+	);
+	type DomainQuest = (typeof cards)[number];
+	function matches(card: DomainQuest, query: string) {
+		return [card.title, card.description, card.objective].some((text) =>
+			text.toLowerCase().includes(query.trim().toLowerCase()),
+		);
+	}
+	// Retain matches in the language the user typed, including a selected
+	// quest with a draft. Late catalog text can also introduce new matches.
+	let matchesAtInput = $state.raw(new Set<string>());
+	function captureSearch(query: string) {
+		search = query;
+		matchesAtInput = new Set(
+			cards
+				.filter((card) => matches(card, query))
+				.map((card) => card.fields.reward.key),
+		);
+	}
 	const rows = $derived(
-		(domain?.quests ?? []).filter((quest) =>
-			[quest.title, quest.description, quest.objective].some((text) =>
-				text.toLowerCase().includes(search.trim().toLowerCase()),
-			),
+		cards.filter(
+			(card) =>
+				matchesAtInput.has(card.fields.reward.key) || matches(card, search),
 		),
 	);
 
-	type DomainQuest = ReturnType<typeof createQuestDomain>["quests"][number];
-	let feedback = $state<{ farmerId: string; scope: symbol; message: string }>();
+	let feedback = $state.raw<{
+		farmerId: string;
+		scope: symbol;
+		quest: JournalTitle;
+		done: QuestCompletionResult;
+	}>();
+	function receipt(quest: JournalTitle, done: QuestCompletionResult) {
+		const title = journalName(quest);
+		const notes = [
+			done.removed
+				? /* @wc-context: Quest completed */ `Completed ${title}.`
+				: `Completed ${title}; collect the reward in-game.`,
+		];
+		if (done.started.length) notes.push(`Started ${followUps(done.started)}.`);
+		if (done.prizeTickets.includes("added"))
+			notes.push("A Prize Ticket was added to the backpack.");
+		if (done.prizeTickets.includes("noRoom"))
+			notes.push(
+				"No safe backpack slot was available for the Prize Ticket. Free a slot and add it from Inventory.",
+			);
+		if (done.skippedFollowUps.length)
+			notes.push(
+				`The editor could not start ${followUps(done.skippedFollowUps)}.`,
+			);
+		return notes.join(" ");
+	}
 	async function completeQuest(quest: DomainQuest, farmerId: string) {
 		const scope = model.edits.scope;
 		const result = await quest.complete();
@@ -57,25 +145,7 @@
 			domain?.farmerId === farmerId &&
 			model.edits.scope === scope
 		) {
-			const done = result.success;
-			const notes = [
-				done.removed
-					? `Completed ${quest.title}.`
-					: `Completed ${quest.title}; collect the reward in-game.`,
-			];
-			if (done.started.length)
-				notes.push(`Started ${done.started.join(", ")}.`);
-			if (done.prizeTickets.includes("added"))
-				notes.push("A Prize Ticket was added to the backpack.");
-			if (done.prizeTickets.includes("noRoom"))
-				notes.push(
-					"No safe backpack slot was available for the Prize Ticket. Free a slot and add it from Inventory.",
-				);
-			if (done.skippedFollowUps.length)
-				notes.push(
-					`The editor could not start ${done.skippedFollowUps.join(", ")}.`,
-				);
-			feedback = { farmerId, scope, message: notes.join(" ") };
+			feedback = { farmerId, scope, quest: quest.source, done: result.success };
 		}
 		return result;
 	}
@@ -91,11 +161,13 @@
 			class="study-input"
 			type="search"
 			placeholder="Title, description or objective"
-			bind:value={search}
+			bind:value={() => search, captureSearch}
 		/>
 	</label>
 
-	<span>{domain?.quests.length ?? 0} journal entries</span>
+	<span>
+		{count === 1 ? `${count} journal entry` : `${count} journal entries`}
+	</span>
 </div>
 
 <details class="journal-help">
@@ -119,7 +191,7 @@
 		tone="success"
 		live="polite"
 	>
-		<p>{feedback.message}</p>
+		<p>{receipt(feedback.quest, feedback.done)}</p>
 	</StudyAlert>
 {/if}
 
@@ -147,7 +219,9 @@
 				meta: quest.completed
 					? "Collect rewards in-game"
 					: quest.timed
-						? `${quest.daysLeft ?? "?"} ${quest.daysLeft === 1 ? "day" : "days"} left`
+						? quest.daysLeft === 1
+							? `${quest.daysLeft} day left`
+							: `${quest.daysLeft ?? "?"} days left`
 						: "No time limit",
 			}))}
 			empty={domain.quests.length
@@ -155,7 +229,7 @@
 				: "No quests in the journal."}
 		>
 			{#snippet detail(key)}
-				{@const quest = rows.find((row) => row.renderKey === key)}
+				{const quest = $derived(rows.find((row) => row.renderKey === key))}
 				{#if quest}
 					<section aria-label={`${quest.title} quest`}>
 						<header>
@@ -250,64 +324,91 @@
 								<!-- Only the completion region waits for definitions. Saved
 								     fields and removal keep their own controls throughout. -->
 								{#if quest.followUpIds.length}
-									{#await storyQuestsResource.promise}
-										<p role="status">Loading quest follow-ups…</p>
+									<ResourceView request={storyQuestsResource.promise}>
+										{#snippet loading()}
+											<p role="status">Loading quest follow-ups…</p>
 
-										{@render completionAction(quest, domain.farmerId, [], true)}
-									{:then definitions}
-										{@const preview = previewQuestFollowUps(
-											quest.followUpIds,
-											definitions,
-											domain.host,
-										)}
+											{@render completionAction(
+												quest,
+												domain.farmerId,
+												"",
+												true,
+											)}
+										{/snippet}
+										{#snippet ready(definitions)}
+											{const preview = $derived(
+												previewQuestFollowUps(
+													quest.followUpIds,
+													definitions,
+													domain.host,
+												),
+											)}
 
-										{#if preview.starts.length}
-											<p>Completion starts: {preview.starts.join(", ")}.</p>
-										{/if}
+											{#if preview.starts.length}
+												<p>Completion starts: {followUps(preview.starts)}.</p>
+											{/if}
 
-										{#if preview.skipped.length}
+											{#if preview.skipped.length}
+												<StudyAlert
+													tone="warning"
+													compact
+												>
+													<p>
+														Finish this quest in-game to start {followUps(
+															preview.skipped,
+														)}. The editor cannot create those follow-ups.
+													</p>
+												</StudyAlert>
+											{/if}
+
+											{@render completionAction(
+												quest,
+												domain.farmerId,
+												followUps(preview.skipped),
+												false,
+											)}
+										{/snippet}
+										{#snippet rejected()}
 											<StudyAlert
-												tone="warning"
+												tone="danger"
+												live="assertive"
 												compact
 											>
 												<p>
-													Finish this quest in-game to start {preview.skipped.join(
-														", ",
-													)}. The editor cannot create those follow-ups.
+													Quest follow-ups could not be loaded. Reload the
+													editor to try again.
 												</p>
 											</StudyAlert>
-										{/if}
 
-										{@render completionAction(
-											quest,
-											domain.farmerId,
-											preview.skipped,
-											false,
-										)}
-									{:catch}
-										<StudyAlert
-											tone="danger"
-											live="assertive"
-											compact
-										>
-											<p>
-												Quest follow-ups could not be loaded. Reload the editor
-												to try again.
-											</p>
-										</StudyAlert>
-
-										{@render completionAction(quest, domain.farmerId, [], true)}
-									{/await}
+											{@render completionAction(
+												quest,
+												domain.farmerId,
+												"",
+												true,
+											)}
+										{/snippet}
+									</ResourceView>
 								{:else}
-									{@render completionAction(quest, domain.farmerId, [], false)}
+									{@render completionAction(quest, domain.farmerId, "", false)}
 								{/if}
 							{/if}
 
 							<ConfirmAction
 								title={`Remove ${quest.title}?`}
-								description={`Remove this quest from the journal without granting rewards or starting follow-ups.${quest.completed ? " Its uncollected reward will be forfeited." : !quest.canBeCancelled ? " The game does not allow cancelling it; removing it may prevent further progress." : ""} Undo restores it.`}
+								description={[
+									"Remove this quest from the journal without granting rewards or starting follow-ups.",
+									quest.completed
+										? "Its uncollected reward will be forfeited."
+										: !quest.canBeCancelled
+											? "The game does not allow cancelling it; removing it may prevent further progress."
+											: "",
+									"Undo restores it.",
+								]
+									.filter(Boolean)
+									.join(" ")}
 								label={`Remove ${quest.title}`}
 								disabled={!quest.supported}
+								formatError={questFeedback}
 								commit={quest.remove}
 							/>
 						</div>
@@ -318,21 +419,32 @@
 	{/key}
 {:else}
 	<p role="status">
-		{domain?.reason ?? "No supported farmer is available."}
+		{questReason(domain?.reason) ?? "No supported farmer is available."}
 	</p>
 {/if}
 
 {#snippet completionAction(
 	quest: DomainQuest,
 	farmerId: string,
-	skipped: readonly string[],
+	skipped: string,
 	waiting: boolean,
 )}
 	<ConfirmAction
 		title={`Complete ${quest.title}?`}
-		description={`Complete this quest and start its supported follow-ups in one Undo step. Gold remains in the journal to collect in-game. Requested items and friendship are unchanged.${quest.ticketDue ? (quest.ticketRoom === false ? " This completion earns a Prize Ticket, but there is no safe backpack destination. The ticket will not be added; free a slot first or add it manually afterward." : " This completion earns a Prize Ticket if the backpack has room.") : ""}${skipped.length ? ` Unsupported follow-ups will not start: ${skipped.join(", ")}.` : ""}`}
+		description={[
+			"Complete this quest and start its supported follow-ups in one Undo step. Gold remains in the journal to collect in-game. Requested items and friendship are unchanged.",
+			quest.ticketDue
+				? quest.ticketRoom === false
+					? "This completion earns a Prize Ticket, but there is no safe backpack destination. The ticket will not be added; free a slot first or add it manually afterward."
+					: "This completion earns a Prize Ticket if the backpack has room."
+				: "",
+			skipped ? `Unsupported follow-ups will not start: ${skipped}.` : "",
+		]
+			.filter(Boolean)
+			.join(" ")}
 		label={`Complete ${quest.title}`}
 		disabled={!quest.supported || waiting}
+		formatError={questFeedback}
 		commit={() => completeQuest(quest, farmerId)}
 	/>
 {/snippet}

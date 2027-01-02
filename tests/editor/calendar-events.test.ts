@@ -51,12 +51,14 @@ it("projects saved birthdays without modifying the import", () => {
 		label: "Lewis's birthday",
 		kind: "birthday",
 		portrait: "Lewis",
+		resident: "Lewis",
 	});
 	expect(spring).toContainEqual({
 		day: 10,
 		label: "Vincent's birthday",
 		kind: "birthday",
 		portrait: "Vincent",
+		resident: "Vincent",
 	});
 	expect(document).toEqual(before);
 });
@@ -145,7 +147,11 @@ it("deduplicates identical residents, hides secret unmet birthdays and omits con
 	});
 	let saved = readCalendarEventContext(document);
 	expect(saved.birthdays.map((birthday) => birthday.name)).toEqual(["Sam"]);
-	expect(saved.notes.some((note) => note.includes("Alex"))).toBe(true);
+	expect(
+		saved.notes.some(
+			(note) => typeof note === "object" && note.resident === "Alex",
+		),
+	).toBe(true);
 	Object.assign(document.SaveGame.player, {
 		friendshipData: [{ key: "Dwarf", value: { Points: 0 } }],
 		mailReceived: ["ccVault"],
@@ -166,11 +172,7 @@ it("omits unsupported deterministic inputs instead of silently choosing a seed",
 	});
 	const saved = readCalendarEventContext(document);
 	expect(saved.random).toBeUndefined();
-	expect(
-		saved.notes.some((note) =>
-			note.startsWith("Bookseller dates are unavailable"),
-		),
-	).toBe(true);
+	expect(saved.notes.some((note) => note === "seed")).toBe(true);
 	expect(
 		calendarEventsForMonth(
 			{ year: 1, season: CalendarSeason.Spring },

@@ -1,0 +1,218 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Use a plain numeric or text ID without spaces or \"/\"; it must survive saving unchanged."
+msgstr "Saisissez un nombre ou un texte sans espace ni « / ». L’identifiant doit rester intact lors de l’enregistrement."
+
+#. 0: parsedId
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Saved as {0}, without leading zeros."
+msgstr "L’identifiant sera enregistré sous la forme {0}, sans les zéros initiaux."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Other"
+msgstr "Autres"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Character"
+msgstr "Personnage"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgctxt "Event venue"
+msgid "Location"
+msgstr "Lieu"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "All events"
+msgstr "Tous les événements"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Seen"
+msgstr "Vus"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Not seen"
+msgstr "Non vus"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "1 or Mod.Id_Event"
+msgstr "1 ou Mod.Id_Event"
+
+#. 0: farmer; 1: eventFeedback(result.failure)
+#. 0: farmer; 1: success
+#: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
+
+#. 0: id
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Marked #{0} as unseen."
+msgstr "L’événement nº {0} a été marqué comme non vu."
+
+#. 0: id
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "#{0} was already marked as seen."
+msgstr "L’événement nº {0} était déjà marqué comme vu."
+
+#. 0: id
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Marked #{0} as seen."
+msgstr "L’événement nº {0} a été marqué comme vu."
+
+#: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgid "Events"
+msgstr "Événements"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Some imported event entries cannot be represented as editable IDs and are preserved unchanged."
+msgstr "Certains événements importés n’ont pas d’identifiant modifiable. Ils sont conservés tels quels."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Event ID to mark as seen <0/>"
+msgstr "Identifiant de l’événement à marquer comme vu <0/>"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Mark as seen"
+msgstr "Marquer comme vu"
+
+#. 0: domain.seenCount
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Events seen: {0}"
+msgstr "Événements vus : {0}"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Events, villagers or places"
+msgstr "Événements, villageois ou lieux"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Search events <0/>"
+msgstr "Rechercher des événements <0/>"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Group by <0/>"
+msgstr "Regrouper par <0/>"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Show events <0/>"
+msgstr "Afficher les événements <0/>"
+
+#. 0: title
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "{0} events"
+msgstr "Événements : {0}"
+
+#. 0: group.seenCount; 1: group.total
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "{0}/{1} seen"
+msgstr "Vus : {0}/{1}"
+
+#: src/lib/editor/events/EventsPanel.svelte
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Other seen events"
+msgstr "Autres événements vus"
+
+#. 0: event.id
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Remove {0}"
+msgstr "Retirer {0}"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Imported IDs outside the vanilla event list, including events from mods."
+msgstr "Identifiants importés qui ne figurent pas dans le jeu de base, y compris ceux des événements ajoutés par des mods."
+
+#. 0: matchingCount - limit
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Show more events ({0} remaining)"
+msgstr "Afficher plus d’événements (reste : {0})"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "No events match the current filters."
+msgstr "Aucun événement ne correspond aux filtres actuels."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Event titles and descriptions adapted and translated from the <0>List of Vanilla Event IDs</0> on the Stardew Modding Wiki, licensed under <1>CC BY-SA 4.0</1> ."
+msgstr "Les titres et descriptions des événements sont adaptés et traduits de la <0>liste des identifiants d’événements du jeu de base</0> du Stardew Modding Wiki, sous licence <1>CC BY-SA 4.0</1>."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "No supported farmer is available."
+msgstr "Aucun agriculteur pris en charge n’est disponible."
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Mark an event as unseen to let it play again when its location and conditions match; its rewards may be given again. Marking it seen skips it without granting rewards."
+msgstr "Marquez un événement comme non vu pour le rejouer au bon endroit lorsque les conditions sont réunies. Vous pourriez recevoir à nouveau ses récompenses. Si vous le marquez comme vu, vous le passerez sans recevoir de récompenses."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "Choose a farmer with an unambiguous saved identifier."
+msgstr "Choisissez un agriculteur dont l’identifiant est unique dans la sauvegarde."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "This farmer's saved event list is unsupported."
+msgstr "La liste des événements de cet agriculteur n’est pas prise en charge."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "This imported event ID is ambiguous or cannot be edited without changing its saved representation."
+msgstr "Cet identifiant d’événement importé est ambigu ou ne peut pas être modifié sans changer sa forme dans la sauvegarde."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "Choose a valid event edit."
+msgstr "Choisissez une modification valide pour cet événement."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "Use a plain, exact event ID without spaces, slashes, boolean literals or imprecise numbers."
+msgstr "Saisissez un identifiant d’événement exact, sans espace, barre oblique, valeur booléenne ni nombre imprécis."
+
+#: src/lib/editor/events/i18n/errors.svelte.ts
+msgid "Choose the exact saved event ID to remove."
+msgstr "Sélectionnez l’identifiant exact de l’événement à retirer de la liste."
+
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgctxt "Status of one event"
+msgid "Seen"
+msgstr "Vu"
+
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgctxt "Status of one event"
+msgid "Not seen"
+msgstr "Non vu"
+
+#. 0: eventText(event, copy).name; 1: id
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgid "{0} (#{1})"
+msgstr "{0} (#{1})"
+
+#. 0: id
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgid "Event {0}"
+msgstr "Événement {0}"
+
+#. 0: title
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgid "Mark {0} as seen"
+msgstr "Marquer « {0} » comme vu"
+
+#. 0: title
+#: src/lib/editor/events/i18n/history.svelte.ts
+msgid "Mark {0} as not seen"
+msgstr "Marquer « {0} » comme non vu"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Try again"
+msgstr "Réessayer"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Event translations could not be loaded"
+msgstr "Impossible de charger les traductions des événements"
+
+#: src/lib/editor/events/EventsPanel.svelte
+msgid "Translated event titles and descriptions are unavailable right now. Custom event IDs can still be added or removed."
+msgstr "Les titres et descriptions traduits des événements sont temporairement indisponibles. Vous pouvez toujours ajouter ou retirer des identifiants d’événements personnalisés."

@@ -1,5 +1,5 @@
 // Event names aren't in the game's data files (the Data/Events keys are just IDs and
-// preconditions), so wiki/events.json holds them, copied from the Stardew Modding Wiki's
+// preconditions), so events.json holds them, copied from the Stardew Modding Wiki's
 // List of Vanilla Event IDs (https://stardewmodding.wiki.gg/wiki/List_of_Vanilla_Event_IDs,
 // CC BY-SA 4.0). It isn't fetched, as the wiki sits behind Cloudflare, so edit it by hand
 // to add or fix an event.

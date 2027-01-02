@@ -4,7 +4,12 @@
 	import { resolveShippedAsset } from "$lib/ui/art/resolveShippedAsset.ts";
 
 	import type { CalendarEvent } from "./calendar-events.ts";
-	import { type GameDate, seasonName } from "./calendar.ts";
+	import type { GameDate } from "./calendar.ts";
+	import {
+		seasonName,
+		selectedDate,
+		weekdays,
+	} from "./i18n/calendar.svelte.ts";
 
 	let {
 		date,
@@ -24,7 +29,6 @@
 		select: (day: number) => void;
 	} = $props();
 	const selected = $derived(events.filter((event) => event.day === date.day));
-	const weekdays = ["M", "T", "W", "Th", "F", "Sa", "Su"];
 	const savedHere = $derived(
 		saved.year === date.year && saved.season === date.season,
 	);
@@ -42,7 +46,7 @@
 		class="weekdays"
 		aria-hidden="true"
 	>
-		{#each weekdays as day (day)}
+		{#each weekdays() as day (day)}
 			<span>{day}</span>
 		{/each}
 	</div>
@@ -53,8 +57,10 @@
 		aria-label="Day of month"
 	>
 		{#each Array.from({ length: 28 }, (_, index) => index + 1) as day (day)}
-			{@const occasions = events.filter((event) => event.day === day)}
-			{@const summary = occasions.map((event) => event.label).join(", ")}
+			{const occasions = $derived(events.filter((event) => event.day === day))}
+			{const summary = $derived(
+				occasions.map((event) => event.label).join(", "),
+			)}
 			<button
 				type="button"
 				aria-label={`${day}${summary ? `: ${summary}` : ""}`}
@@ -71,9 +77,13 @@
 					aria-hidden="true"
 				>
 					{#each occasions as occasion (occasion)}
-						{@const portrait = occasion.portrait
-							? resolveShippedAsset(`assets/portraits/${occasion.portrait}.png`)
-							: undefined}
+						{const portrait = $derived(
+							occasion.portrait
+								? resolveShippedAsset(
+										`assets/portraits/${occasion.portrait}.png`,
+									)
+								: undefined,
+						)}
 
 						{#if portrait}
 							<span
@@ -81,10 +91,7 @@
 								style:background-image={`url('${portrait}')`}
 							></span>
 						{:else}
-							<span
-								class="event-marker"
-								class:locked={occasion.locked}
-							>
+							<span class={["event-marker", { locked: occasion.locked }]}>
 								{#if occasion.kind === "bookseller"}
 									<!-- Stardew Valley Almanac: Objects_2 index 90, eight 16px columns. -->
 									<AtlasRegion
@@ -133,14 +140,14 @@
 	class="day-detail"
 	aria-live="polite"
 >
-	<strong>{seasonName(date.season)} {date.day}</strong>
+	<strong>{selectedDate(date)}</strong>
 
 	{#if !eventsAvailable}
 		<p>Calendar events are unavailable until the year is valid.</p>
 	{:else if selected.length}
 		<ul>
 			{#each selected as event (event)}
-				<li>{event.label}{event.locked ? " — unavailable" : ""}</li>
+				<li>{event.locked ? `${event.label} — unavailable` : event.label}</li>
 			{/each}
 		</ul>
 	{:else}

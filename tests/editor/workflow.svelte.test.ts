@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SaveProcessingSync } from "../../src/lib/editor/files/save-processing.ts";
 import { editorResources } from "../../src/lib/editor/session/editor-model";
 import EditorApp from "../../src/lib/editor/workspace/EditorApp.svelte";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { editorFixture } from "../helpers/fixtures/document.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
@@ -201,4 +202,90 @@ describe("application file workflow", () => {
 			);
 		}
 	});
+});
+
+it("opens a French session, navigates and downloads under the original filename", async () => {
+	// Exercise the real codec while intercepting the browser handoff.
+	const download = vi
+		.spyOn(HTMLAnchorElement.prototype, "click")
+		.mockImplementation(function (this: HTMLAnchorElement) {
+			expect(this.download).toBe("Spring_123");
+		});
+	await activeLanguage.activate("fr");
+	const page = render(EditorApp, { processingLayer: SaveProcessingSync });
+	try {
+		const file = new File(
+			[exportDocument(calendarFarmFixture())],
+			"Spring_123",
+		);
+		await fireEvent.change(page.getByLabelText("Fichier de sauvegarde"), {
+			target: { files: [file] },
+		});
+		await fireEvent.click(
+			await page.findByRole("link", { name: "Personnage" }),
+		);
+		expect(page.getByLabelText("Section")).toHaveProperty("value", "character");
+		await fireEvent.click(
+			page.getByRole("button", { name: "Exporter la sauvegarde" }),
+		);
+		await fireEvent.click(
+			await page.findByRole("button", { name: "Télécharger une copie" }),
+		);
+		await page.findByText("Téléchargement lancé");
+		expect(download).toHaveBeenCalledOnce();
+		await fireEvent.click(page.getByRole("button", { name: "Terminé" }));
+		await fireEvent.click(page.getByRole("button", { name: "Quitter" }));
+		await page.findByLabelText("Fichier de sauvegarde");
+	} finally {
+		page.unmount();
+		await activeLanguage.activate("en");
+		download.mockRestore();
+	}
+});
+
+it("reformats the original validation report without reopening the save", async () => {
+	const farm = calendarFarmFixture();
+	// Pair a warning with an export-blocking error. Neither saved string
+	// should be mistaken for a translatable season or location caption.
+	farm.SaveGame.locations = (farm.SaveGame.locations ?? []).filter(
+		(location) => location?.name !== "Farm",
+	);
+	farm.SaveGame.player.money = -12;
+	farm.SaveGame.player.name = "Spring";
+	const backupOriginal = vi.fn<() => Promise<void>>(() => Promise.resolve());
+	const page = render(EditorApp, {
+		processingLayer: SaveProcessingSync,
+		backupOriginal,
+	});
+	try {
+		await fireEvent.change(page.getByLabelText("Save file"), {
+			target: { files: [new File([exportDocument(farm)], "Farm_123")] },
+		});
+		const summary = await page.findByText(
+			"Imported save has existing problems",
+		);
+		await fireEvent.click(summary);
+		await page.findByText("Spring's money (-12) is negative");
+		await activeLanguage.activate("fr");
+		await page.findByText(/Spring.*la somme d’argent \(-12\) est négative/);
+		expect(summary.closest("details")?.open).toBe(true);
+		expect(backupOriginal).toHaveBeenCalledOnce();
+		await fireEvent.click(
+			page.getByRole("button", { name: "Exporter la sauvegarde" }),
+		);
+		await fireEvent.click(
+			await page.findByRole("button", { name: "Télécharger une copie" }),
+		);
+		await page.findByText(
+			/Sauvegarde non téléchargée.*Le lieu « Farm » est absent/,
+		);
+		// Retained dialog feedback should follow the locale without retrying export.
+		await activeLanguage.activate("en");
+		await page.findByText(
+			/Save file not downloaded: Missing the Farm location/,
+		);
+	} finally {
+		page.unmount();
+		await activeLanguage.activate("en");
+	}
 });

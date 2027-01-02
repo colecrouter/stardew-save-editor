@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 
 import BackpackItemPicker from "../../src/lib/editor/inventory/BackpackItemPicker.svelte";
 import type { CatalogChoice } from "../../src/lib/editor/inventory/item-construction.svelte.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
 
 // Small catalog fixtures isolate browsing from save construction; integration
@@ -27,9 +28,9 @@ const entries = [
 
 it("searches name and both ID forms, previews without adding, and explicitly adds the catalog identity", async () => {
 	const onadd = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
-	const page = render(BackpackItemPicker, { slot: 3, entries, onadd });
+	const page = render(BackpackItemPicker, { slotIndex: 3, entries, onadd });
 	try {
-		const search = page.getByRole("searchbox", { name: "Search items" });
+		const search = await page.findByRole("searchbox", { name: "Search items" });
 		await fireEvent.input(search, { target: { value: "wood" } });
 		const results = page.getAllByRole("button", { name: /^Preview / });
 		expect(results[0]?.getAttribute("aria-label")).toBe(
@@ -48,6 +49,12 @@ it("searches name and both ID forms, previews without adding, and explicitly add
 			),
 		).toBeTruthy();
 		expect(onadd).not.toHaveBeenCalled();
+		// Dropping the chosen item still leaves Wood in the results. It must
+		// not inherit the Add action until the player chooses a new target.
+		await page.rerender({
+			entries: entries.filter((item) => item.id !== "Hardwood"),
+		});
+		expect(page.queryByRole("button", { name: "Add to slot 4" })).toBeNull();
 		for (const value of ["388", "(O)388"]) {
 			await fireEvent.input(search, { target: { value } });
 			expect(page.getAllByRole("button", { name: /^Preview / })).toHaveLength(
@@ -69,6 +76,25 @@ it("searches name and both ID forms, previews without adding, and explicitly add
 	}
 });
 
+it("keeps the preview and Add target when a French search no longer matches the English label", async () => {
+	const onadd = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
+	const page = render(BackpackItemPicker, { slotIndex: 0, entries, onadd });
+	try {
+		await activeLanguage.activate("fr");
+		await page.findByText("Bois", { selector: ".item-name" });
+		const search = page.getByRole("searchbox");
+		await fireEvent.input(search, { target: { value: "bois" } });
+		await page.findByRole("heading", { name: "Bois" });
+		await activeLanguage.activate("en");
+		await page.findByRole("heading", { name: "Wood" });
+		await fireEvent.click(page.getByRole("button", { name: "Add to slot 1" }));
+		expect(onadd).toHaveBeenCalledWith("Wood");
+	} finally {
+		page.unmount();
+		await activeLanguage.activate("en");
+	}
+});
+
 it("keeps later results reachable with pagination and resets the page when filtering", async () => {
 	const candidateEntries = Array.from({ length: 101 }, (_, index) =>
 		entry(
@@ -78,12 +104,14 @@ it("keeps later results reachable with pagination and resets the page when filte
 		),
 	);
 	const page = render(BackpackItemPicker, {
-		slot: 0,
+		slotIndex: 0,
 		entries: candidateEntries,
 		onadd: () => Promise.resolve(true),
 	});
 	try {
-		expect(page.getAllByRole("button", { name: /^Preview / })).toHaveLength(48);
+		expect(
+			await page.findAllByRole("button", { name: /^Preview / }),
+		).toHaveLength(48);
 		expect(page.getByText(/1–48 of 101 items/)).toBeTruthy();
 		// The next equally sized page must start at its first result, even after
 		// the user scrolled the prior page to the bottom.
@@ -114,14 +142,14 @@ it("keeps later results reachable with pagination and resets the page when filte
 it("filters by real item type, explains empty results, and preserves the preview after a rejected add", async () => {
 	const onadd = vi.fn<() => Promise<boolean>>(() => Promise.resolve(false));
 	const page = render(BackpackItemPicker, {
-		slot: 0,
+		slotIndex: 0,
 		entries,
 		onadd,
 		error: "This slot is no longer empty.",
 	});
 	try {
 		const select = requireInstance(
-			page.getByRole("combobox", { name: "Item type" }),
+			await page.findByRole("combobox", { name: "Item type" }),
 			HTMLSelectElement,
 		);
 		// Native select binding resolves the selected option in the real browser.
@@ -150,12 +178,12 @@ it("filters by real item type, explains empty results, and preserves the preview
 
 it("starts a new preview's reading areas at the top while retaining the result list position", async () => {
 	const page = render(BackpackItemPicker, {
-		slot: 3,
+		slotIndex: 3,
 		entries,
 		onadd: () => Promise.resolve(true),
 	});
 	try {
-		const preview = page.getByRole("region", { name: "Item preview" });
+		const preview = await page.findByRole("region", { name: "Item preview" });
 		// The optional text can arrive after the preview shell mounts.
 		const firstDescription = await waitFor(() => {
 			const region = within(preview).getByRole("region", {

@@ -1,0 +1,1957 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgctxt "Saved place selected in the map inspector"
+msgid "Location"
+msgstr "Lieu"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "empty layout ID"
+msgstr "identifiant de ferme vide"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "The published map does not match this farm preview."
+msgstr "La carte publiée ne correspond pas à cet aperçu de la ferme."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Map drawing is unavailable."
+msgstr "Impossible d’afficher la carte."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "The map contains an unsupported tile."
+msgstr "La carte contient une case non prise en charge."
+
+#. 0: error.filename
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Map asset unavailable: {0}."
+msgstr "Ressource de carte indisponible : {0}."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Could not load the map."
+msgstr "Impossible de charger la carte."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Obstacles"
+msgstr "Obstacles"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Flooring"
+msgstr "Revêtement de sol"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Objects"
+msgstr "Objets"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Empty tiles"
+msgstr "Cases vides"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Replace only"
+msgstr "Remplacer uniquement"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Overwrite flooring"
+msgstr "Écraser le revêtement"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Whole selection"
+msgstr "Toute la sélection"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Perimeter"
+msgstr "Périmètre"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Tap the opposite corner."
+msgstr "Touchez le coin opposé."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Tap the first corner."
+msgstr "Touchez le premier coin."
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} placed object"
+msgstr "{0} objet placé"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} placed objects"
+msgstr "{0} objets placés"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} building"
+msgstr "{0} bâtiment"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} buildings"
+msgstr "{0} bâtiments"
+
+#. 0: count
+#. 0: floors
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} flooring tile"
+msgstr "{0} case de revêtement"
+
+#. 0: count
+#. 0: floors
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} flooring tiles"
+msgstr "{0} cases de revêtement"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} tilled tile"
+msgstr "{0} case labourée"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} tilled tiles"
+msgstr "{0} cases labourées"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} tree"
+msgstr "{0} arbre"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} trees"
+msgstr "{0} arbres"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} terrain feature"
+msgstr "{0} élément du terrain"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} terrain features"
+msgstr "{0} éléments du terrain"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} bush"
+msgstr "{0} buisson"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} bushes"
+msgstr "{0} buissons"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} large obstacle or crop"
+msgstr "{0} grand obstacle ou culture"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} large obstacles and crops"
+msgstr "{0} grands obstacles et cultures"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} furniture item"
+msgstr "{0} meuble"
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} furniture items"
+msgstr "{0} meubles"
+
+#. 0: pending.members.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Moved {0} item."
+msgstr "{0} élément déplacé."
+
+#. 0: pending.members.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Moved {0} items."
+msgstr "{0} éléments déplacés."
+
+#. 0: pending.members.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Copied {0} item."
+msgstr "{0} élément copié."
+
+#. 0: pending.members.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Copied {0} items."
+msgstr "{0} éléments copiés."
+
+#. 0: obstacles
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} obstacle"
+msgstr "{0} obstacle"
+
+#. 0: obstacles
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} obstacles"
+msgstr "{0} obstacles"
+
+#. 0: objects
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} object"
+msgstr "{0} objet"
+
+#. 0: objects
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} objects"
+msgstr "{0} objets"
+
+#. 0: summary
+#: src/lib/editor/locations/LocationInspector.svelte
+msgctxt "Summary of all categories removed from the map"
+msgid "Removed {0}."
+msgstr "Éléments retirés : {0}."
+
+#. 0: seedName(seed); 1: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Planted {0} on {1} tile."
+msgstr "Plantation de {0} sur {1} case."
+
+#. 0: seedName(seed); 1: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Planted {0} on {1} tiles."
+msgstr "Plantation de {0} sur {1} cases."
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Placed {0} large obstacle."
+msgstr "{0} grand obstacle placé."
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Placed {0} large obstacles."
+msgstr "{0} grands obstacles placés."
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Removed {0} crop."
+msgstr "{0} culture retirée."
+
+#. 0: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Removed {0} crops."
+msgstr "{0} cultures retirées."
+
+#. 0: label; 1: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} applied to {1} tile."
+msgstr "{0} sur {1} case."
+
+#. 0: label; 1: count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} applied to {1} tiles."
+msgstr "{0} sur {1} cases."
+
+#. 0: placementLabel(placementChoice)
+#. 0: placementLabel(placementChoice)
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Placed {0}."
+msgstr "Placement effectué : {0}."
+
+#. 0: tiles.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Placed flooring on {0} tile."
+msgstr "Revêtement posé sur {0} case."
+
+#. 0: tiles.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Placed flooring on {0} tiles."
+msgstr "Revêtement posé sur {0} cases."
+
+#. 0: tiles.length; 1: objectName(choice)
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Replaced {0} object with {1}."
+msgstr "{0} objet remplacé par {1}."
+
+#. 0: tiles.length; 1: objectName(choice)
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Replaced {0} objects with {1}."
+msgstr "{0} objets remplacés par {1}."
+
+#. 0: objectName(choice); 1: tiles.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Placed {0} on {1} tile."
+msgstr "Placement de {0} sur {1} case."
+
+#. 0: objectName(choice); 1: tiles.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Placed {0} on {1} tiles."
+msgstr "Placement de {0} sur {1} cases."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "No matching objects."
+msgstr "Aucun objet correspondant."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Loading seeds…"
+msgstr "Chargement des graines…"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Seeds could not be loaded. Other placement choices remain available."
+msgstr "Impossible de charger les graines. Les autres options de placement restent disponibles."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Area tools"
+msgstr "Outils de sélection"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Adjust area"
+msgstr "Ajuster la zone"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Select area"
+msgstr "Sélectionner une zone"
+
+#. 0: singleTile.x; 1: singleTile.y
+#. 0: selectedObject.x ?? "?"; 1: selectedObject.y ?? "?"
+#. 0: selectedBuilding.x; 1: selectedBuilding.y
+#. 0: selection.tile.x; 1: selection.tile.y
+#. 0: placement.candidate.x; 1: placement.candidate.y
+#. 0: first.x; 1: first.y
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationMapViewport.svelte
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "Tile {0}, {1}"
+msgstr "Case {0}, {1}"
+
+#. 0: areaScope.right - areaScope.left + 1; 1: areaScope.bottom - areaScope.top + 1
+#. 0: selectedBuilding.width; 1: selectedBuilding.height
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} × {1} tiles"
+msgstr "{0} × {1} cases"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Clear selection"
+msgstr "Tout désélectionner"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Clear"
+msgstr "Effacer"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Cancel selection"
+msgstr "Annuler la sélection"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Transfer actions"
+msgstr "Actions de transfert"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Move here"
+msgstr "Déplacer ici"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Copy here"
+msgstr "Copier ici"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Map edit tools"
+msgstr "Outils de modification de la carte"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Remove"
+msgstr "Retirer"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Place"
+msgstr "Placer"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Ground"
+msgstr "Sol"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Move"
+msgstr "Déplacer"
+
+#. 0: groupSelection.move.count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Move ({0})"
+msgstr "Déplacer ({0})"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Copy"
+msgstr "Copier"
+
+#. 0: groupSelection.copy.count
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Copy ({0})"
+msgstr "Copier ({0})"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Location inspector"
+msgstr "Inspecteur de lieux"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Loading map…"
+msgstr "Chargement de la carte…"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "<0>Arrows</0> Move the tile cursor"
+msgstr "<0>Flèches</0> Déplacer le curseur de case en case"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "<0>Shift</0> + <1>Arrows</1> Pan the map"
+msgstr "<0>Maj</0> + <1>Flèches</1> Déplacer la carte"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "<0>Enter</0> Select the tile, area corner, or destination"
+msgstr "<0>Entrée</0> Sélectionner la case, le coin de la zone ou la destination"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "<0>Escape</0> Cancel the active picker"
+msgstr "<0>Échap</0> Annuler la sélection en cours"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "<0/> / <1/> Zoom"
+msgstr "<0/> / <1/> Zoom"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Keyboard shortcuts"
+msgstr "Raccourcis clavier"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Scroll over the map or pinch to zoom."
+msgstr "Utilisez la molette sur la carte ou pincez l’écran pour zoomer."
+
+#. 0: location.farmLayout || captions.emptyLayout
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "No map preview is available for this farm layout ({0})."
+msgstr "Aucun aperçu de carte pour ce type de ferme ({0})."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "This location has no map preview."
+msgstr "Ce lieu n’a pas d’aperçu de carte."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Open container"
+msgstr "Ouvrir le conteneur"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Open <0/>"
+msgstr "Ouvrir <0/>"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Keep both door approaches clear."
+msgstr "Laissez les deux accès aux portes dégagés."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Some saved obstacles have unknown footprints."
+msgstr "La taille de certains obstacles de la sauvegarde est inconnue."
+
+#. 0: inspectionItemLabel(item, itemNames); 1: item.width; 2: item.height
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} · {1} × {2} tiles"
+msgstr "{0} · {1} × {2} cases"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "The edit could not be applied."
+msgstr "Impossible d’appliquer la modification."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Move and Copy selection"
+msgstr "Sélection à déplacer ou à copier"
+
+#. 0: Object.entries(groupSelection.counts) .filter(([, count]) => count > 0) .map(([kind, count]) => groupCount(kind as FarmMoveMember["kind"], count), ) .join(", ")
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} in selection."
+msgstr "Sélection : {0}."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Copied shared chests open the same team inventory."
+msgstr "Les coffres partagés copiés donnent accès au même inventaire d’équipe."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "No records with known footprints in selection."
+msgstr "La sélection ne contient aucun élément de taille connue."
+
+#. 0: Array.from( groupSelection.staying.values(), ({ marker, count }) => `${count} ${terrainLabel(marker).toLowerCase()}`, ).join(", ")
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Stays in place: {0}."
+msgstr "Restent en place : {0}."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Move unavailable"
+msgstr "Déplacement impossible"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Copy unavailable"
+msgstr "Copie impossible"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Remove category"
+msgstr "Catégorie à retirer"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Obstacle presets"
+msgstr "Types d’obstacles"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Materials to remove"
+msgstr "Matériaux à retirer"
+
+#. 0: availableRemoval.length - removalTargets.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} protected in selection"
+msgstr "Éléments protégés dans la sélection : {0}"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Select a tile or area to preview removals."
+msgstr "Sélectionnez une case ou une zone pour voir les éléments à retirer."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "No removable flooring in this selection."
+msgstr "Aucun revêtement à retirer dans cette sélection."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Choose flooring materials to remove."
+msgstr "Choisissez les revêtements à retirer."
+
+#. 0: removalTargets.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} flooring tile to remove."
+msgstr "{0} case de revêtement à retirer."
+
+#. 0: removalTargets.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} flooring tiles to remove."
+msgstr "{0} cases de revêtement à retirer."
+
+#. 0: removalTargets.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} object to remove."
+msgstr "{0} objet à retirer."
+
+#. 0: removalTargets.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} objects to remove."
+msgstr "{0} objets à retirer."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Choose what to remove."
+msgstr "Choisissez les éléments à retirer."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Nothing removable matches this selection."
+msgstr "Aucun élément de cette sélection ne peut être retiré."
+
+#. 0: removalTargets.length
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} selected for removal."
+msgstr "Éléments à retirer : {0}."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Remove selection?"
+msgstr "Retirer la sélection ?"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Remove selection"
+msgstr "Retirer la sélection"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Removing…"
+msgstr "Retrait…"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Remove flooring"
+msgstr "Retirer le revêtement"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Remove objects"
+msgstr "Retirer les objets"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Reclaim"
+msgstr "Déblayer"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Ground action"
+msgstr "Action sur le sol"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Seeds could not be loaded. Other Ground tools remain available."
+msgstr "Impossible de charger les graines. Les autres outils du sol restent disponibles."
+
+#. 0: location.farmSeason ? ` · ${seedSeason(location.farmSeason)}` \\: ""
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Seed to plant{0}"
+msgstr "Graines à planter{0}"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Large obstacle <0/>"
+msgstr "Grand obstacle <0/>"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Grass starter"
+msgstr "Gazon"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Tree species"
+msgstr "Espèce d’arbre"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Choose an option"
+msgstr "Choisir une option"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Skipped tiles"
+msgstr "Cases ignorées"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "The saved season is unknown."
+msgstr "La saison de la sauvegarde est inconnue."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Choose a seed to plant."
+msgstr "Choisissez les graines à planter."
+
+#. 0: seedSeason( location.farmSeason, )
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "This seed cannot be planted in {0}."
+msgstr "Plantation impossible pendant cette saison ({0})."
+
+#. 0: eligible; 1: skipped
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} crop to remove, {1} skipped."
+msgstr "{0} culture à retirer, cases ignorées : {1}."
+
+#. 0: eligible; 1: skipped
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} crops to remove, {1} skipped."
+msgstr "{0} cultures à retirer, cases ignorées : {1}."
+
+#. 0: eligible; 1: skipped
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} eligible, {1} skipped."
+msgstr "Cases admissibles : {0}, ignorées : {1}."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Select a tile or area."
+msgstr "Sélectionnez une case ou une zone."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Applying…"
+msgstr "Application…"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Search placeable objects"
+msgstr "Rechercher des objets à placer"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Choose an object to place."
+msgstr "Choisissez un objet à placer."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Object to place"
+msgstr "Objet à placer"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Rotate"
+msgstr "Faire pivoter"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Place flooring"
+msgstr "Poser un revêtement"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Place objects"
+msgstr "Placer des objets"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Placement behavior"
+msgstr "Mode de placement"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Pattern"
+msgstr "Motif"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Replace materials"
+msgstr "Remplacer des matériaux"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Object to replace"
+msgstr "Objet à remplacer"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Skipped placements"
+msgstr "Placements ignorés"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Select a tile or area to preview placement."
+msgstr "Sélectionnez une case ou une zone pour prévisualiser le placement."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Ready to place."
+msgstr "Placement possible."
+
+#. 0: soilPreview?.tiles.length ?? 0
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} to place."
+msgstr "À placer : {0}."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Some saved objects have unknown footprints."
+msgstr "La surface de certains objets de la sauvegarde est inconnue."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "No compatible objects in this selection."
+msgstr "Aucun objet compatible dans cette sélection."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Choose an object to replace."
+msgstr "Choisissez un objet à remplacer."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "No supported flooring matches the selection pattern."
+msgstr "Aucun revêtement pris en charge ne correspond au motif sélectionné."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Choose materials to replace."
+msgstr "Choisissez les matériaux à remplacer."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Choose a material to place."
+msgstr "Choisissez un matériau à poser."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Choose a different replacement material."
+msgstr "Choisissez un autre matériau de remplacement."
+
+#. 0: additions
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} to add"
+msgstr "À ajouter : {0}"
+
+#. 0: replacements
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} to replace"
+msgstr "À remplacer : {0}"
+
+#. 0: placementPreview.blocked
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "{0} blocked"
+msgstr "Bloqués : {0}"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "No changes in this selection."
+msgstr "Aucune modification dans cette sélection."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Replace objects?"
+msgstr "Remplacer les objets ?"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Replace objects"
+msgstr "Remplacer les objets"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Apply"
+msgstr "Appliquer"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Loading building item defaults…"
+msgstr "Chargement des objets par défaut du bâtiment…"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Could not load building item defaults."
+msgstr "Impossible de charger les valeurs par défaut des objets du bâtiment."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Records without map tiles"
+msgstr "Éléments sans case sur la carte"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "No saved locations are available."
+msgstr "Aucun lieu disponible dans la sauvegarde."
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Selected chest contents"
+msgstr "Contenu du coffre sélectionné"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Back to map"
+msgstr "Retour à la carte"
+
+#: src/lib/editor/locations/LocationInspector.svelte
+msgid "Locations"
+msgstr "Lieux"
+
+#. 0: cursor.x; 1: cursor.y; 2: cursorOccupant
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Tile {0}, {1}. {2}."
+msgstr "Case {0}, {1}. {2}."
+
+#. 0: cursor.x; 1: cursor.y
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Tile {0}, {1}."
+msgstr "Case {0}, {1}."
+
+#. 0: name
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Move {0}"
+msgstr "Déplacer {0}"
+
+#. 0: name
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Copy {0}"
+msgstr "Copier {0}"
+
+#. 0: placement.members.length
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Move {0} items"
+msgstr "Déplacer {0} éléments"
+
+#. 0: placement.members.length
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Copy {0} items"
+msgstr "Copier {0} éléments"
+
+#. 0: placementProblem
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "{0} Choose another tile."
+msgstr "{0} Choisissez une autre case."
+
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Choose the top-left destination tile."
+msgstr "Choisissez la case supérieure gauche de la zone de destination."
+
+#: src/lib/editor/locations/LocationMapViewport.svelte
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "Farm map"
+msgstr "Carte de la ferme"
+
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Map zoom"
+msgstr "Zoom de la carte"
+
+#: src/lib/editor/locations/LocationMapViewport.svelte
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Zoom out"
+msgstr "Zoom arrière"
+
+#: src/lib/editor/locations/LocationMapViewport.svelte
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Fit map"
+msgstr "Afficher toute la carte"
+
+#: src/lib/editor/locations/LocationMapViewport.svelte
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Zoom in"
+msgstr "Zoom avant"
+
+#: src/lib/editor/locations/LocationMapViewport.svelte
+msgid "Arrow keys move the tile cursor. Enter selects. Escape cancels a picker."
+msgstr "Utilisez les flèches pour déplacer le curseur sur la carte. Appuyez sur Entrée pour sélectionner ou sur Échap pour annuler la sélection en cours."
+
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "This removes the last placed access point for shared storage. Its contents stay in the save."
+msgstr "Cette action retire le dernier point d’accès au stockage partagé. Son contenu reste dans la sauvegarde."
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} chest slot"
+msgstr "{0} emplacement de coffre"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} chest slots"
+msgstr "{0} emplacements de coffre"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} attachment"
+msgstr "{0} accessoire"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} attachments"
+msgstr "{0} accessoires"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} Enricher"
+msgstr "{0} enrichisseur"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} Enrichers"
+msgstr "{0} enrichisseurs"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} Pressure Nozzle"
+msgstr "{0} buse de projection"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} Pressure Nozzles"
+msgstr "{0} buses de projection"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} unit of fertilizer"
+msgstr "{0} unité d’engrais"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} units of fertilizer"
+msgstr "{0} unités d’engrais"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} piece of fruit"
+msgstr "{0} fruit"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} pieces of fruit"
+msgstr "{0} fruits"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} sign display"
+msgstr "{0} objet affiché sur un panneau"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} sign displays"
+msgstr "{0} objets affichés sur des panneaux"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} sign message"
+msgstr "{0} message sur un panneau"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} sign messages"
+msgstr "{0} messages sur des panneaux"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} machine batch"
+msgstr "{0} lot en cours de production"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} machine batches"
+msgstr "{0} lots en cours de production"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} furniture display"
+msgstr "{0} objet exposé sur un meuble"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} furniture displays"
+msgstr "{0} objets exposés sur des meubles"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} stored furniture item"
+msgstr "{0} objet rangé dans un meuble"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "{0} stored furniture items"
+msgstr "{0} objets rangés dans des meubles"
+
+#. 0: summary
+#: src/lib/editor/locations/i18n/discard.svelte.ts
+msgid "This will discard {0}."
+msgstr "Vous perdrez {0}."
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Unknown location"
+msgstr "Lieu inconnu"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Unknown interior"
+msgstr "Intérieur inconnu"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Unnamed location"
+msgstr "Lieu sans nom"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Unknown object"
+msgstr "Objet inconnu"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Unnamed object"
+msgstr "Objet sans nom"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgctxt "Single unnamed piece of furniture"
+msgid "Furniture"
+msgstr "Meuble"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Large Stump"
+msgstr "Grande souche"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Large Log"
+msgstr "Gros tronc"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Boulder"
+msgstr "Rocher"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Large obstacle"
+msgstr "Grand obstacle"
+
+#. 0: marker.material
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Flooring (material {0})"
+msgstr "Revêtement de sol (matériau {0})"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Planted soil"
+msgstr "Sol cultivé"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Tilled soil"
+msgstr "Sol labouré"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Cosmetic plant"
+msgstr "Plante décorative"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Grass"
+msgstr "Herbe"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Tapped tree"
+msgstr "Arbre avec saigneur"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Wild tree"
+msgstr "Arbre sauvage"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Fruit tree"
+msgstr "Arbre fruitier"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "Bush"
+msgstr "Buisson"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Giant crop"
+msgstr "Culture géante"
+
+#: src/lib/editor/locations/i18n/inspection.svelte.ts
+msgid "Unknown terrain"
+msgstr "Terrain inconnu"
+
+#: src/lib/editor/locations/i18n/labels.svelte.ts
+msgid "Farm"
+msgstr "Ferme"
+
+#: src/lib/editor/locations/i18n/labels.svelte.ts
+msgid "Farmhouse"
+msgstr "Maison de ferme"
+
+#: src/lib/editor/locations/i18n/labels.svelte.ts
+msgid "Cabin"
+msgstr "Cabane"
+
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "Terrain"
+msgstr "Terrain"
+
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "Placed object"
+msgstr "Objet placé"
+
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "Building footprint"
+msgstr "Emplacement du bâtiment"
+
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "Placed furniture"
+msgstr "Meuble placé"
+
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "Large obstacle or crop"
+msgstr "Grand obstacle ou culture"
+
+#. 0: name
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "{0} · Watered"
+msgstr "{0} · Arrosé"
+
+#. 0: name
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "{0} · Dry"
+msgstr "{0} · Sec"
+
+#. 0: name; 1: value.moisture
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "{0} · Moisture state {1}"
+msgstr "{0} · État d’humidité {1}"
+
+#. 0: count; 1: sample
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "{0} tiles including {1}"
+msgstr "{0} cases dont {1}"
+
+#. 0: count; 1: sample
+#: src/lib/editor/locations/i18n/map-comparison.svelte.ts
+msgid "{0} tiles: {1}"
+msgstr "{0} cases : {1}"
+
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Remove farm obstacles and flooring"
+msgstr "Retrait des obstacles et du revêtement de la ferme"
+
+#. 0: name
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0}"
+msgstr "Placement de {0}"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Move {0} farm record"
+msgstr "Déplacement de {0} élément de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Move {0} farm records"
+msgstr "Déplacement de {0} éléments de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Copy {0} farm record"
+msgstr "Copie de {0} élément de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Copy {0} farm records"
+msgstr "Copie de {0} éléments de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place flooring on {0} tile"
+msgstr "Pose d’un revêtement sur {0} case"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place flooring on {0} tiles"
+msgstr "Pose d’un revêtement sur {0} cases"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Replace {0} farm object"
+msgstr "Remplacement de {0} objet de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Replace {0} farm objects"
+msgstr "Remplacement de {0} objets de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} fence segment"
+msgstr "Pose de {0} segment de clôture"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} fence segments"
+msgstr "Pose de {0} segments de clôture"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} farm object"
+msgstr "Placement de {0} objet de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} farm objects"
+msgstr "Placement de {0} objets de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Remove {0} farm object"
+msgstr "Retrait de {0} objet de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Remove {0} farm objects"
+msgstr "Retrait de {0} objets de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Remove {0} flooring tile"
+msgstr "Retrait du revêtement sur {0} case"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Remove {0} flooring tiles"
+msgstr "Retrait du revêtement sur {0} cases"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Remove {0} farm obstacle"
+msgstr "Retrait de {0} obstacle de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Remove {0} farm obstacles"
+msgstr "Retrait de {0} obstacles de la ferme"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} large obstacle"
+msgstr "Placement de {0} grand obstacle"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} large obstacles"
+msgstr "Placement de {0} grands obstacles"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Till {0} tile"
+msgstr "Labour de {0} case"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Till {0} tiles"
+msgstr "Labour de {0} cases"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Plant on {0} tile"
+msgstr "Semis sur {0} case"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Plant on {0} tiles"
+msgstr "Semis sur {0} cases"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Water {0} tile"
+msgstr "Arrosage de {0} case"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Water {0} tiles"
+msgstr "Arrosage de {0} cases"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Remove {0} crop"
+msgstr "Retrait de {0} culture"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Remove {0} crops"
+msgstr "Retrait de {0} cultures"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Untill {0} tile"
+msgstr "Annulation du labour de {0} case"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Untill {0} tiles"
+msgstr "Annulation du labour de {0} cases"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Plant grass on {0} tile"
+msgstr "Plantation d’herbe sur {0} case"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Plant grass on {0} tiles"
+msgstr "Plantation d’herbe sur {0} cases"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Plant {0} tree seed"
+msgstr "Semis de {0} graine d’arbre"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Plant {0} tree seeds"
+msgstr "Semis de {0} graines d’arbre"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} mature tree"
+msgstr "Placement de {0} arbre adulte"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} mature trees"
+msgstr "Placement de {0} arbres adultes"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Plant {0} fruit sapling"
+msgstr "Plantation de {0} jeune arbre fruitier"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Plant {0} fruit saplings"
+msgstr "Plantation de {0} jeunes arbres fruitiers"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} mature fruit tree"
+msgstr "Placement de {0} arbre fruitier adulte"
+
+#. 0: count
+#: src/lib/editor/locations/i18n/map-history.svelte.ts
+msgid "Place {0} mature fruit trees"
+msgstr "Placement de {0} arbres fruitiers adultes"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Till"
+msgstr "Labourer"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Plant"
+msgstr "Planter"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Water"
+msgstr "Arroser"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Remove crops"
+msgstr "Retirer les cultures"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Untill"
+msgstr "Annuler le labour"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Plant grass starter"
+msgstr "Planter du gazon"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Plant tree seed"
+msgstr "Planter une graine d’arbre"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Place mature tree"
+msgstr "Placer un arbre adulte"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Plant fruit sapling"
+msgstr "Planter un jeune arbre fruitier"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Place mature fruit tree"
+msgstr "Placer un arbre fruitier adulte"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Place large obstacle"
+msgstr "Placer un grand obstacle"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Debris and large obstacles"
+msgstr "Débris et grands obstacles"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Untapped wild trees"
+msgstr "Arbres sauvages sans saigneur"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Fruit trees"
+msgstr "Arbres fruitiers"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Saved bushes"
+msgstr "Buissons de la sauvegarde"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Giant crops"
+msgstr "Cultures géantes"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Oak"
+msgstr "Chêne"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Maple"
+msgstr "Érable"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Pine"
+msgstr "Pin"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Mahogany"
+msgstr "Acajou"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Mushroom"
+msgstr "Arbre champignon"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Mystic"
+msgstr "Arbre mystique"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Cherry"
+msgstr "Cerisier"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Apricot"
+msgstr "Abricotier"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Orange"
+msgstr "Oranger"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Peach"
+msgstr "Pêcher"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Pomegranate"
+msgstr "Grenadier"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Apple"
+msgstr "Pommier"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Banana"
+msgstr "Bananier"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Mango"
+msgstr "Manguier"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Wood Floor"
+msgstr "Parquet"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Stone Floor"
+msgstr "Sol en pierre"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Weathered Floor"
+msgstr "Sol patiné"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Crystal Floor"
+msgstr "Plancher de cristal"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Straw Floor"
+msgstr "Sol de paille"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Gravel Path"
+msgstr "Chemin en pierre"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Wood Path"
+msgstr "Chemin en bois"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Crystal Path"
+msgstr "Chemin de cristal"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Cobblestone Path"
+msgstr "Chemin pavé"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Stepping Stone Path"
+msgstr "Chemin de pierres naturelles"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Brick Floor"
+msgstr "Sol en brique"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Rustic Plank Floor"
+msgstr "Sol de planches rustique"
+
+#: src/lib/editor/locations/i18n/materials.svelte.ts
+msgid "Stone Walkway Floor"
+msgstr "Sol de promenade en pierre"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Could not load farm map rules."
+msgstr "Impossible de charger les règles de la carte de la ferme."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Could not load farm seeds."
+msgstr "Impossible de charger les graines de la ferme."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "No eligible furniture placement."
+msgstr "Aucun emplacement possible pour ce meuble."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Too close to a mature wild tree"
+msgstr "Trop près d’un arbre sauvage adulte"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This flooring has unsupported saved data."
+msgstr "Les données enregistrées pour ce revêtement ne sont pas prises en charge."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The map blocks flooring placement."
+msgstr "La carte ne permet pas de poser de revêtement ici."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The selected farm is no longer available."
+msgstr "La ferme sélectionnée n’est plus disponible."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "No eligible flooring tiles."
+msgstr "Aucune case ne peut recevoir de revêtement."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The flooring preview contains an invalid tile."
+msgstr "L’aperçu du revêtement contient une case non valide."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The flooring at a previewed tile has changed."
+msgstr "Le revêtement d’une case de l’aperçu a changé."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Overlaps another large obstacle"
+msgstr "Chevauchement avec un autre grand obstacle"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Choose a supported seed"
+msgstr "Choisissez des graines prises en charge"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The saved season is unknown"
+msgstr "Saison inconnue dans la sauvegarde"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Cactus Seeds cannot be planted on this farm"
+msgstr "Impossible de semer des graines de cactus dans cette ferme"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Seed is out of season"
+msgstr "Graines hors saison"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Already tilled"
+msgstr "Sol déjà labouré"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "No tilled soil"
+msgstr "Aucun sol labouré"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Special or custom soil"
+msgstr "Sol spécial ou personnalisé"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Already watered"
+msgstr "Sol déjà arrosé"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "No crop"
+msgstr "Aucune culture"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Custom crop"
+msgstr "Culture personnalisée"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Fertilized soil"
+msgstr "Sol fertilisé"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The map blocks planting here"
+msgstr "La carte ne permet pas de planter ici"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Too close to another tree"
+msgstr "Trop près d’un autre arbre"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Fruit saplings need clear surrounding ground"
+msgstr "Le sol autour des jeunes arbres fruitiers doit rester dégagé"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Choose a large obstacle"
+msgstr "Choisissez un grand obstacle"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The footprint needs clear ground inside the map and selection"
+msgstr "Toute la surface doit être dégagée et se trouver dans les limites de la carte et de la sélection"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Choose a planting option"
+msgstr "Choisissez une option de plantation"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Ground cannot be tilled"
+msgstr "Sol non labourable"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Some saved footprints are unknown"
+msgstr "Surface inconnue pour certains éléments de la sauvegarde"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Occupied ground"
+msgstr "Sol occupé"
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "No eligible soil edit."
+msgstr "Aucune modification possible du sol."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Choose a large obstacle."
+msgstr "Choisissez un grand obstacle."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Invalid obstacle footprint."
+msgstr "La surface de l’obstacle n’est pas valide."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Choose a planting option."
+msgstr "Choisissez une option de plantation."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The planting preview contains an invalid tile."
+msgstr "L’aperçu de la plantation contient une case non valide."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The soil preview contains an invalid tile."
+msgstr "L’aperçu du sol contient une case non valide."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "A seed could not be resolved."
+msgstr "Impossible d’identifier une graine."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Confirm the consequences of removing these objects."
+msgstr "Confirmez les conséquences du retrait de ces objets."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This object needs its current location or has unsupported saved data."
+msgstr "Cet objet doit rester à son emplacement actuel ou contient des données non prises en charge."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This chest has an attachment."
+msgstr "Ce coffre est équipé d’un accessoire."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Unknown object data."
+msgstr "Données de l’objet inconnues."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Contains custom data."
+msgstr "Contient des données personnalisées."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Contains separate-wallet items."
+msgstr "Contient des objets liés à des portefeuilles séparés."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Contains an unsupported sprinkler attachment."
+msgstr "Contient un accessoire d’arroseur non pris en charge."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Contains custom or linked contents."
+msgstr "Contient des éléments personnalisés ou liés."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This object type is protected."
+msgstr "Ce type d’objet est protégé."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The object must fit on the farm."
+msgstr "L’objet doit se trouver entièrement dans la ferme."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The map blocks sprinklers on some tiles."
+msgstr "La carte interdit les arroseurs sur certaines cases."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Crab Pots need water with water on both sides along one axis."
+msgstr "Placez les casiers à crabes dans l’eau, avec de l’eau à gauche et à droite ou en haut et en bas."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The map blocks placement on some tiles."
+msgstr "La carte interdit le placement sur certaines cases."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Shared chests cannot be replaced with local storage."
+msgstr "Impossible de remplacer les coffres partagés par un stockage local."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Some tiles are already occupied."
+msgstr "Certaines cases sont déjà occupées."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "No eligible object placement."
+msgstr "Aucun emplacement possible pour cet objet."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The object preview contains an invalid tile."
+msgstr "L’aperçu de l’objet contient une case non valide."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The replacement source changed."
+msgstr "L’objet à remplacer a changé."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Confirm discarding the replaced objects’ contents."
+msgstr "Confirmez la suppression du contenu des objets remplacés."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Building moves currently support vanilla coops."
+msgstr "Pour le moment, seuls les poulaillers du jeu de base peuvent être déplacés."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Finish construction or upgrading before moving this coop."
+msgstr "Terminez la construction ou l’amélioration avant de déplacer ce poulailler."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This coop’s interior could not be verified."
+msgstr "Impossible de vérifier l’intérieur de ce poulailler."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This coop has an unsupported footprint or door layout."
+msgstr "Les dimensions de ce poulailler ou la disposition de ses portes ne sont pas prises en charge."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This coop has mod data that the move cannot verify."
+msgstr "Ce poulailler contient des données de mod impossibles à vérifier lors du déplacement."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This building’s map requirements are not supported by Move."
+msgstr "L’outil de déplacement ne gère pas les contraintes de placement de ce bâtiment."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Finish construction or upgrading before moving this building."
+msgstr "Terminez la construction ou l’amélioration avant de déplacer ce bâtiment."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This building has custom placement data."
+msgstr "Ce bâtiment a des données de placement personnalisées."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This building’s saved doors do not match its layout."
+msgstr "Les portes enregistrées pour ce bâtiment ne correspondent pas à son plan."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "No eligible building placement."
+msgstr "Aucun emplacement possible pour ce bâtiment."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The building’s default interior could not be initialized."
+msgstr "Impossible d’initialiser l’intérieur par défaut du bâtiment."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This terrain has unsupported saved data."
+msgstr "Les données enregistrées pour ce terrain ne sont pas prises en charge."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This soil has unsupported saved data."
+msgstr "Les données enregistrées pour ce sol ne sont pas prises en charge."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This tree has unsupported saved data or attachments."
+msgstr "Cet arbre contient des données ou des accessoires non pris en charge."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "This furniture has custom saved data."
+msgstr "Ce meuble contient des données personnalisées."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Some saved records have unknown footprints."
+msgstr "La surface de certains éléments de la sauvegarde est inconnue."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Choose a valid destination tile."
+msgstr "Choisissez une case de destination valide."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Choose a different destination."
+msgstr "Choisissez une autre destination."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "No supported farm records in the selection."
+msgstr "La sélection ne contient aucun élément de ferme pris en charge."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "A selected record is no longer available."
+msgstr "Un élément sélectionné n’est plus disponible."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Unknown shared chest data."
+msgstr "Données du coffre partagé inconnues."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Contains unsupported state."
+msgstr "Contient des données d’état non prises en charge."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The map blocks an entrance approach."
+msgstr "La carte bloque l’accès à une entrée."
+
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The map blocks this footprint."
+msgstr "La carte ne permet pas d’occuper cette surface."
+
+#. 0: name
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0} door approach"
+msgstr "Accès à la porte de {0}"
+
+#. 0: name
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0} entrance approach"
+msgstr "Accès à l’entrée de {0}"
+
+#. 0: name
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0} exterior fixture"
+msgstr "Installation extérieure de {0}"
+
+#. 0: problem.capacity; 1: problem.occupied
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "The replacement chest holds {0} slots, but this chest uses {1}."
+msgstr "Le coffre de remplacement dispose de {0} emplacements, mais ce coffre en utilise {1}."
+
+#. 0: problem.x; 1: problem.y; 2: blockerLabel(problem.blocker, location, names, buildingName)
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Tile ({0}, {1}) is occupied by {2}."
+msgstr "La case ({0}, {1}) est occupée par {2}."
+
+#. 0: problem.x; 1: problem.y
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Fruit tree at ({0}, {1}) needs clear ground around it to grow."
+msgstr "Le sol autour de l’arbre fruitier en ({0}, {1}) doit rester dégagé pour qu’il pousse."
+
+#. 0: problem.x; 1: problem.y
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Fruit tree at ({0}, {1}) is too close to another tree."
+msgstr "L’arbre fruitier en ({0}, {1}) est trop près d’un autre arbre."
+
+#. 0: problem.x; 1: problem.y
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "Sprinklers are blocked at ({0}, {1})."
+msgstr "Impossible de placer un arroseur en ({0}, {1})."
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName); 1: locationProblem(problem.reason, location, names, buildingName)
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0}: Beds need separate removal rules."
+msgstr "{0} : le retrait des lits nécessite des règles particulières."
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0}: Contains custom or linked data."
+msgstr "{0} : contient des données personnalisées ou liées."
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0} is not supported by Copy."
+msgstr "Copie impossible pour cet élément : {0}."
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0} must travel with its tree."
+msgstr "{0} : déplacez cet élément avec son arbre."
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0} must travel with its tapper."
+msgstr "{0} : déplacez cet élément avec son saigneur."
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0} must fit on the farm."
+msgstr "{0} : cet élément doit se trouver entièrement dans la ferme."
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName)
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0}: Too close to a mature wild tree."
+msgstr "{0} : trop près d’un arbre sauvage adulte."
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName); 1: problem.x; 2: problem.y
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0} at ({1}, {2}) is blocked by the farm map."
+msgstr "{0} : la carte de la ferme interdit le placement en ({1}, {2})."
+
+#. 0: subjectLabel(problem.subject, location, names, buildingName); 1: problem.x; 2: problem.y
+#: src/lib/editor/locations/i18n/problems.svelte.ts
+msgid "{0} overlaps the moving group at ({1}, {2})."
+msgstr "{0} chevauche le groupe en cours de déplacement en ({1}, {2})."

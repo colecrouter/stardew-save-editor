@@ -3,12 +3,14 @@
 	import { SvelteMap } from "svelte/reactivity";
 
 	import { asset } from "$app/paths";
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 	import { readBuildingSprite } from "$lib/ui/art/building-sprite.ts";
 	import {
 		type BuildingSprites,
 		buildingSpritesResource,
 	} from "$lib/ui/art/building-sprites.ts";
 	import { uiAtlases } from "$lib/ui/art/uiAssets.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 	import TileViewport from "$lib/ui/viewport/TileViewport.svelte";
 
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
@@ -18,6 +20,11 @@
 		farmMoveCells,
 		type FarmMoveMember,
 	} from "./group-move.ts";
+	import {
+		inspectionItemLabel,
+		memberLabel,
+		terrainLabel,
+	} from "./i18n/inspection.svelte.ts";
 	import {
 		furnitureAtTile,
 		type LocationInspection,
@@ -29,6 +36,8 @@
 	import type { RemovalTarget, TileArea } from "./removal.ts";
 	import type { TerrainMarker } from "./terrain.ts";
 	import { clumpFrame, type WorldFrame } from "./world-art.ts";
+
+	const resources = getResources();
 
 	let {
 		map,
@@ -79,8 +88,15 @@
 		toolbar?: Snippet;
 	} = $props();
 
-	let viewport: ReturnType<typeof TileViewport>;
-	let background: HTMLCanvasElement;
+	const { buildingLabel, buildingName } = $derived(
+		await resources.buildingLabels,
+	);
+
+	const itemNames = $derived(await resources.itemNames);
+
+	// Canvas bindings can arrive after the localized scene resolves.
+	let viewport = $state<ReturnType<typeof TileViewport>>();
+	let background = $state<HTMLCanvasElement>();
 	const keyboardHintId = $props.id();
 	let mapFocused = $state(false);
 	let cursor = $state.raw<MapTile>();
@@ -101,7 +117,7 @@
 		if (object.worldFrame) return object.worldFrame;
 		const visual = object.visual;
 		if (
-			visual?.sheet !== "Craftables.png" ||
+			visual?.sheet !== /* @wc-ignore */ "Craftables.png" ||
 			visual.layers.length !== 1 ||
 			visual.layers[0]?.tint !== undefined ||
 			visual.sourceRect.width !== 16 ||
@@ -231,7 +247,7 @@
 	function porchDepth(x: number, y: number, depth: number) {
 		const house = buildings.find(
 			(building) =>
-				building.name === "Farmhouse" &&
+				building.name === /* @wc-ignore */ "Farmhouse" &&
 				x >= building.x &&
 				x < building.x + building.width &&
 				y >= building.y &&
@@ -292,21 +308,21 @@
 	);
 
 	$effect(() => {
-		background.getContext("2d")?.drawImage(map.canvas, 0, 0);
+		background?.getContext("2d")?.drawImage(map.canvas, 0, 0);
 	});
 
 	$effect(() => {
 		// Tracking the selection itself allows reselecting a list row to reveal
 		// it again. Camera movement and republished marker data stay untracked.
-		if (!selection) return;
+		if (!selection || !viewport) return;
 		untrack(() => {
-			if (selectedTile) viewport.revealTile(selectedTile);
+			if (selectedTile) viewport?.revealTile(selectedTile);
 		});
 	});
 
 	/** Focus the map after an inspector action starts keyboard picking. */
 	export function focusMap() {
-		viewport.focus();
+		viewport?.focus();
 	}
 
 	function tapTile(tile: MapTile) {
@@ -384,47 +400,48 @@
 	const cursorOccupant = $derived.by(() => {
 		if (!mapFocused || !cursor) return undefined;
 		const tile = cursor;
-		return (
-			markers.find(({ x, y }) => x === tile.x && y === tile.y)?.object.name ??
-			furnitureAtTile(location.furniture ?? [], tile)[0]?.name ??
-			buildings.find(
-				({ x, y, width, height }) =>
-					tile.x >= x &&
-					tile.x < x + width &&
-					tile.y >= y &&
-					tile.y < y + height,
-			)?.name ??
-			terrainMarkers.find(
-				({ x, y, width, height }) =>
-					tile.x >= x &&
-					tile.x < x + width &&
-					tile.y >= y &&
-					tile.y < y + height,
-			)?.label
-		);
+		const item =
+			markers.find(({ x, y }) => x === tile.x && y === tile.y)?.object ??
+			furnitureAtTile(location.furniture ?? [], tile)[0];
+		if (item) return inspectionItemLabel(item, itemNames);
+
+		// Footprints can span multiple tiles. Give buildings precedence over
+		// the terrain beneath them, just as for the visible map.
+		const coversCursor = ({
+			x,
+			y,
+			width,
+			height,
+		}: MapTile & { width: number; height: number }) =>
+			tile.x >= x && tile.x < x + width && tile.y >= y && tile.y < y + height;
+		const building = buildings.find(coversCursor);
+		if (building) return buildingLabel(building);
+		const marker = terrainMarkers.find(coversCursor);
+		return marker && terrainLabel(marker);
 	});
 
 	function focusChanged(focused: boolean) {
 		mapFocused = focused;
 		// Start at the current selection when possible, or at the visible
 		// center. The cursor can then move independently of the selection.
-		if (focused) cursor ??= selectedTile ?? viewport.centerTile();
+		if (focused && viewport) cursor ??= selectedTile ?? viewport.centerTile();
 	}
 
 	function mapEditKey(event: KeyboardEvent) {
-		if (event.key === "Escape" && (placement || pickingArea)) {
+		if (event.key === /* @wc-ignore */ "Escape" && (placement || pickingArea)) {
 			event.preventDefault();
 			cancelPicker();
-		} else if (event.key === "Enter") {
+		} else if (event.key === /* @wc-ignore */ "Enter") {
 			event.preventDefault();
 			// Holding Enter must not pick both corners or repeat an activation.
-			if (!event.repeat) tapTile(cursor ?? viewport.centerTile());
+			if (!event.repeat && viewport) tapTile(cursor ?? viewport.centerTile());
 		}
 	}
 
 	function stepTile(direction: MapTile) {
 		// Reveal newly focused tiles without changing the selection or
 		// destination preview. Enter shares the same dispatch as a pointer tap.
+		if (!viewport) return false;
 		const current = cursor ?? viewport.centerTile();
 		const tile = {
 			x: Math.min(map.width - 1, Math.max(0, current.x + direction.x)),
@@ -444,8 +461,7 @@
 	name: string,
 )}
 	<div
-		class="world-art"
-		class:flipped={frame.flipped === true}
+		class={["world-art", { flipped: frame.flipped === true }]}
 		data-world-art={kind}
 		data-world-name={name}
 		style:left={`${(x + frame.offsetX) * map.tileSize}px`}
@@ -464,21 +480,24 @@
 	dy: number,
 	kind: "building" | "preview",
 )}
-	{#await buildingSpritesResource.promise then catalog}
-		{@const frame = buildingFrame(catalog, building)}
+	<ResourceView request={buildingSpritesResource.promise}>
+		{#snippet ready(catalog)}
+			{const frame = $derived(buildingFrame(catalog, building))}
 
-		{#if frame}
-			{@render worldArt(
-				building.x + dx,
-				building.y + dy,
-				frame,
-				kind,
-				building.name,
-			)}
-		{/if}
-	{:catch}
-		<!-- The saved footprint or placement outline still represents the building. -->
-	{/await}
+			{#if frame}
+				{@render worldArt(
+					building.x + dx,
+					building.y + dy,
+					frame,
+					kind,
+					building.name,
+				)}
+			{/if}
+		{/snippet}
+		{#snippet rejected()}
+			<!-- The saved footprint or placement outline still represents the building. -->
+		{/snippet}
+	</ResourceView>
 {/snippet}
 
 {#snippet scene()}
@@ -494,17 +513,22 @@
 		></canvas>
 
 		{#each terrainMarkers.filter(({ id }) => !terrainArtIds.has(id)) as marker (marker.id)}
-			{@const swatch =
+			{const swatch = $derived(
 				marker.material === undefined
 					? undefined
-					: floorSwatches?.get(marker.material)}
+					: floorSwatches?.get(marker.material),
+			)}
 			<div
-				class="terrain-marker"
+				class={[
+					"terrain-marker",
+					{
+						planted: marker.planted === true,
+						"hidden-soil": marker.hiddenSoil === true,
+						"watered-soil": marker.soil?.moisture === 1,
+						swatch: swatch !== undefined,
+					},
+				]}
 				data-terrain={marker.kind}
-				class:planted={marker.planted === true}
-				class:hidden-soil={marker.hiddenSoil === true}
-				class:watered-soil={marker.soil?.moisture === 1}
-				class:swatch={swatch !== undefined}
 				style:--floor-position={swatch
 					? `${-swatch.x}px ${-swatch.y}px`
 					: undefined}
@@ -553,7 +577,7 @@
 
 		{#each foreground as entry (entry.key)}
 			{#if entry.kind === "building"}
-				{@const { building } = entry}
+				{const { building } = $derived(entry)}
 				<div
 					class="building-footprint"
 					style:left={`${building.x * map.tileSize}px`}
@@ -561,14 +585,14 @@
 					style:width={`${building.width * map.tileSize}px`}
 					style:height={`${building.height * map.tileSize}px`}
 				>
-					<span class="footprint-label">{building.name}</span>
+					<span class="footprint-label">{buildingLabel(building)}</span>
 				</div>
 
 				{@render buildingArt(building, 0, 0, "building")}
 			{:else if entry.kind === "furniture"}
-				{@const { item } = entry}
+				{const { item } = $derived(entry)}
 				{#if item.sprite}
-					{@const sprite = item.sprite}
+					{const sprite = $derived(item.sprite)}
 					{@render worldArt(
 						item.x,
 						item.y,
@@ -590,7 +614,9 @@
 						style:width={`${item.width * map.tileSize}px`}
 						style:height={`${item.height * map.tileSize}px`}
 					>
-						<span class="footprint-label">{item.name}</span>
+						<span class="footprint-label">
+							{inspectionItemLabel(item, itemNames)}
+						</span>
 					</div>
 				{/if}
 			{:else if entry.kind === "sapling"}
@@ -602,7 +628,7 @@
 					entry.marker.label,
 				)}
 			{:else}
-				{@const { object, x, y, frame } = entry}
+				{const { object, x, y, frame } = $derived(entry)}
 				{#if frame && (!object.worldFrame || loadedWorldSheets.get(frame.url))}
 					{@render worldArt(x, y, frame, "object", object.name)}
 				{:else}
@@ -647,9 +673,13 @@
 		     wherever a placed object or canopy overlaps a path. -->
 		{#each placementTargets as tile (`${tile.x},${tile.y}`)}
 			<div
-				class="flooring-target"
-				class:replace={tile.previous !== undefined}
-				class:blocked={tile.blocked === true}
+				class={[
+					"flooring-target",
+					{
+						replace: tile.previous !== undefined,
+						blocked: tile.blocked === true,
+					},
+				]}
 				style:left={`${tile.x * map.tileSize}px`}
 				style:top={`${tile.y * map.tileSize}px`}
 			></div>
@@ -662,13 +692,13 @@
 			aria-hidden="true"
 		>
 			{#if placement?.candidate}
-				{@const dx = placement.candidate.x - placement.anchor.x}
-				{@const dy = placement.candidate.y - placement.anchor.y}
+				{const dx = $derived(placement.candidate.x - placement.anchor.x)}
+				{const dy = $derived(placement.candidate.y - placement.anchor.y)}
 				{#each placement.members as member (`${member.kind}:${member.index}`)}
 					{#if member.kind === "furniture"}
-						{@const item = ghostSources.furniture.get(member.index)}
+						{const item = $derived(ghostSources.furniture.get(member.index))}
 						{#if item?.sprite}
-							{@const sprite = item.sprite}
+							{const sprite = $derived(item.sprite)}
 							{@render worldArt(
 								item.x + dx,
 								item.y + dy,
@@ -683,15 +713,15 @@
 							)}
 						{/if}
 					{:else if member.kind === "building"}
-						{@const item = ghostSources.buildings.get(member.index)}
+						{const item = $derived(ghostSources.buildings.get(member.index))}
 
 						{#if item}
 							{@render buildingArt(item, dx, dy, "preview")}
 						{/if}
 					{:else if member.kind === "object"}
-						{@const item = ghostSources.objects.get(member.index)}
+						{const item = $derived(ghostSources.objects.get(member.index))}
 						{#if item}
-							{@const frame = objectFrame(item)}
+							{const frame = $derived(objectFrame(item))}
 							{#if frame && (!item.worldFrame || loadedWorldSheets.get(frame.url))}
 								{@render worldArt(
 									member.x + dx,
@@ -714,14 +744,15 @@
 							{/if}
 						{/if}
 					{:else}
-						{@const prefix =
+						{const prefix = $derived(
 							member.kind === "clump"
 								? "clump"
 								: member.kind === "large-terrain"
 									? "bush"
-									: "terrain"}
-						{@const marker = ghostSources.terrain.get(
-							`${prefix}:${member.index}`,
+									: "terrain",
+						)}
+						{const marker = $derived(
+							ghostSources.terrain.get(`${prefix}:${member.index}`),
 						)}
 						{#if marker}
 							{#each marker.frames ?? [] as frame, index (index)}
@@ -733,10 +764,11 @@
 									marker.label,
 								)}
 							{/each}
-							{@const swatch =
+							{const swatch = $derived(
 								marker.material === undefined
 									? undefined
-									: floorSwatches?.get(marker.material)}
+									: floorSwatches?.get(marker.material),
+							)}
 							{#if swatch}
 								{@render worldArt(
 									marker.x + dx,
@@ -785,10 +817,14 @@
 			{#if placement.candidate}
 				{#each farmMoveCells(placement.members, placement.anchor, placement.candidate, map) as cell (`${cell.member.kind}:${cell.member.index}:${cell.x},${cell.y}`)}
 					<div
-						class="candidate"
-						class:door-approach={cell.door}
-						class:blocked={blockedPlacementTiles?.has(`${cell.x},${cell.y}`) ===
-							true}
+						class={[
+							"candidate",
+							{
+								"door-approach": cell.door,
+								blocked:
+									blockedPlacementTiles?.has(`${cell.x},${cell.y}`) === true,
+							},
+						]}
 						style:left={`${cell.x * map.tileSize}px`}
 						style:top={`${cell.y * map.tileSize}px`}
 					></div>
@@ -832,7 +868,11 @@
 		role="status"
 	>
 		{#if mapFocused && cursor}
-			Tile {cursor.x}, {cursor.y}.{cursorOccupant ? ` ${cursorOccupant}.` : ""}
+			{#if cursorOccupant}
+				Tile {cursor.x}, {cursor.y}. {cursorOccupant}.
+			{:else}
+				Tile {cursor.x}, {cursor.y}.
+			{/if}
 		{/if}
 	</div>
 	{#if areaPrompt}
@@ -852,10 +892,21 @@
 			role="status"
 		>
 			<strong>
-				{placement.operation === "move" ? "Move" : "Copy"}
-				{placement.members.length === 1
-					? placement.members[0]?.name
-					: `${placement.members.length} items`}
+				{#if placement.members.length === 1 && placement.members[0]}
+					{const name = $derived(
+						memberLabel(
+							placement.members[0],
+							location,
+							itemNames,
+							buildingName,
+						),
+					)}
+					{placement.operation === "move" ? `Move ${name}` : `Copy ${name}`}
+				{:else}
+					{placement.operation === "move"
+						? `Move ${placement.members.length} items`
+						: `Copy ${placement.members.length} items`}
+				{/if}
 			</strong>
 			{#if placement.candidate}
 				<span>Tile {placement.candidate.x}, {placement.candidate.y}</span>
@@ -895,7 +946,7 @@
 		<button
 			class="study-kit study-button"
 			type="button"
-			onclick={() => viewport.zoomFromCenter(0.8)}
+			onclick={() => viewport?.zoomFromCenter(0.8)}
 			aria-label="Zoom out"
 			title="Zoom out"
 		>
@@ -904,7 +955,7 @@
 		<button
 			class="study-kit study-button"
 			type="button"
-			onclick={() => viewport.fit()}
+			onclick={() => viewport?.fit()}
 			aria-label="Fit map"
 			title="Fit map"
 		>
@@ -913,7 +964,7 @@
 		<button
 			class="study-kit study-button"
 			type="button"
-			onclick={() => viewport.zoomFromCenter(1.25)}
+			onclick={() => viewport?.zoomFromCenter(1.25)}
 			aria-label="Zoom in"
 			title="Zoom in"
 		>

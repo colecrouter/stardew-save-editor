@@ -82,7 +82,7 @@ it("uses Enter to activate the farm cursor in each picker", async () => {
 	const toolbar = createRawSnippet(() => ({
 		render: () => '<button type="button">Map tool</button>',
 	}));
-	const { getByRole, rerender } = render(LocationMapViewport, {
+	const { getByRole, findByRole, rerender } = render(LocationMapViewport, {
 		toolbar,
 		map: {
 			canvas,
@@ -98,7 +98,13 @@ it("uses Enter to activate the farm cursor in each picker", async () => {
 			noGrass: mask,
 			noSprinklers: mask,
 		},
-		location: { id: "0", name: "Farm", readable: true, objects: [] },
+		location: {
+			id: "0",
+			name: "Farm",
+			parts: [{ id: "Farm" }],
+			readable: true,
+			objects: [],
+		},
 		selection: null,
 		select,
 		placement: null,
@@ -115,7 +121,7 @@ it("uses Enter to activate the farm cursor in each picker", async () => {
 		pickDestination,
 		cancelPicker,
 	});
-	const map = getByRole("application", { name: "Farm map" });
+	const map = await findByRole("application", { name: "Farm map" });
 	const tool = getByRole("button", { name: "Map tool" });
 	// Pointer events from the overlaid controls must never reach the map.
 	expect(map.contains(tool)).toBe(false);

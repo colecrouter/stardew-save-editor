@@ -2,6 +2,14 @@ import {
 	bindImmediateField,
 	type ImmediateEditPort,
 } from "../fields/field-binding.ts";
+import {
+	appearanceCaption,
+	customAppearance,
+	petFeedback,
+	petLabels,
+	petName,
+	petRestriction,
+} from "./i18n/pets.svelte.ts";
 import type { PetAppearances } from "./pet-appearance.ts";
 import type { PetView } from "./pet-data.ts";
 import { setPet } from "./pet-operations.ts";
@@ -12,28 +20,31 @@ export function createPetAppearanceField(
 	model: ImmediateEditPort,
 	catalog: PetAppearances,
 ) {
-	const options = Array.from(catalog.values(), ({ value, label }) => ({
-		value,
-		label,
+	const options = Array.from(catalog.values(), (entry) => ({
+		value: entry.value,
+		label: appearanceCaption(entry),
 	}));
 	const savedValue = view.appearance.value ?? "";
 	// Retain any readable custom pair as the current selection until the user
 	// chooses a vanilla replacement. Missing components still disable edits.
 	if (savedValue === "")
-		options.unshift({ value: "", label: "Unreadable saved appearance" });
+		options.unshift({ value: "", label: petLabels().unreadable });
 	else if (!catalog.has(savedValue))
 		options.unshift({
 			value: savedValue,
-			label: `Custom (${view.type} — breed ${view.breed})`,
+			label: customAppearance(view),
 		});
 	return bindImmediateField(
 		model,
 		{
 			key: `pet:${view.key}:appearance`,
-			label: "Appearance",
+			label: petLabels().appearance,
+			formatError: petFeedback,
 			value: savedValue,
 			available: view.appearance.available,
-			reason: view.appearance.reason,
+			reason:
+				petRestriction(view.reason) ??
+				(savedValue === "" ? petLabels().missingAppearance : undefined),
 			options,
 		},
 		(value: string) => {
@@ -60,12 +71,13 @@ export function createPetFields(view: PetView, model: ImmediateEditPort) {
 			model,
 			{
 				key: `pet:${view.key}:name`,
-				label: "Name",
-				value: view.name,
+				label: petLabels().name,
+				formatError: petFeedback,
+				value: petName(view),
 				available: view.supported && view.nameEditable,
 				reason:
-					view.reason ??
-					(!view.nameEditable ? "The saved name is unsupported." : undefined),
+					petRestriction(view.reason) ??
+					(!view.nameEditable ? petLabels().missingName : undefined),
 				constraints: { required: true },
 			},
 			(value: string) => setPet({ petId: view.id ?? "", kind: "name", value }),
@@ -74,13 +86,14 @@ export function createPetFields(view: PetView, model: ImmediateEditPort) {
 			model,
 			{
 				key: `pet:${view.key}:friendship`,
-				label: "Friendship",
+				label: petLabels().friendship,
+				formatError: petFeedback,
 				value: view.friendship,
 				available: view.supported && view.friendship !== undefined,
 				reason:
-					view.reason ??
+					petRestriction(view.reason) ??
 					(view.friendship === undefined
-						? "The saved friendship is unsupported."
+						? petLabels().missingFriendship
 						: undefined),
 				constraints: { min: 0, max: 1000, step: 1 },
 			},

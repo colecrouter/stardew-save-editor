@@ -110,11 +110,11 @@ it.effect(
 			const occupancy = readFarmOccupancy(farm);
 			map.placement.delete(42);
 			expect(
-				previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem,
+				previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem?.message,
 			).toContain("entrance");
 			map.placement.add(42);
 			expect(
-				previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem,
+				previewFarmBuilding(map, occupancy, anchor, "Coop")?.problem?.message,
 			).toBeUndefined();
 
 			const session = yield* makeFarmHistory(document);
@@ -190,7 +190,7 @@ it("keeps an existing coop's approach clear across Place and Move", () => {
 
 	// A shed footprint or relocated stone would close the saved entrance.
 	expect(
-		previewFarmBuilding(map, occupancy, entrance, "Shed")?.problem,
+		previewFarmBuilding(map, occupancy, entrance, "Shed")?.problem?.message,
 	).toContain("Coop entrance approach");
 	expect(
 		Result.isFailure(

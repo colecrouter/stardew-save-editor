@@ -10,12 +10,37 @@ import {
 	withReviewMetadata,
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
-import { questFromData, questLabel } from "./quest-data.ts";
+import {
+	questFromData,
+	questReference,
+	type QuestReference,
+} from "./quest-data.ts";
 import { prizeTicketDestination } from "./quest-ticket.ts";
 import { type QuestDefinitions, storyQuestsResource } from "./story-quests.ts";
 
+// Keep stable diagnostic text for non-UI callers. Presentation dispatches on the issue.
+export const questIssues = {
+	farmer: "Choose a farmer with an unambiguous saved identifier.",
+	journal: "This farmer's journal is unsupported.",
+	unsupported: "This quest uses an unsupported saved class.",
+	ambiguous: "This quest has an ambiguous or unsupported saved identity.",
+	stats: "This farmer's completion stats are unsupported.",
+	mail: "This farmer's mail flags are unsupported.",
+	advertised: "This quest's advertised reward cannot be updated safely.",
+	depth: "The follow-up chain is too deep to complete safely.",
+	follow: "This quest's follow-up list is unsupported.",
+	constructed: "The team's constructed-building history is unsupported.",
+	action: "Choose a valid journal action.",
+	missing: "This quest is no longer available.",
+	load: "Could not load quest follow-up definitions.",
+	reward: "This quest's reward cannot be edited safely.",
+	days: "Days left must be between 1 and 99 for an unfinished timed quest.",
+} as const;
+export type QuestIssue = keyof typeof questIssues;
 /** A rejected journal action leaves its entire quest/reward transaction unpublished. */
 export class QuestInvalid extends Data.TaggedError("QuestInvalid")<{
+	readonly issue: QuestIssue | "duplicateStat" | "overflowStat";
+	readonly stat?: string;
 	readonly message: string;
 	readonly cause?: unknown;
 }> {}
@@ -120,13 +145,16 @@ function rewardText(quest: KnownQuest) {
 		: undefined;
 }
 export interface QuestView {
+	id: string | undefined;
+	unknown: boolean;
+	untitled: boolean;
 	key: string;
 	renderKey: string;
 	title: string;
 	description: string;
 	objective: string;
 	supported: boolean;
-	reason?: string | undefined;
+	reason?: QuestIssue | undefined;
 	completed: boolean;
 	secret: boolean;
 	helpWanted: boolean;
@@ -145,9 +173,10 @@ export interface QuestView {
 export interface QuestFarmerView {
 	farmerId: string;
 	host: boolean;
+	unnamed: boolean;
 	name: string;
 	supported: boolean;
-	reason?: string | undefined;
+	reason?: QuestIssue | undefined;
 	quests: QuestView[];
 	unsupportedCount: number;
 }
@@ -170,13 +199,10 @@ function project(
 	return {
 		farmerId: owner.UniqueMultiplayerID?.toString() ?? "",
 		host: game.player === owner,
+		unnamed: owner.name === undefined,
 		name: owner.name ?? "Unnamed farmer",
 		supported,
-		reason: !unique
-			? "Choose a farmer with an unambiguous saved identifier."
-			: !data.supported
-				? "This farmer's journal is unsupported."
-				: undefined,
+		reason: !unique ? "farmer" : !data.supported ? "journal" : undefined,
 		unsupportedCount: data.entries.length - all.length,
 		quests: all
 			.filter((raw) => raw.destroy !== true)
@@ -191,6 +217,9 @@ function project(
 					return {
 						key,
 						renderKey: `${key}:${occurrence}`,
+						id: undefined,
+						unknown: true,
+						untitled: typeof quest["questTitle"] !== "string",
 						title:
 							typeof quest["questTitle"] === "string"
 								? quest["questTitle"]
@@ -198,7 +227,7 @@ function project(
 						description: "",
 						objective: "",
 						supported: false,
-						reason: "This quest uses an unsupported saved class.",
+						reason: "unsupported",
 						completed: false,
 						secret: false,
 						helpWanted: false,
@@ -239,6 +268,11 @@ function project(
 				return {
 					key,
 					renderKey: `${key}:${occurrence}`,
+					id: quest.id,
+					unknown: false,
+					untitled:
+						(quest._questTitle == null || quest._questTitle === "") &&
+						quest.questTitle == null,
 					title:
 						quest._questTitle != null && quest._questTitle !== ""
 							? quest._questTitle
@@ -246,9 +280,7 @@ function project(
 					description: quest._questDescription ?? "",
 					objective: quest._currentObjective ?? "",
 					supported: valid,
-					reason: valid
-						? undefined
-						: "This quest has an ambiguous or unsupported saved identity.",
+					reason: valid ? undefined : "ambiguous",
 					completed,
 					secret,
 					helpWanted,
@@ -295,7 +327,8 @@ function statDataResult(owner: Farmer) {
 	if (owner.stats === undefined)
 		return Result.fail(
 			new QuestInvalid({
-				message: "This farmer's completion stats are unsupported.",
+				issue: "stats",
+				message: questIssues.stats,
 			}),
 		);
 	return Result.succeed({
@@ -316,7 +349,11 @@ function readStatResult(
 	);
 	if (matches.length > 1)
 		return Result.fail(
-			new QuestInvalid({ message: `The saved ${name} stat is ambiguous.` }),
+			new QuestInvalid({
+				issue: "duplicateStat",
+				stat: name,
+				message: `The saved ${name} stat is ambiguous.`,
+			}),
 		);
 	const first = matches[0];
 	if (first === undefined) return Result.succeed(0);
@@ -324,6 +361,8 @@ function readStatResult(
 	if (value >= 4294967295)
 		return Result.fail(
 			new QuestInvalid({
+				issue: "overflowStat",
+				stat: name,
 				message: `The saved ${name} stat cannot be incremented safely.`,
 			}),
 		);
@@ -354,12 +393,14 @@ const mail = Effect.fn("Quest.mail")(function* (owner: Farmer, flag: string) {
 	const message = owner.mailReceived;
 	if (message === undefined)
 		return yield* new QuestInvalid({
-			message: "This farmer's mail flags are unsupported.",
+			issue: "mail",
+			message: questIssues.mail,
 		});
 	const values = message;
 	if (values.some((value) => value === null))
 		return yield* new QuestInvalid({
-			message: "This farmer's mail flags are unsupported.",
+			issue: "mail",
+			message: questIssues.mail,
 		});
 	if (values.includes(flag)) return;
 	owner.mailReceived = [...values, flag];
@@ -404,7 +445,8 @@ const setRewardText = Effect.fn("Quest.setRewardText")(function* (
 		const first = params?.[0];
 		if (!params || first == null || first.$type !== "System.Int32")
 			return yield* new QuestInvalid({
-				message: "This quest's advertised reward cannot be updated safely.",
+				issue: "advertised",
+				message: questIssues.advertised,
 			});
 		// Boxed scalar values are immutable; replace only the reward parameter
 		// while retaining its discriminator and any imported extension fields.
@@ -413,8 +455,8 @@ const setRewardText = Effect.fn("Quest.setRewardText")(function* (
 });
 export interface QuestCompletionResult {
 	removed: boolean;
-	started: string[];
-	skippedFollowUps: string[];
+	started: QuestReference[];
+	skippedFollowUps: QuestReference[];
 	prizeTickets: ("added" | "noRoom")[];
 }
 const complete = Effect.fn("Quest.complete")(function* (
@@ -440,7 +482,8 @@ const complete = Effect.fn("Quest.complete")(function* (
 		Effect.gen(function* () {
 			if (depth > 50)
 				return yield* new QuestInvalid({
-					message: "The follow-up chain is too deep to complete safely.",
+					issue: "depth",
+					message: questIssues.depth,
 				});
 			if (quest.completed === true || processed.has(quest)) return;
 			processed.add(quest);
@@ -485,7 +528,8 @@ const complete = Effect.fn("Quest.complete")(function* (
 			const ids = followIds(quest);
 			if (!ids)
 				return yield* new QuestInvalid({
-					message: "This quest's follow-up list is unsupported.",
+					issue: "follow",
+					message: questIssues.follow,
 				});
 			// Follow-ups append like Farmer.addQuest. Already built buildings may finish
 			// immediately, recursively starting their own supported follow-ups.
@@ -506,17 +550,17 @@ const complete = Effect.fn("Quest.complete")(function* (
 					? questFromData(definition, document.SaveGame.player === owner)
 					: undefined;
 				if (!next || next.$type === "$unknown") {
-					result.skippedFollowUps.push(questLabel(nextId, definitions));
+					result.skippedFollowUps.push(questReference(nextId, definitions));
 					continue;
 				}
 				writeJournal(owner, [...journal(owner).entries, next]);
-				result.started.push(next.questTitle ?? questLabel(nextId, definitions));
+				result.started.push(questReference(nextId, definitions));
 				if (next.completionString !== undefined) {
 					const values = game.constructedBuildings ?? [];
 					if (values.some((value) => value === null))
 						return yield* new QuestInvalid({
-							message:
-								"The team's constructed-building history is unsupported.",
+							issue: "constructed",
+							message: questIssues.constructed,
 						});
 					if (values.includes(next.completionString))
 						yield* finish(next, depth + 1);
@@ -546,7 +590,8 @@ export const setQuest = Effect.fn("Quest.set")(function* (input: QuestChange) {
 	const parsed = decode({ ...input });
 	if (Result.isFailure(parsed))
 		return yield* new QuestInvalid({
-			message: "Choose a valid journal action.",
+			issue: "action",
+			message: questIssues.action,
 		});
 	const request = parsed.success;
 	const transaction = yield* TransactionDraft;
@@ -557,21 +602,25 @@ export const setQuest = Effect.fn("Quest.set")(function* (input: QuestChange) {
 	const owner = matches[0];
 	if (matches.length !== 1 || !owner)
 		return yield* new QuestInvalid({
-			message: "Choose a farmer with an unambiguous saved identifier.",
+			issue: "farmer",
+			message: questIssues.farmer,
 		});
 	const view = project(snapshot.state.document, owner, true);
 	const row = view.quests.find((quest) => quest.key === request.questKey);
-	if (!view.supported || !(row?.supported === true))
+	if (!view.supported || !(row?.supported === true)) {
+		const issue = row?.reason ?? view.reason ?? "missing";
 		return yield* new QuestInvalid({
-			message:
-				row?.reason ?? view.reason ?? "This quest is no longer available.",
+			issue,
+			message: questIssues[issue],
 		});
+	}
 	const quest = journal(owner).entries.find(
 		(candidate) => candidate !== null && keyOf(candidate) === request.questKey,
 	);
 	if (quest == null || quest.$type === "$unknown")
 		return yield* new QuestInvalid({
-			message: "This quest is no longer available.",
+			issue: "missing",
+			message: questIssues.missing,
 		});
 	const prepared = yield* Effect.gen(function* () {
 		if (request.kind === "remove") {
@@ -591,7 +640,8 @@ export const setQuest = Effect.fn("Quest.set")(function* (input: QuestChange) {
 							Effect.mapError(
 								(cause) =>
 									new QuestInvalid({
-										message: "Could not load quest follow-up definitions.",
+										issue: "load",
+										message: questIssues.load,
 										cause,
 									}),
 							),
@@ -607,7 +657,8 @@ export const setQuest = Effect.fn("Quest.set")(function* (input: QuestChange) {
 		if (request.kind === "reward") {
 			if (!row.rewardSupported)
 				return yield* new QuestInvalid({
-					message: "This quest's reward cannot be edited safely.",
+					issue: "reward",
+					message: questIssues.reward,
 				});
 			if (request.value === row.reward) return undefined;
 			if (paysReward(quest) && !row.completed) quest.reward = request.value;
@@ -621,8 +672,8 @@ export const setQuest = Effect.fn("Quest.set")(function* (input: QuestChange) {
 				request.value > 99
 			)
 				return yield* new QuestInvalid({
-					message:
-						"Days left must be between 1 and 99 for an unfinished timed quest.",
+					issue: "days",
+					message: questIssues.days,
 				});
 			quest.daysLeft = request.value;
 		}
@@ -640,6 +691,13 @@ export const setQuest = Effect.fn("Quest.set")(function* (input: QuestChange) {
 	}
 	yield* recordAnnotatedOperation(Effect.void).pipe(
 		withReviewMetadata({
+			description: {
+				kind: "quest-edit",
+				action: request.kind,
+				id: row.id ?? null,
+				title: row.title,
+				untitled: row.untitled,
+			},
 			label: `${request.kind === "complete" ? "Complete" : request.kind === "remove" ? "Remove" : "Update"} ${row.title}`,
 			emphasis: "standalone",
 			tags: ["quests", `quests:${request.kind}`, `farmer:${request.farmerId}`],

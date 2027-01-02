@@ -7,6 +7,7 @@ import {
 	rollTrinket,
 } from "../../src/lib/editor/inventory/TrinketStats";
 import type { SaveDocument } from "../../src/lib/editor/session/domain";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import { catalogFixture, editorFixture } from "../helpers/fixtures/document.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
@@ -33,6 +34,7 @@ async function open(mutate: (document: SaveDocument) => void) {
 	mutate(document);
 	const opened = await openTestEditor(document);
 	const page = render(BackpackHarness, { model: opened.model });
+	await page.findAllByRole("button", { name: /^Slot \d+:/ });
 	return {
 		...opened,
 		page,
@@ -372,6 +374,16 @@ describe("item property controls", () => {
 				HTMLSelectElement,
 			);
 			const before = (await opened.model.snapshot()).document;
+			// Translating the options must leave the saved variant and the native
+			// string-to-number mapping intact, even when edited in French.
+			const originalVariant = color.value;
+			await activeLanguage.activate("fr");
+			expect(
+				await opened.page.findByRole("combobox", { name: "Couleur" }),
+			).toBe(color);
+			expect(color.value).toBe(originalVariant);
+			expect(color.options[0]?.textContent).toBe("Vert");
+			expect(color.options[7]?.textContent).toBe("Prismatique");
 			const target = [...color.options].find(
 				(option) => option.value !== color.value,
 			)?.value;
@@ -396,6 +408,11 @@ describe("item property controls", () => {
 					),
 				).toMatchObject({ kind: "FrogEgg", variant: Number(target) });
 			});
+			await activeLanguage.activate("en");
+			expect(await opened.page.findByRole("combobox", { name: "Color" })).toBe(
+				color,
+			);
+			expect(color.value).toBe(target);
 			await opened.model.commands.undo();
 			expect((await opened.model.snapshot()).document).toEqual(before);
 			await fireEvent.click(
@@ -406,6 +423,7 @@ describe("item property controls", () => {
 			).toBeNull();
 			expect((await opened.model.snapshot()).document).toEqual(before);
 		} finally {
+			await activeLanguage.activate("en");
 			await opened.dispose();
 		}
 	});

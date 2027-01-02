@@ -46,7 +46,7 @@ function recordLabel(
 	const order = change.qiOrder;
 	const title = order && templates?.get(order.key)?.name;
 	if (title === undefined) return change.label;
-	return order?.field === undefined ? title : `${title} · ${order.field}`;
+	return order?.caption === undefined ? title : `${title} · ${order.caption}`;
 }
 
 export function presentReviewChange(

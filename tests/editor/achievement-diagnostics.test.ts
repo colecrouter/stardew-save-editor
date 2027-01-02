@@ -172,9 +172,7 @@ it("uses movie history, positive Infinity ownership and explicitly explained his
 	expect(diagnostics().get(42)?.value).toBeUndefined();
 	host["festivalScore"] = 99999;
 	expect(diagnostics().get(37)?.value).toBeUndefined();
-	expect(diagnostics().get(38)?.evidence).toContain(
-		"no independent saved score",
-	);
+	expect(diagnostics().get(38)?.evidence).toBe("festival");
 	host.achievements = [37, 38, 42];
 	const before = structuredClone(document);
 	for (const id of [37, 38, 42])

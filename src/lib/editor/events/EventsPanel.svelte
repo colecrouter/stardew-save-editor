@@ -3,8 +3,10 @@
 	import { useAtomValue } from "effect-atom-svelte";
 
 	import { asset } from "$app/paths";
+	import { getResources } from "$lib/editor/resources.svelte.ts";
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
+	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import FarmerSelector from "../fields/FarmerSelector.svelte";
@@ -12,13 +14,24 @@
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
+	import type { EventCopy } from "./event-copy.svelte.ts";
 	import { createEventDomain } from "./event-domain.ts";
+	import {
+		eventCharacter,
+		eventLocation,
+		eventSearchTerms,
+		eventText,
+		searchText,
+	} from "./event-text.ts";
 	import { toEventId } from "./eventId.ts";
 	import {
 		type EventInfo,
 		VanillaEvents,
 		VanillaEventsById,
 	} from "./Events.ts";
+	import { eventFeedback, eventIssue } from "./i18n/errors.svelte.ts";
+
+	const resources = getResources();
 
 	interface Props {
 		model: EditorModel;
@@ -58,7 +71,7 @@
 	let feedback = $state<{
 		scope: symbol;
 		farmerId: string;
-		message: string;
+		failure: { readonly message: string };
 	}>();
 	const typedId = $derived(newId.trim());
 	const parsedId = $derived(toEventId(typedId));
@@ -71,7 +84,31 @@
 					? `Saved as ${parsedId}, without leading zeros.`
 					: "",
 	);
+	// Keep group keys stable while captions and native option labels change.
+	const captions = $derived({
+		other: "Other",
+		character: "Character",
+		/* @wc-context: Event venue */
+		location: "Location",
+		all: "All events",
+		seen: "Seen",
+		unseen: "Not seen",
+		example: /* @wc-include */ "1 or Mod.Id_Event",
+	});
+	// Only a failed translation download triggers the Events retry state.
+	// Keep the DOM mounted across successful language switches, and never
+	// substitute English event copy when the selected translation fails.
+	async function resolveEventCopy(request: Promise<EventCopy>) {
+		try {
+			return { ok: true, value: await request } as const;
+		} catch {
+			return { ok: false } as const;
+		}
+	}
+	const copyState = $derived(await resolveEventCopy(resources.eventCopy));
+	// A mod ID outside this catalog keeps its original literal search behavior.
 	const term = $derived(search.trim().toLowerCase());
+	const query = $derived(searchText(term));
 	const seen = $derived(new Set(domain?.seen.map((event) => event.id) ?? []));
 	const groups = $derived.by(() => {
 		// A shared event can appear under several NPCs. Every occurrence addresses
@@ -85,34 +122,30 @@
 					? [event.location]
 					: event.npcs.length
 						? event.npcs
-						: ["Other"];
+						: ["other"];
 			for (const name of names)
 				result.set(name, [...(result.get(name) ?? []), event]);
 		}
 		return [...result].sort(([a], [b]) =>
-			a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b),
+			a === "other" ? 1 : b === "other" ? -1 : a.localeCompare(b),
 		);
 	});
-	const matches = (event: EventInfo) =>
-		(filter === "all" || seen.has(event.id) === (filter === "seen")) &&
-		(!term ||
-			[
-				event.id,
-				event.name,
-				event.description,
-				event.location,
-				...event.npcs,
-			].some((text) => text.toLowerCase().includes(term)));
-	const filteredGroups = $derived(
-		groups
+	const filteredGroups = $derived.by(() => {
+		if (!copyState.ok) return [];
+		const copy = copyState.value;
+		const matches = (event: EventInfo) =>
+			(filter === "all" || seen.has(event.id) === (filter === "seen")) &&
+			(!query ||
+				eventSearchTerms(event, copy).some((text) => text.includes(query)));
+		return groups
 			.map(([name, events]) => ({
 				name,
 				events: events.filter(matches),
 				seenCount: events.filter((event) => seen.has(event.id)).length,
 				total: events.length,
 			}))
-			.filter((group) => group.events.length),
-	);
+			.filter((group) => group.events.length);
+	});
 	const unknown = $derived(
 		filter === "unseen"
 			? []
@@ -168,17 +201,20 @@
 					feedback = {
 						scope,
 						farmerId: target.farmerId,
-						message: result.failure.message,
+						failure: result.failure,
 					};
 				else
 					model.showNotice(
 						farmer
-							? `${farmer}: ${result.failure.message}`
-							: result.failure.message,
+							? /* @wc-include */ `${farmer}: ${eventFeedback(result.failure)}`
+							: eventFeedback(result.failure),
 						"error",
 					);
 			} else {
-				model.showNotice(farmer ? `${farmer}: ${success}` : success, "success");
+				model.showNotice(
+					farmer ? /* @wc-include */ `${farmer}: ${success}` : success,
+					"success",
+				);
 				if (sameFarmer && submitted !== undefined && newId === submitted)
 					newId = "";
 			}
@@ -202,7 +238,7 @@
 			() => target.add(submitted),
 			target,
 			alreadySeen
-				? `#${id} was already marked as seen.`
+				? /* @wc-include */ `#${id} was already marked as seen.`
 				: `Marked #${id} as seen.`,
 			submitted,
 		);
@@ -235,7 +271,7 @@
 				<input
 					type="text"
 					bind:value={newId}
-					placeholder="1 or Mod.Id_Event"
+					placeholder={captions.example}
 					aria-describedby={inputHint ? `${inputId}-hint` : undefined}
 				/>
 			</label>
@@ -260,7 +296,7 @@
 			live="assertive"
 			compact
 		>
-			<p>{feedback.message}</p>
+			<p>{eventFeedback(feedback.failure)}</p>
 		</StudyAlert>
 	{/if}
 
@@ -283,8 +319,8 @@
 					changePresentation();
 				}}
 			>
-				<option value="npc">Character</option>
-				<option value="location">Location</option>
+				<option value="npc">{captions.character}</option>
+				<option value="location">{captions.location}</option>
 			</select>
 		</label>
 		<label>
@@ -296,47 +332,79 @@
 					changePresentation();
 				}}
 			>
-				<option value="all">All events</option>
-				<option value="seen">Seen</option>
-				<option value="unseen">Not seen</option>
+				<option value="all">{captions.all}</option>
+				<option value="seen">{captions.seen}</option>
+				<option value="unseen">{captions.unseen}</option>
 			</select>
 		</label>
 	</div>
 
+	{#if !copyState.ok}
+		<StudyAlert
+			title="Event translations could not be loaded"
+			tone="danger"
+			live="assertive"
+		>
+			<p>
+				Translated event titles and descriptions are unavailable right now.
+				Custom event IDs can still be added or removed.
+			</p>
+
+			<StudyButton onclick={() => resources.retryEventCopy()}>
+				Try again
+			</StudyButton>
+		</StudyAlert>
+	{/if}
+
 	{#key domain.farmerId}
 		<div class="event-groups">
-			{#each shown.groups as group (group.name)}
-				<section aria-label={`${group.name} events`}>
-					<h2>
-						{#if grouping === "npc"}
-							{@const portrait = portraits.get(group.name)}
+			{#if copyState.ok}
+				{const copy = $derived(copyState.value)}
+				{#each shown.groups as group (group.name)}
+					{const title = $derived(
+						grouping === "location"
+							? eventLocation(group.name, copy)
+							: group.name === "other"
+								? captions.other
+								: eventCharacter(group.name, copy),
+					)}
+					<section aria-label={`${title} events`}>
+						<h2>
+							{#if grouping === "npc"}
+								{const portrait = $derived(portraits.get(group.name))}
 
-							{#if portrait}
-								<span class="portrait">
-									<img
-										src={asset(portrait)}
-										alt=""
-									/>
-								</span>
+								{#if portrait}
+									<span class="portrait">
+										<img
+											src={asset(portrait)}
+											alt=""
+										/>
+									</span>
+								{/if}
 							{/if}
-						{/if}
-						{group.name}
-						<small>{group.seenCount}/{group.total} seen</small>
-					</h2>
-					{#each group.events as event (event.id)}
-						<div class="event">
-							<CheckboxField
-								field={domain.field(event.id, event.name)}
-								description={event.description || undefined}
-							/>
-							<p class="meta">
-								#{event.id} · {event.location}{#if event.npcs.length}
-									· {event.npcs.join(", ")}{/if}
-							</p>
-						</div>
-					{/each}
-				</section>
-			{/each}
+							{title}
+							<small>{group.seenCount}/{group.total} seen</small>
+						</h2>
+						{#each group.events as event (event.id)}
+							{const text = $derived(eventText(event, copy))}
+							{const venue = $derived(eventLocation(event.location, copy))}
+
+							<div class="event">
+								<CheckboxField
+									field={domain.field(event.id, text.name)}
+									description={text.description || undefined}
+								/>
+								<p class="meta">
+									#{event.id} · {venue}{#if event.npcs.length}
+										· {event.npcs
+											.map((name) => eventCharacter(name, copy))
+											.join(", ")}{/if}
+								</p>
+							</div>
+						{/each}
+					</section>
+				{/each}
+			{/if}
 
 			{#if shown.unknown.length}
 				<section aria-label="Other seen events">
@@ -355,7 +423,9 @@
 							>
 								Remove {event.id}
 							</button>
-							{#if event.reason}<p class="hint">{event.reason}</p>{/if}
+							{#if event.issue}<p class="hint">
+									{eventIssue(event.issue)}
+								</p>{/if}
 						</div>
 					{/each}
 				</section>
@@ -371,12 +441,12 @@
 		>
 			Show more events ({matchingCount - limit} remaining)
 		</button>
-	{:else if matchingCount === 0}
+	{:else if copyState.ok && matchingCount === 0}
 		<p role="status">No events match the current filters.</p>
 	{/if}
 
 	<p class="credit">
-		Event names from the <a
+		Event titles and descriptions adapted and translated from the <a
 			href="https://stardewmodding.wiki.gg/wiki/List_of_Vanilla_Event_IDs"
 		>
 			List of Vanilla Event IDs
@@ -391,7 +461,11 @@
 		live="polite"
 		compact
 	>
-		<p>{domain?.reason ?? "No supported farmer is available."}</p>
+		<p>
+			{domain?.issue
+				? eventIssue(domain.issue)
+				: "No supported farmer is available."}
+		</p>
 	</StudyAlert>
 {/if}
 

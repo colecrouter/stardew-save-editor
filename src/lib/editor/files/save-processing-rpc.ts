@@ -6,6 +6,7 @@ import * as RpcServer from "effect/rpc/RpcServer";
 import * as Transferable from "effect/workers/Transferable";
 
 import type { SaveDocument } from "../session/domain.ts";
+import { validationSchema } from "./save-diagnostics.ts";
 import {
 	SaveExportFailed,
 	SaveExportRejected,
@@ -48,11 +49,7 @@ export const SaveProcessingRpc = RpcGroup.make(
 		payload: { bytes: Transferable.Uint8Array },
 		success: Schema.Struct({
 			document: StructuredCloneValue,
-			validation: Schema.Struct({
-				valid: Schema.Boolean,
-				errors: Schema.mutable(Schema.Array(Schema.String)),
-				warnings: Schema.mutable(Schema.Array(Schema.String)),
-			}),
+			validation: validationSchema,
 		}),
 		error: SaveImportRejected,
 	}),
@@ -60,11 +57,7 @@ export const SaveProcessingRpc = RpcGroup.make(
 		payload: { blob: BlobValue },
 		success: Schema.Struct({
 			document: StructuredCloneValue,
-			validation: Schema.Struct({
-				valid: Schema.Boolean,
-				errors: Schema.mutable(Schema.Array(Schema.String)),
-				warnings: Schema.mutable(Schema.Array(Schema.String)),
-			}),
+			validation: validationSchema,
 		}),
 		error: SaveImportRejected,
 	}),

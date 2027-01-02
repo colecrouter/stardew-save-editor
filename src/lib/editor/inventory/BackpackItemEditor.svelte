@@ -1,15 +1,21 @@
 <script lang="ts">
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import { createImmediateFieldController } from "../fields/immediate-field.svelte.ts";
 	import NumberField from "../fields/NumberField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import type { EquipmentSlotView } from "./equipment.ts";
+	import { qualityLabel } from "./i18n/index.ts";
 	import { createInventoryQuantityFields } from "./inventory-domain.ts";
 	import { inventoryQualities } from "./inventory-policy.ts";
 	import type { InventorySlotView } from "./inventory-views.ts";
-	import { itemDescriptionsResource } from "./item-descriptions.ts";
+	import { displayItemName } from "./item-names.svelte.ts";
 	import ItemPropertyControls from "./ItemPropertyControls.svelte";
 	import QualityBadge from "./QualityBadge.svelte";
+
+	const resources = getResources();
 
 	interface Props {
 		disabled?: boolean;
@@ -52,6 +58,7 @@
 	// inspector never decodes save records or guesses at missing property defaults.
 	const itemFields = $derived(item.properties);
 	const qualities = inventoryQualities;
+	const names = $derived(await resources.itemNames);
 </script>
 
 <section
@@ -65,7 +72,7 @@
 	<header>
 		<div class="large-icon"><BackpackItemVisual visual={item.visual} /></div>
 		<div>
-			<h2>{item.name}</h2>
+			<h2>{displayItemName(item, names)}</h2>
 			<!-- Chest location labels can include a name from the save. -->
 			<p
 				class="slot-label"
@@ -78,16 +85,20 @@
 		</div>
 	</header>
 	<!-- Optional text only loads for known items with a description key. -->
-	{#if item.descriptionKey}
-		{#await itemDescriptionsResource.promise then catalog}
-			{@const description = catalog.get(item.descriptionKey)}
+	{const descriptionKey = $derived(item.descriptionKey)}
+	{#if descriptionKey}
+		<ResourceView request={resources.itemDescriptions}>
+			{#snippet ready(catalog)}
+				{const description = $derived(catalog.get(descriptionKey))}
 
-			{#if description}
-				<p class="description">{description}</p>
-			{/if}
-		{:catch}
-			<!-- Description text is optional. Existing item controls stay available. -->
-		{/await}
+				{#if description}
+					<p class="description">{description}</p>
+				{/if}
+			{/snippet}
+			{#snippet rejected()}
+				<!-- Description text is optional. Existing item controls stay available. -->
+			{/snippet}
+		</ResourceView>
 	{/if}
 	<!-- Equipment is inspected in its named slot. Its saved stack/quality defaults
 	     are not editing controls; quantity and quality belong to supported inventory items. -->
@@ -143,7 +154,7 @@
 									{/if}
 								</span>
 
-								<span>{quality.label}</span>
+								<span>{qualityLabel(quality.value)}</span>
 							</label>
 						{/each}
 					</div>

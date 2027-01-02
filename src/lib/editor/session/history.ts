@@ -27,11 +27,13 @@ import {
 	type SaveDocument,
 	type SessionState,
 } from "./domain.ts";
+import { SessionRejected } from "./mutation-error.ts";
 import { coreOperations, EditorOperations } from "./operations.ts";
 import { nonemptyText } from "./plain-data.ts";
 import { isSavedData, patchValue, savedBytes } from "./saved-data.ts";
 import {
 	collectTransactionMetadata,
+	headingOperations,
 	type ReviewJournal,
 	type ReviewMetadata,
 } from "./transaction-annotations.ts";
@@ -268,10 +270,7 @@ export const makeHistorySession = (
 			let prepared = input;
 			// Quiet children remain in annotations, but a standalone child should
 			// supply the group heading rather than being drowned out by maintenance.
-			const emphasized = annotations.filter(
-				(value) => value.emphasis !== "compact",
-			);
-			const annotationLabel = (emphasized.length > 0 ? emphasized : annotations)
+			const annotationLabel = headingOperations(annotations)
 				.map((value) => nonemptyText(value.label) ?? "Unlabelled changes")
 				.join("; ");
 			// Adapters may retain their mutable drafts. Detach every changed value,
@@ -315,7 +314,18 @@ export const makeHistorySession = (
 				identitiesAfter: nextIdentities,
 				id: state.nextId,
 				actions: structuredClone(resolved),
-				annotations: structuredClone(annotations),
+				// Legacy slot commands publish receipts rather than journal entries.
+				// Preserve their original ordering and explicit group titles. Only lift
+				// display metadata, never document patches or mutable item records.
+				annotations: structuredClone(
+					label === undefined &&
+						annotations.length === 0 &&
+						receipts.some((receipt) => receipt.description !== undefined)
+						? receipts.map(({ label: title, description }) =>
+								description ? { label: title, description } : { label: title },
+							)
+						: annotations,
+				),
 				intent: {
 					intent: structuredClone(first.intent),
 					label:
@@ -346,7 +356,10 @@ export const makeHistorySession = (
 			// applying an action that cannot be undone would be misleading.
 			if (entry.bytes > byteLimit)
 				return Result.fail(
-					new MutationError("This action exceeds the undo history byte budget"),
+					new SessionRejected(
+						"history-limit",
+						"This action exceeds the undo history byte budget",
+					),
 				);
 			const entries = [...state.entries.slice(0, state.cursor), entry];
 			let retainedBytes = entries.reduce(
@@ -467,7 +480,8 @@ export const makeHistorySession = (
 							expectedRevision !== undefined &&
 							state.revision !== expectedRevision
 						)
-							return yield* new MutationError(
+							return yield* new SessionRejected(
+								"stale",
 								"The save changed while editing. Reload the current value.",
 							);
 						const proposed = change(state);
@@ -626,7 +640,8 @@ export const makeHistorySession = (
 												requested.entityId,
 											) ?? -1;
 										if (slot < 0)
-											return yield* new MutationError(
+											return yield* new SessionRejected(
+												"item-moved",
 												"Item no longer belongs to this inventory",
 											);
 										action = { ...requested, slot };

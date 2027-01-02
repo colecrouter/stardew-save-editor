@@ -1,14 +1,19 @@
 <script lang="ts">
 	import { untrack } from "svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import BackpackItemVisual from "./BackpackItemVisual.svelte";
 	import { searchCatalogChoices } from "./catalog-search.ts";
 	import type { CatalogChoice } from "./item-construction.svelte.ts";
-	import { itemDescriptionsResource } from "./item-descriptions.ts";
+	import { displayItemName } from "./item-names.svelte.ts";
+
+	const resources = getResources();
 
 	interface Props {
 		disabled?: boolean;
-		slot: number;
+		slotIndex: number;
 		inventoryKind?: "backpack" | "chest";
 		entries: readonly CatalogChoice[];
 		canFocusSearch?: () => boolean;
@@ -18,7 +23,7 @@
 	}
 	let {
 		disabled = false,
-		slot,
+		slotIndex: slot,
 		entries,
 		canFocusSearch,
 		onadd,
@@ -53,17 +58,27 @@
 			(kindLabels[a] ?? a).localeCompare(kindLabels[b] ?? b),
 		),
 	);
-	// Share name/ID matching and ranking with catalog callers, while pagination
-	// keeps every match reachable without rendering the entire catalog at once.
-	const results = $derived(searchCatalogChoices(query, kind, entries));
+	const namesRequest = $derived(resources.itemNames);
+	const names = $derived(await namesRequest);
+	let searchRequest = $state.raw(untrack(() => namesRequest));
+	// Await the catalog selected when the query or filter changed. A later
+	// language switch can relabel results without replacing that search.
+	const searchNames = $derived(await searchRequest);
+	// Keep the result order and preview stable while the displayed labels change.
+	// Only a fresh search, filter or catalog should choose a new set of matches.
+	const results = $derived(
+		searchCatalogChoices(query, kind, entries, searchNames),
+	);
 	const pages = $derived(Math.max(1, Math.ceil(results.length / pageSize)));
 	const currentPage = $derived(Math.min(page, pages - 1));
 	const start = $derived(currentPage * pageSize);
 	const visible = $derived(results.slice(start, start + pageSize));
-	// A new search or page previews its first match. Browsing is local UI state;
-	// only the explicit Add action asks the session to create a saved item.
+	// A new search or page previews its first match. If a refreshed catalog
+	// loses an explicit selection, wait for a new choice before offering Add.
 	const selected = $derived(
-		visible.find((entry) => entry.id === selectedId) ?? visible[0],
+		selectedId === undefined
+			? visible[0]
+			: visible.find((entry) => entry.id === selectedId),
 	);
 
 	$effect(() => {
@@ -128,7 +143,7 @@
 
 	<div class="filters">
 		<label class="search">
-			Search items
+			<span>Search items</span>
 			<input
 				bind:this={searchInput}
 				type="search"
@@ -136,6 +151,7 @@
 				bind:value={
 					() => query,
 					(value) => {
+						searchRequest = namesRequest;
 						query = value;
 						resetResults();
 					}
@@ -144,11 +160,12 @@
 		</label>
 
 		<label>
-			Item type
+			<span>Item type</span>
 			<select
 				bind:value={
 					() => kind,
 					(value) => {
+						searchRequest = namesRequest;
 						kind = value;
 						resetResults();
 					}
@@ -171,8 +188,12 @@
 				aria-live="polite"
 			>
 				{#if results.length}
-					{start + 1}–{start + visible.length} of {results.length.toLocaleString()}
-					{results.length === 1 ? "item" : "items"}
+					{#if results.length === 1}
+						1–1 of 1 item
+					{:else}
+						{start + 1}–{start + visible.length} of {results.length.toLocaleString()}
+						items
+					{/if}
 				{:else}
 					No items found
 				{/if}
@@ -188,7 +209,7 @@
 						<button
 							type="button"
 							class="item"
-							aria-label={`Preview ${entry.name} (${entry.qualifiedId})`}
+							aria-label={`Preview ${displayItemName(entry, names)} (${entry.qualifiedId})`}
 							aria-pressed={selected?.id === entry.id}
 							onclick={() => {
 								selectedId = entry.id;
@@ -198,7 +219,9 @@
 								<BackpackItemVisual visual={entry.visual} />
 							</span>
 							<span class="item-identity">
-								<span class="item-name">{entry.name}</span>
+								<span class="item-name">
+									{displayItemName(entry, names)}
+								</span>
 								<span class="item-id">{entry.qualifiedId}</span>
 							</span>
 						</button>
@@ -257,7 +280,7 @@
 						</div>
 						<div>
 							<!-- svelte-ignore a11y_no_noninteractive_tabindex (Long catalog names remain keyboard-readable within the reserved header.) -->
-							<h3 tabindex="0">{selected.name}</h3>
+							<h3 tabindex="0">{displayItemName(selected, names)}</h3>
 							<p class="preview-id">{selected.qualifiedId}</p>
 						</div>
 					</div>
@@ -270,22 +293,26 @@
 						<div
 							class="description"
 							role="region"
-							aria-label={`${selected?.name ?? ""} description`}
+							aria-label={`${selected ? displayItemName(selected, names) : ""} description`}
 							tabindex={text ? 0 : undefined}
 						>
 							{text ?? ""}
 						</div>
 					{/snippet}
 
-					{#await itemDescriptionsResource.promise}
-						{@render description(undefined)}
-					{:then catalog}
-						{@render description(
-							selected && catalog.get(selected.descriptionKey),
-						)}
-					{:catch}
-						{@render description(undefined)}
-					{/await}
+					<ResourceView request={resources.itemDescriptions}>
+						{#snippet loading()}
+							{@render description(undefined)}
+						{/snippet}
+						{#snippet ready(catalog)}
+							{@render description(
+								selected && catalog.get(selected.descriptionKey),
+							)}
+						{/snippet}
+						{#snippet rejected()}
+							{@render description(undefined)}
+						{/snippet}
+					</ResourceView>
 
 					<p class="addition-note">New items start with quantity 1.</p>
 

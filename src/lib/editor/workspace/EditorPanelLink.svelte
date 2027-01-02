@@ -23,7 +23,6 @@
 		{@render children()}
 	</StudyButton>
 {:else}
-	<!-- Routed shortcuts are ordinary links, so Kit handles history and guards. -->
 	<a
 		href={resolve(`/editor/${section}` as EditorPanelPath)}
 		class="study-kit study-button study-button--neutral study-button--plain"

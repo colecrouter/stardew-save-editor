@@ -20,10 +20,10 @@
 	// Keep the saved controls mounted while the shared request supplies
 	// optional gift art. One live region reports the result for the list.
 	let result = $state.raw<GiftGuidance | "loading" | "failed">("loading");
-	const metadataRetries = itemMetadataResource.retries;
 
 	$effect(() => {
-		void $metadataRetries;
+		// Reading the retry rune registers the dependency even though its value is discarded.
+		void itemMetadataResource.retries;
 		// A successful list already has its catalog. Retry failed or pending
 		// loads in place, ignoring settlements from a replaced or closed list.
 		if (typeof untrack(() => result) !== "string") return;

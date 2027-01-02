@@ -40,6 +40,7 @@ export function planRainWatering({
 	for (const target of targets) {
 		if (byId.has(target.id))
 			throw new CalendarDocumentError(
+				{ code: "watering" },
 				`Duplicate watering target: ${target.id}`,
 			);
 		byId.set(target.id, target);
@@ -48,6 +49,7 @@ export function planRainWatering({
 	for (const mark of provenance) {
 		if (marked.has(mark.id))
 			throw new CalendarDocumentError(
+				{ code: "watering" },
 				`Duplicate watering provenance: ${mark.id}`,
 			);
 		marked.add(mark.id);

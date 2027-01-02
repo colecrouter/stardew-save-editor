@@ -9,10 +9,17 @@ import {
 } from "./downloadSave.ts";
 
 export type ExportMode = "picker" | "download";
+export type ExportProgress = "choosing" | "preparing" | "writing";
+type ExportStage = SaveDownloadStage | "export";
+// A failed attempt stopped either at a browser step or because the session
+// refused to produce the file. Keep that fact instead of finished text, so an
+// open dialog can describe the same failure again after a language change.
+export type ExportProblem =
+	| { readonly stage: ExportStage }
+	| { readonly failure: { readonly message: string } };
 export type ExportFeedback =
 	| { outcome: "written" | "download_started" | "cancelled" | "abandoned" }
-	| { outcome: "failed"; message: string };
-type ExportStage = SaveDownloadStage | "export";
+	| { outcome: "failed"; problem: ExportProblem };
 type ExportCommand = EditorModel["commands"]["export"];
 
 // Start the browser picker eagerly to preserve the click's activation. The
@@ -22,7 +29,7 @@ export function startEditorExport(
 	mode: ExportMode,
 	signal: AbortSignal,
 	exportSave: ExportCommand,
-	onProgress: (status: string) => void,
+	onProgress: (status: ExportProgress) => void,
 ) {
 	const started = performance.now();
 	const selection = chooseSaveDestinationEffect(filename, signal, mode);
@@ -54,7 +61,7 @@ export function startEditorExport(
 		}
 
 		// The model queues export behind pending edits and validates the bytes.
-		onProgress("Preparing save…");
+		onProgress("preparing");
 		const result = yield* Effect.tryPromise({
 			try: () => exportSave(),
 			catch: (cause) => ({ stage: "export" as const, cause }),
@@ -73,7 +80,7 @@ export function startEditorExport(
 
 		// Acquire the writable only once we have validated bytes. A standard
 		// download confirms browser handoff, while a closed stream confirms a write.
-		onProgress("Writing save…");
+		onProgress("writing");
 		// Blob allocation can fail synchronously on large exports. Report it as
 		// preparation failure so the same recovery path handles it.
 		const blob = yield* Effect.try({

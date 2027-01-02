@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Result } from "effect";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
@@ -10,6 +12,7 @@
 	import type { CommandResult } from "../session/command-result.ts";
 	import type { CommunityBundleDomain } from "./community-domain.ts";
 	import CommunityRequirementsEditor from "./CommunityRequirementsEditor.svelte";
+	import { communityFeedback } from "./i18n/errors.svelte.ts";
 
 	let {
 		bundle,
@@ -20,15 +23,16 @@
 		onnotice: (message: string) => void;
 		disabled?: boolean;
 	} = $props();
-	let error = $state("");
+	let failure = $state.raw<{ readonly message: string }>();
+	const error = $derived(communityFeedback(failure));
 	async function perform(
 		action: () => Promise<CommandResult<unknown, { message: string }>>,
 	) {
-		error = "";
+		failure = undefined;
 		const result = await action();
 		if (!result) return false;
 		if (Result.isFailure(result)) {
-			error = result.failure.message;
+			failure = result.failure;
 			return false;
 		}
 		return true;
@@ -68,7 +72,7 @@
 
 <article
 	aria-label={`${bundle.name} bundle`}
-	class:complete={bundle.completed}
+	class={{ complete: bundle.completed }}
 >
 	<header>
 		<div class="bundle-heading">
@@ -105,24 +109,28 @@
 	</header>
 
 	<div class="edit-requirements">
-		{#await itemMetadataResource.promise}
-			<p role="status">Loading bundle items…</p>
-		{:then catalog}
-			<CommunityRequirementsEditor
-				{onnotice}
-				{bundle}
-				{disabled}
-				{catalog}
-			/>
-		{:catch}
-			<StudyAlert
-				tone="warning"
-				live="polite"
-				compact
-			>
-				<p>Bundle items could not be loaded.</p>
-			</StudyAlert>
-		{/await}
+		<ResourceView request={itemMetadataResource.promise}>
+			{#snippet loading()}
+				<p role="status">Loading bundle items…</p>
+			{/snippet}
+			{#snippet ready(catalog)}
+				<CommunityRequirementsEditor
+					{onnotice}
+					{bundle}
+					{disabled}
+					{catalog}
+				/>
+			{/snippet}
+			{#snippet rejected()}
+				<StudyAlert
+					tone="warning"
+					live="polite"
+					compact
+				>
+					<p>Bundle items could not be loaded.</p>
+				</StudyAlert>
+			{/snippet}
+		</ResourceView>
 	</div>
 
 	{#if bundle.reason}
@@ -146,7 +154,7 @@
 
 	<div class="requirements">
 		{#each bundle.requirements as item (item.index)}
-			<label class:donated={item.submitted}>
+			<label class={{ donated: item.submitted }}>
 				{#if !item.currency}
 					<div class="item-visual">
 						<BackpackItemVisual visual={item.visual} />

@@ -8,17 +8,21 @@
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import { createRuneDraft } from "../fields/field.svelte.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
+	import { draftFeedback } from "../session/i18n/errors.svelte.ts";
 	import { trackPanelDraft } from "../session/panel-context.ts";
 	import { calendarEventsForMonth } from "./calendar-events.ts";
 	import { setCalendarWeather } from "./calendar-operations.ts";
-	import {
-		formatDate,
-		type GameDate,
-		nextDay,
-		seasonName,
-		SEASONS,
-	} from "./calendar.ts";
+	import { type GameDate, nextDay, SEASONS } from "./calendar.ts";
 	import CalendarMonth from "./CalendarMonth.svelte";
+	import {
+		calendarNote,
+		eventLabel,
+		formatDate,
+		seasonName,
+		weatherName,
+		weatherReason,
+	} from "./i18n/calendar.svelte.ts";
+	import { calendarFeedback } from "./i18n/errors.svelte.ts";
 
 	interface Props {
 		model: EditorModel;
@@ -61,13 +65,24 @@
 			month.year >= 1 &&
 			month.year <= 9999,
 	);
+	// Keep the domain event order and localize both grid and detail labels together.
 	const occasions = $derived(
 		view.current && readableMonth
-			? calendarEventsForMonth(month, view.current.calendarEventContext)
+			? calendarEventsForMonth(month, view.current.calendarEventContext).map(
+					(event) => ({
+						...event,
+						label: eventLabel(
+							event,
+							view.current?.calendarEventContext.desertAccessible,
+						),
+					}),
+				)
 			: [],
 	);
 
-	let error = $state("");
+	// Keep the rejection itself so a language change can describe it again.
+	let failure = $state.raw<{ readonly message: string }>();
+	const error = $derived(failure ? calendarFeedback(failure) : "");
 	const edit = (part: "year" | "season" | "day", value: string) =>
 		draft.input(JSON.stringify({ ...parts, [part]: value }));
 	// Weather is an immediate explicit command, unlike the staged date form.
@@ -77,13 +92,13 @@
 		element: HTMLSelectElement,
 	) {
 		const value = element.value;
-		error = "";
+		failure = undefined;
 		const result = await model.commands.transact(
 			setCalendarWeather(day, value),
 			view.current?.revision,
 		);
 		if (!result || Result.isFailure(result)) {
-			if (result) error = result.failure.message;
+			if (result) failure = result.failure;
 			// Native selection precedes the command. A refused edit publishes no view,
 			// so restore the latest committed value explicitly rather than leaving a lie.
 			element.value = view.current?.calendar[day] ?? value;
@@ -105,12 +120,21 @@
 			<form
 				onsubmit={(event) => {
 					event.preventDefault();
-					void draft.submit();
+					// Capture the staged date before the draft resets. Only announce
+					// a successful Apply, in the language active when it completes.
+					const date = month;
+					void draft.submit().then((committed) => {
+						if (committed === true)
+							model.showNotice(
+								`Farm date set to ${formatDate(date)}.`,
+								"success",
+							);
+					});
 				}}
 			>
 				<div class="date-fields">
 					<label>
-						Year
+						<span>Year</span>
 						<input
 							type="number"
 							min="1"
@@ -127,7 +151,7 @@
 						/>
 					</label>
 					<label>
-						Season
+						<span>Season</span>
 						<select
 							bind:value={() => parts.season, (value) => edit("season", value)}
 							disabled={pending.current > 0}
@@ -161,7 +185,7 @@
 				{/if}
 
 				{#each view.current.calendarEventContext.notes as note (note)}
-					<p class="event-note">{note}</p>
+					<p class="event-note">{calendarNote(note)}</p>
 				{/each}
 
 				<div class="actions">
@@ -189,7 +213,7 @@
 					role="status"
 				>
 					{#if draft.current.error}
-						{draft.current.error}
+						{draftFeedback(draft.current, calendarFeedback)}
 					{:else if draft.current.conflict}
 						The save changed. Your date draft is kept; reload the current date
 						before applying.{:else if draft.current.pending}
@@ -205,15 +229,17 @@
 		>
 			<h2>Weather</h2>
 			{#each weatherDays as day (day)}
-				{@const options =
+				{const options = $derived(
 					day === "today"
 						? view.current.todayOptions
-						: view.current.tomorrowOptions}
-				{@const current = view.current.calendar[day]}
-				{@const reason =
+						: view.current.tomorrowOptions,
+				)}
+				{const current = $derived(view.current.calendar[day])}
+				{const reason = $derived(
 					day === "today"
 						? view.current.todayReason
-						: view.current.tomorrowReason}
+						: view.current.tomorrowReason,
+				)}
 				<label>
 					<span class="weather-day">
 						{day === "today" ? "Today" : "Tomorrow"}
@@ -240,13 +266,20 @@
 								value={option.id}
 								disabled={!option.allowed}
 							>
-								{option.label}
+								{weatherName(option.id)}
 							</option>
 						{/each}
 					</select>
 				</label>
 				{#if reason}
-					<small>{reason}</small>
+					<small>
+						{weatherReason(
+							reason,
+							day === "today"
+								? view.current.calendar.date
+								: nextDay(view.current.calendar.date),
+						)}
+					</small>
 				{/if}
 			{/each}
 		</section>

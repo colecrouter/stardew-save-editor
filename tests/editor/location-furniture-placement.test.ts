@@ -35,7 +35,8 @@ it.effect(
 
 			// The same anchor fails horizontally and fits after rotation.
 			expect(
-				previewFarmFurniture(map, occupancy, selection, bench, 0).problem,
+				previewFarmFurniture(map, occupancy, selection, bench, 0).problem
+					?.message,
 			).toContain("occupied");
 			const rotated = previewFarmFurniture(map, occupancy, selection, bench, 3);
 			expect(rotated).toEqual({

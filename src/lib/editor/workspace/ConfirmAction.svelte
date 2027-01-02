@@ -3,12 +3,14 @@
 
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import type { CommandResult } from "../session/command-result.ts";
+	import { sessionFeedback } from "../session/i18n/errors.svelte.ts";
 
 	interface Props {
 		title: string;
 		description: string;
 		label: string;
 		triggerLabel?: string;
+		formatError?: (failure: { readonly message: string }) => string;
 		triggerClass?: string;
 		disabled?: boolean;
 		prepare?: () => void;
@@ -20,6 +22,7 @@
 		description,
 		label,
 		triggerLabel,
+		formatError,
 		triggerClass = "ui-control ui-button",
 		disabled = false,
 		prepare = () => {},
@@ -31,19 +34,23 @@
 	const id = $props.id();
 	let dialog: HTMLDialogElement;
 	let busy = $state(false);
-	let error = $state("");
+	// Keep the rejection available for translation while the dialog stays open.
+	let failure = $state.raw<{ readonly message: string }>();
+	const error = $derived(
+		failure ? (formatError?.(failure) ?? sessionFeedback(failure)) : "",
+	);
 	// Keep validation failures inside the dialog for correction/retry. Success may
 	// remove this component, so its bound element can already be cleared on return.
 	async function confirm(event: SubmitEvent) {
 		event.preventDefault();
 		busy = true;
-		error = "";
+		failure = undefined;
 		const result = await commit();
 		busy = false;
 		// Noncompletion is handled globally. Keep the dialog open for retry.
 		if (!result) return;
 		if (Result.isFailure(result)) {
-			error = result.failure.message;
+			failure = result.failure;
 			return;
 		}
 		dialog?.close();
@@ -58,7 +65,7 @@
 	aria-label={label}
 	onclick={() => {
 		prepare();
-		error = "";
+		failure = undefined;
 		dialog.showModal();
 	}}
 >

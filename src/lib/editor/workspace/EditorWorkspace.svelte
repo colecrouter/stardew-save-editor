@@ -4,11 +4,20 @@
 	import { afterNavigate, onNavigate } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
+	import { activeLanguage } from "$lib/i18n/language.svelte.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 
 	import AppMark from "../../ui/frame/AppMark.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyDialog from "../../ui/kit/StudyDialog.svelte";
+	import {
+		calendarTitle,
+		formatDate,
+	} from "../calendar/i18n/calendar.svelte.ts";
+	import { diagnosticMessage } from "../files/i18n/diagnostics.svelte.ts";
+	import { inventoryTitle } from "../inventory/i18n/index.ts";
+
 	// Native action controls need their base styles even when no legacy UI
 	// component has been loaded in this session. Theme rules refine these tokens.
 	import "../../ui/controls/controls.css";
@@ -21,7 +30,6 @@
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import EditorShell from "../../ui/frame/EditorShell.svelte";
 	import SectionLink from "../../ui/frame/SectionLink.svelte";
-	import { formatDate } from "../calendar/calendar.ts";
 	import CalendarPanel from "../calendar/CalendarPanel.svelte";
 	import CharacterPanel from "../character/CharacterPanel.svelte";
 	import BundlePanel from "../community/BundlePanel.svelte";
@@ -29,7 +37,16 @@
 	import FarmPanel from "../farm/FarmPanel.svelte";
 	import FarmerRosterPanel from "../farmers/FarmerRosterPanel.svelte";
 	import { createRuneDraft } from "../fields/field.svelte.ts";
-	import type { ExportFeedback, ExportMode } from "../files/export-workflow.ts";
+	import type {
+		ExportFeedback,
+		ExportMode,
+		ExportProblem,
+		ExportProgress,
+	} from "../files/export-workflow.ts";
+	import {
+		SaveExportFailed,
+		SaveExportRejected,
+	} from "../files/save-processing.ts";
 	import LocationInspector from "../locations/LocationInspector.svelte";
 	import PetsPanel from "../pets/PetsPanel.svelte";
 	import ProgressPanel from "../progress/ProgressPanel.svelte";
@@ -37,6 +54,8 @@
 	import QiOrdersPanel from "../quests/QiOrdersPanel.svelte";
 	import QuestJournalPanel from "../quests/QuestJournalPanel.svelte";
 	import RelationshipPanel from "../relationships/RelationshipPanel.svelte";
+	import { getResources } from "../resources.svelte.ts";
+	import { HistoryLabels, setHistoryLabels } from "../review/history-label.ts";
 	import ReconstructionPanel from "../review/ReconstructionPanel.svelte";
 	import ReviewPanel from "../review/ReviewPanel.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
@@ -44,6 +63,7 @@
 		historyShortcut,
 		usesAppleShortcuts,
 	} from "../session/history-shortcuts.ts";
+	import { sessionFeedback } from "../session/i18n/errors.svelte.ts";
 	import {
 		type EditorPanelPath,
 		getPanelDrafts,
@@ -51,7 +71,12 @@
 	} from "../session/panel-context.ts";
 	import CommandToasts from "./CommandToasts.svelte";
 
+	// Undo and Redo are the only consumers here. Opening the workspace alone
+	// should not fetch the inventory catalogs.
+	const history = setHistoryLabels(new HistoryLabels(getResources()));
+
 	interface Props {
+		languagePicker?: Snippet | undefined;
 		includeProofs?: boolean;
 		children?: Snippet;
 		model: EditorModel;
@@ -59,10 +84,11 @@
 		onclose: () => void;
 		ondownload: (
 			mode: ExportMode,
-			onProgress: (status: string) => void,
+			onProgress: (status: ExportProgress) => void,
 		) => Promise<ExportFeedback>;
 	}
 	let {
+		languagePicker,
 		model,
 		filename,
 		onclose,
@@ -74,16 +100,17 @@
 	// Hooks subscribe through the nearest file provider. Keep the accessor object:
 	// destructuring .current would capture a stale non-reactive value.
 	const view = useAtomValue(() => model.atomBindings.view);
-	// This keyed workspace mounts once per imported file. Capture only display
-	// strings from its initial domain view so edits and farmer selection cannot
+	// This keyed workspace mounts once per imported file. Capture the original
+	// values from its initial domain view so edits and farmer selection cannot
 	// rewrite the identity used to recognize the original save.
 	const importedIdentity = untrack(() => {
 		const initial = view.current;
 		if (!initial) return undefined;
 		return {
-			farm: initial.farm.name || "Unnamed",
-			farmer: initial.farmerChoices[0]?.name || "Unnamed farmer",
-			date: formatDate(initial.calendar.date),
+			farm: initial.farm.name,
+			farmer: initial.farmerChoices[0]?.name,
+			// Format on display so a language change preserves the imported date.
+			date: { ...initial.calendar.date },
 		};
 	});
 	// Routed panels follow Kit's active route. Standalone callers keep their
@@ -94,6 +121,27 @@
 	const tab = $derived(
 		routed ? (page.route.id?.slice("/editor/".length) ?? "") : localSection,
 	);
+	// Route IDs remain stable across language changes. The sidebar, mobile
+	// menu and standalone picker all name the same sections.
+	const sections = $derived({
+		pets: "Pets",
+		buildings: "Buildings & animals",
+		community: "Community Center & Joja",
+		farmers: "Farmhands",
+		storage: "Storage",
+		character: "Character",
+		relationships: "Relationships",
+		quests: "Quest journal",
+		qi: "Qi orders",
+		events: "Events",
+		recipes: "Recipes",
+		progress: "Progress",
+		farm: "Farm settings",
+		reconstruct: "Rebuild lost progress",
+		locations: "Locations",
+		review: "Review changes",
+		bundles: "Bundles",
+	});
 	const sectionPickerId = $props.id();
 	const dateDraft = routed ? undefined : createRuneDraft(() => model.dateField);
 	const exportBlocked = $derived(
@@ -155,10 +203,56 @@
 		localSection = section;
 	}
 
+	// Every step that can stop an export. Opening, writing and closing the chosen
+	// file all leave it incomplete when they fail, so they share one message.
+	const exportStages = $derived({
+		picker: "The save picker couldn't open.",
+		export: "The edited save couldn't be prepared.",
+		download: "The browser couldn't start the download.",
+		file: "The edited save couldn't be written to the selected file.",
+	});
+	const exportFailures = $derived({
+		encode: "The save could not be prepared for download. Please try again.",
+		readback: "The exported save could not be read back. No file was written.",
+		worker:
+			"The save export worker is unavailable. Please try again or reopen the save.",
+	} satisfies Record<SaveExportFailed["stage"], string>);
+
+	// The dialog describes its retained problem in the current language. A toast
+	// instead takes a snapshot in the language active when the export finishes.
+	function exportFailure(problem: ExportProblem) {
+		if ("stage" in problem) {
+			const { stage } = problem;
+			return stage === "picker" || stage === "export" || stage === "download"
+				? exportStages[stage]
+				: exportStages.file;
+		}
+		const { failure } = problem;
+		if (failure instanceof SaveExportFailed)
+			return exportFailures[failure.stage];
+		// Name the first thing to fix and count the rest. Without any detail,
+		// the rejection falls back to its own diagnostic like other failures.
+		const [first, ...rest] =
+			failure instanceof SaveExportRejected ? failure.validation.errors : [];
+		if (!first) return sessionFeedback(failure);
+		const detail = diagnosticMessage(first);
+		return rest.length
+			? `Save file not downloaded: ${detail} (and ${rest.length} more)`
+			: `Save file not downloaded: ${detail}`;
+	}
 	let exportOpen = $state(false);
 	let exporting = $state(false);
-	let exportStatus = $state("");
-	let exportFeedback = $state<ExportFeedback>();
+	// Keep the step, not its caption, while the browser works on an attempt.
+	let exportProgress = $state<ExportProgress>("preparing");
+	const exportStatus = $derived(
+		exportProgress === "choosing"
+			? "Choose where to save…"
+			: exportProgress === "writing"
+				? "Writing save…"
+				: "Preparing save…",
+	);
+	// Raw state keeps the typed failure recognizable to its formatter.
+	let exportFeedback = $state.raw<ExportFeedback>();
 	let exportNoticeId: number | undefined;
 	let pickerAvailable = $state(false);
 
@@ -182,14 +276,13 @@
 	async function runExport(mode: ExportMode) {
 		if (exporting || exportBlocked) return;
 		exporting = true;
-		exportStatus =
-			mode === "picker" ? "Choose where to save…" : "Preparing save…";
+		exportProgress = mode === "picker" ? "choosing" : "preparing";
 		try {
 			// Invoke the native picker within the confirmation click. A cancelled
 			// picker restores the prior dialog state, including recovery actions.
 			const feedback = await ondownload(
 				mode,
-				(status) => (exportStatus = status),
+				(status) => (exportProgress = status),
 			);
 			if (feedback.outcome === "cancelled" || feedback.outcome === "abandoned")
 				return;
@@ -200,7 +293,7 @@
 			if (!exportOpen) {
 				if (feedback.outcome === "failed")
 					exportNoticeId = model.showNotice(
-						`${feedback.message} Your edits are still open.`,
+						`${exportFailure(feedback.problem)} Your edits are still open.`,
 						"error",
 					);
 				else
@@ -216,27 +309,62 @@
 		}
 	}
 
+	// The label may wait for a catalog. If the language changes meanwhile, format
+	// it again so the edit's name matches the sentence written around it.
+	async function currentHistoryLabel(
+		entry: Parameters<HistoryLabels["historyLabel"]>[0],
+	) {
+		let language: string;
+		let label: string;
+		do {
+			language = activeLanguage.current;
+			// A catalog that cannot load must not hide that the edit was undone.
+			// Fall back to the label recorded with the edit.
+			label = await history.historyLabel(entry).catch((cause: unknown) => {
+				console.error(/* @wc-ignore */ "History label failed", cause);
+				return entry.label;
+			});
+		} while (language !== activeLanguage.current);
+		return label;
+	}
+
+	let historyNotices = Promise.resolve();
 	// Buttons and shortcuts share the same history feedback. Expected failures
 	// need a workspace notice because the affected field may be off-screen.
 	async function performHistory(action: "undo" | "redo") {
 		const result = await model.commands[action]();
 		if (!result) return;
-		if (Result.isFailure(result))
-			model.showNotice(result.failure.message, "error");
-		else if (result.success)
+		// Commands finish in the order they were requested. Join the line here,
+		// before any label loads, so the newest action's toast always ends up in
+		// front even when an earlier label needed a slower catalog.
+		const turn = historyNotices.then(async () => {
+			if (Result.isFailure(result)) {
+				model.showNotice(sessionFeedback(result.failure), "error");
+				return;
+			}
+			if (!result.success) return;
+			const label = await currentHistoryLabel(result.success);
 			model.showNotice(
-				`${action === "undo" ? "Undid" : "Redid"}: ${result.success}`,
+				action === "undo" ? `Undid: ${label}` : `Redid: ${label}`,
 				"info",
 			);
+		});
+		// One failed announcement must not silence the ones waiting behind it.
+		historyNotices = turn.catch(() => {});
+		await turn;
 	}
 	// Resolve platform hints after hydration, without browser globals during SSR.
 	let appleShortcuts = $state(false);
 	onMount(() => {
 		appleShortcuts = usesAppleShortcuts(navigator.platform);
 	});
-	const undoKeys = $derived(appleShortcuts ? "Meta+Z" : "Control+Z");
+	const undoKeys = $derived(
+		appleShortcuts ? /* @wc-ignore */ "Meta+Z" : /* @wc-ignore */ "Control+Z",
+	);
 	const redoKeys = $derived(
-		appleShortcuts ? "Meta+Shift+Z" : "Control+Y Control+Shift+Z",
+		appleShortcuts
+			? /* @wc-ignore */ "Meta+Shift+Z"
+			: /* @wc-ignore */ "Control+Y Control+Shift+Z",
 	);
 	function onHistoryKey(event: KeyboardEvent) {
 		const action = historyShortcut(event, appleShortcuts, document);
@@ -255,7 +383,7 @@
 <svelte:window
 	onkeydown={(event) => {
 		if (
-			event.key === "Escape" &&
+			event.key === /* @wc-ignore */ "Escape" &&
 			sectionsOpen &&
 			sectionsMenu?.contains(document.activeElement)
 		) {
@@ -295,26 +423,30 @@
 			{/if}
 		{/snippet}
 
-		{@render sectionLink("inventory", "Inventory", "inventory")}
-		{@render sectionLink("pets", "Pets", "pets")}
-		{@render sectionLink("buildings", "Buildings & animals", "buildings")}
-		{@render sectionLink("community", "Community Center & Joja", "community")}
-		{@render sectionLink("farmers", "Farmhands", "farmhands")}
-		{@render sectionLink("storage", "Storage", "chests")}
-		{@render sectionLink("character", "Character", "character")}
-		{@render sectionLink("relationships", "Relationships", "relationships")}
-		{@render sectionLink("quests", "Quest journal", "quests")}
-		{@render sectionLink("qi", "Qi orders", "qi")}
-		{@render sectionLink("events", "Events", "events")}
-		{@render sectionLink("recipes", "Recipes", "cooking")}
-		{@render sectionLink("progress", "Progress", "progress")}
-		{@render sectionLink("farm", "Farm settings", "farm")}
-		{@render sectionLink("calendar", "Date and weather", "calendar")}
-		{@render sectionLink("reconstruct", "Rebuild lost progress", "rebuild")}
-		{@render sectionLink("locations", "Locations", "locations")}
-		{@render sectionLink("review", "Review changes", "review")}
+		{@render sectionLink("inventory", inventoryTitle(), "inventory")}
+		{@render sectionLink("pets", sections.pets, "pets")}
+		{@render sectionLink("buildings", sections.buildings, "buildings")}
+		{@render sectionLink("community", sections.community, "community")}
+		{@render sectionLink("farmers", sections.farmers, "farmhands")}
+		{@render sectionLink("storage", sections.storage, "chests")}
+		{@render sectionLink("character", sections.character, "character")}
+		{@render sectionLink(
+			"relationships",
+			sections.relationships,
+			"relationships",
+		)}
+		{@render sectionLink("quests", sections.quests, "quests")}
+		{@render sectionLink("qi", sections.qi, "qi")}
+		{@render sectionLink("events", sections.events, "events")}
+		{@render sectionLink("recipes", sections.recipes, "cooking")}
+		{@render sectionLink("progress", sections.progress, "progress")}
+		{@render sectionLink("farm", sections.farm, "farm")}
+		{@render sectionLink("calendar", calendarTitle(), "calendar")}
+		{@render sectionLink("reconstruct", sections.reconstruct, "rebuild")}
+		{@render sectionLink("locations", sections.locations, "locations")}
+		{@render sectionLink("review", sections.review, "review")}
 		{#if includeProofs && !routed}
-			{@render sectionLink("bundles", "Bundles", "community")}
+			{@render sectionLink("bundles", sections.bundles, "community")}
 		{/if}
 	{/snippet}
 	<EditorShell onclose={requestClose}>
@@ -336,13 +468,17 @@
 							aria-label="Imported save"
 						>
 							<span>
-								<span data-sentry-mask="">{importedIdentity.farm}</span>
+								<span data-sentry-mask="">
+									{importedIdentity.farm || "Unnamed"}
+								</span>
 								Farm
 							</span>
 
-							<span data-sentry-mask="">{importedIdentity.farmer}</span>
+							<span data-sentry-mask="">
+								{importedIdentity.farmer || "Unnamed farmer"}
+							</span>
 
-							<span>{importedIdentity.date}</span>
+							<span>{formatDate(importedIdentity.date)}</span>
 						</div>
 					{/if}
 
@@ -354,6 +490,10 @@
 						{filename}
 					</div>
 				</div>
+				{#if languagePicker}
+					<div class="language">{@render languagePicker()}</div>
+				{/if}
+
 				<StudyDialog
 					trigger="Export save"
 					triggerClass="study-button--constructive study-button--filled export"
@@ -372,7 +512,9 @@
 							tone="danger"
 							live="assertive"
 						>
-							<p>{exportFeedback.message} Your edits are still open.</p>
+							<p>
+								{exportFailure(exportFeedback.problem)} Your edits are still open.
+							</p>
 						</StudyAlert>
 					{:else if exportFeedback?.outcome === "written"}
 						<StudyAlert
@@ -476,26 +618,26 @@
 							value={tab}
 							onchange={(event) => chooseSection(event.currentTarget.value)}
 						>
-							<option value="inventory">Inventory</option>
-							<option value="pets">Pets</option>
-							<option value="buildings">Buildings &amp; animals</option>
-							<option value="community">Community Center &amp; Joja</option>
-							<option value="farmers">Farmhands</option>
-							<option value="storage">Storage</option>
-							<option value="character">Character</option>
-							<option value="relationships">Relationships</option>
-							<option value="quests">Quest journal</option>
-							<option value="qi">Qi orders</option>
-							<option value="events">Events</option>
-							<option value="recipes">Recipes</option>
-							<option value="progress">Progress</option>
-							<option value="farm">Farm settings</option>
-							<option value="calendar">Date and weather</option>
-							<option value="reconstruct">Rebuild lost progress</option>
-							<option value="locations">Locations</option>
-							<option value="review">Review changes</option>
+							<option value="inventory">{inventoryTitle()}</option>
+							<option value="pets">{sections.pets}</option>
+							<option value="buildings">{sections.buildings}</option>
+							<option value="community">{sections.community}</option>
+							<option value="farmers">{sections.farmers}</option>
+							<option value="storage">{sections.storage}</option>
+							<option value="character">{sections.character}</option>
+							<option value="relationships">{sections.relationships}</option>
+							<option value="quests">{sections.quests}</option>
+							<option value="qi">{sections.qi}</option>
+							<option value="events">{sections.events}</option>
+							<option value="recipes">{sections.recipes}</option>
+							<option value="progress">{sections.progress}</option>
+							<option value="farm">{sections.farm}</option>
+							<option value="calendar">{calendarTitle()}</option>
+							<option value="reconstruct">{sections.reconstruct}</option>
+							<option value="locations">{sections.locations}</option>
+							<option value="review">{sections.review}</option>
 							{#if includeProofs}
-								<option value="bundles">Bundles</option>
+								<option value="bundles">{sections.bundles}</option>
 							{/if}
 						</select>
 					</div>
@@ -549,48 +691,56 @@
 			</div>
 		{/snippet}
 		{#if children}
-			<div class:inventory-section={tab === "inventory"}>
+			<div class={{ "inventory-section": tab === "inventory" }}>
 				{@render children()}
 			</div>
 		{:else}
 			{#if tab === "inventory"}
 				<div class="inventory-section">
-					{#await import("../inventory/BackpackPanel.svelte")}
-						<p role="status">Loading inventory…</p>
-					{:then panel}
-						<panel.default {model} />
-					{:catch}
-						<StudyAlert
-							tone="danger"
-							live="assertive"
-							compact
-						>
-							<p>
-								The inventory view could not be loaded. Reopen the editor to try
-								again.
-							</p>
-						</StudyAlert>
-					{/await}
+					<ResourceView request={import("../inventory/BackpackPanel.svelte")}>
+						{#snippet loading()}
+							<p role="status">Loading inventory…</p>
+						{/snippet}
+						{#snippet ready(panel)}
+							<panel.default {model} />
+						{/snippet}
+						{#snippet rejected()}
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>
+									The inventory view could not be loaded. Reopen the editor to
+									try again.
+								</p>
+							</StudyAlert>
+						{/snippet}
+					</ResourceView>
 				</div>
 			{/if}
 			{#if tab === "buildings"}
 				<div>
-					{#await import("../farm/BuildingsPanel.svelte")}
-						<p role="status">Loading buildings…</p>
-					{:then panel}
-						<panel.default {model} />
-					{:catch}
-						<StudyAlert
-							tone="danger"
-							live="assertive"
-							compact
-						>
-							<p>
-								The buildings view could not be loaded. Reopen the editor to try
-								again.
-							</p>
-						</StudyAlert>
-					{/await}
+					<ResourceView request={import("../farm/BuildingsPanel.svelte")}>
+						{#snippet loading()}
+							<p role="status">Loading buildings…</p>
+						{/snippet}
+						{#snippet ready(panel)}
+							<panel.default {model} />
+						{/snippet}
+						{#snippet rejected()}
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>
+									The buildings view could not be loaded. Reopen the editor to
+									try again.
+								</p>
+							</StudyAlert>
+						{/snippet}
+					</ResourceView>
 				</div>
 			{/if}
 
@@ -605,43 +755,51 @@
 			{/if}
 			{#if tab === "community"}
 				<div>
-					{#await import("../community/CommunityPanel.svelte")}
-						<p role="status">Loading Community Center…</p>
-					{:then panel}
-						<panel.default {model} />
-					{:catch}
-						<StudyAlert
-							tone="danger"
-							live="assertive"
-							compact
-						>
-							<p>
-								The Community Center view could not be loaded. Reopen the editor
-								to try again.
-							</p>
-						</StudyAlert>
-					{/await}
+					<ResourceView request={import("../community/CommunityPanel.svelte")}>
+						{#snippet loading()}
+							<p role="status">Loading Community Center…</p>
+						{/snippet}
+						{#snippet ready(panel)}
+							<panel.default {model} />
+						{/snippet}
+						{#snippet rejected()}
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>
+									The Community Center view could not be loaded. Reopen the
+									editor to try again.
+								</p>
+							</StudyAlert>
+						{/snippet}
+					</ResourceView>
 				</div>
 			{/if}
 
 			{#if tab === "storage"}
 				<div>
-					{#await import("../storage/StoragePanel.svelte")}
-						<p role="status">Loading storage…</p>
-					{:then panel}
-						<panel.default {model} />
-					{:catch}
-						<StudyAlert
-							tone="danger"
-							live="assertive"
-							compact
-						>
-							<p>
-								The storage view could not be loaded. Reopen the editor to try
-								again.
-							</p>
-						</StudyAlert>
-					{/await}
+					<ResourceView request={import("../storage/StoragePanel.svelte")}>
+						{#snippet loading()}
+							<p role="status">Loading storage…</p>
+						{/snippet}
+						{#snippet ready(panel)}
+							<panel.default {model} />
+						{/snippet}
+						{#snippet rejected()}
+							<StudyAlert
+								tone="danger"
+								live="assertive"
+								compact
+							>
+								<p>
+									The storage view could not be loaded. Reopen the editor to try
+									again.
+								</p>
+							</StudyAlert>
+						{/snippet}
+					</ResourceView>
 				</div>
 			{/if}
 
@@ -942,6 +1100,18 @@
 			padding-right: 34px;
 			gap: 8px;
 			min-height: 36px;
+		}
+		/* Keep the language control beside the title and clear of Exit. */
+
+		.toolbar:has(.language) .app-identity {
+			grid-column: 1;
+			padding-right: 0;
+		}
+		.language {
+			grid-column: 2;
+			grid-row: 1;
+			justify-self: end;
+			margin-right: 34px;
 		}
 		.app-identity :global(.app-mark) {
 			width: 32px;

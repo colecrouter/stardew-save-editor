@@ -40,7 +40,7 @@ it("protects a fruit sapling from new object placement in Preview and Apply", ()
 		"130",
 	);
 	expect(preview.tiles).toEqual([clear]);
-	expect(preview.problems).toEqual([
+	expect(preview.problems?.map((reason) => reason.message)).toEqual([
 		"Fruit tree at (30, 19) needs clear ground around it to grow.",
 	]);
 	const command = {
@@ -104,7 +104,11 @@ it.effect(
 			expect(preview).toEqual({
 				tiles: [{ x: 0, y: 0 }],
 				blocked: 1,
-				problems: ["Some tiles are already occupied."],
+				problems: [
+					expect.objectContaining({
+						message: "Some tiles are already occupied.",
+					}),
+				],
 			});
 			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
@@ -176,8 +180,12 @@ it.effect(
 				],
 				blocked: 2,
 				problems: [
-					"Some tiles are already occupied.",
-					"The map blocks placement on some tiles.",
+					expect.objectContaining({
+						message: "Some tiles are already occupied.",
+					}),
+					expect.objectContaining({
+						message: "The map blocks placement on some tiles.",
+					}),
 				],
 			});
 			const session = yield* makeFarmHistory(document);
@@ -460,7 +468,10 @@ it.effect(
 				tiles: [{ x: 0, y: 0, previous: "BigChest" }],
 				blocked: 1,
 				problems: [
-					"The replacement chest holds 36 slots, but this chest uses 37.",
+					expect.objectContaining({
+						message:
+							"The replacement chest holds 36 slots, but this chest uses 37.",
+					}),
 				],
 			});
 
@@ -548,7 +559,11 @@ it.effect("places sprinklers and workbenches with their own save fields", () =>
 		expect(preview).toEqual({
 			tiles: [{ x: 0, y: 0 }],
 			blocked: 1,
-			problems: ["The map blocks sprinklers on some tiles."],
+			problems: [
+				expect.objectContaining({
+					message: "The map blocks sprinklers on some tiles.",
+				}),
+			],
 		});
 		const session = yield* makeFarmHistory(document);
 		const before = yield* session.snapshot;

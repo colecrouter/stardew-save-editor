@@ -1,17 +1,28 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import BuildingSprite from "../../ui/art/BuildingSprite.svelte";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import { createFarmerSelectionField } from "../farmers/farmer-selection.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
+	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import AnimalCard from "./AnimalCard.svelte";
 	import {
 		createAnimalDomain,
 		createBuildingDomain,
 	} from "./building-domain.ts";
 	import BuildingDetails from "./BuildingDetails.svelte";
+
+	const resources = getResources();
+
+	const { buildingLabel, buildingName } = $derived(
+		await resources.buildingLabels,
+	);
+
+	const locationNames = $derived(await resources.locationNames);
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
@@ -23,7 +34,7 @@
 			buildings?.buildings[0],
 	);
 	const domain = $derived(
-		selected ? createBuildingDomain(selected, model) : undefined,
+		selected ? createBuildingDomain(selected, model, buildingName) : undefined,
 	);
 	const ownerField = $derived(
 		createFarmerSelectionField(
@@ -68,7 +79,10 @@
 						>
 							{#each buildings.buildings as row, index (row.id)}
 								<option value={row.id}>
-									{row.name} · {row.location} · {index + 1}
+									{buildingLabel(row)} · {locationName(
+										row.location,
+										locationNames,
+									)} · {index + 1}
 								</option>
 							{/each}
 						</select>
@@ -92,8 +106,8 @@
 						/>
 
 						<span class="building-label">
-							<strong>{row.name}</strong>
-							<span>{row.location}</span>
+							<strong>{buildingLabel(row)}</strong>
+							<span>{locationName(row.location, locationNames)}</span>
 							{#if row.animalHouse}
 								<small>{row.residents} / {row.capacity ?? "?"} animals</small>
 							{/if}
@@ -149,7 +163,7 @@
 
 		<div class="animals">
 			{#each buildings.unhoused as row (row.id)}
-				<AnimalCard animal={createAnimalDomain(row, model)} />
+				<AnimalCard animal={createAnimalDomain(row, model, buildingName)} />
 			{/each}
 		</div>
 	</section>

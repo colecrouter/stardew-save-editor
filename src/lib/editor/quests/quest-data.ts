@@ -8,8 +8,16 @@ import {
 import type { KnownFields } from "../session/domain.ts";
 import type { QuestDefinition, QuestDefinitions } from "./story-quests.ts";
 
-export const questLabel = (id: string, definitions?: QuestDefinitions) =>
-	definitions?.get(id)?.title ?? `Quest #${id}`;
+// Retain the ID even when the definition is missing so notices can be
+// translated after the triggering quest has disappeared from the journal.
+export interface QuestReference {
+	id: string;
+	title: string | undefined;
+}
+export const questReference = (
+	id: string,
+	definitions?: QuestDefinitions,
+): QuestReference => ({ id, title: definitions?.get(id)?.title });
 
 /** Describe the same constructors the completion command can use for these IDs. */
 export function previewQuestFollowUps(
@@ -17,13 +25,13 @@ export function previewQuestFollowUps(
 	definitions: QuestDefinitions,
 	host: boolean,
 ) {
-	const starts: string[] = [];
-	const skipped: string[] = [];
+	const starts: QuestReference[] = [];
+	const skipped: QuestReference[] = [];
 	for (const id of ids) {
 		const definition = definitions.get(id);
 		if (definition && questFromData(definition, host))
-			starts.push(definition.title);
-		else skipped.push(questLabel(id, definitions));
+			starts.push(questReference(id, definitions));
+		else skipped.push(questReference(id, definitions));
 	}
 	return { starts, skipped };
 }

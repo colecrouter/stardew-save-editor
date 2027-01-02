@@ -7,6 +7,7 @@ import {
 	withReviewMetadata,
 } from "../session/transaction-annotations.ts";
 import { TransactionDraft } from "../session/transaction-draft.ts";
+import { type CharacterIssue, characterIssues } from "./character-issues.ts";
 
 // Decoding establishes numeric types; projections still distinguish absence and
 // nonfinite game values from editable counters.
@@ -68,12 +69,13 @@ const unlocks = [
 ] as const;
 export class CharacterDetailsInvalid extends Data.TaggedError(
 	"CharacterDetailsInvalid",
-)<{ readonly message: string }> {}
+)<{ readonly issue: CharacterIssue; readonly message: string }> {}
 export interface CharacterDetailNumber {
 	key: string;
 	label: string;
 	value?: number | undefined;
 	available: boolean;
+	issue?: CharacterIssue | undefined;
 	reason?: string | undefined;
 	min: number;
 	max: number;
@@ -85,6 +87,7 @@ export interface CharacterDetailsView {
 		label: string;
 		value: boolean;
 		available: boolean;
+		issue?: CharacterIssue | undefined;
 		reason?: string | undefined;
 	}[];
 	backpackSize?: number | undefined;
@@ -187,9 +190,7 @@ export function readCharacterDetails(
 			const target = farmer && numberTarget(document, farmer, definition.key);
 			const raw = target?.value;
 			let available = Boolean(target) && numeric(raw);
-			let reason = available
-				? undefined
-				: "This saved value is missing, malformed, or ambiguous.";
+			let issue: CharacterIssue | undefined = available ? undefined : "missing";
 			// Timers edit the existing work order, never award a finished house or
 			// collect a tool. The game owns those consequences after loading.
 			if (
@@ -200,14 +201,11 @@ export function readCharacterDetails(
 					houseLevel >= 3)
 			) {
 				available = false;
-				reason =
-					houseLevel === 3
-						? "The house is fully upgraded."
-						: "The house upgrade level is unsupported.";
+				issue = houseLevel === 3 ? "full" : "level";
 			}
 			if (definition.key === "tool-days" && !hasTool) {
 				available = false;
-				reason = "No supported tool is being upgraded by Clint.";
+				issue = "tool";
 			}
 			if (
 				definition.key === "trash" &&
@@ -216,7 +214,7 @@ export function readCharacterDetails(
 					tool.itemId?.endsWith("TrashCan") === true)
 			) {
 				available = false;
-				reason = "Collect the trash can from Clint before changing its level.";
+				issue = "trash";
 			}
 			return {
 				key: definition.key,
@@ -227,7 +225,8 @@ export function readCharacterDetails(
 						: raw
 					: undefined,
 				available,
-				reason,
+				issue,
+				reason: issue === undefined ? undefined : characterIssues[issue],
 				min: definition.key === "house-days" && houseUpgrading ? 1 : 0,
 				max: definition.max,
 			};
@@ -237,6 +236,7 @@ export function readCharacterDetails(
 			label,
 			value: mail?.list.includes(key) ?? false,
 			available: mail?.supported ?? false,
+			issue: mail?.supported === true ? undefined : "mail",
 			reason:
 				mail?.supported === true
 					? undefined
@@ -266,6 +266,7 @@ export const setCharacterDetails = Effect.fn("CharacterDetails.set")(function* (
 	const decoded = decodeRequest({ ...request });
 	if (Result.isFailure(decoded))
 		return yield* new CharacterDetailsInvalid({
+			issue: "request",
 			message: "Choose a valid character edit.",
 		});
 	request = decoded.success;
@@ -275,6 +276,7 @@ export const setCharacterDetails = Effect.fn("CharacterDetails.set")(function* (
 			!["12", "24", "36"].includes(request.value)
 		)
 			return yield* new CharacterDetailsInvalid({
+				issue: "size",
 				message: "Choose 12, 24 or 36 backpack slots.",
 			});
 		const edits = yield* InventoryEdits;
@@ -282,6 +284,11 @@ export const setCharacterDetails = Effect.fn("CharacterDetails.set")(function* (
 			edits.resize(request.farmerId, Number(request.value)),
 		).pipe(
 			withReviewMetadata({
+				description: {
+					kind: "character-edit",
+					field: request.key,
+					value: request.value,
+				},
 				label: "Resize backpack",
 				emphasis: "standalone",
 				tags: ["character", "backpack:resize"],
@@ -294,6 +301,7 @@ export const setCharacterDetails = Effect.fn("CharacterDetails.set")(function* (
 	const farmer = owner(snapshot.state.document, request.farmerId);
 	if (!farmer)
 		return yield* new CharacterDetailsInvalid({
+			issue: "identity",
 			message: "Choose an unambiguous farmer.",
 		});
 	const view = readCharacterDetails(snapshot.state.document, request.farmerId);
@@ -312,6 +320,7 @@ export const setCharacterDetails = Effect.fn("CharacterDetails.set")(function* (
 					request.value > number.max
 		)
 			return yield* new CharacterDetailsInvalid({
+				issue: number?.issue ?? "number",
 				message: number?.reason ?? "Choose a valid upgrade or stat value.",
 			});
 		const definition = numbers.find(
@@ -322,6 +331,7 @@ export const setCharacterDetails = Effect.fn("CharacterDetails.set")(function* (
 			numberTarget(snapshot.state.document, farmer, definition.key);
 		if (!definition || !target)
 			return yield* new CharacterDetailsInvalid({
+				issue: "unavailable",
 				message: "This saved value is unavailable.",
 			});
 		// Zero means no scheduled upgrade, represented by the game's -1 sentinel.
@@ -331,6 +341,7 @@ export const setCharacterDetails = Effect.fn("CharacterDetails.set")(function* (
 				: request.value;
 		if (typeof value !== "number")
 			return yield* new CharacterDetailsInvalid({
+				issue: "numeric",
 				message: "Choose a numeric value.",
 			});
 		if (target.value === value) return;
@@ -350,10 +361,16 @@ export const setCharacterDetails = Effect.fn("CharacterDetails.set")(function* (
 		label = `${request.value ? "Enable" : "Remove"} ${wallet.label}`;
 	} else
 		return yield* new CharacterDetailsInvalid({
+			issue: wallet?.issue ?? "wallet",
 			message: wallet?.reason ?? "Choose a supported character field.",
 		});
 	yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: {
+				kind: "character-edit",
+				field: request.key,
+				value: request.value,
+			},
 			label,
 			emphasis: "standalone",
 			tags: ["character", "character:details", `farmer:${request.farmerId}`],

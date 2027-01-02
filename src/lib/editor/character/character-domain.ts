@@ -10,8 +10,21 @@ import {
 	type CharacterView,
 	setCharacter,
 } from "./character-operations.ts";
+import {
+	characterFeedback,
+	reason as issueLabel,
+} from "./i18n/errors.svelte.ts";
+import {
+	fieldLabel,
+	professionLabel,
+	professionSummary,
+	skillLabel,
+} from "./i18n/labels.svelte.ts";
 
-type ProfessionField = (typeof professionDefinitions)[number] & {
+type ProfessionField = Omit<
+	(typeof professionDefinitions)[number],
+	"description"
+> & { description: string } & {
 	field: ImmediateField<boolean>;
 };
 /** Character-facing values with captured editor operations, never XML array/stat details. */
@@ -48,7 +61,15 @@ export function createCharacterDomain(
 		const key = `character:${JSON.stringify([view.farmerId, property])}`;
 		return bindImmediateField(
 			model,
-			{ key: key, label, value, available, constraints, reason },
+			{
+				key: key,
+				formatError: characterFeedback,
+				label,
+				value,
+				available,
+				constraints,
+				reason,
+			},
 			(nextValue: T) => setCharacter(change(nextValue)),
 		);
 	}
@@ -56,9 +77,10 @@ export function createCharacterDomain(
 	// these relationships without knowing numeric IDs, prerequisites or list shape.
 	const professions = professionDefinitions.map((profession) => ({
 		...profession,
+		description: professionSummary(profession.name),
 		field: field(
 			`profession:${profession.id}`,
-			profession.name,
+			professionLabel(profession.id),
 			view.professions.values.includes(profession.id),
 			view.professions.supported &&
 				(profession.parent === undefined ||
@@ -71,22 +93,35 @@ export function createCharacterDomain(
 				enabled,
 			}),
 			undefined,
-			view.professions.reason,
+			issueLabel(view.professions.supported ? undefined : "professions"),
 		),
 	}));
 	const masteryXp = field(
 		"mastery:xp",
-		"Mastery XP",
+		fieldLabel("mastery-xp"),
 		view.mastery.xp,
 		view.mastery.supported,
 		(value) => ({ farmerId: view.farmerId, kind: "mastery-xp", value }),
 		{ min: view.mastery.minXp, ...characterLimits.masteryXp },
-		view.mastery.reason,
+		issueLabel(view.mastery.supported ? undefined : "mastery"),
 	);
 	return {
 		...view,
+		reason: issueLabel(view.supported ? undefined : "farmer"),
+		professions: {
+			...view.professions,
+			reason: issueLabel(
+				view.professions.supported ? undefined : "professions",
+			),
+		},
+		mastery: {
+			...view.mastery,
+			reason: issueLabel(view.mastery.supported ? undefined : "mastery"),
+		},
 		skills: view.skills.map((skill) => ({
 			...skill,
+			label: skillLabel(skill.key),
+			reason: issueLabel(skill.supported ? undefined : "skill"),
 			professionBranches: professions
 				.filter(
 					(profession) =>
@@ -101,7 +136,7 @@ export function createCharacterDomain(
 			fields: {
 				xp: field(
 					`skill:${skill.key}:xp`,
-					`${skill.label} XP`,
+					fieldLabel(`xp:${skill.key}`),
 					skill.xp,
 					skill.supported,
 					(value) => ({
@@ -111,11 +146,11 @@ export function createCharacterDomain(
 						value,
 					}),
 					characterLimits.skillXp,
-					skill.reason,
+					issueLabel(skill.supported ? undefined : "skill"),
 				),
 				level: field(
 					`skill:${skill.key}:level`,
-					`${skill.label} level`,
+					fieldLabel(`level:${skill.key}`),
 					skill.level,
 					skill.supported,
 					(value) => ({
@@ -125,7 +160,7 @@ export function createCharacterDomain(
 						value,
 					}),
 					characterLimits.skillLevel,
-					skill.reason,
+					issueLabel(skill.supported ? undefined : "skill"),
 				),
 			},
 		})),

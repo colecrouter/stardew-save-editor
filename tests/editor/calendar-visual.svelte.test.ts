@@ -1,9 +1,14 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
-import { Result } from "effect";
+import { Effect, Result } from "effect";
 import { expect, it, vi } from "vitest";
 
 import { calendarEventsForMonth } from "../../src/lib/editor/calendar/calendar-events";
+import {
+	setCalendarDate,
+	setCalendarWeather,
+} from "../../src/lib/editor/calendar/calendar-operations.ts";
 import { CalendarSeason } from "../../src/lib/editor/calendar/calendarSeason";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -146,3 +151,83 @@ it.each(["failure", "noncompletion"] as const)(
 		}
 	},
 );
+
+it("keeps the staged day while translating events, weather and the committed date", async () => {
+	const opened = await openTestEditor(calendarFarmFixture());
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		await fireEvent.click(page.getByRole("link", { name: "Date and weather" }));
+		const egg = await page.findByRole("button", { name: /^13:.*Egg Festival/ });
+		await fireEvent.click(egg);
+		await activeLanguage.activate("fr");
+		expect(
+			await page.findByRole("button", { name: /^13:.*Fête des œufs/ }),
+		).toBe(egg);
+		expect(egg.getAttribute("aria-pressed")).toBe("true");
+		expect(page.getByRole("combobox", { name: "Saison" })).toHaveProperty(
+			"value",
+			"spring",
+		);
+		expect(page.getByRole("combobox", { name: "Aujourd’hui" })).toHaveProperty(
+			"value",
+			"Sun",
+		);
+		// The editor can still be finishing its initial metadata request.
+		const apply = page.getByRole("button", { name: "Appliquer la date" });
+		await waitFor(() => expect(apply.hasAttribute("disabled")).toBe(false));
+		await fireEvent.click(apply);
+		await page.findByText(/^Date de la ferme mise à jour.*Samedi 13 Printemps/);
+		expect((await opened.model.snapshot()).document.SaveGame.dayOfMonth).toBe(
+			13,
+		);
+	} finally {
+		await activeLanguage.activate("en");
+		page.unmount();
+		await opened.close();
+	}
+});
+
+it("translates retained Calendar operations and undoes a weather group as one edit", async () => {
+	const opened = await openTestEditor(calendarFarmFixture());
+	const page = render(WorkspaceHarness, { model: opened.model });
+	try {
+		// A partial command must keep its original year and season after a later edit.
+		await opened.model.commands.transact(setCalendarDate({ day: 6 }));
+		await opened.model.commands.transact(setCalendarDate({ day: 8, year: 2 }));
+		await opened.model.commands.transact(
+			Effect.gen(function* () {
+				yield* setCalendarWeather("today", "Rain");
+				yield* setCalendarWeather("tomorrow", "Rain");
+			}),
+		);
+		await fireEvent.click(page.getByRole("link", { name: "Review changes" }));
+		await fireEvent.click(await page.findByText("Edit history"));
+		const first = await page.findByText(/^Set date to .*Spring 6, Year 1/, {
+			selector: "strong",
+		});
+		await activeLanguage.activate("fr");
+		await waitFor(() =>
+			expect(first.textContent).toContain("6 Printemps, année 1"),
+		);
+		// The comparison should show only the final date, independently of history.
+		await page.findByText(/8 Printemps, année 2/, { selector: "td" });
+		const heading = await page.findByText(
+			/^Météo d’aujourd’hui.*Pluie.*Météo de demain.*Pluie/,
+			{ selector: "strong" },
+		);
+		const group = within(requireInstance(heading.closest("li"), HTMLLIElement));
+		await fireEvent.click(group.getByText("Opérations de cette modification"));
+		expect(group.getByText(/^Météo de demain.*Pluie/)).toBeTruthy();
+		await fireEvent.click(page.getByRole("button", { name: "Annuler" }));
+		await page.findByText(/^Modification annulée.*Météo d’aujourd’hui.*Pluie/);
+		expect(group.getByText("Annulée")).toBeTruthy();
+		await fireEvent.click(page.getByRole("button", { name: "Rétablir" }));
+		await page.findByText(/^Modification rétablie.*Météo d’aujourd’hui.*Pluie/);
+		expect(group.queryByText("Annulée")).toBeNull();
+		expect((await opened.model.snapshot()).entries).toHaveLength(3);
+	} finally {
+		await activeLanguage.activate("en");
+		page.unmount();
+		await opened.close();
+	}
+});

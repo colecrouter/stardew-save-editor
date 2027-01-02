@@ -1,11 +1,13 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
 import { expect, it, vi } from "vitest";
 
+import { questFeedback } from "../../src/lib/editor/quests/i18n/quest-labels.svelte.ts";
 import { readQuestJournals } from "../../src/lib/editor/quests/quest-operations.ts";
 import {
 	type QuestDefinitions,
 	storyQuestsResource,
 } from "../../src/lib/editor/quests/story-quests.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { renderTestWorkspace } from "./workspace.ts";
@@ -186,6 +188,13 @@ it("confirms completion, reports a lost Prize Ticket and restores all consequenc
 				page.getByText(/No safe backpack slot was available/),
 			).toBeTruthy(),
 		);
+		// Re-render the receipt from the completed operation. Switching
+		// language must never issue the reward a second time.
+		await activeLanguage.activate("fr");
+		await page.findByText(
+			/Aucun emplacement sûr n’était disponible dans le sac à dos pour le ticket gagnant/,
+		);
+		await activeLanguage.activate("en");
 		const after = await model.snapshot();
 		expect(after.entries).toHaveLength(1);
 		expect(
@@ -199,6 +208,7 @@ it("confirms completion, reports a lost Prize Ticket and restores all consequenc
 		await model.commands.undo();
 		expect((await model.snapshot()).document).toEqual(before.document);
 	} finally {
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });
@@ -275,6 +285,87 @@ it("browses notices without history and closes a reward gesture before selecting
 		await model.commands.undo();
 		expect((await model.snapshot()).document).toEqual(before.document);
 	} finally {
+		await opened.dispose();
+	}
+});
+
+// Localized text must not change the selected field, saved quest, or history.
+it("keeps a French search, rejected edit and corrected reward through language switches", async () => {
+	const opened = await open([
+		quest({
+			id: "7",
+			_questTitle: "Raising Animals",
+			_questDescription: "Sample building quest for the coop.",
+			daysLeft: 1,
+		}),
+	]);
+	const { page, model } = opened;
+	try {
+		const reward = page.getByRole("spinbutton", {
+			name: "Raising Animals gold reward",
+		});
+		await activeLanguage.activate("fr");
+		expect(
+			await page.findByRole("spinbutton", {
+				name: /Récompense en or.*Élevage/,
+			}),
+		).toBe(reward);
+		await page.findByRole("button", { name: /Élevage.*1 jour restant/ });
+		await page.findByText("Bring the requested item");
+		const search = page.getByRole("searchbox", {
+			name: "Rechercher une quête",
+		});
+		await fireEvent.input(search, { target: { value: "poulailler" } });
+		await fireEvent.focus(reward);
+		await fireEvent.input(reward, { target: { value: "100000" } });
+		await page.findByText("Choisissez une action valide dans le journal.");
+		expect(questFeedback(new Error("Choose a valid journal action."))).toBe(
+			"Choose a valid journal action.",
+		);
+		await activeLanguage.activate("en");
+		await page.findByText("Choose a valid journal action.");
+		expect(reward.getAttribute("aria-invalid")).toBe("true");
+		expect(
+			page.getByRole("spinbutton", { name: "Raising Animals gold reward" }),
+		).toBe(reward);
+		await fireEvent.input(reward, { target: { value: "250" } });
+		await fireEvent.blur(reward);
+		const snapshot = await model.snapshot();
+		expect(snapshot.entries).toHaveLength(1);
+		expect(snapshot.document.SaveGame.player.questLog?.[0]).toMatchObject({
+			id: "7",
+			_questTitle: "Raising Animals",
+			moneyReward: 250,
+		});
+		await waitFor(() => expect(reward.getAttribute("aria-invalid")).toBeNull());
+		await activeLanguage.activate("fr");
+		await fireEvent.click(
+			await page.findByRole("link", { name: "Vérifier les modifications" }),
+		);
+		await fireEvent.click(
+			await page.findByText("Historique des modifications", {
+				selector: "summary",
+			}),
+		);
+		const heading = await page.findByText("Modifier Élevage", {
+			selector: "strong",
+		});
+		await page.findByRole("row", {
+			name: /Élevage · Récompense en or.*100 250/,
+		});
+		await activeLanguage.activate("en");
+		await waitFor(() =>
+			expect(heading.textContent).toBe("Update Raising Animals"),
+		);
+		await fireEvent.click(page.getByRole("button", { name: "Undo" }));
+		await page.findByText(/Undid: Update Raising Animals/);
+		await activeLanguage.activate("fr");
+		await fireEvent.click(
+			await page.findByRole("button", { name: "Rétablir" }),
+		);
+		await page.findByText(/Modification rétablie.*Modifier Élevage/);
+	} finally {
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });

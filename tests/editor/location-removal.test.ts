@@ -233,7 +233,7 @@ it.effect(
 					undefined,
 					true,
 				).flatMap(({ blockedReason }) =>
-					blockedReason === undefined ? [] : [blockedReason],
+					blockedReason === undefined ? [] : [blockedReason.message],
 				),
 			).toEqual(["Keg: Contains custom data."]);
 			expect(
@@ -667,7 +667,7 @@ it.effect(
 			document.SaveGame.locations = [farm];
 			const scope = { left: 1, right: 1, top: 1, bottom: 1 };
 			const targets = readRemovalTargets(farm);
-			expect(targets[0]?.blockedReason).toContain("separate-wallet");
+			expect(targets[0]?.blockedReason?.message).toContain("separate-wallet");
 			expect(planFarmRemoval(targets, scope, ["objects"])).toEqual([]);
 			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;

@@ -30,10 +30,7 @@
 	});
 </script>
 
-<div
-	class="editor-field"
-	class:inline
->
+<div class={["editor-field", { inline }]}>
 	<FieldFeedback
 		{id}
 		error={editing.error}

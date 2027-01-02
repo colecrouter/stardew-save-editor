@@ -16,3 +16,13 @@ export function collectionPresentation(
 		visual: readItemVisual(object, catalog, info),
 	};
 }
+
+// The collection catalog uses unqualified object IDs. This lookup also
+// preserves unknown items when the localized resources are unavailable.
+export function collectionName(
+	id: string,
+	name: string,
+	names: Readonly<Record<string, string>>,
+) {
+	return names[`Object\t${id}\t${name}`] ?? name;
+}

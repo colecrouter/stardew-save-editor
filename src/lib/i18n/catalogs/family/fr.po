@@ -1,0 +1,577 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3\n"
+"X-Plurals-Order: one, many, other\n"
+
+#: src/lib/editor/family/ChildCard.svelte
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "No hat"
+msgstr "Sans chapeau"
+
+#: src/lib/editor/family/ChildCard.svelte
+#: src/lib/editor/family/ChildCard.svelte
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unnamed child"
+msgstr "Enfant sans nom"
+
+#. 0: child.name || "Unnamed child"
+#: src/lib/editor/family/ChildCard.svelte
+msgid "{0} child"
+msgstr "Enfant : {0}"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unknown age"
+msgstr "Âge inconnu"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "1 day old"
+msgstr "1 jour"
+
+#. 0: shownAge
+#: src/lib/editor/family/ChildCard.svelte
+msgid "{0} days old"
+msgstr "{0} jours"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unnamed farmer"
+msgstr "Personnage sans nom"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unknown parent"
+msgstr "Parent inconnu"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Saved parent"
+msgstr "Parent enregistré"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Home"
+msgstr "Domicile"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Edit child"
+msgstr "Modifier l’enfant"
+
+#. 0: child.name || "Unnamed child"
+#: src/lib/editor/family/ChildCard.svelte
+msgid "New name for {0}"
+msgstr "Nouveau nom de {0}"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unknown"
+msgstr "Inconnu"
+
+#. 0: child.gender ?? "Unknown"
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Keep saved gender · {0}"
+msgstr "Conserver le genre enregistré · {0}"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Keep saved skin tone"
+msgstr "Conserver le teint enregistré"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Choosing a stage sets its starting age."
+msgstr "Le choix d’un stade fixe l’âge au début de ce stade."
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Unknown saved stage"
+msgstr "Stade enregistré inconnu"
+
+#. 0: labels.stages[index]; 1: stage.days
+#: src/lib/editor/family/ChildCard.svelte
+msgid "{0} · {1}+ days"
+msgstr "{0} · {1} jours et plus"
+
+#. 0: labels.stages[index]; 1: stage.days; 2: childStages[index + 1]!.days - 1
+#: src/lib/editor/family/ChildCard.svelte
+msgid "{0} · {1}–{2} days"
+msgstr "{0} · {1} à {2} jours"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Age also determines sibling bed order. This does not simulate overnight events."
+msgstr "L’âge détermine aussi l’ordre d’attribution des lits aux enfants. Les événements nocturnes ne sont pas simulés."
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Apply child changes"
+msgstr "Appliquer les modifications de l’enfant"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Cancel changes"
+msgstr "Annuler les modifications"
+
+#: src/lib/editor/family/ChildCard.svelte
+msgid "Preview your changes, then apply them together."
+msgstr "Vérifiez vos modifications avant de les appliquer ensemble."
+
+#. 0: saved
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Keep saved hat · {0}"
+msgstr "Conserver le chapeau enregistré · {0}"
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Search by hat name or ID. Replacement or removal discards the saved hat item; Undo restores it."
+msgstr "Recherchez un chapeau par nom ou par identifiant. Remplacer ou retirer le chapeau supprime l’objet enregistré. Utilisez Annuler pour le récupérer."
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Only toddlers can equip hats. An existing hat can be kept or explicitly removed."
+msgstr "Seuls les enfants qui marchent peuvent mettre un chapeau. Vous pouvez conserver ou retirer un chapeau déjà porté."
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Hat name or ID"
+msgstr "Nom ou identifiant du chapeau"
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Browse hats"
+msgstr "Parcourir les chapeaux"
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "No hats found."
+msgstr "Aucun chapeau trouvé."
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Loading hats…"
+msgstr "Chargement des chapeaux…"
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "The hat catalog could not be loaded."
+msgstr "Impossible de charger le catalogue de chapeaux."
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "If retrying fails, export any edits before reloading the editor."
+msgstr "Si le problème persiste, exportez vos modifications avant de recharger l’éditeur."
+
+#: src/lib/editor/family/ChildHatPicker.svelte
+msgid "Try again"
+msgstr "Réessayer"
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "Family on the farm"
+msgstr "La famille à la ferme"
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "Children"
+msgstr "Enfants"
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "The little ones, across all your farm's homes."
+msgstr "Les enfants de tous les foyers de votre ferme."
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "1 saved child"
+msgstr "1 enfant enregistré"
+
+#. 0: count
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "{0} saved children"
+msgstr "{0} enfants enregistrés"
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "No children in this save"
+msgstr "Aucun enfant dans cette sauvegarde"
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "Existing children will appear here with their saved parent and home. Children can be renamed here once they are part of your farm."
+msgstr "Les enfants apparaîtront ici avec leur parent et leur domicile enregistrés. Vous pourrez les renommer dès leur arrivée à la ferme."
+
+#: src/lib/editor/family/ChildrenPanel.svelte
+msgid "Apply a child's changes together, then review or Undo them. Renaming keeps friendship and daily interactions for every farmer."
+msgstr "Appliquez toutes les modifications d’un enfant ensemble, puis vérifiez-les ou annulez-les. Changer son nom préserve l’amitié et les interactions du jour avec chaque agriculteur."
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Family planning"
+msgstr "Projet familial"
+
+#. 0: spouseName(pregnancy.spouse, false)
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "{0} · Family planning"
+msgstr "{0} · Projet familial"
+
+#. 0: due
+#. 0: due
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Due {0}"
+msgstr "Naissance prévue le {0}"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Expecting a baby"
+msgstr "Un bébé est attendu"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Not expecting a baby"
+msgstr "Aucun bébé attendu"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Days until birth"
+msgstr "Jours avant la naissance"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "No due date set"
+msgstr "Aucune date de naissance prévue"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Saved requirements met"
+msgstr "La sauvegarde remplit toutes les conditions"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Not all saved requirements met"
+msgstr "La sauvegarde ne remplit pas toutes les conditions"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Both players must agree to the question."
+msgstr "Les deux joueurs doivent répondre oui à la question."
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Set a due date directly to skip the overnight baby question. This edits the saved pregnancy; it does not create a child immediately."
+msgstr "Fixez directement une date de naissance pour éviter la question posée la nuit au sujet d’un bébé. Cette modification de la grossesse dans la sauvegarde ne crée pas immédiatement un enfant."
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "Baby-question requirements"
+msgstr "Conditions pour que la question d’avoir un bébé se pose"
+
+#: src/lib/editor/family/PregnancyPanel.svelte
+msgid "These are saved requirements, not a promise of a question tonight. The game also checks runtime conditions, including sleeping at home, and chooses overnight events at random. <0/>"
+msgstr "Même si la sauvegarde remplit ces conditions, rien ne garantit que la question se posera cette nuit. Le jeu vérifie aussi d’autres conditions, comme le fait de dormir chez soi, et choisit les événements nocturnes au hasard. <0/>"
+
+#: src/lib/editor/family/i18n/children-history.svelte.ts
+msgid "Child"
+msgstr "Enfant"
+
+#: src/lib/editor/family/i18n/children-history.svelte.ts
+msgid "Child name"
+msgstr "Nom de l’enfant"
+
+#: src/lib/editor/family/i18n/children-history.svelte.ts
+msgid "Not present"
+msgstr "Absent"
+
+#. 0: name
+#: src/lib/editor/family/i18n/children-history.svelte.ts
+msgid "Edit child {0}"
+msgstr "Modifier l’enfant {0}"
+
+#. 0: name; 1: newName
+#: src/lib/editor/family/i18n/children-history.svelte.ts
+msgid "Rename child {0} to {1}"
+msgstr "Renommer l’enfant {0} en {1}"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Unknown home"
+msgstr "Domicile inconnu"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Unknown hat"
+msgstr "Chapeau inconnu"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgctxt "Child gender"
+msgid "Male"
+msgstr "Garçon"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgctxt "Child gender"
+msgid "Female"
+msgstr "Fille"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgctxt "Child skin tone"
+msgid "Light"
+msgstr "Clair"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgctxt "Child skin tone"
+msgid "Dark"
+msgstr "Foncé"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Gender"
+msgstr "Genre"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Skin tone"
+msgstr "Teint"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Development stage"
+msgstr "Stade de développement"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Days old"
+msgstr "Âge en jours"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Hat"
+msgstr "Chapeau"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Newborn"
+msgstr "Nouveau-né"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Baby"
+msgstr "Bébé"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Crawler"
+msgstr "À quatre pattes"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Toddler"
+msgstr "Premiers pas"
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Choose valid child details."
+msgstr "Choisissez des informations valides pour l’enfant."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This custom child class is read-only."
+msgstr "Cet enfant personnalisé est en lecture seule."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Opaque or repeated home data prevents checking child identities safely."
+msgstr "Des données de domicile illisibles ou répétées empêchent de vérifier l’identité des enfants de manière fiable."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child has a missing or ambiguous saved name."
+msgstr "Le nom enregistré de cet enfant est absent ou ambigu."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child's saved parent is missing or ambiguous."
+msgstr "Le parent enregistré de cet enfant est absent ou ambigu."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Renaming children in this location type is unsupported."
+msgstr "Impossible de renommer les enfants dans ce type de lieu."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "A farmer's friendship or gift-history keys are ambiguous."
+msgstr "Les identifiants d’amitié ou de l’historique des cadeaux d’un agriculteur sont ambigus."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Choose valid child details and a whole-number age between 0 and 2147483646."
+msgstr "Choisissez des informations valides et un âge en jours entiers entre 0 et 2147483646."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child changed. Reload the current details."
+msgstr "Les données de cet enfant ont changé. Rechargez-les."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Restore a crib in this home before choosing a younger development stage."
+msgstr "Réinstallez un berceau dans ce logement avant de choisir un stade de développement antérieur."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Hats can be equipped on toddlers. Choose Remove hat before making this child younger."
+msgstr "Seuls les enfants qui marchent peuvent mettre un chapeau. Choisissez « Sans chapeau » avant de rajeunir cet enfant."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "The hat catalog could not be loaded. Please try again."
+msgstr "Impossible de charger le catalogue de chapeaux. Réessayez."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Choose a supported hat from the catalog."
+msgstr "Choisissez un chapeau pris en charge dans le catalogue."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Choose a valid child rename."
+msgstr "Choisissez un nouveau nom valide pour l’enfant."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "Enter a name without surrounding whitespace, control characters or invisible formatting marks."
+msgstr "Saisissez un nom sans espaces au début ou à la fin, sans caractères de contrôle ni marques de mise en forme invisibles."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child changed. Reopen the rename form."
+msgstr "Les données de cet enfant ont changé. Rouvrez le formulaire de changement de nom."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "That name already identifies a character or saved relationship. Choose another name."
+msgstr "Ce nom désigne déjà un personnage ou une relation enregistrée. Choisissez un autre nom."
+
+#: src/lib/editor/family/i18n/children.svelte.ts
+msgid "This child is no longer available."
+msgstr "Cet enfant n’est plus disponible."
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Other farmer"
+msgstr "Autre fermier"
+
+#. 0: spouse
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Set {0} baby due date"
+msgstr "Fixer la date de naissance du bébé avec {0}"
+
+#. 0: spouse
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "End pregnancy with {0}"
+msgstr "Mettre fin à la grossesse avec {0}"
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "No marriage"
+msgstr "Aucun mariage"
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Yes"
+msgstr "Oui"
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "No"
+msgstr "Non"
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Unsupported due date"
+msgstr "Date de naissance prévue non prise en charge"
+
+#. 0: spouse
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Family planning with {0}"
+msgstr "Projet familial avec {0}"
+
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "Baby due date"
+msgstr "Date de naissance prévue"
+
+#. 0: change.farmer; 1: label
+#: src/lib/editor/family/i18n/pregnancy-history.svelte.ts
+msgid "{0} · {1}"
+msgstr "{0} · {1}"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Choose a valid pregnancy change and a positive whole number of days."
+msgstr "Choisissez une modification valide de la grossesse et un nombre entier de jours supérieur à zéro."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The saved marriage changed. Choose the current couple again."
+msgstr "Le mariage enregistré a changé. Sélectionnez à nouveau le couple actuel."
+
+#. 0: MAX_YEAR
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The due date must remain within year {0}."
+msgstr "La naissance doit être prévue au plus tard à la fin de l’année {0}."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "No unambiguous saved marriage is available."
+msgstr "Impossible d’identifier un mariage unique dans la sauvegarde."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Choose a farmer with a unique saved identifier."
+msgstr "Choisissez un fermier dont l’identifiant est unique dans la sauvegarde."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The saved date or pregnancy due date is unsupported."
+msgstr "La date de la sauvegarde ou la date de naissance prévue n’est pas prise en charge."
+
+#. 0: label
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Unknown: {0}"
+msgstr "À vérifier : {0}"
+
+#. 0: label
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Met: {0}"
+msgstr "Condition remplie : {0}"
+
+#. 0: label
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Not met: {0}"
+msgstr "Condition non remplie : {0}"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "A home has the nursery"
+msgstr "Une maison dispose d’une chambre d’enfant"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Requires house upgrade 2 or higher."
+msgstr "La maison doit avoir atteint au moins le niveau d’amélioration 2."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Crib still in that home"
+msgstr "Cette maison contient encore un berceau"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The nursery must have a crib; removed or unsupported cribs do not count."
+msgstr "La chambre d’enfant doit contenir un berceau. Les berceaux retirés ou non pris en charge ne comptent pas."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Under two children there, all toddlers"
+msgstr "Moins de deux enfants dans cette maison, tous en âge de marcher"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Every existing child in that home must be at least 55 days old."
+msgstr "Chaque enfant de cette maison doit avoir au moins 55 jours."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married to a villager"
+msgstr "Mariage avec un villageois"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married to another player"
+msgstr "Mariage avec un autre joueur"
+
+#. 0: spouseName(view.spouse, view.kind === "villager")
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married to {0}."
+msgstr "Mariage avec {0}."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Not roommates or divorcing"
+msgstr "Ni colocation ni divorce en cours"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Roommates and spouses divorcing tonight cannot receive the question."
+msgstr "La question ne se pose pas aux colocataires ni aux couples qui divorcent cette nuit."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "10 hearts with the spouse"
+msgstr "10 cœurs avec le conjoint"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Requires at least 2,500 friendship points."
+msgstr "Il faut au moins 2 500 points d’amitié."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married at least seven days"
+msgstr "Mariage depuis au moins sept jours"
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Wedding date unavailable."
+msgstr "Date du mariage indisponible."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married today."
+msgstr "Le mariage a eu lieu aujourd’hui."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married one day."
+msgstr "Le mariage a eu lieu hier."
+
+#. 0: days
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Married {0} days."
+msgstr "Le mariage a eu lieu il y a {0} jours."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Not already expecting"
+msgstr "Aucun bébé déjà en route"
+
+#. 0: formatDate(view.due)
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "Due {0}."
+msgstr "Naissance prévue le {0}."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "The saved due date is unsupported."
+msgstr "La date de naissance prévue dans la sauvegarde n’est pas prise en charge."
+
+#: src/lib/editor/family/i18n/pregnancy.svelte.ts
+msgid "No baby is on the way."
+msgstr "Aucun bébé n’est en route."

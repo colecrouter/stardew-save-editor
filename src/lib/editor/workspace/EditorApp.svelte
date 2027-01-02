@@ -11,10 +11,13 @@
 	import {
 		type ExportFeedback,
 		type ExportMode,
+		type ExportProgress,
 		startEditorExport,
 	} from "../files/export-workflow.ts";
+	import { diagnosticMessage } from "../files/i18n/diagnostics.svelte.ts";
+	import { describeImportError } from "../files/i18n/import.svelte.ts";
 	import type { SaveProcessor } from "../files/save-processing.ts";
-	import { describeImportError, SaveReadError } from "../files/save-service.ts";
+	import { SaveReadError } from "../files/save-service.ts";
 	import UploadPanel from "../files/UploadPanel.svelte";
 	import { openEditorBlob } from "../session/editor-model.ts";
 	import EditorWorkspace from "./EditorWorkspace.svelte";
@@ -23,6 +26,7 @@
 	import "../../ui/frame/study-theme.css";
 
 	interface Props {
+		languagePicker?: Snippet | undefined;
 		includeProofs?: boolean;
 		children?: Snippet<
 			[Omit<ComponentProps<typeof EditorWorkspace>, "children">]
@@ -32,6 +36,7 @@
 		processingLayer: Layer.Layer<SaveProcessor>;
 	}
 	let {
+		languagePicker,
 		includeProofs = false,
 		showBackups = false,
 		backupOriginal,
@@ -41,9 +46,33 @@
 	let active = $state.raw<Awaited<ReturnType<typeof openEditorBlob>>>();
 	let filename = $state("");
 	let opening = $state(false);
-	let openingStatus = $state("Opening save…");
+	// Keep the phase independent of the language while an import is in flight.
+	let phase = $state<"reading" | "opening" | "backup">("opening");
+	const openingStatus = $derived(
+		phase === "reading"
+			? "Reading save…"
+			: phase === "backup"
+				? "Backing up original save…"
+				: "Opening save…",
+	);
 	let importController: AbortController | undefined;
-	let error = $state("");
+	// Retain the typed failure so changing languages can redraw recovery advice.
+	let readError = $state<SaveReadError>();
+	// Problems with no failure details to show. "backup" is an unexpected defect
+	// while "copy" is the browser refusing to store it. Both leave the save open.
+	let problem = $state<"backup" | "copy" | "open">();
+	const problems = $derived({
+		backup: "The backup action could not be completed. Please try again.",
+		copy: "The original file could not be backed up. Keep a separate copy before exporting.",
+		open: "The save could not be opened. Please try again.",
+	});
+	const error = $derived(
+		readError
+			? describeImportError(readError)
+			: problem
+				? problems[problem]
+				: "",
+	);
 	let downloading = false;
 	// File reads cannot be canceled reliably. A generation token prevents an older
 	// import from installing its session after replacement, cancellation or unmount.
@@ -70,7 +99,8 @@
 	async function close() {
 		generation++;
 		opening = false;
-		error = "";
+		readError = undefined;
+		problem = undefined;
 		await detach();
 	}
 	// Replacement releases the previous file before acquiring the next one.
@@ -78,8 +108,9 @@
 	async function load(file: File, saveBackup = true) {
 		const token = ++generation;
 		opening = true;
-		openingStatus = "Reading save…";
-		error = "";
+		phase = "reading";
+		readError = undefined;
+		problem = undefined;
 		await detach();
 		if (token !== generation) return;
 		const controller = new AbortController();
@@ -87,7 +118,7 @@
 		try {
 			// Send the original file to the processing worker; it opens a byte stream.
 			if (token !== generation) return;
-			openingStatus = "Opening save…";
+			phase = "opening";
 			const opened = await openEditorBlob(
 				processingLayer,
 				file,
@@ -103,22 +134,22 @@
 			// Back up only a successfully decoded import. Failure must not block
 			// editing; retain the original selected file and surface the warning.
 			if (saveBackup && backupOriginal) {
-				openingStatus = "Backing up original save…";
+				phase = "backup";
 				const result = await runBackupCommand(
 					writeOriginalBackup(file, backupOriginal),
-					(message) => {
-						if (token === generation) error = message;
+					() => {
+						if (token === generation) problem = "backup";
 					},
 				);
 				if (token === generation && result && Result.isFailure(result))
-					error = result.failure.message;
+					problem = "copy";
 			}
 		} catch (cause) {
 			if (token === generation) {
-				if (cause instanceof SaveReadError) error = describeImportError(cause);
+				if (cause instanceof SaveReadError) readError = cause;
 				else {
-					console.error("Save import failed", cause);
-					error = "The save could not be opened. Please try again.";
+					console.error(/* @wc-ignore */ "Save import failed", cause);
+					problem = "open";
 				}
 			}
 		} finally {
@@ -130,7 +161,7 @@
 	// an outcome only from the session that started the attempt.
 	async function download(
 		mode: ExportMode,
-		onProgress: (status: string) => void,
+		onProgress: (status: ExportProgress) => void,
 	): Promise<ExportFeedback> {
 		const current = active;
 		if (!current || downloading) return { outcome: "abandoned" };
@@ -148,25 +179,16 @@
 				),
 			);
 			if (active !== current) return { outcome: "abandoned" };
+			// Pass the cause through untouched. The dialog owns its wording and can
+			// describe it again if the language changes while it stays open.
 			if (result.outcome === "export_rejected")
 				return {
 					outcome: "failed",
-					message: result.result.failure.message,
+					problem: { failure: result.result.failure },
 				};
-			if (result.outcome !== "failed") return { outcome: result.outcome };
-
-			const message =
-				result.stage === "picker"
-					? "The save picker couldn't open."
-					: result.stage === "export"
-						? "The edited save couldn't be prepared."
-						: result.stage === "download"
-							? "The browser couldn't start the download."
-							: "The edited save couldn't be written to the selected file.";
-			return {
-				outcome: "failed",
-				message,
-			};
+			if (result.outcome === "failed")
+				return { outcome: "failed", problem: { stage: result.stage } };
+			return { outcome: result.outcome };
 		} finally {
 			if (active === current) downloading = false;
 		}
@@ -178,10 +200,7 @@
 	});
 </script>
 
-<div
-	class="editor-application"
-	class:has-session={!!active}
->
+<div class={["editor-application", { "has-session": !!active }]}>
 	{#if active}
 		{#if opening}
 			<p role="status">{openingStatus}</p>
@@ -202,7 +221,7 @@
 					<!-- Diagnostic positions preserve repeated messages within this immutable load report. -->
 					{#each [...active.model.loadValidation.errors, ...active.model.loadValidation.warnings] as problem, index (index)}
 						<li>
-							{problem}
+							{diagnosticMessage(problem)}
 						</li>
 					{/each}
 				</ul>
@@ -216,13 +235,14 @@
 		     Clearing active must not invalidate the old workspace's props. -->
 		{#each [active] as session (session)}
 			<RegistryProvider registry={session.model.atomBindings.registry}>
-				{@const workspace = {
+				{const workspace = $derived({
+					languagePicker,
 					model: session.model,
 					includeProofs,
 					filename,
 					onclose: () => void close(),
 					ondownload: download,
-				}}
+				})}
 				<!-- The route supplies the shell and outlet inside this save's registry.
 				     Standalone callers use the workspace's local panel controls. -->
 				{#if children}
@@ -234,6 +254,7 @@
 		{/each}
 	{:else}
 		<UploadPanel
+			{languagePicker}
 			{opening}
 			status={openingStatus}
 			{error}

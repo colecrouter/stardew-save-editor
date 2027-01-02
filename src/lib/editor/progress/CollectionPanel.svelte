@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
@@ -8,10 +10,17 @@
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
 	import type { CollectionEntry } from "./collection-fields.ts";
-	import { collectionPresentation } from "./collection-presentation.ts";
+	import {
+		collectionName,
+		collectionPresentation,
+	} from "./collection-presentation.ts";
 	import CollectionRow from "./CollectionRow.svelte";
 	import type { ProgressCollectionsFarmer } from "./progress-collections.ts";
 	import ProgressMeter from "./ProgressMeter.svelte";
+
+	const resources = getResources();
+
+	const itemNames = $derived(await resources.itemNames);
 
 	let {
 		model,
@@ -23,6 +32,8 @@
 		kind: "shipping" | "fishing";
 	} = $props();
 	const itemMetadata = useAtomValue(() => model.atomBindings.itemMetadata);
+	// Keep results for a localized query mounted when the active language changes.
+	let searchNames = $state.raw<typeof itemNames>({});
 	let search = $state("");
 	let filter = $state("all");
 	let limit = $state(24);
@@ -50,7 +61,15 @@
 						? "This item has duplicate shipment records."
 						: undefined,
 				}))
-			: [...(farmer?.fishing ?? [])],
+			: (farmer?.fishing ?? []).map((row) => ({
+					...row,
+					reason:
+						row.reason === "duplicate"
+							? "This fish has duplicate catch records."
+							: row.reason === "unsupported"
+								? "This fish has an unsupported catch record."
+								: undefined,
+				})),
 	);
 	const recorded = $derived(entries.filter((row) => row.recorded).length);
 	const readOnly = $derived(
@@ -62,7 +81,7 @@
 	const rows = $derived(
 		entries.filter(
 			(row) =>
-				`${row.name} ${row.id}`
+				`${row.name} ${row.id} ${collectionName(row.id, row.name, itemNames)} ${collectionName(row.id, row.name, searchNames)}`
 					.toLowerCase()
 					.includes(search.trim().toLowerCase()) &&
 				(filter === "all" ||
@@ -80,7 +99,7 @@
 				presentation: collectionPresentation(row.id, itemMetadata.current),
 			}))
 			.filter((row) =>
-				`${row.presentation.name ?? ""} ${row.id}`
+				`${row.presentation.name ?? ""} ${row.id} ${collectionName(row.id, row.presentation.name ?? "", itemNames)} ${collectionName(row.id, row.presentation.name ?? "", searchNames)}`
 					.toLowerCase()
 					.includes(search.trim().toLowerCase()),
 			),
@@ -113,7 +132,7 @@
 
 				<span>
 					{entries.length - recorded} missing{readOnly
-						? ` · ${readOnly} read-only`
+						? /* @wc-include */ ` · ${readOnly} read-only`
 						: ""}
 				</span>
 			</div>
@@ -128,7 +147,9 @@
 
 	<details class="help">
 		<summary>
-			How {kind === "shipping" ? "shipping" : "fishing"} progress works
+			{kind === "shipping"
+				? "How shipping progress works"
+				: "How fishing progress works"}
 		</summary>
 
 		<p>
@@ -173,6 +194,7 @@
 						placeholder="Item name or ID"
 						value={search}
 						oninput={(event) => {
+							searchNames = itemNames;
 							search = event.currentTarget.value;
 							limit = 24;
 							otherLimit = 24;
@@ -232,9 +254,9 @@
 		{/if}
 	{:else}
 		<p>
-			Choose a farmer with a readable {kind === "shipping"
-				? "shipment"
-				: "fishing"} collection.
+			{kind === "shipping"
+				? "Choose a farmer with a readable shipment collection."
+				: "Choose a farmer with a readable fishing collection."}
 		</p>
 	{/if}
 
@@ -255,7 +277,11 @@
 						<BackpackItemVisual visual={row.presentation.visual} />
 
 						<div>
-							<strong>{row.presentation.name ?? "Unknown item"}</strong>
+							<strong>
+								{row.presentation.name
+									? collectionName(row.id, row.presentation.name, itemNames)
+									: "Unknown item"}
+							</strong>
 							<small>Item ID: {row.id}</small>
 						</div>
 

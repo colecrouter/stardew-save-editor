@@ -14,6 +14,7 @@ import BackpackHarness from "./BackpackHarness.svelte";
 it("starts new slot details at the top without resetting inventory scroll or reading position on edits", async () => {
 	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
+	await page.findAllByRole("button", { name: /^Slot \d+:/ });
 	try {
 		const inspector = page.getByRole("group", {
 			name: "Selected slot details",
@@ -66,6 +67,7 @@ it("starts new slot details at the top without resetting inventory scroll or rea
 it("edge-scrolls the inventory pane inside the drag root and cancels cleanly", async () => {
 	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
+	await page.findAllByRole("button", { name: /^Slot \d+:/ });
 	let frame: FrameRequestCallback | undefined;
 	const schedule = vi
 		.spyOn(window, "requestAnimationFrame")

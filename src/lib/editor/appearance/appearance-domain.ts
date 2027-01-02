@@ -11,84 +11,92 @@ import {
 	setAppearance,
 } from "./appearance-operations.ts";
 import type { FarmerAppearance } from "./farmer-appearance.ts";
-
+import {
+	appearanceCaption,
+	appearanceFeedback,
+	appearanceLabels,
+} from "./i18n/labels.svelte.ts";
 /** Bind editor-owned fields to the farmer captured when this view was projected. */
 export function createAppearanceDomain(
 	view: ImmutableView<AppearanceView>,
 	model: ImmediateEditPort,
 ) {
 	function field<T extends string | number>(
-		key: string,
-		label: string,
+		key: AppearanceChange["kind"],
 		value: T | undefined,
 		available: boolean,
 		change: (value: T) => AppearanceChange,
 		constraints?: ImmediateField<T>["constraints"],
-		reason?: string,
+		unsupportedIndex = false,
 	): ImmediateField<T> {
 		const identity = `appearance:${JSON.stringify([view.farmerId, key])}`;
 		return bindImmediateField(
 			model,
-			{ key: identity, label, value, available, reason, constraints },
+			{
+				key: identity,
+				label: appearanceCaption(key),
+				value,
+				available,
+				constraints,
+				formatError: appearanceFeedback,
+				// The field kind determines whether the unsupported value is an index.
+				reason: available
+					? undefined
+					: unsupportedIndex
+						? appearanceLabels().index
+						: appearanceLabels().value,
+			},
 			(nextValue: T) => setAppearance(change(nextValue)),
 		);
 	}
 	return {
 		...view,
+		reason: view.supported ? undefined : appearanceLabels().missing,
 		name: field(
 			"name",
-			"Name",
 			view.texts.name.value,
 			view.texts.name.available,
 			(value) => ({ farmerId: view.farmerId, kind: "name", value }),
 			{ required: true },
-			view.texts.name.reason,
 		),
 		favorite: field(
 			"favorite",
-			"Favorite thing",
 			view.texts.favorite.value,
 			view.texts.favorite.available,
 			(value) => ({ farmerId: view.farmerId, kind: "favorite", value }),
 			undefined,
-			view.texts.favorite.reason,
 		),
 		gender: {
 			...field(
 				"gender",
-				"Gender",
 				view.gender.value,
 				view.gender.available,
 				(value) => ({ farmerId: view.farmerId, kind: "gender", value }),
 				undefined,
-				view.gender.reason,
 			),
 			options: [
-				{ value: "Male", label: "Male" },
-				{ value: "Female", label: "Female" },
+				{ value: "Male", label: appearanceLabels().male },
+				{ value: "Female", label: appearanceLabels().female },
 			],
 		},
 		numbers: (catalog: FarmerAppearance) =>
 			appearanceStyle(view, catalog).map((number) =>
 				field(
 					number.key,
-					number.label,
 					number.value,
 					number.available,
 					(value) => ({ farmerId: view.farmerId, kind: number.key, value }),
 					{ min: number.min, max: number.max, step: 1 },
-					number.reason,
+					true,
 				),
 			),
 		colors: view.colors.map((color) =>
 			field(
 				color.key,
-				color.label,
 				color.value,
 				color.available,
 				(value) => ({ farmerId: view.farmerId, kind: color.key, value }),
 				undefined,
-				color.reason,
 			),
 		),
 	};

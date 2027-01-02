@@ -28,3 +28,9 @@ content
 # Game export payloads written into the checkout by the exporter
 /generated/*.json
 /static/assets/
+
+# Wuchale compiles the checked-in translation catalogs during Vite startup.
+/src/lib/i18n/catalogs/.wuchale/
+/src/lib/i18n/catalogs/data.js
+/src/lib/i18n/catalogs/plural.js
+/src/lib/i18n/catalogs/*.loader.svelte.js

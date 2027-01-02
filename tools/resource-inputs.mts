@@ -1,9 +1,52 @@
+// Full catalogs include English. Translation overlays reuse the existing
+// source fields in the game definitions and saves for English.
+export const localizedInputs = new Map<
+	string,
+	{ owner: string; overlay?: boolean }
+>([
+	["item-names", { owner: "src/lib/editor/inventory/item-names.svelte.ts" }],
+	[
+		"item-descriptions",
+		{ owner: "src/lib/editor/inventory/item-descriptions.svelte.ts" },
+	],
+	[
+		"location-names",
+		{ owner: "src/lib/editor/locations/location-names.svelte.ts" },
+	],
+	[
+		"achievement-text",
+		{
+			owner: "src/lib/editor/progress/achievement-text.svelte.ts",
+			overlay: true,
+		},
+	],
+	[
+		"bundle-names",
+		{ owner: "src/lib/editor/community/bundle-names.svelte.ts", overlay: true },
+	],
+	[
+		"quest-text",
+		{ owner: "src/lib/editor/quests/game-text.svelte.ts", overlay: true },
+	],
+	[
+		"qi-text",
+		{ owner: "src/lib/editor/quests/game-text.svelte.ts", overlay: true },
+	],
+	[
+		"building-text",
+		{ owner: "src/lib/editor/farm/building-text.svelte.ts", overlay: true },
+	],
+]);
+
 // Each migrated JSON input has one runtime owner. Names match the resource
 // alias, production export and synthetic fixture. Use true for a matching
 // JSON filename or specify a fixture module when layouts share sample data.
 type ResourceInput = readonly [
 	string,
-	{ readonly owner: string; readonly fixture: true | string },
+	{
+		readonly owner: string;
+		readonly fixture: true | string;
+	},
 ];
 
 const inputs: ResourceInput[] = [
@@ -106,13 +149,7 @@ const inputs: ResourceInput[] = [
 			fixture: true,
 		},
 	],
-	[
-		"item-descriptions",
-		{
-			owner: "src/lib/editor/inventory/item-descriptions.ts",
-			fixture: true,
-		},
-	],
+
 	[
 		"iteminfo",
 		{

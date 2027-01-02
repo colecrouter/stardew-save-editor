@@ -136,8 +136,8 @@ into `generated/floor-swatches.json`, which the Locations view loads with its
 code. The source `Data/FloorsAndPaths.json` stays in the unpacked workspace. The
 `$resources/floor-swatches` import resolves to that output in the app and to a synthetic
 catalog in Vitest and fixture builds. Type checking uses the shared declaration
-when the generated file is absent. Pages uses the pinned export when a lock file
-is present and the checkout catalogs otherwise.
+when the generated file is absent. Pages always uses the export pinned in
+`game-resources.lock.json`.
 
 The [upstream submodule](https://github.com/Pathoschild/StardewXnbHack) is pinned to
 `e0b5d500bb8cb058c05325d1c6994765f7571256` (1.1.2). Its MIT license is in
@@ -160,17 +160,34 @@ production code using language-neutral regression fixtures and filesystem
 publication scenarios without a game installation.
 
 The item export keeps identity, sprite geometry and editing metadata in
-`generated/iteminfo.json`. Resolved English descriptions are emitted separately
-in `generated/item-descriptions.json`. This lets the editor show existing items
-and edit controls before loading optional text. Description keys join the game
-type and ID with the stable lookup name so shared names and flavored variants
-retain the right text.
+`generated/iteminfo.json`. English uses the unsuffixed game tables. The extractor
+discovers localized variants from the installed `Strings/Objects.*.json` tables
+and writes `item-names-<language>.json` and `item-descriptions-<language>.json`.
+English outputs use the same `-en.json` suffix as other English catalogs.
+Both lookups join game type, ID and stable lookup name so duplicate names and
+flavored variants keep the correct text.
 
-The item-description resource class imports `$resources/item-descriptions`. Vite
-resolves that name to the extracted JSON for the app and to synthetic text in
-Vitest. Callers use `itemDescriptionsResource`, which owns the shared lazy
-promise. The resource lint rule checks both static and literal dynamic imports
-for attempts to bypass the class or import a backing file directly.
+The editor requires both catalogs for every language in `src/lib/i18n/languages.ts`.
+Vite imports the export directly, including lazy chunks for any extra languages.
+Run a fresh export if a required catalog is missing. Inventory requests names
+and descriptions independently on demand. The build requires matching keys and
+nonblank values across supported languages. Each view requests only the selected
+language.
+The resource owners in `item-names.svelte.ts` and
+`item-descriptions.svelte.ts` share requests and use synthetic catalogs in tests.
+
+Location labels use the same suffix discovery on `Strings/StringsFromCSFiles`.
+The export writes `location-names-<language>.json` keyed by vanilla location ID.
+It resolves `Data/Locations` display tokens and supplements selected locations
+with standalone labels from the UI, building and world map tables. Labels that
+require live save data stay out of the export. The build requires matching
+location keys and nonblank values for every supported language. The editor
+preserves unknown IDs.
+
+Every supported language other than English also needs the `achievement-text`,
+`building-text`, `bundle-names`, `qi-text` and `quest-text` overlays. These
+tables may omit unchanged text. The editor uses the source catalog for those
+entries.
 
 The extractor also writes new-item defaults, including prices, to
 `generated/item-construction.json`. The reactive construction class owns the

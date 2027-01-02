@@ -1,8 +1,10 @@
-import { fireEvent, render, waitFor } from "@testing-library/svelte";
-import { expect, it } from "vitest";
+import { fireEvent, render, waitFor, within } from "@testing-library/svelte";
+import { expect, it, vi } from "vitest";
 
+import { EventCopyResource } from "../../src/lib/editor/events/event-copy.svelte.ts";
 import { readEvents } from "../../src/lib/editor/events/event-operations.ts";
 import { VanillaEvents } from "../../src/lib/editor/events/Events.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireDefined, requireInstance } from "../helpers/assertions.ts";
 import { calendarFarmFixture } from "../helpers/fixtures/farm.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
@@ -26,6 +28,7 @@ async function openEvents() {
 	const opened = await openTestEditor(document);
 	const page = render(WorkspaceHarness, { model: opened.model });
 	await fireEvent.click(page.getByRole("link", { name: "Events" }));
+	await page.findByRole("heading", { level: 1, name: "Events" });
 	return {
 		...opened,
 		page,
@@ -232,6 +235,134 @@ it("bounds mounted controls while search and grouping cover shared events across
 		);
 		expect(page.queryByRole("checkbox", { name: event.name })).toBeNull();
 	} finally {
+		await opened.dispose();
+	}
+});
+
+// The editable ID and the filter are independent drafts. Translating the form
+// must preserve both, including the exact spelling of mod-provided IDs.
+it("keeps Events search and ID drafts while switching to French", async () => {
+	const opened = await openEvents();
+	const { page, model } = opened;
+	try {
+		const search = requireInstance(
+			page.getByRole("searchbox", { name: "Search events" }),
+			HTMLInputElement,
+		);
+		const id = requireInstance(
+			page.getByRole("textbox", { name: "Event ID to mark as seen" }),
+			HTMLInputElement,
+		);
+		await fireEvent.input(search, { target: { value: "Mod.Host_Event" } });
+		await fireEvent.input(id, { target: { value: "Mod.New_Event" } });
+		await activeLanguage.activate("fr");
+		expect(
+			await page.findByRole("searchbox", { name: "Rechercher des événements" }),
+		).toBe(search);
+		expect(
+			page.getByRole("textbox", {
+				name: "Identifiant de l’événement à marquer comme vu",
+			}),
+		).toBe(id);
+		expect(id.value).toBe("Mod.New_Event");
+		expect(search.value).toBe("Mod.Host_Event");
+		expect(
+			page.getByRole("button", { name: "Retirer Mod.Host_Event" }),
+		).toBeTruthy();
+		await fireEvent.click(
+			page.getByRole("button", { name: "Marquer comme vu" }),
+		);
+		await waitFor(() => expect(id.value).toBe(""));
+		expect(
+			(await model.snapshot()).document.SaveGame.player.eventsSeen,
+		).toContain("Mod.New_Event");
+	} finally {
+		await opened.dispose();
+		await activeLanguage.activate("en");
+	}
+});
+
+it("searches the active language and keeps the same checkbox for an event ID", async () => {
+	const opened = await openEvents();
+	const { page, model } = opened;
+	try {
+		const search = page.getByRole("searchbox", { name: "Search events" });
+		await fireEvent.change(page.getByRole("combobox", { name: "Group by" }), {
+			target: { value: "location" },
+		});
+		// French prose becomes searchable when the editor switches to French.
+		await fireEvent.input(search, {
+			target: { value: "aventures du roi de la prairie" },
+		});
+		expect(
+			page.queryByRole("checkbox", { name: "Abigail's 2 heart event" }),
+		).toBeNull();
+		// Limit the list to recorded events so the short ID fits on the first page.
+		await fireEvent.change(
+			page.getByRole("combobox", { name: "Show events" }),
+			{
+				target: { value: "seen" },
+			},
+		);
+		await fireEvent.input(search, { target: { value: "1" } });
+		const box = await page.findByRole("checkbox", {
+			name: "Abigail's 2 heart event",
+		});
+		const venue = page.getByRole("region", {
+			name: "Pierre's General Store events",
+		});
+		await activeLanguage.activate("fr");
+		const frenchName = "Événement à 2 cœurs d’Abigail";
+		expect(await page.findByRole("checkbox", { name: frenchName })).toBe(box);
+		expect(
+			page.getByRole("region", { name: /Magasin général de Pierre/ }),
+		).toBe(venue);
+		expect(page.getByText(/Aventures du roi de la prairie/i)).toBeTruthy();
+
+		await fireEvent.input(search, {
+			target: { value: "Magasin general de Pierre" },
+		});
+		expect(page.getByRole("checkbox", { name: frenchName })).toBe(box);
+		await fireEvent.click(box);
+		expect(
+			(await model.snapshot()).document.SaveGame.player.eventsSeen,
+		).toEqual(["Mod.Host_Event"]);
+	} finally {
+		await opened.dispose();
+		await activeLanguage.activate("en");
+	}
+});
+
+it("shows an explicit failure and retry when French event copy fails", async () => {
+	const opened = await openEvents();
+	const { page } = opened;
+	const copySpy = vi
+		.spyOn(EventCopyResource.prototype, "load")
+		.mockRejectedValueOnce(new Error("offline"));
+	try {
+		await activeLanguage.activate("fr");
+		const alert = await page.findByRole("alert");
+		// Never silently substitute English vanilla events when French copy fails.
+		expect(
+			page.queryByRole("checkbox", { name: "Abigail's 2 heart event" }),
+		).toBeNull();
+		// Custom saved event IDs remain editable without vanilla copy.
+		expect(
+			page.getByRole("button", { name: "Retirer Mod.Host_Event" }),
+		).toBeTruthy();
+
+		// Clicking Retry invokes LocalizedResource.retry() and loads French copy.
+		await fireEvent.click(within(alert).getByRole("button"));
+		expect(
+			await page.findByRole("checkbox", {
+				name: "Événement à 2 cœurs d’Abigail",
+			}),
+		).toBeTruthy();
+		expect(page.queryByRole("alert")).toBeNull();
+		expect(copySpy).toHaveBeenCalledTimes(2);
+	} finally {
+		copySpy.mockRestore();
+		await activeLanguage.activate("en");
 		await opened.dispose();
 	}
 });

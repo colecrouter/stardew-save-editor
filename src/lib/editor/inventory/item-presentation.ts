@@ -5,7 +5,7 @@ import { Sprite } from "../../ui/art/Sprite.svelte.ts";
 import type { ImmutableView } from "../session/immutable-view.ts";
 import { canEquipItem, equipmentSlots } from "./equipment.ts";
 import { type InventoryValue, isSavedItem } from "./inventory-values.ts";
-import { itemDescriptionKey } from "./item-description-key.ts";
+import { itemDescriptionKey, savedItemLabel } from "./item-description-key.ts";
 import { ItemNameHelper, readCatalogItem } from "./item-identity.ts";
 import type { ItemMetadata } from "./item-metadata.ts";
 import { getItemPropertyFields } from "./item-properties.ts";
@@ -198,9 +198,14 @@ function projectItemPresentation(
 	const readableName = catalogItem ? ItemNameHelper(catalogItem) : undefined;
 	return {
 		name: readableName ?? "Unknown item",
-		// Use the resolved catalog identity, including flavored variants. The
+		// Keep explicit display overrides separate from the internal name used by saves.
+		...savedItemLabel(saved, metadata),
+		// Opaque items can borrow artwork without inheriting a vanilla label. The
 		// inspector can request text independently of visual and edit data.
-		descriptionKey: metadata ? itemDescriptionKey(metadata) : undefined,
+		descriptionKey:
+			metadata && saved?.$type !== "$unknown"
+				? itemDescriptionKey(metadata)
+				: undefined,
 		visual: projectItemVisual(raw, metadata, catalog),
 		properties: getItemPropertyFields(raw, metadata, context),
 		allowedEquipmentSlots: equipmentSlots.filter((key) =>

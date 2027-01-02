@@ -1,0 +1,286 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/lib/editor/relationships/GiftRecommendationRows.svelte
+msgid "Loading gift recommendations…"
+msgstr "Loading gift recommendations…"
+
+#: src/lib/editor/relationships/GiftRecommendationRows.svelte
+msgid "Gift recommendations could not be loaded."
+msgstr "Gift recommendations could not be loaded."
+
+#. 0: villagerName(name)
+#: src/lib/editor/relationships/RelationshipGifts.svelte
+msgid "{0}'s loved gifts"
+msgstr "{0}'s loved gifts"
+
+#: src/lib/editor/relationships/RelationshipGifts.svelte
+msgid "Loves:"
+msgstr "Loves:"
+
+#: src/lib/editor/relationships/RelationshipGifts.svelte
+msgid "Universal loves:"
+msgstr "Universal loves:"
+
+#. 0: Math.min(maxHearts, Math.max(0, points / POINTS_PER_HEART)).toLocaleString(undefined, { maximumFractionDigits\\: 2 }); 1: maxHearts; 2: points.toLocaleString()
+#: src/lib/editor/relationships/RelationshipHearts.svelte
+msgid "{0} of {1} hearts; {2} points"
+msgstr "{0} of {1} hearts; {2} points"
+
+#: src/lib/editor/relationships/RelationshipHearts.svelte
+msgid "Friendship unavailable"
+msgstr "Friendship unavailable"
+
+#: src/lib/editor/relationships/RelationshipHearts.svelte
+msgid "No saved friendship"
+msgstr "No saved friendship"
+
+#. 0: villagerName(name)
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Added {0} to relationships."
+msgstr "Added {0} to relationships."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Relationships"
+msgstr "Relationships"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Friendship, family and familiar faces."
+msgstr "Friendship, family and familiar faces."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Relationship views"
+msgstr "Relationship views"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Friendships"
+msgstr "Friendships"
+
+#. 0: view.current?.children.length ?? 0
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Children ({0})"
+msgstr "Children ({0})"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "1 saved relationship"
+msgstr "1 saved relationship"
+
+#. 0: savedCount
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "{0} saved relationships"
+msgstr "{0} saved relationships"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Search villagers or gifts"
+msgstr "Search villagers or gifts"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Villager or loved gift"
+msgstr "Villager or loved gift"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Relationship change unavailable"
+msgstr "Relationship change unavailable"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Gift search is unavailable. You can still search by villager name."
+msgstr "Gift search is unavailable. You can still search by villager name."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Hearts change friendship points without changing relationship status."
+msgstr "Hearts change friendship points without changing relationship status."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Villager descriptions adapted from <0>Stardew Valley Wiki</0> , licensed under <1>CC BY-NC-SA 3.0</1> ."
+msgstr "Villager descriptions adapted from <0>Stardew Valley Wiki</0> , licensed under <1>CC BY-NC-SA 3.0</1> ."
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Relationships unavailable"
+msgstr "Relationships unavailable"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "No supported farmer is available."
+msgstr "No supported farmer is available."
+
+#. 0: name
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "{0} relationship"
+msgstr "{0} relationship"
+
+#. 0: row.maxHearts
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Current limit: {0} hearts"
+msgstr "Current limit: {0} hearts"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Not in this farmer's save"
+msgstr "Not in this farmer's save"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Hearts"
+msgstr "Hearts"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "{0} hearts"
+msgstr "{0} hearts"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Points"
+msgstr "Points"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "{0} points"
+msgstr "{0} points"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Gifts this week"
+msgstr "Gifts this week"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "{0} gifts this week"
+msgstr "{0} gifts this week"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Remove {0}?"
+msgstr "Remove {0}?"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "This removes their saved relationship, including friendship points and gift history. You can Undo this change."
+msgstr "This removes their saved relationship, including friendship points and gift history. You can Undo this change."
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Remove {0}"
+msgstr "Remove {0}"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Add {0}"
+msgstr "Add {0}"
+
+#. 0: name
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "About {0}"
+msgstr "About {0}"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "No villagers match your search"
+msgstr "No villagers match your search"
+
+#: src/lib/editor/relationships/RelationshipPanel.svelte
+msgid "Try another name to find a relationship."
+msgstr "Try another name to find a relationship."
+
+#: src/lib/editor/relationships/i18n/gifts.svelte.ts
+msgid "Any book"
+msgstr "Any book"
+
+#. 0: title; 1: items
+#: src/lib/editor/relationships/i18n/gifts.svelte.ts
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Friendship points"
+msgstr "Friendship points"
+
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Not present"
+msgstr "Not present"
+
+#. 0: name
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Add {0} relationship"
+msgstr "Add {0} relationship"
+
+#. 0: name
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Remove {0} relationship"
+msgstr "Remove {0} relationship"
+
+#. 0: name; 1: edit.value
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Set friendship points with {0} to {1}"
+msgstr "Set friendship points with {0} to {1}"
+
+#. 0: name; 1: edit.value
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "Set weekly gifts for {0} to {1}"
+msgstr "Set weekly gifts for {0} to {1}"
+
+#. 0: name; 1: field
+#: src/lib/editor/relationships/i18n/history.svelte.ts
+msgid "{0} · {1}"
+msgstr "{0} · {1}"
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Wizard"
+msgstr "Wizard"
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Dwarf"
+msgstr "Dwarf"
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Robin"
+msgstr "Robin"
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Leo"
+msgstr "Leo"
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Choose a valid relationship edit."
+msgstr "Choose a valid relationship edit."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Choose a farmer with an unambiguous saved identifier."
+msgstr "Choose a farmer with an unambiguous saved identifier."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This farmer's relationship dictionary is unsupported."
+msgstr "This farmer's relationship dictionary is unsupported."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This villager is already present or cannot be added."
+msgstr "This villager is already present or cannot be added."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This relationship cannot be removed safely."
+msgstr "This relationship cannot be removed safely."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This relationship cannot be edited safely."
+msgstr "This relationship cannot be edited safely."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "Not present in this farmer's save. Add the villager to edit their relationship."
+msgstr "Not present in this farmer's save. Add the villager to edit their relationship."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This saved relationship is malformed or has an ambiguous villager key."
+msgstr "This saved relationship is malformed or has an ambiguous villager key."
+
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "This relationship is no longer available."
+msgstr "This relationship is no longer available."
+
+#. 0: villagerName(problem.name); 1: problem.maximum
+#: src/lib/editor/relationships/i18n/relationships.svelte.ts
+msgid "{0} currently supports at most {1} friendship points."
+msgstr "{0} currently supports at most {1} friendship points."

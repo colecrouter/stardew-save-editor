@@ -3,7 +3,9 @@ import { Result } from "effect";
 import { tick } from "svelte";
 import { expect, it, vi } from "vitest";
 
+import { inventoryFeedback } from "../../src/lib/editor/inventory/i18n/index.ts";
 import { MutationError } from "../../src/lib/editor/session/domain";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { openTestEditor } from "../helpers/open-editor.ts";
 import {
@@ -48,6 +50,7 @@ it.each(["success", "failure"] as const)(
 				return result;
 			});
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			await startAdd(page.container);
 			await ready.promise;
@@ -91,6 +94,7 @@ it.each(["hidden", "unmounted"] as const)(
 				return result;
 			});
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			await startAdd(page.container);
 			await ready.promise;
@@ -118,7 +122,7 @@ it.each(["hidden", "unmounted"] as const)(
 it("accepts a keyboard click after touch drag while suppressing the synthetic pointer click", async () => {
 	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
-	const source = page.getByRole("button", { name: "Slot 5: Parsnip" });
+	const source = await page.findByRole("button", { name: "Slot 5: Parsnip" });
 	const destination = page.getByRole("button", { name: "Slot 4: Empty" });
 	const hit = vi
 		.spyOn(document, "elementFromPoint")
@@ -171,6 +175,7 @@ it("accepts a keyboard click after touch drag while suppressing the synthetic po
 it("releases a held touch drag's animation loop on unmount", async () => {
 	const opened = await openTestEditor(backpackFixture());
 	const page = render(BackpackHarness, { model: opened.model });
+	await page.findAllByRole("button", { name: /^Slot \d+:/ });
 	const frames = new Map<number, FrameRequestCallback>();
 	let next = 1;
 	const request = vi
@@ -216,3 +221,72 @@ it("releases a held touch drag's animation loop on unmount", async () => {
 });
 
 installSyntheticPointerCapture();
+
+it("keeps the selected slot and search when changing inventory language", async () => {
+	const opened = await openTestEditor(backpackFixture());
+	const page = render(BackpackHarness, { model: opened.model });
+	try {
+		const slot = await page.findByRole("button", { name: "Slot 4: Empty" });
+		await fireEvent.click(slot);
+		const search = await page.findByRole("searchbox", { name: "Search items" });
+		await fireEvent.input(search, { target: { value: "(O)388" } });
+		await activeLanguage.activate("fr");
+		expect(
+			await page.findByRole("button", { name: "Emplacement 4: Vide" }),
+		).toBe(slot);
+		expect(page.getByRole("searchbox", { name: "Rechercher des objets" })).toBe(
+			search,
+		);
+		expect(search).toHaveProperty("value", "(O)388");
+		expect(
+			page.getByRole("button", { name: "Ajouter à l’emplacement 4" }),
+		).toBeTruthy();
+		await fireEvent.click(
+			page.getByRole("button", { name: /^Emplacement 5:/ }),
+		);
+		const quantity = page.getByRole("spinbutton", { name: "Quantité" });
+		expect(page.getByRole("radio", { name: "Normale" })).toBeTruthy();
+		await activeLanguage.activate("en");
+		expect(await page.findByRole("spinbutton", { name: "Quantity" })).toBe(
+			quantity,
+		);
+	} finally {
+		await activeLanguage.activate("en");
+		page.unmount();
+		await opened.close();
+	}
+});
+
+it("retranslates a rejected quantity without replacing the input or resubmitting", async () => {
+	const opened = await openTestEditor(backpackFixture());
+	const page = render(BackpackHarness, { model: opened.model });
+	try {
+		await fireEvent.click(
+			await page.findByRole("button", { name: "Slot 5: Parsnip" }),
+		);
+		const input = page.getByRole("spinbutton", { name: "Quantity" });
+		await fireEvent.input(input, { target: { value: "0" } });
+		await page.findByText("Enter a quantity from 1 to 9999.");
+		await activeLanguage.activate("fr");
+		// A lazy catalog can outlast one tick. Wait for the translated control
+		// and still require the original input and its rejected draft to survive.
+		expect(await page.findByRole("spinbutton", { name: "Quantité" })).toBe(
+			input,
+		);
+		expect(input.getAttribute("aria-invalid")).toBe("true");
+		expect(
+			page.getByText("Saisissez une quantité comprise entre 1 et 9999."),
+		).toBeTruthy();
+		// An unrelated failure with identical wording must not be classified by copy.
+		const diagnostic = "Enter a quantity from 1 to 9999.";
+		expect(inventoryFeedback(new MutationError(diagnostic))).toBe(diagnostic);
+		await activeLanguage.activate("en");
+		expect(await page.findByText(diagnostic)).toBeTruthy();
+		await fireEvent.input(input, { target: { value: "1" } });
+		expect(input.getAttribute("aria-invalid")).toBeNull();
+	} finally {
+		await activeLanguage.activate("en");
+		page.unmount();
+		await opened.close();
+	}
+});

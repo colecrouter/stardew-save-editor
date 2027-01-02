@@ -37,7 +37,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
     private void Write(string name, object value) => File.WriteAllText(Path.Combine(generated, name + ".json"), JsonConvert.SerializeObject(value));
     internal static string? Texture(string? path) => string.IsNullOrEmpty(path) ? null : path.Replace("TileSheets", "").Replace("/", "").Replace("\\", "") + ".png";
 
-    public void Generate(JObject appearance)
+    public void Generate(JObject appearance, Func<string, string> pluralizeEnglish)
     {
         Directory.CreateDirectory(generated);
         Directory.CreateDirectory(assets);
@@ -61,7 +61,7 @@ internal sealed partial class CatalogGenerator(string content, string generated,
         var itemEntries = items.Select(EditorItemEntry).ToList();
         Write("iteminfo", itemEntries);
         Write("item-construction", EditorItemConstruction(items));
-        Write("item-descriptions", EditorItemDescriptions(items, ResolveDescription));
+        WriteItemText(items, pluralizeEnglish);
         // Gift grouping depends on the completed item catalog, including base IDs.
         var giftTastes = GiftCatalog.Build(Read("Data/NPCGiftTastes"), items, Villagers);
         GiftCatalog.ValidateItemReferences(giftTastes, itemEntries);
@@ -102,27 +102,35 @@ internal sealed partial class CatalogGenerator(string content, string generated,
                 ("tints", crop["TintColors"]));
         }));
         Write("quests", Entries(Read("Data/Quests")).Select(p => ParseQuest(p.Key, Text(p.Value))).OfType<JObject>());
-        Write("qiquests", SpecialOrders(Read("Data/SpecialOrders"), Read("Strings/SpecialOrderStrings")));
+        var orders = Read("Data/SpecialOrders");
+        Write("qiquests", SpecialOrders(orders, Read("Strings/SpecialOrderStrings")));
+        WriteQuestText(orders);
         // Building dimensions come from the selected texture copies; weather
         // metadata instead joins map properties to the game's location catalog.
         Write("farmer-appearance", appearance);
         CopyAssets(appearance);
         // Pet selection uses the same staged publication as its preview sheets.
         Write("pets", PetAppearances(Read("Data/Pets"), sheet => PngSize(Path.Combine(assets, sheet))));
-        Write("farmanimals", Entries(Read("Data/FarmAnimals")).Select(p => Object(
-            // The save and editor use the animal type key. DisplayName can be an
-            // unresolved localization token and has no resource consumer.
+        var animalData = Read("Data/FarmAnimals");
+        Write("farmanimals", Entries(animalData).Select(p => Object(
+            // Keep the type key for commands. Resolve its DisplayName only in
+            // the optional text catalog, never in the rules table.
             ("name", p.Key), ("requiredBuilding", p.Value!["RequiredBuilding"]),
             ("house", p.Value["House"]), ("canReproduce", p.Value["CanGetPregnant"]),
             ("canEatGoldenCrackers", p.Value["CanEatGoldenCrackers"]?.Type is not (null or JTokenType.Null) ? p.Value["CanEatGoldenCrackers"] : true))));
         var names = objects.ToDictionary(o => Text(o["_key"]), o => Text(o["name"]));
-        var buildings = Entries(Read("Data/Buildings")).ToArray();
+        var buildingData = Read("Data/Buildings");
+        WriteBuildingText(buildingData, animalData);
+        var buildings = Entries(buildingData).ToArray();
         // Placement and mutations share the small rules table. Keep texture
         // coordinates separate so the viewport can add art after its footprint.
         Write("buildings", buildings.Select(p => BuildingRules(p.Key, (JObject)p.Value!)));
         Write("building-sprites", buildings.Select(p => BuildingSprite(p.Key, (JObject)p.Value!)));
         Write("building-guidance", buildings.Select(p => BuildingGuidance(p.Key, (JObject)p.Value!, names, ResolveDescription)));
-        Write("location-weather", LocationWeather(Read("Data/Locations"), Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
+        var locations = Read("Data/Locations");
+        WriteLocationNames(locations);
+        WriteProgressText();
+        Write("location-weather", LocationWeather(locations, Read("Data/LocationContexts"), path => File.ReadAllText(Path.Combine(content, path + ".tmx"))));
     }
 
     // These fields only seed new saved records. Existing item controls read
@@ -175,9 +183,9 @@ internal sealed partial class CatalogGenerator(string content, string generated,
 
     internal static JArray EditorItemEntry(JObject item)
     {
-        // The English UI uses the stable lookup name, including flavored
-        // variants. Source display-name tokens belong to the extraction input
-        // until a localized UI consumes them.
+        // The editor uses the stable lookup name, including flavored
+        // variants. Separate language catalogs resolve the source tokens
+        // without duplicating metadata.
         var metadata = (JObject)item.DeepClone();
         metadata.Remove("displayName");
         metadata.Remove("description");

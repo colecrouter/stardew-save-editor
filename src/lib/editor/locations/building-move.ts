@@ -4,7 +4,6 @@ import { placeIndoorItems } from "../farm/animal-buildings.ts";
 import { farmBuildingData } from "../farm/animalBuildingData.ts";
 import type { IndoorItemConstruction } from "../inventory/item-construction.svelte.ts";
 import type { SaveDocument } from "../session/domain.ts";
-import { MutationError } from "../session/mutation-error.ts";
 import type { MapTile } from "./interaction.ts";
 import type { FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
@@ -16,6 +15,7 @@ import {
 	farmRectangleTiles,
 	readFarmOccupancy,
 } from "./placement.ts";
+import { issue, locationError, type LocationProblem } from "./problems.ts";
 
 type Farm = Parameters<typeof readFarmOccupancy>[0];
 type Building = NonNullable<NonNullable<Farm["buildings"]>[number]>;
@@ -23,10 +23,11 @@ type Building = NonNullable<NonNullable<Farm["buildings"]>[number]>;
 export interface FarmBuildingMarker extends MapTile {
 	readonly index: number;
 	readonly name: string;
+	readonly nameMissing: boolean;
 	readonly width: number;
 	readonly height: number;
 	readonly doors?: readonly MapTile[] | undefined;
-	readonly moveReason?: string | undefined;
+	readonly moveReason?: LocationProblem | undefined;
 	readonly allowsFlooring?: boolean;
 }
 
@@ -55,24 +56,24 @@ export function describeFarmBuilding(
 	// Vanilla saves use the base Building for current coops and can retain
 	// the older Coop subtype. These tiers share the footprint, doors and instanced
 	// AnimalHouse contract. Other buildings can still be selected and inspected.
-	let moveReason: string | undefined;
+	let moveReason: LocationProblem | undefined;
 	if (
 		(building.$type !== "StardewValley.Buildings.Building" &&
 			building.$type !== "StardewValley.Buildings.Coop") ||
 		building.buildingType === undefined ||
 		!coopTiers.has(building.buildingType)
 	)
-		moveReason = "Building moves currently support vanilla coops.";
+		moveReason = issue("coopOnly");
 	else if (
 		(building.daysOfConstructionLeft ?? 0) !== 0 ||
 		(building.daysUntilUpgrade ?? 0) !== 0
 	)
-		moveReason = "Finish construction or upgrading before moving this coop.";
+		moveReason = issue("coopConstruction");
 	else if (
 		building.indoors?.$type !== "StardewValley.AnimalHouse" ||
 		(building.indoors.uniqueName?.trim() ?? "") === ""
 	)
-		moveReason = "This coop’s interior could not be verified.";
+		moveReason = issue("coopInterior");
 	else if (
 		width !== 6 ||
 		height !== 3 ||
@@ -81,9 +82,9 @@ export function describeFarmBuilding(
 		building.animalDoor?.X !== 2 ||
 		building.animalDoor.Y !== 2
 	)
-		moveReason = "This coop has an unsupported footprint or door layout.";
+		moveReason = issue("coopLayout");
 	else if ((building.modData?.length ?? 0) !== 0)
-		moveReason = "This coop has mod data that the move cannot verify.";
+		moveReason = issue("coopMods");
 
 	const doors =
 		moveReason === undefined
@@ -97,7 +98,9 @@ export function describeFarmBuilding(
 			: undefined;
 	return {
 		index,
+		// Keep an absent type distinct from a custom building named “Building”.
 		name: building.buildingType ?? "Building",
+		nameMissing: building.buildingType === undefined,
 		allowsFlooring:
 			farmBuildingData(building.buildingType ?? "")
 				?.allowsFlooringUnderneath === true,
@@ -112,7 +115,7 @@ export function describeFarmBuilding(
 
 /** Enumerate the footprint, approach tiles, and external fixtures. */
 export function buildingDestinationTiles(
-	building: FarmBuildingMarker,
+	building: Pick<FarmBuildingMarker, "width" | "height" | "name" | "doors">,
 	anchor: MapTile,
 ) {
 	const tiles = farmRectangleTiles(anchor, building).map((tile) => ({
@@ -163,7 +166,7 @@ export function describeGroupMoveBuilding(
 	if (!ordinaryBuildings.has(marker.name) || !data)
 		return {
 			...marker,
-			moveReason: "This building’s map requirements are not supported by Move.",
+			moveReason: issue("buildingRequirements"),
 		};
 	if (
 		(building.daysOfConstructionLeft ?? 0) !== 0 ||
@@ -171,8 +174,7 @@ export function describeGroupMoveBuilding(
 	)
 		return {
 			...marker,
-			moveReason:
-				"Finish construction or upgrading before moving this building.",
+			moveReason: issue("buildingConstruction"),
 		};
 	if (
 		(building.modData?.length ?? 0) > 0 ||
@@ -181,7 +183,7 @@ export function describeGroupMoveBuilding(
 	)
 		return {
 			...marker,
-			moveReason: "This building has custom placement data.",
+			moveReason: issue("buildingPlacement"),
 		};
 	// Confirm saved door positions against the vanilla layout. Animal doors on
 	// barns span two tiles, so reserve both approach tiles for the group.
@@ -197,7 +199,7 @@ export function describeGroupMoveBuilding(
 	)
 		return {
 			...marker,
-			moveReason: "This building’s saved doors do not match its layout.",
+			moveReason: issue("buildingDoors"),
 		};
 	const doors = buildingDoorApproaches(
 		marker.name,
@@ -243,6 +245,7 @@ function buildingPlacementChoice(name: string) {
 		marker: {
 			index: -1,
 			name,
+			nameMissing: false,
 			x: 0,
 			y: 0,
 			width: data.footprint.X,
@@ -310,7 +313,7 @@ export function applyFarmBuildingPlacement(
 		farm.name !== "Farm" ||
 		!choice
 	)
-		return Result.fail(new MutationError("No eligible building placement."));
+		return Result.fail(locationError(issue("noBuilding")));
 
 	// Recheck layout rules and saved collisions before constructing a building.
 	const { marker, data, animalHouse } = choice;
@@ -321,7 +324,7 @@ export function applyFarmBuildingPlacement(
 		marker.allowsFlooring,
 		map.buildable,
 	);
-	if (problem !== undefined) return Result.fail(new MutationError(problem));
+	if (problem !== undefined) return Result.fail(locationError(problem));
 
 	const id = globalThis.crypto.randomUUID();
 	const interiorBase = {
@@ -348,11 +351,7 @@ export function applyFarmBuildingPlacement(
 		indoors &&
 		placeIndoorItems(indoors, data.indoorItems, construction).length > 0
 	)
-		return Result.fail(
-			new MutationError(
-				"The building’s default interior could not be initialized.",
-			),
-		);
+		return Result.fail(locationError(issue("buildingInterior")));
 
 	(farm.buildings ??= []).push({
 		$type: "StardewValley.Buildings.Building",
@@ -377,6 +376,10 @@ export function applyFarmBuildingPlacement(
 	});
 	return Result.succeed({
 		label: `Place ${data.name}`,
+		description: {
+			kind: "map-edit",
+			edit: { action: "building", name: data.name },
+		} as const,
 		review: "standalone" as const,
 	});
 }

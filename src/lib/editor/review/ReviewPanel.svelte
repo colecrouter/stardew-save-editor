@@ -2,6 +2,8 @@
 	import { Result } from "effect";
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyIcon from "../../ui/art/StudyIcon.svelte";
 	import type { StudyIconName } from "../../ui/art/studyIcons.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
@@ -11,15 +13,20 @@
 		type QiOrderTemplates,
 		qiOrderTemplatesResource,
 	} from "../quests/qi-order-templates.ts";
+	import { getResources } from "../resources.svelte.ts";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import type { ImmutableView } from "../session/immutable-view.ts";
+	import { ComparisonLabels, comparisonTitle } from "./comparison-label.ts";
+	import { getHistoryLabels } from "./history-label.ts";
 	import type {
 		ReviewChange,
 		ReviewFeature,
 		ReviewView,
 	} from "./review-contract.ts";
-	import { presentReviewChange } from "./review-presentation.ts";
 	import ReviewRawChange from "./ReviewRawChange.svelte";
+
+	const labels = new ComparisonLabels(getResources());
+	const history = getHistoryLabels();
 
 	let {
 		model,
@@ -49,9 +56,11 @@
 		qi: "qi",
 		community: "community",
 		buildings: "buildings",
+		locations: "locations",
 		pets: "relationships",
 		farmhands: "farmhands",
 		recipes: "cooking",
+		progress: "progress",
 		events: "events",
 		appearance: "appearance",
 	} satisfies Record<ReviewFeature, StudyIconName>;
@@ -138,28 +147,33 @@
 			</StudyAlert>
 		{:else if comparison}
 			{#each comparison.groups as group (group.feature)}
+				{const title = $derived(comparisonTitle(group.feature, group.label))}
 				<section
 					class="review-group"
-					aria-label={group.label}
+					aria-label={title}
 				>
 					<h3>
 						<StudyIcon
 							name={icons[group.feature]}
 							size={26}
 						/>
-						{group.label}
+						{title}
 					</h3>
 
 					{#if group.feature === "qi"}
 						<!-- Keep the comparison available while this section resolves
 						     known challenge names. Imported names remain the fallback. -->
-						{#await qiOrderTemplatesResource.promise}
-							{@render reviewTable(group.changes, undefined)}
-						{:then templates}
-							{@render reviewTable(group.changes, templates)}
-						{:catch}
-							{@render reviewTable(group.changes, undefined)}
-						{/await}
+						<ResourceView request={qiOrderTemplatesResource.promise}>
+							{#snippet loading()}
+								{@render reviewTable(group.changes, undefined)}
+							{/snippet}
+							{#snippet ready(templates)}
+								{@render reviewTable(group.changes, templates)}
+							{/snippet}
+							{#snippet rejected()}
+								{@render reviewTable(group.changes, undefined)}
+							{/snippet}
+						</ResourceView>
 					{:else}
 						{@render reviewTable(group.changes, undefined)}
 					{/if}
@@ -218,8 +232,8 @@
 
 			<ol>
 				{#each view.current.entries as entry (entry.id)}
-					<li class:undone={!entry.applied}>
-						<strong>{entry.label}</strong>
+					<li class={{ undone: !entry.applied }}>
+						<strong>{await history.historyLabel(entry)}</strong>
 						{#if !entry.applied}
 							<span class="history-state">Undone</span>
 						{/if}
@@ -232,7 +246,8 @@
 									<!-- Completed edit annotations are immutable occurrences; repeated commands may share their descriptor. -->
 									{#each entry.annotations as annotation, index (index)}
 										<li>
-											{annotation.label || "Unlabelled change"}
+											{(await history.operationLabel(annotation)) ||
+												"Unlabelled change"}
 										</li>
 									{/each}
 								</ul>
@@ -299,7 +314,7 @@
 
 		<tbody>
 			{#each changes as change, index (index)}
-				{@const row = presentReviewChange(change, templates)}
+				{const row = $derived(await labels.row(change, templates))}
 				<tr>
 					<th scope="row">
 						{row.label}

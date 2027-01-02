@@ -1,0 +1,363 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/lib/editor/workspace/ConfirmAction.svelte
+msgid "Applying..."
+msgstr "Applying..."
+
+#: src/lib/editor/workspace/ConfirmAction.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Reading save…"
+msgstr "Reading save…"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Backing up original save…"
+msgstr "Backing up original save…"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Opening save…"
+msgstr "Opening save…"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The backup action could not be completed. Please try again."
+msgstr "The backup action could not be completed. Please try again."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The original file could not be backed up. Keep a separate copy before exporting."
+msgstr "The original file could not be backed up. Keep a separate copy before exporting."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "The save could not be opened. Please try again."
+msgstr "The save could not be opened. Please try again."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Writing save…"
+msgstr "Writing save…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Preparing save…"
+msgstr "Preparing save…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The save export worker is unavailable. Please try again or reopen the save."
+msgstr "The save export worker is unavailable. Please try again or reopen the save."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The exported save could not be read back. No file was written."
+msgstr "The exported save could not be read back. No file was written."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The save could not be prepared for download. Please try again."
+msgstr "The save could not be prepared for download. Please try again."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The save picker couldn't open."
+msgstr "The save picker couldn't open."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The edited save couldn't be prepared."
+msgstr "The edited save couldn't be prepared."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The browser couldn't start the download."
+msgstr "The browser couldn't start the download."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The edited save couldn't be written to the selected file."
+msgstr "The edited save couldn't be written to the selected file."
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Imported save has existing problems"
+msgstr "Imported save has existing problems"
+
+#: src/lib/editor/workspace/EditorApp.svelte
+msgid "Viewing does not change these fields. Export is blocked if definite errors remain."
+msgstr "Viewing does not change these fields. Export is blocked if definite errors remain."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Pets"
+msgstr "Pets"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Buildings & animals"
+msgstr "Buildings & animals"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Community Center & Joja"
+msgstr "Community Center & Joja"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Farmhands"
+msgstr "Farmhands"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Storage"
+msgstr "Storage"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Character"
+msgstr "Character"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Relationships"
+msgstr "Relationships"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Quest journal"
+msgstr "Quest journal"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Qi orders"
+msgstr "Qi orders"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Events"
+msgstr "Events"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Recipes"
+msgstr "Recipes"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Progress"
+msgstr "Progress"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Farm settings"
+msgstr "Farm settings"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Rebuild lost progress"
+msgstr "Rebuild lost progress"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Locations"
+msgstr "Locations"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Review changes"
+msgstr "Review changes"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Bundles"
+msgstr "Bundles"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Close the save and discard its unapplied changes?"
+msgstr "Close the save and discard its unapplied changes?"
+
+#. 0: detail; 1: rest.length
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Save file not downloaded: {0} (and {1} more)"
+msgstr "Save file not downloaded: {0} (and {1} more)"
+
+#. 0: detail
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Save file not downloaded: {0}"
+msgstr "Save file not downloaded: {0}"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Choose where to save…"
+msgstr "Choose where to save…"
+
+#. 0: exportFailure(feedback.problem)
+#. 0: exportFailure(exportFeedback.problem)
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "{0} Your edits are still open."
+msgstr "{0} Your edits are still open."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Save exported."
+msgstr "Save exported."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Download started."
+msgstr "Download started."
+
+#. 0: label
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Undid: {0}"
+msgstr "Undid: {0}"
+
+#. 0: label
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Redid: {0}"
+msgstr "Redid: {0}"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Stardew Save Editor"
+msgstr "Stardew Save Editor"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Imported save"
+msgstr "Imported save"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Unnamed"
+msgstr "Unnamed"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Unnamed farmer"
+msgstr "Unnamed farmer"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "<0/> Farm"
+msgstr "<0/> Farm"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Export save"
+msgstr "Export save"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Save your edited game to a file. Your edits stay open in the editor."
+msgstr "Save your edited game to a file. Your edits stay open in the editor."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Export could not finish"
+msgstr "Export could not finish"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Save exported"
+msgstr "Save exported"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The edited save was written to the file you selected."
+msgstr "The edited save was written to the file you selected."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Download started"
+msgstr "Download started"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Find the edited save in your browser’s downloads."
+msgstr "Find the edited save in your browser’s downloads."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Close"
+msgstr "Close"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Done"
+msgstr "Done"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Try exporting again"
+msgstr "Try exporting again"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Choose save location"
+msgstr "Choose save location"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Download a copy"
+msgstr "Download a copy"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Editor sections"
+msgstr "Editor sections"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Sections"
+msgstr "Sections"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "<0/> Section"
+msgstr "<0/> Section"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Edit history"
+msgstr "Edit history"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Undo (⌘Z)"
+msgstr "Undo (⌘Z)"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Undo (Ctrl+Z)"
+msgstr "Undo (Ctrl+Z)"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Redo (⇧⌘Z)"
+msgstr "Redo (⇧⌘Z)"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Redo (Ctrl+Y or Ctrl+Shift+Z)"
+msgstr "Redo (Ctrl+Y or Ctrl+Shift+Z)"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "<0/> Undo"
+msgstr "<0/> Undo"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "<0/> Redo"
+msgstr "<0/> Redo"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "History"
+msgstr "History"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Loading inventory…"
+msgstr "Loading inventory…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The inventory view could not be loaded. Reopen the editor to try again."
+msgstr "The inventory view could not be loaded. Reopen the editor to try again."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Loading buildings…"
+msgstr "Loading buildings…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The buildings view could not be loaded. Reopen the editor to try again."
+msgstr "The buildings view could not be loaded. Reopen the editor to try again."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Loading Community Center…"
+msgstr "Loading Community Center…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The Community Center view could not be loaded. Reopen the editor to try again."
+msgstr "The Community Center view could not be loaded. Reopen the editor to try again."
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "Loading storage…"
+msgstr "Loading storage…"
+
+#: src/lib/editor/workspace/EditorWorkspace.svelte
+msgid "The storage view could not be loaded. Reopen the editor to try again."
+msgstr "The storage view could not be loaded. Reopen the editor to try again."
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "success"
+msgstr "success"
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "info"
+msgstr "info"
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "warning"
+msgstr "warning"
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "error"
+msgstr "error"
+
+#: src/lib/editor/workspace/NoticeCard.svelte
+msgid "Dismiss notification"
+msgstr "Dismiss notification"

@@ -1,7 +1,11 @@
-import { Data, Effect, Result, Schema, SchemaIssue } from "effect";
+import { Effect, Result, Schema, SchemaIssue } from "effect";
 
 import type { T_StardewValley_Objects_Trinkets_Trinket as Trinket } from "../../../../generated/save-format/save.ts";
 import type { KnownFields } from "../session/domain.ts";
+import {
+	type InventoryProblem,
+	TrinketPropertyInvalid,
+} from "./inventory-problem.ts";
 import { type InventoryValue, isKnownItem } from "./inventory-values.ts";
 import {
 	clampStats,
@@ -83,10 +87,11 @@ export const TrinketPropertyChangeSchema = Schema.Union([
 	}),
 ]);
 export type TrinketPropertyChange = typeof TrinketPropertyChangeSchema.Type;
-export class TrinketPropertyInvalid extends Data.TaggedError(
-	"TrinketPropertyInvalid",
-)<{ readonly message: string }> {}
-const invalid = (message: string) => new TrinketPropertyInvalid({ message });
+export { TrinketPropertyInvalid };
+const invalid = (
+	message: string,
+	problem: InventoryProblem = { kind: "trinket" },
+) => new TrinketPropertyInvalid({ message, problem });
 const decode = Schema.decodeUnknownResult(TrinketPropertyChangeSchema, {
 	onExcessProperty: "error",
 });
@@ -100,9 +105,9 @@ export interface TrinketPropertyField {
 	min?: number;
 	max?: number;
 	step?: number;
-	hint?: string;
-	title?: string;
-	options?: readonly { value: number | string; label: string }[];
+	// Game-derived context for the level and damage hints, independent of locale.
+	earningsLimited?: boolean;
+	damageCeiling?: number;
 }
 // Only a saved int32 seed can reproduce the game's result. A missing or opaque
 // seed remains unsupported rather than creating random data merely by viewing it.
@@ -137,7 +142,7 @@ const numberField = (
 	min: number,
 	max: number,
 	step: number,
-	hint?: string,
+	damageCeiling?: number,
 ): TrinketPropertyField => ({
 	property,
 	label,
@@ -146,7 +151,7 @@ const numberField = (
 	min,
 	max,
 	step,
-	...(hint != null && hint !== "" ? { hint } : {}),
+	...(damageCeiling !== undefined ? { damageCeiling } : {}),
 });
 
 /** Derive controls only from an existing seed and the current owner's game context. */
@@ -158,23 +163,13 @@ export function readTrinketProperties(
 	if (!stats) return [];
 	switch (stats.kind) {
 		case "FairyBox":
-			return [
-				numberField("trinket:level", "Level", stats.level, 1, 5, 1, "/ 5"),
-			];
+			return [numberField("trinket:level", "Level", stats.level, 1, 5, 1)];
 		case "ParrotEgg": {
 			const cap = parrotEggMaxLevel(ctx.totalMoneyEarned);
 			return [
 				{
-					...numberField(
-						"trinket:level",
-						"Level",
-						stats.level,
-						1,
-						cap,
-						1,
-						`/ ${cap}`,
-					),
-					title: "Maximum level depends on this farmer's total money earned.",
+					...numberField("trinket:level", "Level", stats.level, 1, cap, 1),
+					earningsLimited: true,
 				},
 			];
 		}
@@ -187,17 +182,8 @@ export function readTrinketProperties(
 					3,
 					5,
 					0.1,
-					"seconds · best 3.0",
 				),
-				numberField(
-					"trinket:freeze",
-					"Freeze time",
-					stats.freeze,
-					2,
-					4,
-					0.1,
-					"seconds · best 4.0",
-				),
+				numberField("trinket:freeze", "Freeze time", stats.freeze, 2, 4, 0.1),
 			];
 		case "IridiumSpur":
 			return [
@@ -208,7 +194,6 @@ export function readTrinketProperties(
 					5,
 					10,
 					1,
-					"seconds · best 10",
 				),
 			];
 		case "MagicQuiver": {
@@ -219,10 +204,6 @@ export function readTrinketProperties(
 					label: "Type",
 					kind: "select",
 					value: stats.type,
-					options: Object.entries(QUIVER_TYPES).map(([value, item]) => ({
-						value,
-						label: item.label,
-					})),
 				},
 				numberField(
 					"trinket:minDamage",
@@ -230,7 +211,7 @@ export function readTrinketProperties(
 					stats.minDamage,
 					...range.minDamage,
 					1,
-					`–${stats.maxDamage}`,
+					stats.maxDamage,
 				),
 				numberField(
 					"trinket:delay",
@@ -238,7 +219,6 @@ export function readTrinketProperties(
 					stats.delay,
 					...range.delay,
 					range.delayStep,
-					"seconds between shots",
 				),
 			];
 		}
@@ -249,7 +229,6 @@ export function readTrinketProperties(
 					label: "Color",
 					kind: "select",
 					value: stats.variant,
-					options: FROG_VARIANTS.map((label, value) => ({ label, value })),
 				},
 			];
 	}
@@ -282,12 +261,15 @@ export const prepareTrinketPropertyChange = Effect.fn(
 	)
 		return yield* invalid(
 			"This trinket's saved seed or context is not supported.",
+			{ kind: "trinketContext" },
 		);
 	const field = readTrinketProperties(item, ctx).find(
 		(fieldCandidate) => fieldCandidate.property === change.property,
 	);
 	if (!field)
-		return yield* invalid("This trinket does not support that property.");
+		return yield* invalid("This trinket does not support that property.", {
+			kind: "unsupportedProperty",
+		});
 	// Re-selecting the current type or value is not a request to re-roll its
 	// other stats, refresh imported templates, or create an Undo entry.
 	if (field.value === change.value) return {};
@@ -377,6 +359,7 @@ export const prepareTrinketPropertyChange = Effect.fn(
 	if (!selected)
 		return yield* invalid(
 			"No matching trinket roll was found. Try a different value.",
+			{ kind: "noRoll" },
 		);
 	const patch: TrinketPatch = { generationSeed: selected.seed };
 	const fields = statSaveFields(selected.stats);

@@ -18,6 +18,7 @@ import {
 	tierNeedsItemConstruction,
 } from "./animal-buildings.ts";
 import { buildingTierBlocker, upgradeTiers } from "./animalBuildingData.ts";
+import type { BuildingReason } from "./building-reasons.ts";
 
 export { isKnownLocation, type KnownLocation } from "../session/saved-types.ts";
 
@@ -153,12 +154,15 @@ export function inspectBuildings(document: SaveDocument) {
 export interface AnimalView {
 	id: string;
 	name: string;
+	// Distinguish placeholders from identical player names and mod identifiers.
+	nameFallback?: "missing" | "unnamed" | undefined;
+	typeMissing: boolean;
 	nameEditable: boolean;
 	type: string;
 	location: string;
 	outside: boolean;
 	supported: boolean;
-	reason?: string | undefined;
+	reason?: BuildingReason | undefined;
 	daysOwned?: number | undefined;
 	friendship?: number | undefined;
 	happiness?: number | undefined;
@@ -168,11 +172,12 @@ export interface AnimalView {
 	cracker?: boolean | undefined;
 }
 export interface BuildingView {
+	nameMissing: boolean;
 	id: string;
 	name: string;
 	location: string;
 	supported: boolean;
-	reason?: string | undefined;
+	reason?: BuildingReason | undefined;
 	capacity?: number | undefined;
 	residents: number;
 	outside: number;
@@ -183,9 +188,9 @@ export interface BuildingView {
 	tiers: {
 		name: string;
 		needsItemConstruction: boolean;
-		reason?: string | undefined;
+		reason?: BuildingReason | undefined;
 	}[];
-	adoptionReason?: string | undefined;
+	adoptionReason?: BuildingReason | undefined;
 	animals: AnimalView[];
 }
 export interface BuildingsView {
@@ -208,16 +213,16 @@ function projectAnimal(
 			: undefined;
 	return {
 		id,
+		nameFallback:
+			raw?.name !== undefined ? undefined : raw ? "unnamed" : "missing",
+		typeMissing: raw?.type === undefined,
 		nameEditable: raw?.name !== undefined,
 		name: raw?.name ?? (raw ? "Unnamed animal" : "Missing animal"),
 		type: raw?.type ?? "Unknown type",
 		location: animal?.location ?? "Not found in the save",
 		outside,
 		supported: Boolean(animal?.supported),
-		reason:
-			animal?.supported === true
-				? undefined
-				: "This animal is missing or has ambiguous saved records.",
+		reason: animal?.supported === true ? undefined : "records",
 		daysOwned: days !== undefined && days >= 0 ? days : undefined,
 		friendship: raw?.friendshipTowardFarmer,
 		happiness: raw?.happiness,
@@ -306,15 +311,16 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 			(row, index, all) =>
 				all.findIndex((candidate) => candidate.id === row.id) === index,
 		)
-		.map((locatedBuilding) => {
+		.map((locatedBuilding): BuildingView => {
 			const building = locatedBuilding.raw;
 			if (building.$type === "$unknown")
 				return {
 					id: locatedBuilding.id,
+					nameMissing: true,
 					name: "Unknown building",
 					location: locatedBuilding.location,
 					supported: false,
-					reason: "This building uses an unsupported saved class.",
+					reason: "class",
 					residents: 0,
 					outside: 0,
 					animalHouse: false,
@@ -322,8 +328,7 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 					upgrading: false,
 					tiers: [],
 					animals: [],
-					adoptionReason:
-						"Animals cannot be assigned to an unsupported building.",
+					adoptionReason: "assignment",
 				};
 			const interior = locatedBuilding.interior,
 				home = residents(interior),
@@ -345,28 +350,27 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 				const animal = graph.animals.find((row) => row.id === id);
 				return projectAnimal(animal, id, animal?.container !== interior);
 			});
-			const adoptionReason =
+			const adoptionReason: BuildingReason | undefined =
 				!graph.supported ||
 				graph.animals.some((row) => !row.supported) ||
 				!supported
-					? "The saved animal or resident lists are unsupported."
+					? "lists"
 					: !animalHouse
-						? "Animals cannot live in this building."
+						? "inhabitable"
 						: capacity === undefined || capacity < 0
-							? "The saved capacity is unsupported."
+							? "capacity"
 							: building.daysOfConstructionLeft !== 0
-								? "This building is still under construction."
+								? "construction"
 								: home.ids.length >= capacity
-									? "This building is full, including residents outside."
+									? "full"
 									: undefined;
 			return {
 				id: locatedBuilding.id,
+				nameMissing: building.buildingType === undefined,
 				name: building.buildingType ?? "Unknown building",
 				location: locatedBuilding.location,
 				supported,
-				reason: supported
-					? undefined
-					: "This building has missing/ambiguous IDs or unsupported residents.",
+				reason: supported ? undefined : "building",
 				capacity,
 				residents: home.ids.length,
 				outside: animals.filter((row) => row.outside).length,
@@ -388,7 +392,7 @@ export function readBuildings(document: SaveDocument): BuildingsView {
 						tierNeedsItemConstruction(building.buildingType, tier.name),
 					reason:
 						!checked || !supported
-							? "This saved building is unsupported."
+							? "savedBuilding"
 							: buildingTierBlocker(checked, tier, home.ids.length),
 				})),
 				adoptionReason,

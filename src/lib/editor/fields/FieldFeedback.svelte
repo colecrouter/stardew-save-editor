@@ -29,8 +29,7 @@
 {#if message}
 	<p
 		id={feedbackId}
-		class="field-feedback"
-		class:error={!!error}
+		class={["field-feedback", { error: !!error }]}
 		role={error ? "status" : undefined}
 	>
 		{message}

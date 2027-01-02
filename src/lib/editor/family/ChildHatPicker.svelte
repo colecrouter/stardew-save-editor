@@ -1,15 +1,25 @@
 <script lang="ts">
 	import { Combobox } from "bits-ui";
 
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import StudyField from "../../ui/kit/StudyField.svelte";
 	import BackpackItemVisual from "../inventory/BackpackItemVisual.svelte";
+	import { searchCatalogChoices } from "../inventory/catalog-search.ts";
 	import {
 		type CatalogChoice,
 		itemConstructionResource,
 	} from "../inventory/item-construction.svelte.ts";
+	import { displayItemName } from "../inventory/item-names.svelte.ts";
 	import type { ChildView } from "./children-data.ts";
+	import { childLabels, savedHat } from "./i18n/children.svelte.ts";
+
+	const resources = getResources();
+
+	const itemNames = $derived(await resources.itemNames);
 
 	let {
 		hat,
@@ -45,7 +55,9 @@
 		query = "";
 		replacement = next.startsWith("catalog:")
 			? itemConstructionResource.readyCatalog?.catalogChoices.find(
-					(choice) => choice.kind === "Hat" && next === `catalog:${choice.id}`,
+					(choice) =>
+						choice.kind === /* @wc-ignore */ "Hat" &&
+						next === `catalog:${choice.id}`,
 				)
 			: undefined;
 		onchange(
@@ -68,14 +80,21 @@
 
 	// Saved/empty choices participate in text filtering too, so keyboard search
 	// lands on the first matching hat rather than an unrelated preservation action.
+	const saved = $derived(savedHat(hat, itemNames));
+	const keepLabel = $derived(`Keep saved hat · ${saved}`);
+	const labels = $derived(childLabels());
 	const showKeep = $derived(
-		`Keep saved hat ${hat.name}`
-			.toLowerCase()
-			.includes(query.trim().toLowerCase()),
+		keepLabel.toLowerCase().includes(query.trim().toLowerCase()),
 	);
-	const showRemove = $derived("no hat".includes(query.trim().toLowerCase()));
+	const showRemove = $derived(
+		labels.noHat.toLowerCase().includes(query.trim().toLowerCase()),
+	);
 	const label = $derived(
-		value === "remove" ? "No hat" : (selected?.name ?? hat.name),
+		value === "remove"
+			? labels.noHat
+			: selected
+				? displayItemName(selected, itemNames)
+				: saved,
 	);
 	const visual = $derived(
 		value === "remove" ? undefined : (selected?.visual ?? hat.visual),
@@ -95,7 +114,7 @@
 	</div>
 
 	<StudyField
-		label="Hat"
+		label={labels.hat}
 		description={stage === 3
 			? "Search by hat name or ID. Replacement or removal discards the saved hat item; Undo restores it."
 			: "Only toddlers can equip hats. An existing hat can be kept or explicitly removed."}
@@ -138,52 +157,64 @@
 							{#if showKeep}
 								<Combobox.Item
 									value="keep"
-									label={hat.name}
+									label={saved}
 									class="hat-option"
 								>
-									<span>Keep saved hat &middot; {hat.name}</span>
+									<span>{keepLabel}</span>
 								</Combobox.Item>
 							{/if}
 
 							{#if showRemove}
 								<Combobox.Item
 									value="remove"
-									label="No hat"
+									label={labels.noHat}
 									class="hat-option"
 								>
 									<span aria-hidden="true">&mdash;</span>
 
-									<span>No hat</span>
+									<span>{labels.noHat}</span>
 								</Combobox.Item>
 							{/if}
 
 							{#if catalogPromise}
-								{#await catalogPromise then catalog}
-									{@const choices = catalog.catalogChoices.filter(
-										(choice) => choice.kind === "Hat",
-									)}
-									{@const shown = catalog.searchCatalog(query, "Hat", choices)}
-									{#each shown as choice (choice.id)}
-										<Combobox.Item
-											value={`catalog:${choice.id}`}
-											label={choice.name}
-											class="hat-option"
-										>
-											<BackpackItemVisual visual={choice.visual} />
+								<ResourceView request={catalogPromise}>
+									{#snippet ready(catalog)}
+										{const choices = $derived(
+											catalog.catalogChoices.filter(
+												(choice) => choice.kind === /* @wc-ignore */ "Hat",
+											),
+										)}
+										{const shown = $derived(
+											searchCatalogChoices(
+												query,
+												/* @wc-ignore */ "Hat",
+												choices,
+												itemNames,
+											),
+										)}
+										{#each shown as choice (choice.id)}
+											<Combobox.Item
+												value={`catalog:${choice.id}`}
+												label={displayItemName(choice, itemNames)}
+												class="hat-option"
+											>
+												<BackpackItemVisual visual={choice.visual} />
 
-											<span>
-												{choice.name}
-												<small>{choice.qualifiedId}</small>
-											</span>
-										</Combobox.Item>
-									{/each}
+												<span>
+													{displayItemName(choice, itemNames)}
+													<small>{choice.qualifiedId}</small>
+												</span>
+											</Combobox.Item>
+										{/each}
 
-									{#if shown.length === 0 && !showKeep && !showRemove}
-										<p role="status">No hats found.</p>
-									{/if}
-								{:catch}
-									<!-- The status below the input owns the retry action. -->
-								{/await}
+										{#if shown.length === 0 && !showKeep && !showRemove}
+											<p role="status">No hats found.</p>
+										{/if}
+									{/snippet}
+									{#snippet rejected()}
+										<!-- The status below the input owns the retry action. -->
+									{/snippet}
+								</ResourceView>
 							{/if}
 						</Combobox.Viewport>
 					</Combobox.Content>
@@ -195,21 +226,24 @@
 	<!-- Only the choices await the catalog. Saved-hat actions, focus and
 		search text remain available while it loads or retries. -->
 	{#if catalogPromise}
-		{#await catalogPromise}
-			<p role="status">Loading hats…</p>
-		{:catch}
-			<StudyAlert
-				tone="warning"
-				live="polite"
-				compact
-			>
-				<p>The hat catalog could not be loaded.</p>
-			</StudyAlert>
+		<ResourceView request={catalogPromise}>
+			{#snippet loading()}
+				<p role="status">Loading hats…</p>
+			{/snippet}
+			{#snippet rejected()}
+				<StudyAlert
+					tone="warning"
+					live="polite"
+					compact
+				>
+					<p>The hat catalog could not be loaded.</p>
+				</StudyAlert>
 
-			<p>If retrying fails, export any edits before reloading the editor.</p>
+				<p>If retrying fails, export any edits before reloading the editor.</p>
 
-			<StudyButton onclick={retry}>Try again</StudyButton>
-		{/await}
+				<StudyButton onclick={retry}>Try again</StudyButton>
+			{/snippet}
+		</ResourceView>
 	{/if}
 </div>
 

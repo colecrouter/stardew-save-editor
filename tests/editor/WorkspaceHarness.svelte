@@ -21,7 +21,7 @@
 			if (Result.isFailure(result))
 				return {
 					outcome: "failed",
-					message: result.failure.message,
+					problem: { failure: result.failure },
 				};
 			return { outcome: "written" };
 		}}

@@ -25,12 +25,14 @@ export function presentProgressCategory(
 	if (endgame && !discovered)
 		return {
 			...category,
+			concealed: true,
 			label: "Undiscovered milestone",
 			note: "Turn off Hide spoilers to see this milestone's requirements.",
 			section: undefined,
 			requirements: category.requirements.map((row) => ({
 				...row,
 				id: row.id ?? row.name,
+				concealed: true,
 				name: "Undiscovered requirement",
 			})),
 		};
@@ -45,6 +47,7 @@ export function presentProgressCategory(
 					: {
 							...row,
 							id: row.id ?? row.name,
+							concealed: true,
 							name: "Undiscovered Stardrop source",
 						},
 			),

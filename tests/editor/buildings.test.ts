@@ -48,7 +48,7 @@ describe("v2 buildings and animals", () => {
 			readBuildings(document).buildings.find((row) => row.id === COOP_ID),
 		);
 		expect(coop).toMatchObject({ residents: 4, outside: 1, capacity: 4 });
-		expect(coop.adoptionReason).toContain("full");
+		expect(coop.adoptionReason).toBe("full");
 		expect(
 			coop.animals.find((row) => row.id === COOP_ANIMALS.clucky),
 		).toMatchObject({
@@ -97,6 +97,19 @@ describe("v2 buildings and animals", () => {
 							(row) => row.id === COOP_ANIMALS.clucky,
 						),
 					);
+				// Renaming must leave earlier history anchored to the original animal.
+				expect(after.entries[0]?.annotations[0]?.description).toEqual({
+					kind: "building-edit",
+					edit: {
+						kind: "animal",
+						name: "Clucky",
+						change: {
+							animalId: COOP_ANIMALS.clucky,
+							kind: "daysOwned",
+							value: 50,
+						},
+					},
+				});
 				expect(animal.mirrors).toHaveLength(2);
 				for (const mirror of animal.mirrors)
 					expect(mirror).toMatchObject({
@@ -139,6 +152,19 @@ describe("v2 buildings and animals", () => {
 					adoptAnimal(COOP_ID, "Duck", "  Waddles  ", PLAYER_ID),
 				);
 				const adopted = yield* session.snapshot;
+				// Capture trimmed player text separately from the translatable game type.
+				expect(
+					adopted.entries.map((entry) => entry.annotations[0]?.description),
+				).toEqual([
+					{
+						kind: "building-edit",
+						edit: { kind: "upgrade", target: "Deluxe Coop" },
+					},
+					{
+						kind: "building-edit",
+						edit: { kind: "adopt", name: "Waddles", type: "Duck" },
+					},
+				]);
 				const receipt = {
 					animalId: required(
 						inspectBuildings(adopted.document).animals.find(
@@ -579,6 +605,10 @@ it.effect(
 						}),
 					)
 					.pipe(Effect.flip);
+				expect(failure).toMatchObject({
+					_tag: "BuildingInvalid",
+					problem: "animals",
+				});
 				expect(failure.message).toBe("Could not load farm animal data.");
 				expect(yield* session.snapshot).toEqual(before);
 			} finally {

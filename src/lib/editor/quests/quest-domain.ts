@@ -26,7 +26,7 @@ export function createQuestDomain(
 							kind === "reward"
 								? row.rewardSupported
 								: row.daysSupported && row.timed,
-						reason: row.reason,
+
 						constraints: {
 							min: kind === "reward" ? 0 : 1,
 							max: kind === "reward" ? 99999 : 99,

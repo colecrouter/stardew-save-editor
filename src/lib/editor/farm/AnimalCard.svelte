@@ -1,23 +1,43 @@
 <script lang="ts">
+	import { getResources } from "$lib/editor/resources.svelte.ts";
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
 	import SelectField from "../fields/SelectField.svelte";
 	import TextField from "../fields/TextField.svelte";
+	import { locationName } from "../storage/i18n/labels.svelte.ts";
 	import type { AnimalDomain } from "./building-domain.ts";
 	import { farmAnimalsResource } from "./farm-animals.ts";
+	import { buildingReason } from "./i18n/building-errors.svelte.ts";
+	import { animalLabel, residentName } from "./i18n/building-labels.svelte.ts";
+
+	const resources = getResources();
+
+	const { animalType, buildingName } = $derived(await resources.buildingLabels);
+
+	const locationNames = $derived(await resources.locationNames);
 
 	let { animal }: { animal: AnimalDomain } = $props();
+	const name = $derived(residentName(animal));
+	const friendshipHint = $derived(/* @wc-include */ "0–1,000 · 200 per heart");
 </script>
 
-<article aria-label={`${animal.name} animal`}>
+<article aria-label={`${name} animal`}>
 	<header>
 		<div>
-			<h3 data-sentry-mask="">{animal.name}</h3>
-			<span>{animal.type}</span>
+			<h3 data-sentry-mask="">{name}</h3>
+			<span>
+				{animal.typeMissing ? "Unknown type" : animalType(animal.type)}
+			</span>
 		</div>
 		{#if animal.outside}
-			<small class="badge">Outside · {animal.location}</small>
+			<small class="badge">
+				Outside · {animal.nameFallback === "missing"
+					? "Not found in the save"
+					: locationName(animal.location, locationNames)}
+			</small>
 		{/if}
 	</header>
 
@@ -51,7 +71,7 @@
 					</svg>
 				{/each}
 			</div>
-			<span>Friendship</span>
+			<span>{animalLabel("friendship")}</span>
 		</div>
 	{/if}
 
@@ -60,7 +80,7 @@
 			title="Animal unavailable"
 			tone="warning"
 		>
-			<p>{animal.reason}</p>
+			<p>{buildingReason(animal.reason, buildingName)}</p>
 		</StudyAlert>
 	{/if}
 	<div class="fields">
@@ -72,7 +92,7 @@
 		<SelectField field={animal.fields.gender} />
 		<NumberField
 			field={animal.fields.friendship}
-			description="0–1,000 · 200 per heart"
+			description={friendshipHint}
 		/>
 		<NumberField
 			field={animal.fields.happiness}
@@ -85,21 +105,24 @@
 	</div>
 	<!-- Capabilities can appear quietly beside the save-backed fields. Adoption
 	     has its own feedback because it cannot proceed without this catalog. -->
-	{#await farmAnimalsResource.promise then catalog}
-		{@const data = catalog.get(animal.type)}
+	<ResourceView request={farmAnimalsResource.promise}>
+		{#snippet ready(catalog)}
+			{const data = $derived(catalog.get(animal.type))}
 
-		<div class="toggles">
-			{#if data?.canReproduce}
-				<CheckboxField field={animal.fields.reproduction} />
-			{/if}
+			<div class="toggles">
+				{#if data?.canReproduce}
+					<CheckboxField field={animal.fields.reproduction} />
+				{/if}
 
-			{#if data?.canEatGoldenCrackers}
-				<CheckboxField field={animal.fields.cracker} />
-			{/if}
-		</div>
-	{:catch}
-		<!-- Optional controls stay hidden when their capabilities are unknown. -->
-	{/await}
+				{#if data?.canEatGoldenCrackers}
+					<CheckboxField field={animal.fields.cracker} />
+				{/if}
+			</div>
+		{/snippet}
+		{#snippet rejected()}
+			<!-- Optional controls stay hidden when their capabilities are unknown. -->
+		{/snippet}
+	</ResourceView>
 </article>
 
 <style>

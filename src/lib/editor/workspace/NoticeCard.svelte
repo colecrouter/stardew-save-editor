@@ -9,6 +9,13 @@
 		ondismiss: () => void;
 	} = $props();
 
+	// Translate the announcement while retaining the severity for styling.
+	const severity = $derived({
+		success: /* @wc-include */ "success",
+		info: /* @wc-include */ "info",
+		warning: /* @wc-include */ "warning",
+		error: /* @wc-include */ "error",
+	});
 	let hovered = $state(false);
 	let focused = $state(false);
 	let hidden = $state(false);
@@ -39,7 +46,7 @@
 <div
 	class="toast study-display-font {kind}"
 	role="group"
-	aria-label={kind}
+	aria-label={severity[kind]}
 	onpointerenter={(event) => (hovered = event.pointerType !== "touch")}
 	onpointerleave={() => (hovered = false)}
 >

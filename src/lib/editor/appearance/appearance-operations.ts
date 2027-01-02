@@ -46,6 +46,16 @@ function styleMaximum(
 }
 
 export class AppearanceInvalid extends Data.TaggedError("AppearanceInvalid")<{
+	// Retain a stable cause for live field feedback alongside diagnostics.
+	readonly issue:
+		| "invalid"
+		| "missing"
+		| "text"
+		| "gender"
+		| "color"
+		| "index"
+		| "catalog"
+		| "hair";
 	readonly message: string;
 	readonly cause?: unknown;
 }> {}
@@ -225,6 +235,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 	const result = decode({ ...input });
 	if (Result.isFailure(result))
 		return yield* new AppearanceInvalid({
+			issue: "invalid",
 			message: "Choose a valid appearance value.",
 		});
 	const request = result.success;
@@ -235,6 +246,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 	const owner = matching[0];
 	if (matching.length !== 1 || !owner)
 		return yield* new AppearanceInvalid({
+			issue: "missing",
 			message: "This farmer is no longer available.",
 		});
 	const view = appearanceFields(owner, true);
@@ -248,6 +260,8 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 		owner[key] = value;
 		return true;
 	};
+	// Keep the decoded request except when the picker resolves a saved ID.
+	let committed: string | number = request.value;
 	let changed = false;
 	if (request.kind === "name" || request.kind === "favorite") {
 		if (
@@ -255,6 +269,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 			(request.kind === "name" && request.value.length === 0)
 		)
 			return yield* new AppearanceInvalid({
+				issue: "text",
 				message: "Enter a supported character name or favorite thing.",
 			});
 		changed = setField(
@@ -264,6 +279,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 	} else if (request.kind === "gender") {
 		if (!view.gender.available)
 			return yield* new AppearanceInvalid({
+				issue: "gender",
 				message: "This saved gender cannot be edited safely.",
 			});
 		// The game serializes both mirrors; the explicit gender action updates both.
@@ -279,6 +295,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 		const replacement = itemColorPatch(owner[raw], request.value);
 		if (!replacement)
 			return yield* new AppearanceInvalid({
+				issue: "color",
 				message: "This saved color cannot be edited safely.",
 			});
 		changed = setField(raw, replacement);
@@ -292,6 +309,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 		);
 		if (field?.available !== true)
 			return yield* new AppearanceInvalid({
+				issue: "index",
 				message: "This saved appearance index cannot be edited safely.",
 			});
 		// Bounds depend on the exported catalog. Wait only for this kind of
@@ -300,6 +318,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 			Effect.mapError(
 				(cause) =>
 					new AppearanceInvalid({
+						issue: "catalog",
 						message: "Farmer appearance data could not be loaded.",
 						cause,
 					}),
@@ -310,6 +329,7 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 			request.value > styleMaximum(request.kind, catalog)
 		)
 			return yield* new AppearanceInvalid({
+				issue: "invalid",
 				message: "Choose a valid appearance value.",
 			});
 		// Re-encode only this explicit change; imported custom IDs survive inspection.
@@ -317,13 +337,21 @@ export const setAppearance = Effect.fn("Appearance.set")(function* (
 			request.kind === "hair" ? catalog.hairIds[request.value] : request.value;
 		if (value === undefined)
 			return yield* new AppearanceInvalid({
+				issue: "hair",
 				message: "This hairstyle is unavailable.",
 			});
+		committed = value;
 		changed = setField(request.kind, value);
 	}
 	if (!changed) return;
 	yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: {
+				kind: "appearance-edit",
+				name: view.texts.name.value ?? null,
+				field: request.kind,
+				value: committed,
+			},
 			label: `Update ${request.kind === "favorite" ? "favorite thing" : request.kind}`,
 			emphasis: "standalone",
 			tags: ["appearance", `farmer:${request.farmerId}`],

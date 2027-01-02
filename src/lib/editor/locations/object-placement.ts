@@ -2,7 +2,6 @@ import { Result } from "effect";
 
 import type { InventoryIdentityState } from "../inventory/inventory-transition.ts";
 import type { SaveDocument } from "../session/domain.ts";
-import { MutationError } from "../session/mutation-error.ts";
 import {
 	chestOwnerId,
 	placedObjectPath,
@@ -11,6 +10,7 @@ import {
 import { hasSeparateWalletItems } from "../storage/storage-policy.ts";
 import { type FlooringFillMode, placementPatternTiles } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
+import { mapEdit } from "./map-review.ts";
 import { farmMapContains, type FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import { hasIndependentOwnedState } from "./owned-state.ts";
@@ -27,6 +27,12 @@ import {
 	type SavedObject,
 	sharedChestEndpointProblem,
 } from "./placement.ts";
+import {
+	issue,
+	locationError,
+	type LocationProblem,
+	problemIndex,
+} from "./problems.ts";
 import type { RemovalTarget, TileArea } from "./removal.ts";
 import { fruitSaplingClearance } from "./tree-spacing.ts";
 
@@ -201,12 +207,16 @@ export function isFarmSprinkler(value: SavedObject) {
 function chestReplacementProblem(
 	capacity: number,
 	discard: RemovalTarget["discard"],
-) {
-	if (discard?.attachments !== undefined)
-		return "This chest has an attachment.";
+): LocationProblem | undefined {
+	if (discard?.attachments !== undefined) return issue("chestAttachment");
 	const occupied = discard?.["chest slots"] ?? 0;
 	return occupied > capacity
-		? `The replacement chest holds ${capacity} slots, but this chest uses ${occupied}.`
+		? {
+				kind: "capacity",
+				capacity,
+				occupied,
+				message: `The replacement chest holds ${capacity} slots, but this chest uses ${occupied}.`,
+			}
 		: undefined;
 }
 
@@ -251,9 +261,11 @@ function matchesPaletteObject(value: SavedObject) {
 }
 
 /** Protect records whose dependencies or custom state the editor cannot account for. */
-export function objectRemovalProblem(value: SavedObject): string | undefined {
-	if (value.$type === "$unknown") return "Unknown object data.";
-	if ((value.modData?.length ?? 0) > 0) return "Contains custom data.";
+export function objectRemovalProblem(
+	value: SavedObject,
+): LocationProblem | undefined {
+	if (value.$type === "$unknown") return issue("unknownObject");
+	if ((value.modData?.length ?? 0) > 0) return issue("customData");
 	if (isSharedFarmChest(value)) return sharedChestEndpointProblem(value);
 	// These inventories are outside the ordinary slots the farm tools can
 	// transfer or enumerate in a discard confirmation.
@@ -261,7 +273,7 @@ export function objectRemovalProblem(value: SavedObject): string | undefined {
 		value.$type === "StardewValley.Objects.Chest" &&
 		hasSeparateWalletItems(value)
 	)
-		return "Contains separate-wallet items.";
+		return issue("wallets");
 	if (isFarmSprinkler(value) && value.heldObject != null) {
 		// Only vanilla upgrade shapes can be assessed for loss or transferred.
 		const attachment = value.heldObject;
@@ -281,7 +293,7 @@ export function objectRemovalProblem(value: SavedObject): string | undefined {
 			hasIndependentOwnedState(enricher.items)
 		)
 			return undefined;
-		return "Contains an unsupported sprinkler attachment.";
+		return issue("sprinklerAttachment");
 	}
 	if (
 		!hasIndependentOwnedState(value.heldObject) ||
@@ -290,7 +302,7 @@ export function objectRemovalProblem(value: SavedObject): string | undefined {
 			!hasIndependentOwnedState(value.displayItem)) ||
 		(isMovableChest(value) && !hasIndependentOwnedState(value.items))
 	)
-		return "Contains custom or linked contents.";
+		return issue("linkedContents");
 
 	// Other equipment may need a location cleanup hook before removal.
 	if (
@@ -299,7 +311,7 @@ export function objectRemovalProblem(value: SavedObject): string | undefined {
 		matchesPaletteObject(value)
 	)
 		return undefined;
-	return "This object type is protected.";
+	return issue("protectedType");
 }
 
 export type ObjectDiscard =
@@ -419,16 +431,12 @@ function objectMapProblem(
 	sprinkler: boolean,
 	waterPlacement: boolean,
 ) {
-	if (!farmMapContains(map, tile)) return "The object must fit on the farm.";
+	if (!farmMapContains(map, tile)) return issue("objectBounds");
 	if (sprinkler && !farmMapAllowsSprinkler(map, tile))
-		return "The map blocks sprinklers on some tiles.";
+		return issue("sprinklerMap");
 	if (waterPlacement)
-		return canPlaceCrabPot(map, tile)
-			? undefined
-			: "Crab Pots need water with water on both sides along one axis.";
-	return farmMapAllowsPlacement(map, tile)
-		? undefined
-		: "The map blocks placement on some tiles.";
+		return canPlaceCrabPot(map, tile) ? undefined : issue("crabPot");
+	return farmMapAllowsPlacement(map, tile) ? undefined : issue("placementMap");
 }
 
 /** Use the same saved-footprint and growth checks for Preview and Apply. */
@@ -471,7 +479,7 @@ export function planFarmObjectPlacement(
 		MapTile & { previous?: string; discard?: RemovalTarget["discard"] }
 	>;
 	blocked: number;
-	problems?: readonly string[];
+	problems?: readonly LocationProblem[];
 } {
 	const tiles: Array<
 		MapTile & { previous?: string; discard?: RemovalTarget["discard"] }
@@ -481,7 +489,7 @@ export function planFarmObjectPlacement(
 		return {
 			tiles,
 			blocked,
-			problems: ["Some saved objects have unknown footprints."],
+			problems: [issue("objectFootprints")],
 		};
 
 	// Match only the exact source item. Other object types and empty slots
@@ -495,7 +503,8 @@ export function planFarmObjectPlacement(
 		)
 			matching.set(`${target.area.left},${target.area.top}`, target);
 	}
-	const problems = new Set<string>();
+	const problems = new Set<LocationProblem>();
+	const distinct = problemIndex();
 	const chest = chestChoices.find(
 		({ id }) => id === replacement?.destinationId,
 	);
@@ -515,11 +524,11 @@ export function planFarmObjectPlacement(
 			target?.blockedReason ??
 			(chest
 				? target?.sharedKey !== undefined
-					? "Shared chests cannot be replaced with local storage."
+					? issue("sharedReplacement")
 					: chestReplacementProblem(chest.capacity, target?.discard)
 				: undefined);
 		if (problem !== undefined) {
-			problems.add(problem);
+			problems.add(distinct(problem));
 			blocked++;
 			continue;
 		}
@@ -533,10 +542,10 @@ export function planFarmObjectPlacement(
 		const placementProblem =
 			mapProblem ??
 			(collision?.occupied === true
-				? "Some tiles are already occupied."
+				? issue("occupiedTiles")
 				: collision?.reason);
 		if (placementProblem !== undefined) {
-			problems.add(placementProblem);
+			problems.add(distinct(placementProblem));
 			blocked++;
 		} else
 			tiles.push(
@@ -582,7 +591,7 @@ export function applyFarmObjectPlacement(
 			!canReplaceFarmObject(action.replaceItemId, choice.id)) ||
 		action.tiles.length === 0
 	)
-		return Result.fail(new MutationError("No eligible object placement."));
+		return Result.fail(locationError(issue("noObject")));
 
 	// Re-read the exact source and its protections before writing any tile.
 	// Track original dictionary indexes so replacements preserve Storage keys.
@@ -603,33 +612,27 @@ export function applyFarmObjectPlacement(
 	for (const tile of action.tiles) {
 		const key = `${tile.x},${tile.y}`;
 		if (seen.has(key))
-			return Result.fail(
-				new MutationError("The object preview contains an invalid tile."),
-			);
+			return Result.fail(locationError(issue("invalidObject")));
 		const mapProblem = objectMapProblem(
 			map,
 			tile,
 			"sprinkler" in choice,
 			"crabPot" in choice,
 		);
-		if (mapProblem !== undefined)
-			return Result.fail(new MutationError(mapProblem));
+		if (mapProblem !== undefined) return Result.fail(locationError(mapProblem));
 		const index = sourceIndexes.get(key);
 		if (action.replaceItemId !== undefined) {
 			const source =
 				index === undefined ? undefined : farm.objects?.[index]?.value;
 			if (!source)
-				return Result.fail(
-					new MutationError("The replacement source changed."),
-				);
+				return Result.fail(locationError(issue("replacementChanged")));
 			const protection = objectRemovalProblem(source);
 			if (protection !== undefined)
-				return Result.fail(new MutationError(protection));
+				return Result.fail(locationError(protection));
 			const discard = objectDiscard(source);
 			if ("capacity" in choice) {
 				const problem = chestReplacementProblem(choice.capacity, discard);
-				if (problem !== undefined)
-					return Result.fail(new MutationError(problem));
+				if (problem !== undefined) return Result.fail(locationError(problem));
 			}
 			// Local chest replacement carries stacks that fit, and sprinkler
 			// replacement keeps the attachment and its fertilizer inventory.
@@ -641,15 +644,11 @@ export function applyFarmObjectPlacement(
 				action.discardConfirmed !== true &&
 				Object.keys(discard).length > 0
 			)
-				return Result.fail(
-					new MutationError(
-						"Confirm discarding the replaced objects’ contents.",
-					),
-				);
+				return Result.fail(locationError(issue("confirmReplacement")));
 		}
 		const collision = checkOccupancy(tile, !("crabPot" in choice), index);
 		if (collision !== undefined)
-			return Result.fail(new MutationError(collision.reason));
+			return Result.fail(locationError(collision.reason));
 		seen.add(key);
 	}
 
@@ -808,13 +807,21 @@ export function applyFarmObjectPlacement(
 			}
 		}
 	}
+	// Replacement takes precedence over the material in both history labels.
+	const placement =
+		action.replaceItemId !== undefined
+			? "replace"
+			: "health" in choice
+				? "fences"
+				: "objects";
 	return Result.succeed({
 		label:
-			action.replaceItemId !== undefined
+			placement === "replace"
 				? `Replace ${action.tiles.length} farm objects`
-				: "health" in choice
+				: placement === "fences"
 					? `Place ${action.tiles.length} fence segments`
 					: `Place ${action.tiles.length} farm objects`,
+		description: mapEdit(placement, action.tiles.length),
 		review: "standalone" as const,
 		inventory:
 			inventory && identities

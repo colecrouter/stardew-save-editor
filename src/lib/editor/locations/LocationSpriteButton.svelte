@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
 	import StudyTooltip from "$lib/ui/kit/StudyTooltip.svelte";
 
 	type Sprite = {
@@ -39,19 +40,22 @@
 >
 	<!-- Animate the art alone so the hit target stays under the pointer. -->
 	<span
-		class="art"
-		class:pressed
+		class={["art", { pressed }]}
 		aria-hidden="true"
 	>
 		<!-- Keep the same button focused while optional artwork arrives. -->
 		{#if spritePromise}
-			{#await spritePromise}
-				{@render tileArt(undefined)}
-			{:then loaded}
-				{@render tileArt(loaded)}
-			{:catch}
-				{@render tileArt(undefined)}
-			{/await}
+			<ResourceView request={spritePromise}>
+				{#snippet loading()}
+					{@render tileArt(undefined)}
+				{/snippet}
+				{#snippet ready(loaded)}
+					{@render tileArt(loaded)}
+				{/snippet}
+				{#snippet rejected()}
+					{@render tileArt(undefined)}
+				{/snippet}
+			</ResourceView>
 		{:else}
 			{@render tileArt(sprite)}
 		{/if}
@@ -60,9 +64,9 @@
 
 {#snippet tileArt(frame: Sprite | undefined)}
 	<!-- Scale small tiles up slightly and fit taller art in the same hit area. -->
-	{@const scale = frame
-		? Math.min(1.5, 28 / Math.max(frame.width, frame.height))
-		: 1}
+	{const scale = $derived(
+		frame ? Math.min(1.5, 28 / Math.max(frame.width, frame.height)) : 1,
+	)}
 	{#if frame}
 		<span
 			class="sprite"

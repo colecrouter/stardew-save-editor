@@ -1,0 +1,212 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Date and weather"
+msgstr "Date and weather"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Set the calendar date you remember."
+msgstr "Set the calendar date you remember."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Character"
+msgstr "Character"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Set money, skills, and professions."
+msgstr "Set money, skills, and professions."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Inventory"
+msgstr "Inventory"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Add items to the selected farmer’s backpack."
+msgstr "Add items to the selected farmer’s backpack."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Relationships"
+msgstr "Relationships"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Enter remembered friendship levels."
+msgstr "Enter remembered friendship levels."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Community Center & Joja"
+msgstr "Community Center & Joja"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Restore known bundle or project progress."
+msgstr "Restore known bundle or project progress."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Recipes"
+msgstr "Recipes"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Restore recipe knowledge and production counts."
+msgstr "Restore recipe knowledge and production counts."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Progress"
+msgstr "Progress"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Enter crop shipment counts and check completion requirements."
+msgstr "Enter crop shipment counts and check completion requirements."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Review changes"
+msgstr "Review changes"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Check the pending edits, then use Export save."
+msgstr "Check the pending edits, then use Export save."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Lost your farm and starting over?"
+msgstr "Lost your farm and starting over?"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "If you’ve lost your old save and opened a new farm here, this guide helps you get back to where you left off. Start with what matters most to you, like the tools you used, the friends you made, or the bundles you finished."
+msgstr "If you’ve lost your old save and opened a new farm here, this guide helps you get back to where you left off. Start with what matters most to you, like the tools you used, the friends you made, or the bundles you finished."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Keep a copy of your new farm’s save folder before editing. Each step opens the place to make those changes to the farm you have open. Mark steps done as you go, skip anything you don’t remember, and review your changes before exporting."
+msgstr "Keep a copy of your new farm’s save folder before editing. Each step opens the place to make those changes to the farm you have open. Mark steps done as you go, skip anything you don’t remember, and review your changes before exporting."
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgctxt "Recovery guide step completed"
+msgid "Done"
+msgstr "Done"
+
+#. 0: step.label
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgctxt "Recovery guide step completed"
+msgid "Mark {0} done"
+msgstr "Mark {0} done"
+
+#: src/lib/editor/review/ReconstructionPanel.svelte
+msgid "Rebuild lost progress"
+msgstr "Rebuild lost progress"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Reversed backpack order."
+msgstr "Reversed backpack order."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Compared with the imported save"
+msgstr "Compared with the imported save"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Comparison unavailable"
+msgstr "Comparison unavailable"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "The comparison could not be completed. Your edits are kept."
+msgstr "The comparison could not be completed. Your edits are kept."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Retry comparison"
+msgstr "Retry comparison"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Updating comparison…"
+msgstr "Updating comparison…"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "No changes to export"
+msgstr "No changes to export"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "No exported changes from the imported save."
+msgstr "No exported changes from the imported save."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Other save changes"
+msgstr "Other save changes"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Some changes are listed as save fields"
+msgstr "Some changes are listed as save fields"
+
+#. 0: comparison.otherChanges.length
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "{0} save-field changes have no complete domain summary. Inspect them below."
+msgstr "{0} save-field changes have no complete domain summary. Inspect them below."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Changes in this export"
+msgstr "Changes in this export"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Older Undo entries"
+msgstr "Older Undo entries"
+
+#. 0: view.current.dropped
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "{0} older Undo entries are no longer retained. The export comparison still includes their changes."
+msgstr "{0} older Undo entries are no longer retained. The export comparison still includes their changes."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Undone"
+msgstr "Undone"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Unlabelled change"
+msgstr "Unlabelled change"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Operations in this edit"
+msgstr "Operations in this edit"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "No edits in the retained history."
+msgstr "No edits in the retained history."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Actions you took, including edits later changed or undone. Export changes above show the final result."
+msgstr "Actions you took, including edits later changed or undone. Export changes above show the final result."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Edit history"
+msgstr "Edit history"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Reverse backpack"
+msgstr "Reverse backpack"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Complete save-field differences, including changes already summarised above."
+msgstr "Complete save-field differences, including changes already summarised above."
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Technical details"
+msgstr "Technical details"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Operation unavailable"
+msgstr "Operation unavailable"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Change"
+msgstr "Change"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "Before"
+msgstr "Before"
+
+#: src/lib/editor/review/ReviewPanel.svelte
+msgid "After"
+msgstr "After"

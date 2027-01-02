@@ -7,6 +7,14 @@ import {
 import type { ImmediateField } from "../fields/immediate-field.ts";
 import type { EquipmentSlotView } from "./equipment.ts";
 import {
+	inventoryFeedback,
+	inventoryFieldLabels,
+	propertyCaption,
+	propertyHint,
+	propertyOptions,
+	propertyTitle,
+} from "./i18n/index.ts";
+import {
 	decodeInventoryItemChange,
 	setInventoryItem,
 	setInventoryItemProperty,
@@ -39,6 +47,7 @@ export function createInventoryQuantityFields(
 			{
 				key: `inventory:${JSON.stringify([ownerId, entityId, property])}`,
 				label,
+				formatError: inventoryFeedback,
 				value: property === "stack" ? item.quantity : item.quality,
 				available,
 				constraints: property === "stack" ? inventoryQuantity : undefined,
@@ -49,8 +58,8 @@ export function createInventoryQuantityFields(
 				).pipe(Effect.flatMap(setInventoryItem)),
 		);
 	return {
-		quantity: field("stack", "Quantity", canStack),
-		quality: field("quality", "Quality", canQuality),
+		quantity: field("stack", inventoryFieldLabels().quantity, canStack),
+		quality: field("quality", inventoryFieldLabels().quality, canQuality),
 	};
 }
 // Optional presentation members may be omitted or explicitly unavailable.
@@ -93,7 +102,8 @@ export function createInventoryPropertyField(
 			port,
 			{
 				key,
-				label: property.label,
+				label: propertyCaption(property.property),
+				formatError: inventoryFeedback,
 				value,
 				available,
 				constraints: {
@@ -106,8 +116,8 @@ export function createInventoryPropertyField(
 		);
 	const base = {
 		property: property.property,
-		hint: property.hint,
-		title: property.title,
+		hint: propertyHint(property),
+		title: propertyTitle(property),
 	};
 	switch (property.kind) {
 		case "number":
@@ -141,7 +151,8 @@ export function createInventoryPropertyField(
 		case "select": {
 			// Native selects use strings; preserve the domain option's original numeric
 			// or text representation when submitting it (e.g. Frog Egg color indices).
-			const options = (property.options ?? []).map((option) => ({
+			const choices = propertyOptions(property.property);
+			const options = choices.map((option) => ({
 				value: String(option.value),
 				label: option.label,
 			}));
@@ -149,8 +160,8 @@ export function createInventoryPropertyField(
 				String(property.value),
 				true,
 				(value) =>
-					property.options?.find((option) => String(option.value) === value)
-						?.value ?? value,
+					choices.find((option) => String(option.value) === value)?.value ??
+					value,
 			);
 			return { ...base, kind: "select", field: { ...field, options } };
 		}

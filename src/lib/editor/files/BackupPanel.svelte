@@ -21,37 +21,46 @@
 	let rows = $state<OriginalBackup[]>([]);
 	let loading = $state(true);
 	let busy = $state(false);
-	let error = $state("");
+	// Record which step failed and word it on display, so the alert follows a
+	// language change. "action" is an unexpected defect in any of them.
+	let problem = $state<"action" | "read" | "download">();
+	const problems = $derived({
+		action: "The backup action could not be completed. Please try again.",
+		read: "Backups could not be read. Browser storage may be unavailable.",
+		download: "The original backup could not be downloaded. Please try again.",
+		delete: "This backup could not be deleted. Please try again.",
+	});
+	const error = $derived(problem ? problems[problem] : "");
 	let mounted = true;
 	const downloads = new AbortController();
-	const report = (message: string) => {
-		if (mounted) error = message;
+	const report = () => {
+		if (mounted) problem = "action";
 	};
 	async function refresh() {
 		if (mounted) {
 			loading = true;
-			error = "";
+			problem = undefined;
 		}
 		const result = await runBackupCommand(readOriginalBackups(), report);
 		if (!mounted) return;
 		if (result && Result.isSuccess(result)) rows = result.success;
-		if (result && Result.isFailure(result)) error = result.failure.message;
+		if (result && Result.isFailure(result)) problem = "read";
 		loading = false;
 	}
 	async function download(file: File) {
 		busy = true;
-		error = "";
+		problem = undefined;
 		const result = await runBackupCommand(
 			downloadOriginalBackup(file, downloads.signal),
 			report,
 		);
 		if (!mounted) return;
-		if (result && Result.isFailure(result)) error = result.failure.message;
+		if (result && Result.isFailure(result)) problem = "download";
 		busy = false;
 	}
 	async function open(file: File) {
 		busy = true;
-		error = "";
+		problem = undefined;
 		// EditorApp owns import generations and expected import feedback. Opening an
 		// archived original uses that same flow without appending a duplicate backup.
 		await runBackupCommand(
@@ -62,9 +71,10 @@
 	}
 	async function remove(key: number | undefined) {
 		busy = true;
-		error = "";
+		problem = undefined;
 		const result = await runBackupCommand(deleteOriginalBackup(key), report);
 		if (mounted) busy = false;
+		// The confirmation dialog displays the failure in place for a retry.
 		return result;
 	}
 	onMount(() => {
@@ -126,9 +136,13 @@
 	{:else}
 		<div class="backups">
 			{#each rows as backup (backup.rowId)}
-				<article aria-label={`${backup.name} backup`}>
+				<!-- Only malformed metadata needs a synthetic name. Preserve real filenames. -->
+				{const name = $derived(
+					backup.issue === "metadata" ? "Unreadable backup" : backup.name,
+				)}
+				<article aria-label={`${name} backup`}>
 					<div class="file-details">
-						<h3 data-sentry-mask="">{backup.name}</h3>
+						<h3 data-sentry-mask="">{name}</h3>
 
 						<!-- This timestamp belongs to the selected file, not the import
 						     or an in-game save date. Do not imply archive metadata we lack. -->
@@ -140,7 +154,12 @@
 							{/if}
 
 							{#if backup.size !== undefined}
-								<span>{(backup.size / 1024 / 1024).toFixed(2)} MB</span>
+								<span>
+									{(backup.size / 1024 / 1024).toLocaleString(undefined, {
+										minimumFractionDigits: 2,
+										maximumFractionDigits: 2,
+									})} MB
+								</span>
 							{/if}
 						</div>
 
@@ -149,7 +168,14 @@
 								class="unavailable"
 								role="status"
 							>
-								{backup.reason}
+								{#if backup.issue === "metadata"}
+									This stored entry has unsupported metadata. Its original data
+									has been retained.
+								{:else if backup.issue === "bytes"}
+									This backup's stored bytes could not be restored.
+								{:else}
+									This stored entry has an unsupported archive key.
+								{/if}
 							</p>
 						{/if}
 					</div>
@@ -183,6 +209,7 @@
 									description="This removes only the selected browser backup. Download a copy first if you need to keep it. This deletion cannot be undone."
 									label="Delete backup"
 									disabled={busy || disabled}
+									formatError={() => problems.delete}
 									commit={() => remove(backup.key)}
 									oncomplete={() => void refresh()}
 								/>

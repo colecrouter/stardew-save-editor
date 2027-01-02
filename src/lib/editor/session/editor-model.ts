@@ -29,13 +29,13 @@ import {
 import { setCalendarDate } from "../calendar/calendar-operations.ts";
 import {
 	forcedWeather,
-	formatDate,
 	type GameDate,
 	greenRainDay,
 	MAX_YEAR,
 	nextDay,
 	SEASONS,
 	seasonWeathers,
+	type WeatherId,
 	weatherLabel,
 } from "../calendar/calendar.ts";
 import {
@@ -61,8 +61,9 @@ import {
 import { readFarmerChoices } from "../farmers/farmer-selection.ts";
 import type { EditGesture } from "../fields/edit-gesture.ts";
 import { type Field, FieldValidationError } from "../fields/field.ts";
+import type { SaveReport } from "../files/save-diagnostics.ts";
 import { SaveProcessor } from "../files/save-processing.ts";
-import { type SaveValidation, validateSave } from "../files/save-validation.ts";
+import { inspectSave } from "../files/save-validation.ts";
 import type { InventorySlotRequest } from "../inventory/inventory-lifecycle.ts";
 import type { InventoryMoveRequest } from "../inventory/inventory-movement.ts";
 import type { InventoryEdits } from "../inventory/inventory-operations.ts";
@@ -99,11 +100,7 @@ import {
 } from "../relationships/relationship-operations.ts";
 import { projectReview } from "../review/review-projection.ts";
 import type { CommandResult } from "./command-result.ts";
-import {
-	MutationError,
-	type MutationRequest,
-	type SaveDocument,
-} from "./domain.ts";
+import type { MutationError, MutationRequest, SaveDocument } from "./domain.ts";
 import {
 	type HistoryLimits,
 	type HistorySession,
@@ -111,7 +108,10 @@ import {
 	makeHistorySession,
 } from "./history.ts";
 import { immutableView, type ImmutableView } from "./immutable-view.ts";
+import { SessionRejected } from "./mutation-error.ts";
+import { type NoticeIssue, noticeIssues } from "./notice-issues.ts";
 import { nonemptyText, record } from "./plain-data.ts";
+import { prepareProjectionResources } from "./projection-resources.ts";
 import type { ReviewJournal } from "./transaction-annotations.ts";
 import type { TransactionDraft } from "./transaction-draft.ts";
 
@@ -164,8 +164,8 @@ interface EditorViewData {
 	readonly greenRain: number;
 	readonly todayOptions: WeatherChoice[];
 	readonly tomorrowOptions: WeatherChoice[];
-	readonly todayReason?: string | undefined;
-	readonly tomorrowReason?: string | undefined;
+	readonly todayReason?: WeatherId | undefined;
+	readonly tomorrowReason?: WeatherId | undefined;
 	readonly canUndo: boolean;
 	readonly canRedo: boolean;
 	readonly retainedBytes: number;
@@ -225,7 +225,7 @@ function project(
 			...(fixed ? [fixed.weather] : []),
 		]);
 		return {
-			reason: fixed?.reason,
+			reason: fixed?.weather,
 			values: [...ids].map((id) => ({
 				id,
 				label: weatherLabel(id),
@@ -363,11 +363,12 @@ export const makeEditorModel = (
 		initialItemMetadata?: ItemMetadata;
 		validateExport?: boolean | undefined;
 	} = {},
-	importValidation?: SaveValidation,
+	importValidation?: SaveReport,
 ) =>
 	Effect.gen(function* () {
-		// The first publication can use saved fields alone. Metadata arrives
-		// when a panel needs it and can refresh the same committed revision.
+		// Required game rules must be available even for the first publication.
+		// Optional item metadata can refresh the same revision as panels need it.
+		yield* Effect.promise(prepareProjectionResources);
 		let catalog = options.initialItemMetadata;
 		// Capture the session scope and services once at the application boundary.
 		// UI promises run child fibers here so closing the file interrupts owned work.
@@ -438,17 +439,24 @@ export const makeEditorModel = (
 		let nextGesture = 0;
 		const pendingAtom = Atom.make(0).pipe(Atom.keepAlive);
 		// Notifications belong to the session boundary, not individual features.
-		// Retain presentation text only. The toast presenter masks it in replay.
+		// Features send finished text in the language active at that moment. The
+		// session's own failures add an issue, which the presenter can translate.
+		// The toast presenter masks the text in replay.
 		type NoticeKind = "success" | "info" | "warning" | "error";
 		type Notice = {
 			id: number;
 			message: string;
+			issue: NoticeIssue | undefined;
 			kind: NoticeKind;
 			historyId: number | undefined;
 		};
 		const noticeAtom = Atom.make<readonly Notice[]>([]).pipe(Atom.keepAlive);
 		let noticeId = 0;
-		const showNotice = (message: string, kind: NoticeKind) => {
+		const showNotice = (
+			message: string,
+			kind: NoticeKind,
+			issue?: NoticeIssue,
+		) => {
 			if (closed || !registry) return;
 			// Each action gets its own card and timer, even when its message matches.
 			// The presenter sets aside older cards until it has room to show them.
@@ -460,17 +468,17 @@ export const makeEditorModel = (
 					: undefined;
 			registry.set(noticeAtom, [
 				...registry.get(noticeAtom),
-				{ id, message, kind, historyId },
+				{ id, message, issue, kind, historyId },
 			]);
 			return id;
 		};
 		// Commands and the file-owned observer share one defect reporter. A failed
 		// observer cannot safely retry arbitrary projection code; tell the owner to
 		// reopen rather than silently leaving a permanently stale screen.
-		const reportCause = (cause: Cause.Cause<unknown>, message?: string) => {
+		const reportCause = (cause: Cause.Cause<unknown>, issue?: NoticeIssue) => {
 			if (Cause.hasInterruptsOnly(cause)) return;
 			console.error("V2 command defect", Cause.pretty(cause));
-			if (message !== undefined) showNotice(message, "error");
+			if (issue !== undefined) showNotice(noticeIssues[issue], "error", issue);
 		};
 
 		// Serialize commands and export together: an export requested after Apply
@@ -614,7 +622,7 @@ export const makeEditorModel = (
 		// Browser imports already checked the original in the worker. Direct model
 		// fixtures retain the same check without requiring a processing transport.
 		const loadValidation =
-			importValidation ?? validateSave((yield* session.snapshot).document);
+			importValidation ?? inspectSave((yield* session.snapshot).document);
 		// Seed cache keys from owned committed branches, rather than from a
 		// detached import/validation document with unrelated object identities.
 		publish(yield* session.forProjection(projectPublication).snapshot);
@@ -644,12 +652,7 @@ export const makeEditorModel = (
 				Effect.sync(() => publish(state)),
 			).pipe(
 				Effect.catchCause((cause) =>
-					Effect.sync(() =>
-						reportCause(
-							cause,
-							"The save view couldn’t be refreshed. Please reopen the save.",
-						),
-					),
+					Effect.sync(() => reportCause(cause, "view")),
 				),
 			),
 		);
@@ -796,12 +799,7 @@ export const makeEditorModel = (
 					const failure = Cause.findError(exit.cause);
 					if (Result.isSuccess(failure)) return Result.fail(failure.success);
 				}
-				reportCause(
-					exit.cause,
-					dialogOwnsFailure
-						? undefined
-						: "The action couldn’t be completed. Please try again.",
-				);
+				reportCause(exit.cause, dialogOwnsFailure ? undefined : "command");
 				return null;
 			});
 		};
@@ -826,7 +824,8 @@ export const makeEditorModel = (
 						const key = gestures.get(gesture);
 						return key === undefined
 							? Effect.fail(
-									new MutationError(
+									new SessionRejected(
+										"other-session",
 										"This edit belongs to another save session.",
 									),
 								)
@@ -854,7 +853,9 @@ export const makeEditorModel = (
 								.get(noticeAtom)
 								.filter((notice) => notice.historyId !== entry.id),
 						);
-					return entry?.label;
+					// Return the exact queued edit so the UI can format its historical
+					// values even if a subsequent command has moved the cursor.
+					return entry;
 				});
 			});
 		const commands = {
@@ -882,7 +883,10 @@ export const makeEditorModel = (
 						const key = gestures.get(gesture);
 						if (key === undefined)
 							return Effect.fail(
-								new MutationError("This edit belongs to another save session."),
+								new SessionRejected(
+									"other-session",
+									"This edit belongs to another save session.",
+								),
 							);
 						return Effect.asVoid(
 							publishEffect(publication().transact(program, undefined, key)),
@@ -900,7 +904,8 @@ export const makeEditorModel = (
 									character.supported && character.farmerId === farmerId,
 							)
 						)
-							return yield* new MutationError(
+							return yield* new SessionRejected(
+								"farmer",
 								"Choose a farmer with an unambiguous saved identifier.",
 							);
 						if (registry) registry.set(selectedFarmerAtom, farmerId);
@@ -1045,9 +1050,6 @@ export const makeEditorModel = (
 						setCalendarDate(value),
 						state?.revision,
 					);
-					// The calendar stages input separately. Announce only the committed Apply.
-					if (result && Result.isSuccess(result))
-						showNotice(`Farm date set to ${formatDate(value)}.`, "success");
 					return result;
 				},
 			})),

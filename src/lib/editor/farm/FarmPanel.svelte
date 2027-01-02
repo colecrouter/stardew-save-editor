@@ -10,6 +10,7 @@
 	import TextField from "../fields/TextField.svelte";
 	import type { EditorModel } from "../session/editor-model.ts";
 	import { createFarmFields } from "./farm-domain.ts";
+	import { creationRows } from "./i18n/creation.svelte.ts";
 
 	interface Props {
 		model: EditorModel;
@@ -17,6 +18,11 @@
 	let { model }: Props = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
 	const id = $props.id();
+	// The numeric prefix needs explicit extraction. Keep the hint reactive
+	// when switching languages with the percentage field still open.
+	const profitHint = $derived(
+		/* @wc-include */ "100% is normal. Scales sale and seed shop prices.",
+	);
 	const fields = $derived(
 		view.current ? createFarmFields(view.current.farm, model) : undefined,
 	);
@@ -45,7 +51,7 @@
 					<NumberField
 						field={fields.profitPercent}
 						list={`${id}-profit-presets`}
-						description="100% is normal. Scales sale and seed shop prices."
+						description={profitHint}
 					/>
 
 					<datalist id={`${id}-profit-presets`}>
@@ -80,7 +86,7 @@
 			>
 				<p class="reference-note">Reference records from this save.</p>
 				<dl>
-					{#each view.current.farm.creation as setting (setting.label)}
+					{#each creationRows(view.current.farm.creation) as setting, index (index)}
 						<div>
 							<dt>{setting.label}</dt>
 							<dd class="record-value">{setting.value}</dd>

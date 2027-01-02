@@ -40,7 +40,7 @@ it("scrolls a held Storage drag at pane edges and cancels without editing the sa
 	});
 	const opened = await openTestEditor(document);
 	const page = render(StorageHarness, { model: opened.model });
-	const source = page.getByRole("button", { name: "Slot 1: Wood" });
+	const source = await page.findByRole("button", { name: "Slot 1: Wood" });
 	const pane = source.closest<HTMLDivElement>(".containers");
 	if (!pane) throw new Error("Missing Storage scroll pane");
 	let frame: FrameRequestCallback | undefined;

@@ -28,12 +28,18 @@ import {
 } from "./inventory-containers.ts";
 import { compareInventoryItems, isInventoryTool } from "./inventory-order.ts";
 import {
+	InventoryMutationError,
+	type InventoryProblem,
+} from "./inventory-problem.ts";
+import { type InventoryReview, reviewOwner } from "./inventory-review.ts";
+import {
 	type InventorySlot,
 	type InventoryValue,
 	isInventorySlot,
 	isKnownItem,
 	isSavedItem,
 } from "./inventory-values.ts";
+import { itemDescriptionKey } from "./item-description-key.ts";
 
 /** Session-only item lifetimes travel with records; this state is never exported to XML. */
 export interface InventoryIdentityState {
@@ -74,9 +80,15 @@ export function isInventoryMutation(
 	].includes(action.type);
 }
 const empty = (value: InventoryValue) => value == null;
-const invalid = (message: string) => Result.fail(new MutationError(message));
+const invalid = (message: string, problem?: InventoryProblem) =>
+	Result.fail(
+		problem
+			? new InventoryMutationError(message, problem)
+			: new MutationError(message),
+	);
 /** Metadata and paired handles staged on the caller's detached draft; publication is still pending. */
 type PreparedInventoryTransition = {
+	description?: InventoryReview;
 	label: string;
 	review: OperationChange["review"];
 	inventory?: InventoryIdentityState | undefined;
@@ -183,6 +195,7 @@ export function applyInventoryMutation(
 	const finish = (
 		label: string,
 		review: OperationChange["review"],
+		description: InventoryReview,
 	): Result.Result<PreparedInventoryTransition, MutationError> => {
 		// Resolve every numbered destination before writing either endpoint. Typed
 		// equipment bundles cannot be serialized as Item slots or silently dropped.
@@ -258,6 +271,7 @@ export function applyInventoryMutation(
 		return Result.succeed({
 			label,
 			review,
+			description,
 			...(working ? { inventory: working } : {}),
 		});
 	};
@@ -270,7 +284,9 @@ export function applyInventoryMutation(
 					(!empty(pair.value) && !isSavedItem(pair.value)),
 			)
 		)
-			return invalid("This inventory cannot be organized safely");
+			return invalid("This inventory cannot be organized safely", {
+				kind: "organize",
+			});
 		// Organizing an empty owner changes no order. Do not serialize its virtual
 		// display slots: that would normalize imported empties and discard Redo.
 		if (pairs.every((pair) => empty(pair.value)))
@@ -300,7 +316,10 @@ export function applyInventoryMutation(
 			owner,
 			pairs: [...tools, ...rest, ...pairs.filter((pair) => empty(pair.value))],
 		});
-		return finish(`Organize ${owner.name}`, "standalone");
+		return finish(`Organize ${owner.name}`, "standalone", {
+			kind: action.type,
+			owner: reviewOwner(owner),
+		});
 	}
 	if (action.type === "inventory-transfer") {
 		if (
@@ -308,7 +327,9 @@ export function applyInventoryMutation(
 			!Array.isArray(action.sources) ||
 			!(action.sources.length > 0)
 		)
-			return invalid("Choose the items to transfer");
+			return invalid("Choose the items to transfer", {
+				kind: "transferSelection",
+			});
 		const seen = new Set<string>();
 		const moving: {
 			container: InventoryContainer;
@@ -321,7 +342,9 @@ export function applyInventoryMutation(
 				typeof source.entityId !== "string" ||
 				seen.has(source.entityId)
 			)
-				return invalid("Selected item handles must be unique");
+				return invalid("Selected item handles must be unique", {
+					kind: "transferDuplicate",
+				});
 			seen.add(source.entityId);
 			const container = owners.find(
 				(candidate) => candidate.id === source.ownerId,
@@ -329,10 +352,14 @@ export function applyInventoryMutation(
 			const slot =
 				inventory.identities[source.ownerId]?.indexOf(source.entityId) ?? -1;
 			if (!container || slot < 0 || !distinct(container))
-				return invalid("A selected item no longer belongs to its inventory");
+				return invalid("A selected item no longer belongs to its inventory", {
+					kind: "transferOwner",
+				});
 			const pair = pairAt(container, slot);
 			if (empty(pair.value) || !isSavedItem(pair.value))
-				return invalid("A selected item is no longer available");
+				return invalid("A selected item is no longer available", {
+					kind: "transferMissing",
+				});
 			if (container.id !== owner.id) moving.push({ container, slot, pair });
 		}
 		if (!(moving.length > 0))
@@ -347,6 +374,12 @@ export function applyInventoryMutation(
 		if (moving.length > free.length)
 			return invalid(
 				`${moving.length} items need room; ${owner.name} has ${free.length} free slots`,
+				{
+					kind: "transferSpace",
+					owner: reviewOwner(owner),
+					needed: moving.length,
+					free: free.length,
+				},
 			);
 		// Validate the complete batch before staging swaps. Empty markers move back
 		// to the source too, preserving any supported imported representation.
@@ -361,6 +394,7 @@ export function applyInventoryMutation(
 		return finish(
 			`Transfer ${moving.length} items to ${owner.name}`,
 			"standalone",
+			{ kind: action.type, owner: reviewOwner(owner), count: moving.length },
 		);
 	}
 	if (action.type === "chest-type") {
@@ -377,7 +411,9 @@ export function applyInventoryMutation(
 			(!(capability.typeId != null && capability.typeId !== "") &&
 				!capability.miniShippingBin)
 		)
-			return invalid("This container's type cannot be changed");
+			return invalid("This container's type cannot be changed", {
+				kind: "containerType",
+			});
 		if (
 			capability.miniShippingBin &&
 			(target.itemId !== "130" ||
@@ -386,6 +422,10 @@ export function applyInventoryMutation(
 			return invalid(
 				capability.expansionReason ??
 					"Mini-Shipping Bins can only expand to a Chest",
+				{
+					kind:
+						capability.expansionReason !== undefined ? "binWallet" : "binType",
+				},
 			);
 		const pairs = pairsFor(owner),
 			occupied = pairs.filter((pair) => !empty(pair.value)),
@@ -393,6 +433,11 @@ export function applyInventoryMutation(
 		if (occupied.length > target.capacity)
 			return invalid(
 				`${occupied.length} items do not fit in ${target.capacity} slots`,
+				{
+					kind: "containerSpace",
+					occupied: occupied.length,
+					capacity: target.capacity,
+				},
 			);
 		if (inventory && pairs.some((pair) => !identitiesAvailable(pair)))
 			return invalid("Inventory identities are unavailable");
@@ -416,7 +461,15 @@ export function applyInventoryMutation(
 			currentLidFrame: target.spriteIndex + 1,
 		});
 		opened.set(owner.id, { owner, pairs: arranged });
-		return finish(`Change container to ${target.name}`, "standalone");
+		return finish(`Change container to ${target.name}`, "standalone", {
+			kind: action.type,
+			name: target.name,
+			descriptionKey: itemDescriptionKey({
+				_type: "BigCraftable",
+				_key: target.itemId,
+				name: target.name,
+			}),
+		});
 	}
 
 	if (action.type === "reorder") {
@@ -437,7 +490,10 @@ export function applyInventoryMutation(
 			owner,
 			pairs: action.order.map((index) => pairs[index] ?? { value: undefined }),
 		});
-		return finish(`Reorder ${owner.name}'s backpack`, "compact");
+		return finish(`Reorder ${owner.name}'s backpack`, "compact", {
+			kind: action.type,
+			owner: reviewOwner(owner),
+		});
 	}
 	if (!validLocation(owner, action.slot))
 		return invalid("Slot is outside the inventory");
@@ -467,6 +523,10 @@ export function applyInventoryMutation(
 		return finish(
 			`Set ${owner.name}'s slot ${action.slot + 1} stack`,
 			"standalone",
+			{
+				kind: action.type,
+				position: { owner: reviewOwner(owner), slot: action.slot },
+			},
 		);
 	}
 	if (action.type === "item-place") {
@@ -480,6 +540,10 @@ export function applyInventoryMutation(
 		return finish(
 			`Add item to ${owner.name} (slot ${action.slot + 1})`,
 			"standalone",
+			{
+				kind: action.type,
+				position: { owner: reviewOwner(owner), slot: action.slot },
+			},
 		);
 	}
 	if (empty(source.value)) return invalid("Source slot is empty");
@@ -488,6 +552,10 @@ export function applyInventoryMutation(
 		return finish(
 			`Remove item from ${owner.name} (slot ${action.slot + 1})`,
 			"standalone",
+			{
+				kind: action.type,
+				position: { owner: reviewOwner(owner), slot: action.slot },
+			},
 		);
 	}
 	const destinationOwner =
@@ -519,13 +587,16 @@ export function applyInventoryMutation(
 			if (!canEquipItem(pair.value, key))
 				return invalid(
 					`This item cannot go in the ${equipmentLabels[key].toLowerCase()} slot.`,
+					{ kind: "incompatible", slot: key },
 				);
 			if (
 				key === "trinketItem" &&
 				!empty(pair.value) &&
 				!trinketAvailable(container.farmer)
 			)
-				return invalid("The trinket slot is locked for this farmer.");
+				return invalid("The trinket slot is locked for this farmer.", {
+					kind: "locked",
+				});
 		}
 	}
 	put(owner, action.slot, destination);
@@ -541,6 +612,11 @@ export function applyInventoryMutation(
 		owner.id === destinationOwner.id && action.type !== "equipment-swap"
 			? "compact"
 			: "standalone",
+		{
+			kind: empty(destination.value) ? "move" : "swap",
+			from: { owner: reviewOwner(owner), slot: action.slot },
+			to: { owner: reviewOwner(destinationOwner), slot: action.toSlot },
+		},
 	);
 }
 

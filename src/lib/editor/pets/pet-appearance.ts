@@ -1,6 +1,6 @@
-import { Data, Effect } from "effect";
+import { Data } from "effect";
 
-import { ResourceRequest } from "$lib/shared/resource-request.ts";
+import { CommandResource } from "$lib/shared/command-resource.ts";
 import type data from "$resources/pets";
 
 export type PetAppearanceData = (typeof data)[number];
@@ -16,17 +16,14 @@ function indexPetAppearances(entries: typeof data) {
 	return new Map(
 		entries.map((entry) => {
 			const value = petAppearanceKey(entry.petType, entry.breedId);
-			return [
-				value,
-				{ ...entry, value, label: `${entry.petType} — breed ${entry.breedId}` },
-			];
+			return [value, { ...entry, value }];
 		}),
 	);
 }
 
 export type PetAppearances = ReadonlyMap<
 	string,
-	PetAppearanceData & { readonly value: string; readonly label: string }
+	PetAppearanceData & { readonly value: string }
 >;
 
 class PetAppearanceLoadError extends Data.TaggedError(
@@ -35,22 +32,14 @@ class PetAppearanceLoadError extends Data.TaggedError(
 	cause: unknown;
 }> {}
 
-class PetAppearanceResource {
-	// Icons, pickers and appearance commands share the import and lookup.
-	#request = new ResourceRequest<PetAppearances>(() =>
+// Icons, pickers and appearance commands share the import and lookup.
+export const petAppearanceResource = new CommandResource<
+	PetAppearances,
+	PetAppearanceLoadError
+>(
+	() =>
 		import("$resources/pets").then(({ default: entries }) =>
 			indexPetAppearances(entries),
 		),
-	);
-
-	get promise() {
-		return this.#request.promise;
-	}
-
-	readonly load = Effect.tryPromise({
-		try: () => this.promise,
-		catch: (cause) => new PetAppearanceLoadError({ cause }),
-	});
-}
-
-export const petAppearanceResource = new PetAppearanceResource();
+	(cause) => new PetAppearanceLoadError({ cause }),
+);

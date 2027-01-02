@@ -8,6 +8,7 @@
 
 	let { model }: { model: EditorModel } = $props();
 	const view = useAtomValue(() => model.atomBindings.view);
+	const count = $derived(view.current?.children.length ?? 0);
 </script>
 
 <!-- Children are shared world residents. Show their saved parent and home
@@ -23,10 +24,9 @@
 		</div>
 
 		<p class="total">
-			{view.current?.children.length ?? 0} saved {(view.current?.children
-				.length ?? 0) === 1
-				? "child"
-				: "children"}
+			{count === 1
+				? /* @wc-include */ "1 saved child"
+				: `${count} saved children`}
 		</p>
 	</header>
 

@@ -500,7 +500,7 @@ it.effect(
 				occupancy,
 				map,
 			);
-			expect(movePreview.problem).toContain("blocked by the farm map");
+			expect(movePreview.problem?.message).toContain("blocked by the farm map");
 			expect([...movePreview.blockedTiles]).toEqual(["3,0"]);
 			map.diggable.add(3);
 			expect(
@@ -514,10 +514,11 @@ it.effect(
 				map,
 				"copy",
 			);
-			expect(copyPreview.problem).toBeDefined();
+			expect(copyPreview.problem?.message).toBeDefined();
 			expect([...copyPreview.blockedTiles]).toEqual(["2,0"]);
 			expect(
-				farmGroupMoveProblem(members, anchor, { x: 6, y: 0 }, occupancy),
+				farmGroupMoveProblem(members, anchor, { x: 6, y: 0 }, occupancy)
+					?.message,
 			).toContain("flooring");
 
 			// Both the map mask and saved occupancy can block tiles in one
@@ -655,10 +656,11 @@ it.effect(
 					anchor,
 					destination,
 					occupancy,
-				).problem,
+				).problem?.message,
 			).toContain("must travel with its tree");
 			expect(
-				previewFarmGroupMove(members, anchor, destination, occupancy).problem,
+				previewFarmGroupMove(members, anchor, destination, occupancy).problem
+					?.message,
 			).toBeUndefined();
 			const blocked = previewFarmGroupMove(members, anchor, destination, {
 				...occupancy,
@@ -790,7 +792,8 @@ it.effect(
 			// Moving by one tile reuses the group's own footprints. A blocker on
 			// the far edge of a giant crop still invalidates the whole operation.
 			expect(
-				previewFarmGroupMove(members, anchor, destination, occupancy).problem,
+				previewFarmGroupMove(members, anchor, destination, occupancy).problem
+					?.message,
 			).toBeUndefined();
 			const blocked = previewFarmGroupMove(members, anchor, destination, {
 				...occupancy,
@@ -1058,7 +1061,7 @@ it.effect(
 				"copy",
 			);
 			expect([...blocked.blockedTiles]).toEqual(["1,1"]);
-			expect(blocked.problem).toContain("Sprinklers are blocked");
+			expect(blocked.problem?.message).toContain("Sprinklers are blocked");
 
 			const session = yield* makeFarmHistory(document);
 			const before = yield* session.snapshot;
@@ -1367,7 +1370,7 @@ it("rejects an oversized furniture footprint without expanding it", () => {
 				{ blocked: [], incomplete: false },
 				undefined,
 				operation,
-			).problem,
+			).problem?.message,
 		).toContain("must fit on the farm");
 });
 
@@ -1418,7 +1421,7 @@ it("keeps a stationary fruit sapling clear of new transfer destinations", () => 
 				occupancy,
 				undefined,
 				operation,
-			).problem,
+			).problem?.message,
 		).toContain("too close");
 		expect(
 			previewFarmGroupMove(
@@ -1428,12 +1431,13 @@ it("keeps a stationary fruit sapling clear of new transfer destinations", () => 
 				occupancy,
 				undefined,
 				operation,
-			).problem,
+			).problem?.message,
 		).toBeUndefined();
 	}
 	const object = members.filter(({ kind }) => kind === "object");
 	expect(
-		previewFarmGroupMove(object, anchor, { x: 7, y: 7 }, occupancy).problem,
+		previewFarmGroupMove(object, anchor, { x: 7, y: 7 }, occupancy).problem
+			?.message,
 	).toContain("needs clear ground");
 });
 
@@ -1462,11 +1466,12 @@ it("applies mature wild-tree spacing to records that stay after a transfer", () 
 				occupancy,
 				undefined,
 				operation,
-			).problem,
+			).problem?.message,
 		).toContain("mature wild tree");
 	// The old trunk is gone during Move and still present during Copy.
 	expect(
-		previewFarmGroupMove(members, anchor, { x: 3, y: 2 }, occupancy).problem,
+		previewFarmGroupMove(members, anchor, { x: 3, y: 2 }, occupancy).problem
+			?.message,
 	).toBeUndefined();
 	expect(
 		previewFarmGroupMove(
@@ -1476,6 +1481,6 @@ it("applies mature wild-tree spacing to records that stay after a transfer", () 
 			occupancy,
 			undefined,
 			"copy",
-		).problem,
+		).problem?.message,
 	).toContain("mature wild tree");
 });

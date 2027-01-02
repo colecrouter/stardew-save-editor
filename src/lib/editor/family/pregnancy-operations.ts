@@ -13,6 +13,13 @@ import { inspectPregnancy } from "./pregnancy-data.ts";
 /** An unsupported marriage or malformed date is an expected edit rejection. */
 export class PregnancyInvalid extends Data.TaggedError("PregnancyInvalid")<{
 	readonly message: string;
+	readonly problem:
+		| "request"
+		| "marriage"
+		| "farmer"
+		| "date"
+		| "changed"
+		| "year";
 }> {}
 const changeSchema = Schema.Struct({
 	farmerId: Schema.String,
@@ -40,6 +47,7 @@ export const setPregnancy = Effect.fn("Relationships.setPregnancy")(function* (
 	);
 	if (Result.isFailure(decoded))
 		return yield* new PregnancyInvalid({
+			problem: "request",
 			message:
 				"Choose a valid pregnancy change and a positive whole number of days.",
 		});
@@ -57,6 +65,7 @@ export const setPregnancy = Effect.fn("Relationships.setPregnancy")(function* (
 		view.targetKey !== request.targetKey
 	)
 		return yield* new PregnancyInvalid({
+			problem: view.problem ?? "changed",
 			message:
 				view.reason ??
 				"The saved marriage changed. Choose the current couple again.",
@@ -73,6 +82,7 @@ export const setPregnancy = Effect.fn("Relationships.setPregnancy")(function* (
 		const season = SEASONS[Math.floor((absolute % 112) / 28)];
 		if (year > MAX_YEAR || !(season !== undefined))
 			return yield* new PregnancyInvalid({
+				problem: "year",
 				message: `The due date must remain within year ${MAX_YEAR}.`,
 			});
 		if (view.expecting && view.daysUntilBirth === days) return;
@@ -94,9 +104,15 @@ export const setPregnancy = Effect.fn("Relationships.setPregnancy")(function* (
 	}
 	yield* recordAnnotatedOperation(draft.replace(snapshot)).pipe(
 		withReviewMetadata({
+			description: {
+				kind: "pregnancy-edit",
+				villager: view.kind === "villager",
+				...(view.spouse === undefined ? {} : { spouse: view.spouse }),
+				expecting: request.expecting,
+			},
 			label: request.expecting
-				? `Set ${view.spouse} baby due date`
-				: `End pregnancy with ${view.spouse}`,
+				? `Set ${view.spouse ?? "Other farmer"} baby due date`
+				: `End pregnancy with ${view.spouse ?? "Other farmer"}`,
 			emphasis: "standalone",
 			tags: [
 				"relationships",

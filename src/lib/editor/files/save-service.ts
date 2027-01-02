@@ -13,23 +13,6 @@ export class SaveReadError extends Data.TaggedError("SaveReadError")<{
 	stage: "decompress" | "xml" | "shape" | "version" | "worker";
 	cause: unknown;
 }> {}
-// Import errors describe the recovery action without printing parser internals or
-// uploaded data. Unsupported inputs remain retryable in the same file picker.
-export function describeImportError(error: SaveReadError): string {
-	switch (error.stage) {
-		case "worker":
-			return "The save could not be processed. Please try opening it again.";
-		case "version":
-			return "This editor supports Stardew Valley 1.6 saves.";
-		case "shape":
-			return "Choose the main farm save file, not SaveGameInfo. This file is missing required save data.";
-		case "xml":
-			return "This file could not be read as a Stardew Valley save. Choose another file.";
-		case "decompress":
-			return "This file is incomplete or could not be decompressed. Choose another copy of your save.";
-	}
-}
-
 export class SaveWriteError extends Data.TaggedError("SaveWriteError")<{
 	cause: unknown;
 }> {}

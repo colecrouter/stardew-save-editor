@@ -1,5 +1,9 @@
 import { readEquipmentSlot } from "../inventory/equipment.ts";
 import { inventoryContainers } from "../inventory/inventory-containers.ts";
+import {
+	type InventoryPosition,
+	reviewOwner,
+} from "../inventory/inventory-review.ts";
 import { isSavedItem, type SavedItem } from "../inventory/inventory-values.ts";
 import {
 	type InventoryView,
@@ -32,7 +36,12 @@ interface ItemRef {
 	readonly id: string;
 	readonly name: string;
 }
+// Keep catalog and location facts alongside the technical report strings.
+// Neither item handles nor already-formatted English labels are translation keys.
 interface ItemChangeBase {
+	readonly displayNameFormat?: string | undefined;
+	readonly descriptionKey?: string | undefined;
+	readonly position: ReviewPosition;
 	readonly subject: string;
 	readonly item: ItemRef;
 	readonly label: string;
@@ -55,6 +64,7 @@ export type InventoryReviewChange =
 	  })
 	| (ItemChangeBase & {
 			readonly _tag: "ItemMoved";
+			readonly origin: ReviewPosition;
 			readonly before: string;
 			readonly after: string;
 	  });
@@ -175,7 +185,11 @@ function fieldChange(
 	}
 }
 
+export type ReviewPosition = InventoryPosition & { readonly backpack: boolean };
 interface ObservedItem {
+	displayNameFormat?: string | undefined;
+	position: ReviewPosition;
+	descriptionKey?: string | undefined;
 	id: string;
 	name: string;
 	location: string;
@@ -218,6 +232,8 @@ function observe(
 		if (!owner.supported) continue;
 		const rawOwner = containers.get(owner.ownerId);
 		if (!rawOwner) continue;
+		// Reuse one immutable owner description for all occupied slots.
+		const ownerLabel = reviewOwner(rawOwner);
 		const title =
 			owner.kind === "chest" ? owner.name : `${owner.name} · Backpack`;
 		for (const slot of owner.slots) {
@@ -226,6 +242,13 @@ function observe(
 			result.push({
 				id: slot.entityId,
 				name: slot.name,
+				displayNameFormat: slot.displayNameFormat,
+				descriptionKey: slot.descriptionKey,
+				position: {
+					owner: ownerLabel,
+					slot: slot.slot,
+					backpack: owner.kind !== "chest",
+				},
 				location: `${title} · Slot ${slot.slot + 1}`,
 				locationKey: JSON.stringify([owner.ownerId, slot.slot]),
 				quantity: slot.quantity,
@@ -241,6 +264,9 @@ function observe(
 			result.push({
 				id: equipment.entityId,
 				name: equipment.name,
+				displayNameFormat: equipment.displayNameFormat,
+				descriptionKey: equipment.descriptionKey,
+				position: { owner: owner.name, slot: equipment.key, backpack: false },
 				location: `${owner.name} · ${equipment.label}`,
 				locationKey: JSON.stringify([owner.ownerId, equipment.key]),
 				quantity: equipment.quantity,
@@ -340,6 +366,9 @@ export function projectInventoryReview(
 			continue;
 		const base = {
 			item: { id, name: item.name },
+			displayNameFormat: item.displayNameFormat,
+			descriptionKey: item.descriptionKey,
+			position: item.position,
 			subject: item.name,
 			label: item.name,
 		};
@@ -364,6 +393,7 @@ export function projectInventoryReview(
 			changes.push({
 				...base,
 				_tag: "ItemMoved",
+				origin: old.position,
 				before: old.location,
 				after: current.location,
 			});

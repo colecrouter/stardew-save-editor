@@ -10,6 +10,7 @@ import {
 	type SavedObject,
 	sharedChestEndpointProblem,
 } from "./placement.ts";
+import { issue } from "./problems.ts";
 import type { TransferPolicy } from "./transfer-policies.ts";
 
 type Farm = Parameters<typeof readFarmOccupancy>[0];
@@ -211,9 +212,7 @@ function placedObjectPolicy(
 				y: key.Y,
 				width: 1,
 				height: 1,
-				moveReason: moveable
-					? undefined
-					: "This object needs its current location or has unsupported saved data.",
+				moveReason: moveable ? undefined : issue("objectTransfer"),
 			};
 		},
 		apply,

@@ -9,7 +9,9 @@
 
 	// Each step hands off to the normal editor section so it uses the same
 	// validation, farmer selection, and history as an ordinary edit.
-	const steps = [
+	// Translate the visible instructions in place. Route IDs also key the
+	// session checklist and must remain stable across language changes.
+	const steps = $derived([
 		{
 			section: "calendar",
 			label: "Date and weather",
@@ -50,7 +52,7 @@
 			label: "Review changes",
 			detail: "Check the pending edits, then use Export save.",
 		},
-	];
+	]);
 </script>
 
 <h1>Rebuild lost progress</h1>
@@ -86,6 +88,7 @@
 					{step.label}
 				</EditorPanelLink>
 
+				<!-- @wc-context: Recovery guide step completed -->
 				<StudyCheckbox
 					label="Done"
 					aria-label={`Mark ${step.label} done`}

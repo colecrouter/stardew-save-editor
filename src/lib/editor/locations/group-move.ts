@@ -4,10 +4,10 @@ import type { T_Microsoft_Xna_Framework_Rectangle as Rectangle } from "../../../
 import { inventoryContainers } from "../inventory/inventory-containers.ts";
 import type { InventoryIdentityState } from "../inventory/inventory-transition.ts";
 import type { SaveDocument } from "../session/domain.ts";
-import { MutationError } from "../session/mutation-error.ts";
 import { buildingDestinationTiles } from "./building-move.ts";
 import { flooringOccupancy } from "./flooring.ts";
 import type { MapTile } from "./interaction.ts";
+import { mapEdit } from "./map-review.ts";
 import type { FarmMapRules } from "./map-rules.ts";
 import type { LocationMap } from "./map.ts";
 import { isFarmTapper } from "./object-transfer.ts";
@@ -24,6 +24,15 @@ import {
 	isYoungFruitTree,
 	readFarmOccupancy,
 } from "./placement.ts";
+import {
+	growthProblem,
+	issue,
+	locationError,
+	type LocationProblem,
+	memberSubject,
+	namedProblem,
+	problemIndex,
+} from "./problems.ts";
 import {
 	isVanillaFruitTree,
 	isVanillaGiantCrop,
@@ -70,7 +79,7 @@ export interface FarmMoveMember extends MapTile {
 	readonly width: number;
 	readonly height: number;
 	readonly doors?: readonly MapTile[] | undefined;
-	readonly moveReason?: string | undefined;
+	readonly moveReason?: LocationProblem | undefined;
 	readonly allowsFlooring?: boolean;
 	readonly bareSoil?: boolean;
 	readonly grass?: boolean;
@@ -163,9 +172,7 @@ function groundMoveMember(
 		...(grass ? { grass: true } : {}),
 		...(giant ? { giantCrop: true } : {}),
 		copyable: supported,
-		moveReason: supported
-			? undefined
-			: "This terrain has unsupported saved data.",
+		moveReason: supported ? undefined : issue("terrainData"),
 	};
 }
 
@@ -220,9 +227,7 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 				width: 1,
 				height: 1,
 				copyable: supported,
-				moveReason: supported
-					? undefined
-					: "This soil has unsupported saved data.",
+				moveReason: supported ? undefined : issue("soilData"),
 			});
 			continue;
 		}
@@ -256,9 +261,7 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 				width: 1,
 				height: 1,
 				copyable: supported,
-				moveReason: supported
-					? undefined
-					: "This tree has unsupported saved data or attachments.",
+				moveReason: supported ? undefined : issue("treeData"),
 				...(fruit
 					? {
 							fruitTree: isYoungFruitTree(value)
@@ -318,9 +321,7 @@ export function readFarmMoveMembers(farm: Farm): FarmMoveMember[] {
 					item.$type !== "StardewValley.Objects.BedFurniture" &&
 					hasIndependentOwnedState(item),
 				moveReason:
-					(item.modData?.length ?? 0) > 0
-						? "This furniture has custom saved data."
-						: undefined,
+					(item.modData?.length ?? 0) > 0 ? issue("furnitureData") : undefined,
 			});
 	}
 	return members;
@@ -376,10 +377,14 @@ export function summarizeFarmGroupSelection(
 			return [];
 		}),
 	);
-	const staying = new Map<string, number>();
-	for (const marker of terrain)
-		if (!travellingTerrain.has(marker.id) && touches(marker))
-			staying.set(marker.label, (staying.get(marker.label) ?? 0) + 1);
+	// Retain the marker for localization. A label alone loses details
+	// such as a cosmetic plant sharing the grass sprite.
+	const staying = new Map<string, { marker: TerrainMarker; count: number }>();
+	for (const marker of terrain) {
+		if (travellingTerrain.has(marker.id) || !touches(marker)) continue;
+		const key = marker.label;
+		staying.set(key, { marker, count: (staying.get(key)?.count ?? 0) + 1 });
+	}
 
 	const selectedIds = new Set(
 		selected.map(({ kind, index }) => `${kind}:${index}`),
@@ -387,12 +392,12 @@ export function summarizeFarmGroupSelection(
 	function operationSummary(operation: FarmGroupOperation) {
 		// An unsupported member blocks the entire operation. List each distinct
 		// reason once so a large selection does not repeat the same explanation.
-		const problems = new Set<string>();
-		if (occupancyIncomplete)
-			problems.add("Some saved records have unknown footprints.");
+		const problems = new Set<LocationProblem>();
+		const distinct = problemIndex();
+		if (occupancyIncomplete) problems.add(distinct(issue("recordFootprints")));
 		for (const member of selected) {
 			const problem = farmGroupMemberProblem(member, operation, selectedIds);
-			if (problem !== undefined) problems.add(problem);
+			if (problem !== undefined) problems.add(distinct(problem));
 		}
 		// Distinguish an empty selection from a selected group that policy blocks.
 		const status =
@@ -473,14 +478,22 @@ function farmGroupMemberProblem(
 	member: FarmMoveMember,
 	operation: FarmGroupOperation,
 	ids: ReadonlySet<string>,
-) {
+): LocationProblem | undefined {
 	if (member.moveReason !== undefined)
-		return `${member.name}: ${member.moveReason}`;
+		return namedProblem(memberSubject(member), member.moveReason);
 	if (operation === "copy" && member.copyable !== true)
-		return `${member.name} is not supported by Copy.`;
+		return {
+			kind: "unsupportedCopy",
+			subject: memberSubject(member),
+			message: `${member.name} is not supported by Copy.`,
+		};
 	const companion = member.companion;
 	if (companion && !ids.has(`${companion.kind}:${companion.index}`))
-		return `${member.name} must travel with its ${companion.kind === "tree" ? "tree" : "tapper"}.`;
+		return {
+			kind: companion.kind === "tree" ? "needsTree" : "needsTapper",
+			subject: memberSubject(member),
+			message: `${member.name} must travel with its ${companion.kind === "tree" ? "tree" : "tapper"}.`,
+		};
 	return undefined;
 }
 
@@ -501,9 +514,9 @@ export function previewFarmGroupMove(
 	if (
 		![anchor.x, anchor.y, destination.x, destination.y].every(Number.isInteger)
 	)
-		return { problem: "Choose a valid destination tile.", blockedTiles };
+		return { problem: issue("invalidDestination"), blockedTiles };
 	if (anchor.x === destination.x && anchor.y === destination.y)
-		return { problem: "Choose a different destination.", blockedTiles };
+		return { problem: issue("sameDestination"), blockedTiles };
 	const sourceProblem = farmGroupSourceProblem(members, operation);
 	if (sourceProblem !== undefined)
 		return { problem: sourceProblem, blockedTiles };
@@ -557,8 +570,8 @@ export function previewFarmGroupMove(
 	>();
 	// Destination decorations use tile coordinates rather than member IDs.
 	// If two records land on a blocked tile, both get the same red overlay.
-	let firstProblem: string | undefined;
-	function markBlocked(key: string, reason: string) {
+	let firstProblem: LocationProblem | undefined;
+	function markBlocked(key: string, reason: LocationProblem) {
 		blockedTiles.add(key);
 		firstProblem ??= reason;
 	}
@@ -570,6 +583,7 @@ export function previewFarmGroupMove(
 	for (const cell of cells) {
 		const { x, y, door, member } = cell;
 		const key = `${x},${y}`;
+		const subject = memberSubject(member, door);
 		const label = door ? `${member.name} door approach` : member.name;
 		if (
 			cell.outside ||
@@ -580,7 +594,11 @@ export function previewFarmGroupMove(
 			x >= (map?.width ?? 110) ||
 			y >= (map?.height ?? 110)
 		) {
-			markBlocked(key, `${label} must fit on the farm.`);
+			markBlocked(key, {
+				kind: "bounds",
+				subject,
+				message: `${label} must fit on the farm.`,
+			});
 			continue;
 		}
 		const buildingTile = member.kind === "building" && !door;
@@ -610,13 +628,24 @@ export function previewFarmGroupMove(
 			(!farmMapAllowsPlacement(map, cell, placementMask) ||
 				vegetationMask?.has(y * map.width + x) === true)
 		)
-			markBlocked(key, `${label} at (${x}, ${y}) is blocked by the farm map.`);
+			markBlocked(key, {
+				kind: "map",
+				subject,
+				x,
+				y,
+				message: `${label} at (${x}, ${y}) is blocked by the farm map.`,
+			});
 		if (
 			map &&
 			member.sprinkler === true &&
 			!farmMapAllowsSprinkler(map, { x, y })
 		)
-			markBlocked(key, `Sprinklers are blocked at (${x}, ${y}).`);
+			markBlocked(key, {
+				kind: "sprinkler",
+				x,
+				y,
+				message: `Sprinklers are blocked at (${x}, ${y}).`,
+			});
 		const floor = member.kind === "flooring";
 		const savedAtTile = occupancyAt(cell);
 		const problem = farmOccupancyProblem(
@@ -626,12 +655,17 @@ export function previewFarmGroupMove(
 				!terrainBlocksFloor &&
 				(!buildingTile || member.allowsFlooring === true),
 		);
-		if (problem !== undefined) markBlocked(key, `${label}: ${problem}`);
+		if (problem !== undefined) markBlocked(key, namedProblem(subject, problem));
 		// Translation preserves the spacing within a group. Check for new
 		// neighbors that stay in place, including the sources left by Copy.
 		if (matureTrunks && member.matureWildTree === true) {
 			const spacing = matureWildTreeSpacingProblem(matureTrunks, cell);
-			if (spacing !== undefined) markBlocked(key, `${label}: ${spacing}.`);
+			if (spacing !== undefined)
+				markBlocked(key, {
+					kind: "matureSpacing",
+					subject,
+					message: `${label}: ${spacing.message}.`,
+				});
 		}
 
 		// Open door approaches may share paths or another approach. Buildings
@@ -672,7 +706,13 @@ export function previewFarmGroupMove(
 					(!door && prior.door) ||
 					(blocksFloor && prior.floor)
 		)
-			markBlocked(key, `${label} overlaps the moving group at (${x}, ${y}).`);
+			markBlocked(key, {
+				kind: "overlap",
+				subject,
+				x,
+				y,
+				message: `${label} overlaps the moving group at (${x}, ${y}).`,
+			});
 		claimed.set(key, {
 			solid: solid ?? prior.solid,
 			paired: prior.paired || sharesTile,
@@ -719,8 +759,13 @@ export function previewFarmGroupMove(
 				markBlocked(
 					`${x},${y}`,
 					member.fruitTree === "young"
-						? `Fruit tree at (${x}, ${y}) needs clear ground around it to grow.`
-						: `Fruit tree at (${x}, ${y}) is too close to another tree.`,
+						? growthProblem(x, y)
+						: {
+								kind: "treeNeighbor",
+								x,
+								y,
+								message: `Fruit tree at (${x}, ${y}) is too close to another tree.`,
+							},
 				);
 		}
 	}
@@ -756,9 +801,7 @@ export function applyFarmGroupEdit(
 		action.sources.length === 0 ||
 		!map
 	)
-		return Result.fail(
-			new MutationError("No supported farm records in the selection."),
-		);
+		return Result.fail(locationError(issue("noRecords")));
 	// Resolve the requested records against the current save before checking
 	// the destination. Matching coordinates catch stale anchors, and consuming
 	// each lookup entry prevents the same source from being applied twice.
@@ -773,9 +816,7 @@ export function applyFarmGroupEdit(
 		const key = `${source.kind}:${source.index}`;
 		const member = available.get(key);
 		if (!member || member.x !== source.x || member.y !== source.y)
-			return Result.fail(
-				new MutationError("A selected record is no longer available."),
-			);
+			return Result.fail(locationError(issue("recordGone")));
 		available.delete(key);
 		members.push(member);
 	}
@@ -788,7 +829,7 @@ export function applyFarmGroupEdit(
 		map,
 		copying ? "copy" : "move",
 	);
-	if (problem !== undefined) return Result.fail(new MutationError(problem));
+	if (problem !== undefined) return Result.fail(locationError(problem));
 
 	// Validate before writing. Moves keep indexes and Copy appends independent
 	// records, preserving the source indexes and storage identities.
@@ -915,6 +956,7 @@ export function applyFarmGroupEdit(
 	}
 	return Result.succeed({
 		label: `${copying ? "Copy" : "Move"} ${members.length} farm ${members.length === 1 ? "record" : "records"}`,
+		description: mapEdit(copying ? "copy" : "move", members.length),
 		review: "standalone" as const,
 		inventory,
 	});

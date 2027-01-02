@@ -1,6 +1,7 @@
 import { farmAsset } from "./assets.ts";
 import { farmMapArtResource } from "./farm-map-art.ts";
 import { farmMapRulesResource } from "./farm-map-rules.ts";
+import { MapLoadError } from "./map-load-error.ts";
 import type { FarmMap, FarmMapRules } from "./map-rules.ts";
 
 /** Rendered map artwork paired with the authoritative layout rules. */
@@ -42,13 +43,17 @@ export async function loadFarmMap(
 	// The exporter validates the scenery. Check that its tile bounds match
 	// the collision masks before drawing or loading any PNGs.
 	if (width !== rules.width || height !== rules.height || tileSize !== 16)
-		throw new Error("The published map does not match this farm preview.");
+		throw new MapLoadError(
+			"layout",
+			"The published map does not match this farm preview.",
+		);
 
 	const canvas = window.document.createElement("canvas");
 	canvas.width = width * tileSize;
 	canvas.height = height * tileSize;
 	const context = canvas.getContext("2d");
-	if (!context) throw new Error("Map drawing is unavailable.");
+	if (!context)
+		throw new MapLoadError("drawing", "Map drawing is unavailable.");
 
 	// Give the batch its own cancellation so a failed sheet cancels sibling
 	// requests without cancelling the caller's selection or masking the error.
@@ -68,7 +73,11 @@ export async function loadFarmMap(
 					signal: batch.signal,
 				});
 				if (!sheetFile.ok)
-					throw new Error(`Map asset unavailable: ${filename}.`);
+					throw new MapLoadError(
+						"asset",
+						`Map asset unavailable: ${filename}.`,
+						filename,
+					);
 				const image = await createImageBitmap(await sheetFile.blob());
 
 				// Bitmap decoding cannot be cancelled. Close late results
@@ -90,7 +99,10 @@ export async function loadFarmMap(
 				// Refuse an inconsistent module rather than drawing a different tile.
 				const image = set && images.get(set.filename);
 				if (!set || !image || !Number.isInteger(gid))
-					throw new Error("The map contains an unsupported tile.");
+					throw new MapLoadError(
+						"tile",
+						"The map contains an unsupported tile.",
+					);
 				const tile = gid - set.first;
 				context.drawImage(
 					image,

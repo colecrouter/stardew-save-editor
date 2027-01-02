@@ -119,9 +119,33 @@ need its runtime data. Keep checks that compare complete exported tables in the
 exporter. Gift guidance uses `tests/fixtures/gifttastes.json`, and the asset
 dump validates every recommendation against its exported item metadata keys.
 
+For localized game text, register the family and its owner once in
+`localizedInputs` in `tools/resource-inputs.mts`. Provide a matching
+`<family>-<language>.json` export and synthetic fixture for every editor language.
+For overlays, set `overlay: true` and omit the English file. The source data
+already contains English. Complete tables must agree on keys across languages.
+The resource class derives a lazy `import()` from its reactive language reference
+under `$catalogs`. Vite imports exports and fixtures directly. Extra game
+languages can produce lazy chunks without appearing in the editor picker.
+
 Resource declarations in `src/types` describe the JSON shape. In TypeScript,
 derive resource types from those declarations and keep decoded or UI types with
 their consumers.
+
+Use `ResourceRequest` for lazy imports and decoded indexes. When an Effect
+command also needs the data, use `CommandResource` with a domain error mapper.
+Its `.load` effect reads the same `.promise` as the UI at execution time, so a
+retry can start fresh after a failed import. Cache immutable game data across
+saves. Keep the selected language and mutable save state out of that cache.
+
+Only use `.required` inside synchronous code whose caller has already awaited
+the request. For tables needed by every editor snapshot, that boundary is
+`prepareProjectionResources` at file open. For localized labels, instantiate each
+owner once per context and expose its derived promise on `Resources`
+in `src/lib/editor/resources.svelte.ts`. Capture `const resources = getResources()`
+during component initialization and read the promise reactively, for example
+`const names = $derived(await resources.itemNames)`. Keep the owner reference
+so language switches select a new promise without remounting the editor.
 
 Use the shared resource promise even when the UI can skip a loading indicator.
 For optional details such as icons, await the resource in the smallest part of
@@ -504,5 +528,6 @@ commands; unmount consumers before releasing their registry.
 ## Game assets
 
 The game export contains catalogs under `generated` and textures under
-`static/assets`. Keep those export files out of Git. The checked-in
+`static/assets`. Kit uses a private directory with links to the exported textures
+and checkout images. Keep those export files out of Git. The checked-in
 `generated/save-format` directory holds the separately generated save codec.

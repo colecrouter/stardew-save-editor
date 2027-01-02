@@ -18,6 +18,7 @@ import {
 	type CharacterDetailsView,
 	readCharacterDetails,
 } from "./character-details.ts";
+import type { CharacterIssue } from "./character-issues.ts";
 
 // Preserve existing operation consumers while presentation imports the pure data.
 export {
@@ -30,6 +31,9 @@ export {
 /** Requested edits validate separately from imported baselines, which may be custom. */
 export class CharacterInvalid extends Data.TaggedError("CharacterInvalid")<{
 	readonly message: string;
+	readonly issue: CharacterIssue | "claimed";
+	readonly spent?: number;
+	readonly minimum?: number;
 }> {}
 const skill = Schema.Literals([
 	"farming",
@@ -84,6 +88,7 @@ export function decodeCharacterChange(
 	return Result.isFailure(result)
 		? Result.fail(
 				new CharacterInvalid({
+					issue: "settings",
 					message:
 						formatter(result.failure.issue).issues[0]?.message ??
 						"Choose valid character settings.",
@@ -117,19 +122,19 @@ export interface SkillView {
 	xp?: number;
 	level?: number;
 	supported: boolean;
-	reason?: string;
+	reason?: string | undefined;
 }
 export interface CharacterView {
 	details: CharacterDetailsView;
 	farmerId: string;
 	name: string;
 	supported: boolean;
-	reason?: string;
+	reason?: string | undefined;
 	skills: SkillView[];
 	professions: {
 		supported: boolean;
 		values: readonly number[];
-		reason?: string;
+		reason?: string | undefined;
 	};
 	mastery: {
 		supported: boolean;
@@ -137,7 +142,7 @@ export interface CharacterView {
 		level?: number;
 		minXp: number;
 		spent: number;
-		reason?: string;
+		reason?: string | undefined;
 	};
 }
 function readProfessionList(farmer: Farmer) {
@@ -277,6 +282,7 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 	const farmer = matches[0];
 	if (matches.length !== 1 || !farmer)
 		return yield* new CharacterInvalid({
+			issue: "owner",
 			message: "Choose a farmer with an unambiguous saved identifier.",
 		});
 	let label: string;
@@ -286,6 +292,7 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 		);
 		if (!definition)
 			return yield* new CharacterInvalid({
+				issue: "chooseSkill",
 				message: "Choose a supported skill.",
 			});
 		const container = farmer.experiencePoints;
@@ -295,6 +302,7 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 			: undefined;
 		if (!Array.isArray(values) || !uint(previous))
 			return yield* new CharacterInvalid({
+				issue: "experience",
 				message: "This skill's saved experience cannot be edited safely.",
 			});
 		// Choosing the current derived level keeps progress within that level. An
@@ -311,6 +319,7 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 				: skillXpForLevel[request.value];
 		if (xp === undefined)
 			return yield* new CharacterInvalid({
+				issue: "chooseLevel",
 				message: "Choose a level from 0 to 10.",
 			});
 		values[definition.index] = xp;
@@ -322,6 +331,7 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 		const list = readProfessionList(farmer);
 		if (!list.supported)
 			return yield* new CharacterInvalid({
+				issue: "professions",
 				message: "This farmer's saved professions cannot be edited safely.",
 			});
 		if (list.values.includes(request.profession) === request.enabled) return;
@@ -329,6 +339,7 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 		const definition = professionDefinitions[request.profession];
 		if (!definition)
 			return yield* new CharacterInvalid({
+				issue: "chooseProfession",
 				message: "Choose a supported profession.",
 			});
 		if (request.enabled) {
@@ -357,10 +368,14 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 		const mastery = readMastery(farmer);
 		if (!mastery.supported)
 			return yield* new CharacterInvalid({
+				issue: "unsafe",
 				message: "This farmer's mastery stats cannot be edited safely.",
 			});
 		if (request.value < mastery.minXp)
 			return yield* new CharacterInvalid({
+				issue: "claimed",
+				spent: mastery.spent,
+				minimum: mastery.minXp,
 				message: `${mastery.spent} claimed masteries require at least ${mastery.minXp} Mastery XP.`,
 			});
 		if (request.value === mastery.xp) return;
@@ -369,6 +384,7 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 		const stats = farmer.stats;
 		if (stats === undefined)
 			return yield* new CharacterInvalid({
+				issue: "noStats",
 				message: "This farmer's mastery stats are unavailable.",
 			});
 		const entries = [...dictionary.entries];
@@ -378,6 +394,7 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 			const entry = entries[current.index];
 			if (!record(entry))
 				return yield* new CharacterInvalid({
+					issue: "malformed",
 					message: "This mastery stat is malformed.",
 				});
 			entry.value = request.value;
@@ -393,6 +410,18 @@ export const setCharacter = Effect.fn("Character.set")(function* (
 	}
 	yield* recordAnnotatedOperation(transaction.replace(snapshot)).pipe(
 		withReviewMetadata({
+			// Save the requested skill or profession rather than its derived side effects.
+			description: {
+				kind: "character-edit",
+				field:
+					request.kind === "profession"
+						? `profession:${request.profession}`
+						: request.kind === "mastery-xp"
+							? "mastery-xp"
+							: `${request.kind === "skill-xp" ? "xp" : "level"}:${request.skill}`,
+				value: request.kind === "profession" ? request.enabled : request.value,
+				...(typeof farmer.name === "string" ? { farmer: farmer.name } : {}),
+			},
 			label,
 			emphasis: "standalone",
 			tags: [

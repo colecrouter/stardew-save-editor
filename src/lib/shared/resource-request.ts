@@ -4,11 +4,11 @@ export class ResourceRequest<T> {
 	#request: Promise<T> | undefined;
 	#value: T | undefined;
 
-	constructor(private readonly load: () => Promise<T>) {}
+	constructor(private readonly fetch: () => Promise<T>) {}
 
 	get promise(): Promise<T> {
 		if (this.#request) return this.#request;
-		const request = this.load().then(
+		const request = this.fetch().then(
 			(value) => {
 				// An earlier request may finish after the UI has explicitly retried.
 				if (this.#request === request) this.#value = value;
@@ -24,6 +24,14 @@ export class ResourceRequest<T> {
 	}
 
 	get ready() {
+		return this.#value;
+	}
+
+	// Synchronous projections may read required tables after their owning
+	// boundary has awaited them. Never substitute an empty table for a missed load.
+	get required(): T {
+		if (this.#value === undefined)
+			throw new Error("Resource accessed before preparation");
 		return this.#value;
 	}
 

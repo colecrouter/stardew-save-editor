@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
+	import ResourceView from "$lib/ui/kit/ResourceView.svelte";
+
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import ColorField from "../fields/ColorField.svelte";
 	import SelectField from "../fields/SelectField.svelte";
@@ -50,7 +52,10 @@
 			</aside>
 
 			<div class="dresser">
-				<section aria-label="Identity">
+				<section
+					class="identity"
+					aria-label="Identity"
+				>
 					<h2>Identity</h2>
 
 					<div class="field-grid">
@@ -75,21 +80,25 @@
 					<div class="field-grid">
 						<!-- Identity and colors bind to the save while the style
 						     controls wait for their picker ranges. -->
-						{#await farmerAppearanceResource.promise}
-							<p role="status">Loading style options…</p>
-						{:then catalog}
-							{#each domain.numbers(catalog) as field (field.key)}
-								<StepperField {field} />
-							{/each}
-						{:catch}
-							<StudyAlert
-								tone="danger"
-								live="assertive"
-								compact
-							>
-								<p>Style options could not be loaded.</p>
-							</StudyAlert>
-						{/await}
+						<ResourceView request={farmerAppearanceResource.promise}>
+							{#snippet loading()}
+								<p role="status">Loading style options…</p>
+							{/snippet}
+							{#snippet ready(catalog)}
+								{#each domain.numbers(catalog) as field (field.key)}
+									<StepperField {field} />
+								{/each}
+							{/snippet}
+							{#snippet rejected()}
+								<StudyAlert
+									tone="danger"
+									live="assertive"
+									compact
+								>
+									<p>Style options could not be loaded.</p>
+								</StudyAlert>
+							{/snippet}
+						</ResourceView>
 					</div>
 				</section>
 
@@ -156,7 +165,7 @@
 	.dresser .style-controls .field-grid {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	section[aria-label="Identity"] .field-grid {
+	.identity .field-grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 	section:first-child {
@@ -194,7 +203,7 @@
 		}
 	}
 	@media (max-width: 1000px) {
-		section[aria-label="Identity"] .field-grid {
+		.identity .field-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 		.dresser {
@@ -237,7 +246,7 @@
 		}
 	}
 	@media (max-width: 380px) {
-		section[aria-label="Identity"] .field-grid {
+		.identity .field-grid {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.field-grid,

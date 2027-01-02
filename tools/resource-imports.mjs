@@ -1,7 +1,7 @@
 // Keep the restriction at module boundaries, including re-exports and literal
 // dynamic imports. Oxlint's native restricted-import rule skips template literals.
 
-import { resourceInputs } from "./resource-inputs.mts";
+import { localizedInputs, resourceInputs } from "./resource-inputs.mts";
 
 /**
  * Oxlint passes import and export nodes through the ESLint-compatible plugin API.
@@ -10,7 +10,7 @@ import { resourceInputs } from "./resource-inputs.mts";
  *   create(context: {
  *     filename: string,
  *     report(diagnostic: { node: import("estree").Node, message: string }): void
- *   }): Record<string, (node: { source?: import("estree").Node | null }) => void>
+ *   }): Record<string, (node: { source?: import("estree").Node | null, arguments?: import("estree").Node[] }) => void>
  * }}
  */
 const generatedInputs = {
@@ -19,14 +19,13 @@ const generatedInputs = {
 
 		/** @param {import("estree").Node | null | undefined} source */
 		function check(source) {
-			// Computed specifiers cannot be resolved here. Literal templates have
-			// the same meaning as quoted paths and must follow the same policy.
+			// Treat the dynamic language segment as a wildcard so each catalog
+			// family stays restricted to its owner, including template imports.
 			const specifier =
 				source?.type === "Literal" && typeof source.value === "string"
 					? source.value
-					: source?.type === "TemplateLiteral" &&
-						  source.expressions.length === 0
-						? source.quasis[0]?.value.cooked
+					: source?.type === "TemplateLiteral"
+						? source.quasis.map((part) => part.value.cooked).join("*")
 						: undefined;
 			const path = specifier?.split(/[?#]/, 1)[0];
 			if (path === undefined || !source) return;
@@ -36,13 +35,26 @@ const generatedInputs = {
 					path,
 				)?.[1];
 			const resource = /^\$resources\/([^/]+)$/.exec(path)?.[1];
+			// A localized owner may glob its own family only. Broader globs
+			// would pull unrelated catalogs into its dependency graph.
+			const family = /^\$catalogs\/([^/]+)-\*\.json$/.exec(path)?.[1];
 			const owner =
-				resource === undefined
-					? undefined
-					: resourceInputs.get(resource)?.owner;
+				family !== undefined
+					? localizedInputs.get(family)?.owner
+					: resource === undefined
+						? undefined
+						: resourceInputs.get(resource)?.owner;
+			const localizedFile = backingFile?.replace(/-[a-z]+$/, "");
 			// CLI linting and editor integrations can report absolute paths or
 			// paths relative to the workspace. Both identify the same owner.
-			if (backingFile !== undefined && resourceInputs.has(backingFile)) {
+			if (
+				(path.startsWith("$catalogs/") && owner === undefined) ||
+				(backingFile !== undefined &&
+					(resourceInputs.has(backingFile) ||
+						localizedInputs.has(backingFile) ||
+						(localizedFile !== undefined &&
+							localizedInputs.has(localizedFile))))
+			) {
 				context.report({
 					node: source,
 					message:
@@ -65,6 +77,8 @@ const generatedInputs = {
 			ExportNamedDeclaration: (node) => check(node.source),
 			ExportAllDeclaration: (node) => check(node.source),
 			ImportExpression: (node) => check(node.source),
+			'CallExpression[callee.object.type="MetaProperty"][callee.property.name="glob"]':
+				(node) => check(node.arguments?.[0]),
 		};
 	},
 };

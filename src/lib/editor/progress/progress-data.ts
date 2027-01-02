@@ -6,7 +6,10 @@ import {
 	type SaveDocument,
 } from "../session/domain.ts";
 import { isKnownLocation } from "../session/saved-types.ts";
-import { extraAchievementDiagnostics } from "./achievement-diagnostics.ts";
+import {
+	type AchievementEvidence,
+	extraAchievementDiagnostics,
+} from "./achievement-diagnostics.ts";
 import { collectionsCatalog } from "./collection-catalog.ts";
 import {
 	type ProgressCollectionsFarmer,
@@ -32,6 +35,7 @@ function requireProgressValue<T>(value: T | undefined): T {
 // Optional presentation members may be omitted or explicitly unavailable.
 // These transient projections do not encode presence of serialized save fields.
 export interface ProgressRequirement {
+	concealed?: true;
 	// Collection IDs distinguish same-name objects; named rules use their name.
 	id?: string | undefined;
 	name: string;
@@ -41,6 +45,7 @@ export interface ProgressRequirement {
 	learned?: boolean | undefined;
 }
 export interface ProgressCategory {
+	concealed?: true;
 	id: string;
 	label: string;
 	weight: number;
@@ -64,7 +69,7 @@ export interface ProgressAchievement {
 	recorded?: boolean | undefined;
 	value?: number | undefined;
 	target?: number | undefined;
-	evidence?: string | undefined;
+	evidence?: AchievementEvidence | undefined;
 	status: "Requirements satisfied" | "In progress" | "Unable to determine";
 }
 export interface ProgressFarmer extends ProgressCollectionsFarmer {
@@ -175,11 +180,14 @@ function collections(farmer: Farmer) {
 		10,
 		collectionsCatalog.fish.map((item) => {
 			const saved = entry(farmer.fishCaught, `(O)${item.id}`);
-			return requirement(
-				item.name,
-				saved.readable ? Number(saved.present) : undefined,
-				1,
-			);
+			return {
+				id: item.id,
+				...requirement(
+					item.name,
+					saved.readable ? Number(saved.present) : undefined,
+					1,
+				),
+			};
 		}),
 	);
 	return [shipping, fishing];
@@ -304,7 +312,7 @@ function stardrops(document: SaveDocument, farmer: Farmer) {
 			if (chest.readable && chest.value === true) value = 1;
 			else if (!chest.readable) value = undefined;
 		}
-		return requirement(name, value, 1);
+		return { id: key, ...requirement(name, value, 1) };
 	});
 	const result = category(
 		"stardrops",

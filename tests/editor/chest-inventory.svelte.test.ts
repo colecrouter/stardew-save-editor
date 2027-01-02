@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import { readChests } from "../../src/lib/editor/inventory/inventory-views.ts";
+import { activeLanguage } from "../../src/lib/i18n/language.svelte.ts";
 import { requireInstance, requireRecord } from "../helpers/assertions.ts";
 import { backpackFixture } from "../helpers/fixtures/inventory.ts";
 import { createCatalogItem } from "../helpers/item-catalog.ts";
@@ -94,6 +95,7 @@ describe("placed chest inventory controls", () => {
 	it("edits and drags between a chest and backpack while selection follows Undo", async () => {
 		const opened = await openTestEditor(chestFixture());
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			expect(
 				page.getByRole("region", { name: "Host's backpack" }),
@@ -180,6 +182,7 @@ describe("placed chest inventory controls", () => {
 	it("finds chests by location and reuses the catalog/removal inspector for virtual slots", async () => {
 		const opened = await openTestEditor(chestFixture());
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		try {
 			await fireEvent.input(
 				page.getByRole("searchbox", { name: "Find a chest" }),
@@ -259,6 +262,7 @@ describe("placed chest inventory controls", () => {
 					? { onlyOwnerId: townChest.ownerId }
 					: {}),
 			});
+			await page.findAllByRole("button", { name: /^Slot \d+:/ });
 			try {
 				// The map’s scoped panel shows one owner and omits batch controls.
 				const globalStorage = entry === "Storage";
@@ -311,6 +315,7 @@ describe("placed chest inventory controls", () => {
 	it("keeps Storage search focus and locks its write controls during a move", async () => {
 		const opened = await openTestEditor(chestFixture());
 		const page = render(StorageHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		const commands = opened.model.commands;
 		const move = commands.moveInventoryItem.bind(commands);
 		const release = Promise.withResolvers<void>();
@@ -357,6 +362,7 @@ describe("placed chest inventory controls", () => {
 	it("scrolls held touch drags at the viewport edge and cancels the frame without writes", async () => {
 		const opened = await openTestEditor(chestFixture());
 		const page = render(BackpackHarness, { model: opened.model });
+		await page.findAllByRole("button", { name: /^Slot \d+:/ });
 		let frame: FrameRequestCallback | undefined;
 		const schedule = vi
 			.spyOn(window, "requestAnimationFrame")
@@ -423,3 +429,38 @@ describe("placed chest inventory controls", () => {
 });
 
 installSyntheticPointerCapture();
+
+it("finds a built-in fridge by its translated name and retains the saved location", async () => {
+	const document = backpackFixture();
+	const game = requireRecord(document.SaveGame);
+	game["locations"] = [
+		{
+			$type: "StardewValley.Locations.FarmHouse",
+			name: "FarmHouse",
+			fridge: { $type: "StardewValley.Objects.Chest", items: [] },
+		},
+	];
+	const opened = await openTestEditor(document);
+	const page = render(BackpackHarness, { model: opened.model });
+	await page.findAllByRole("button", { name: /^Slot \d+:/ });
+	try {
+		await activeLanguage.activate("fr");
+		const search = requireInstance(
+			await page.findByRole("searchbox", { name: "Rechercher un coffre" }),
+			HTMLInputElement,
+		);
+		await fireEvent.input(search, { target: { value: "réfrigérateur" } });
+		const fridge = page.getByRole("option", {
+			name: "Maison de ferme - Réfrigérateur",
+		});
+		await activeLanguage.activate("en");
+		expect(
+			await page.findByRole("option", { name: "Farmhouse - Fridge" }),
+		).toBe(fridge);
+		expect(search.value).toBe("réfrigérateur");
+	} finally {
+		await activeLanguage.activate("en");
+		page.unmount();
+		await opened.close();
+	}
+});

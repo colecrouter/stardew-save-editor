@@ -2,7 +2,6 @@
 	import { Effect, Result } from "effect";
 	import { onDestroy, onMount } from "svelte";
 
-	import { activeLanguage } from "../../i18n/language.svelte.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import ConfirmAction from "../workspace/ConfirmAction.svelte";
@@ -148,21 +147,16 @@
 						<div class="metadata">
 							{#if backup.lastModified !== undefined}
 								<span>
-									File modified {new Date(backup.lastModified).toLocaleString(
-										activeLanguage.current,
-									)}
+									File modified {new Date(backup.lastModified).toLocaleString()}
 								</span>
 							{/if}
 
 							{#if backup.size !== undefined}
 								<span>
-									{(backup.size / 1024 / 1024).toLocaleString(
-										activeLanguage.current,
-										{
-											minimumFractionDigits: 2,
-											maximumFractionDigits: 2,
-										},
-									)} MB
+									{(backup.size / 1024 / 1024).toLocaleString(undefined, {
+										minimumFractionDigits: 2,
+										maximumFractionDigits: 2,
+									})} MB
 								</span>
 							{/if}
 						</div>

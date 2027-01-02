@@ -40,7 +40,7 @@ const generatedInputs = {
 			const family = /^\$catalogs\/([^/]+)-\*\.json$/.exec(path)?.[1];
 			const owner =
 				family !== undefined
-					? localizedInputs.get(family)
+					? localizedInputs.get(family)?.owner
 					: resource === undefined
 						? undefined
 						: resourceInputs.get(resource)?.owner;

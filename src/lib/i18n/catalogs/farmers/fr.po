@@ -80,7 +80,7 @@ msgstr "Temps de jeu"
 msgid "Lifetime earnings"
 msgstr "Gains totaux"
 
-#. 0: farmer.moneyEarned.toLocaleString(activeLanguage.current)
+#. 0: farmer.moneyEarned.toLocaleString()
 #: src/lib/editor/farmers/FarmerRosterPanel.svelte
 msgid "{0}g"
 msgstr "{0} po"

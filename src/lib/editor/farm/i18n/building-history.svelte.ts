@@ -1,4 +1,3 @@
-import { activeLanguage } from "../../../i18n/language.svelte.ts";
 import type { Resources } from "../../resources.svelte.ts";
 import type {
 	EntityReviewChange,
@@ -58,7 +57,7 @@ export function buildingHistory(
 				case "friendship":
 					return `Set friendship with ${name} to ${change.value}`;
 				case "daysOwned":
-					return `Set days owned for ${name} to ${change.value.toLocaleString(activeLanguage.current)}`;
+					return `Set days owned for ${name} to ${change.value.toLocaleString()}`;
 				case "gender":
 					return `Set gender of ${name} to ${genderLabel(change.value)}`;
 				case "happiness":
@@ -125,8 +124,7 @@ export function buildingRow(
 	function format(value: ReviewValue) {
 		if (value === null) return "—";
 		if (typeof value === "boolean") return value ? labels.yes : labels.no;
-		if (typeof value === "number")
-			return value.toLocaleString(activeLanguage.current);
+		if (typeof value === "number") return value.toLocaleString();
 		if (row?.kind === "building" && row.field === "name")
 			return buildingName(value);
 		if (row?.field === "gender") return genderLabel(value);

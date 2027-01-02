@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { activeLanguage } from "$lib/i18n/language.svelte.ts";
-
 	import { POINTS_PER_HEART } from "./relationship-operations.ts";
 
 	interface Props {
@@ -18,7 +16,7 @@
 	class="hearts"
 	role="img"
 	aria-label={present && points !== undefined
-		? `${Math.min(maxHearts, Math.max(0, points / POINTS_PER_HEART)).toLocaleString(activeLanguage.current, { maximumFractionDigits: 2 })} of ${maxHearts} hearts; ${points.toLocaleString(activeLanguage.current)} points`
+		? `${Math.min(maxHearts, Math.max(0, points / POINTS_PER_HEART)).toLocaleString(undefined, { maximumFractionDigits: 2 })} of ${maxHearts} hearts; ${points.toLocaleString()} points`
 		: present
 			? "Friendship unavailable"
 			: "No saved friendship"}

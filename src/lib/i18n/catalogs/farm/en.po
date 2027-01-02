@@ -198,7 +198,7 @@ msgstr "Loading animal types…"
 msgid "Animal types could not be loaded."
 msgstr "Animal types could not be loaded."
 
-#. 0: cost.gold.toLocaleString(resources.language)
+#. 0: cost.gold.toLocaleString()
 #: src/lib/editor/farm/BuildingDetails.svelte
 msgid "{0}g"
 msgstr "{0}g"
@@ -514,7 +514,7 @@ msgstr "Rename {0} to {1}"
 msgid "Set friendship with {0} to {1}"
 msgstr "Set friendship with {0} to {1}"
 
-#. 0: name; 1: change.value.toLocaleString(activeLanguage.current)
+#. 0: name; 1: change.value.toLocaleString()
 #: src/lib/editor/farm/i18n/building-history.svelte.ts
 msgid "Set days owned for {0} to {1}"
 msgstr "Set days owned for {0} to {1}"

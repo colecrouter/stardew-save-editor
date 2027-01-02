@@ -1,4 +1,3 @@
-import { activeLanguage } from "../../../i18n/language.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -25,9 +24,7 @@ export function characterTitle() {
 function display(value: ReviewValue) {
 	if (value === null) return "—";
 	if (typeof value === "boolean") return value ? labels.yes : labels.no;
-	return typeof value === "number"
-		? value.toLocaleString(activeLanguage.current)
-		: value;
+	return typeof value === "number" ? value.toLocaleString() : value;
 }
 export function characterHistory({ field, value, farmer }: CharacterReview) {
 	if (field === "house-cancel") return fieldLabel(field);

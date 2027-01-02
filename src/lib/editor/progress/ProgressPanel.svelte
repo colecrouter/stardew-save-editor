@@ -165,7 +165,7 @@
 	// Round downward so a near-complete score cannot display as 100%. Bounds
 	// remain distinct when uncertainty exists even if their formatted text matches.
 	const percent = (value: number) =>
-		(Math.floor(value * 100) / 100).toLocaleString(resources.language, {
+		(Math.floor(value * 100) / 100).toLocaleString(undefined, {
 			maximumFractionDigits: 2,
 		});
 </script>
@@ -677,7 +677,7 @@
 							]}
 						>
 							{award.value !== undefined && award.target !== undefined
-								? `${Math.min(award.value, award.target).toLocaleString(resources.language)} / ${award.target.toLocaleString(resources.language)} — `
+								? `${Math.min(award.value, award.target).toLocaleString()} / ${award.target.toLocaleString()} — `
 								: ""}{awardStatus(award.status)}
 						</p>
 

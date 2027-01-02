@@ -1,8 +1,41 @@
-// Every supported locale needs each family. Keep these separate from
-// single-file aliases so Vite can discover the selected files by glob.
-export const localizedInputs = new Map([
-	["item-names", "src/lib/editor/inventory/item-names.svelte.ts"],
-	["item-descriptions", "src/lib/editor/inventory/item-descriptions.svelte.ts"],
+// Full catalogs include English. Translation overlays reuse the existing
+// source fields in the game definitions and saves for English.
+export const localizedInputs = new Map<
+	string,
+	{ owner: string; overlay?: boolean }
+>([
+	["item-names", { owner: "src/lib/editor/inventory/item-names.svelte.ts" }],
+	[
+		"item-descriptions",
+		{ owner: "src/lib/editor/inventory/item-descriptions.svelte.ts" },
+	],
+	[
+		"location-names",
+		{ owner: "src/lib/editor/locations/location-names.svelte.ts" },
+	],
+	[
+		"achievement-text",
+		{
+			owner: "src/lib/editor/progress/achievement-text.svelte.ts",
+			overlay: true,
+		},
+	],
+	[
+		"bundle-names",
+		{ owner: "src/lib/editor/community/bundle-names.svelte.ts", overlay: true },
+	],
+	[
+		"quest-text",
+		{ owner: "src/lib/editor/quests/game-text.svelte.ts", overlay: true },
+	],
+	[
+		"qi-text",
+		{ owner: "src/lib/editor/quests/game-text.svelte.ts", overlay: true },
+	],
+	[
+		"building-text",
+		{ owner: "src/lib/editor/farm/building-text.svelte.ts", overlay: true },
+	],
 ]);
 
 // Each migrated JSON input has one runtime owner. Names match the resource
@@ -13,29 +46,10 @@ type ResourceInput = readonly [
 	{
 		readonly owner: string;
 		readonly fixture: true | string;
-		readonly optional?: boolean;
 	},
 ];
 
 const inputs: ResourceInput[] = [
-	// The older game bundle only has English progress and saved bundle text.
-	// A missing French table must leave those fallbacks usable.
-	[
-		"achievement-text-fr",
-		{
-			owner: "src/lib/editor/progress/achievement-text.ts",
-			fixture: true,
-			optional: true,
-		},
-	],
-	[
-		"bundle-names-fr",
-		{
-			owner: "src/lib/editor/community/i18n/labels.svelte.ts",
-			fixture: true,
-			optional: true,
-		},
-	],
 	[
 		"buildings",
 		{ owner: "src/lib/editor/farm/animalBuildingData.ts", fixture: true },
@@ -51,23 +65,6 @@ const inputs: ResourceInput[] = [
 	[
 		"floor-swatches",
 		{ owner: "src/lib/editor/locations/flooring.ts", fixture: true },
-	],
-	// Older exports omit these labels. Unknown locations keep their saved IDs.
-	[
-		"location-names-en",
-		{
-			owner: "src/lib/editor/locations/location-names.ts",
-			fixture: true,
-			optional: true,
-		},
-	],
-	[
-		"location-names-fr",
-		{
-			owner: "src/lib/editor/locations/location-names.ts",
-			fixture: true,
-			optional: true,
-		},
 	],
 	[
 		"location-weather",
@@ -165,31 +162,6 @@ const inputs: ResourceInput[] = [
 		{
 			owner: "src/lib/editor/quests/qi-order-templates.ts",
 			fixture: true,
-		},
-	],
-	// Older resources retain the original English quest definitions.
-	[
-		"quest-text-fr",
-		{
-			owner: "src/lib/editor/quests/game-text.ts",
-			fixture: true,
-			optional: true,
-		},
-	],
-	[
-		"qi-text-fr",
-		{
-			owner: "src/lib/editor/quests/game-text.ts",
-			fixture: true,
-			optional: true,
-		},
-	],
-	[
-		"building-text-fr",
-		{
-			owner: "src/lib/editor/farm/i18n/game-text.svelte.ts",
-			fixture: true,
-			optional: true,
 		},
 	],
 	["quests", { owner: "src/lib/editor/quests/story-quests.ts", fixture: true }],

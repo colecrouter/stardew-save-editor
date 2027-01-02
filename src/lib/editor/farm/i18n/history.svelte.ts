@@ -1,4 +1,3 @@
-import { activeLanguage } from "../../../i18n/language.svelte.ts";
 import type {
 	EntityReviewChange,
 	FieldReviewChange,
@@ -25,7 +24,7 @@ export function farmTitle() {
 
 // Keep the original display unit and enough precision for fractional margins.
 function percent(value: number) {
-	return value.toLocaleString(activeLanguage.current, {
+	return value.toLocaleString(undefined, {
 		maximumSignificantDigits: 15,
 	});
 }

@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { sentrySvelteKit } from "@sentry/sveltekit/vite";
@@ -87,10 +86,7 @@ const editorConfig = (
 							`$resources/${name}`,
 							useFixtures
 								? `./tests/fixtures/${input.fixture === true ? `${name}.json` : input.fixture}`
-								: input.optional === true &&
-									  !existsSync(join(resources.generated, `${name}.json`))
-									? "./config/empty-item-text.json"
-									: join(resources.generated, `${name}.json`),
+								: join(resources.generated, `${name}.json`),
 						]),
 					),
 				},

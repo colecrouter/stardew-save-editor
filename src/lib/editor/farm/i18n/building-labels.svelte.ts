@@ -1,7 +1,6 @@
-import type { EditorLocale } from "$lib/i18n/languages.ts";
-
 import type { UnplacedItem } from "../animal-buildings.ts";
 import type { AnimalView, BuildingView } from "../building-data.ts";
+import type { BuildingText } from "../building-text.svelte.ts";
 import { buildingTextFor } from "./game-text.svelte.ts";
 
 // Field keys and game gender values remain stable across language changes.
@@ -61,16 +60,14 @@ export function residentName(
 	}
 }
 
-export const buildingLabels = {
-	async forLanguage(language: EditorLocale) {
-		const text = await buildingTextFor(language);
-		return {
-			...text,
-			buildingLabel: (row: Pick<BuildingView, "name" | "nameMissing">) =>
-				buildingLabel(row, text.buildingName),
-		};
-	},
-};
+export function makeBuildingLabels(catalog: BuildingText | undefined) {
+	const text = buildingTextFor(catalog);
+	return {
+		...text,
+		buildingLabel: (row: Pick<BuildingView, "name" | "nameMissing">) =>
+			buildingLabel(row, text.buildingName),
+	};
+}
 export function buildingLabel(
 	row: Pick<BuildingView, "name" | "nameMissing">,
 	name: (key: string) => string,

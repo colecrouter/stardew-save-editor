@@ -1,6 +1,6 @@
 import { SEASONS } from "../../calendar/calendar.ts";
 import { formatDate } from "../../calendar/i18n/calendar.svelte.ts";
-import type { QiText } from "../game-text.ts";
+import type { QiText } from "../game-text.svelte.ts";
 import { type QiIssue, QiOrderInvalid } from "../qi-order-operations.ts";
 
 const messages = $derived({

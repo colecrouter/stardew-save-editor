@@ -3,7 +3,7 @@ import {
 	type DomainEditPort,
 } from "../fields/field-binding.ts";
 import type { ImmutableView } from "../session/immutable-view.ts";
-import type { QiText } from "./game-text.ts";
+import type { QiText } from "./game-text.svelte.ts";
 import {
 	qiDescription,
 	qiError,

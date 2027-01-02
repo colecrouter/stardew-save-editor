@@ -26,10 +26,13 @@ duplicating the catalog.
 
 ## Localized game resources
 
-Keep imports in the registered resource owner. Use `localizedNames` for an
-English table with per-key overrides and `localizedTable` for optional
-copy when the original label already exists in the save or domain data.
-Both share requests through `src/lib/i18n/resources.svelte.ts`.
+Give each resource a class in a `.svelte.ts` module. Derive its lazy import
+from the reactive language reference supplied by the layout's `Resources`.
+Register game exports in `localizedInputs` in `tools/resource-inputs.mts`.
+Complete tables load only the selected language. Mark an export as an overlay
+when English already exists in the save or domain data. Resolve an empty
+lookup for English in that case. Keep browser date and number preferences
+independent of the selected translation.
 
 Expose the table as a lazy derived promise on the layout's `Resources` instance.
 Capture `const resources = getResources()` during component initialization.

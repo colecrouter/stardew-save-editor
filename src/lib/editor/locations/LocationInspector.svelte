@@ -1431,7 +1431,7 @@
 		).length;
 		const obstacles = count - floors - objects;
 		// Join only categories affected by this edit using the editor language.
-		const summary = new Intl.ListFormat(resources.language).format(
+		const summary = resources.removalList.format(
 			[
 				obstacles
 					? obstacles === 1

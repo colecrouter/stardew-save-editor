@@ -27,6 +27,7 @@
 		],
 	} as const;
 
+	const bundles = $derived(await resources.bundleNames);
 	const names = $derived(await resources.inventoryNames);
 	const materials = $derived(await resources.materials);
 	const catalog = $derived(await resources.itemDescriptions);
@@ -34,6 +35,7 @@
 
 <output
 	data-shared={resources === parent &&
+		resources.bundleNames === parent.bundleNames &&
 		resources.itemNames === parent.itemNames &&
 		resources.itemDescriptions === parent.itemDescriptions}
 	>{catalog.get("Object\t388\tWood")}</output
@@ -41,6 +43,8 @@
 
 <span>{names.items["Object\t388\tWood"]}</span>
 <span>{names.places["Beach"]}</span>
+
+<span>{bundles["Spring Foraging"] ?? "Spring Foraging"}</span>
 
 <span>Palette: {materials.get("Wood")}</span>
 

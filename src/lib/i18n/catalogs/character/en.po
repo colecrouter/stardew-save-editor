@@ -120,7 +120,7 @@ msgstr "Level {0} / 5"
 msgid "Mastery XP is earned after every skill reaches level 10. Claims are made in the Mastery Cave."
 msgstr "Mastery XP is earned after every skill reaches level 10. Claims are made in the Mastery Cave."
 
-#. 0: character.mastery.minXp.toLocaleString(activeLanguage.current)
+#. 0: character.mastery.minXp.toLocaleString()
 #: src/lib/editor/character/CharacterProgression.svelte
 msgid "Keep at least {0} XP for existing claims."
 msgstr "Keep at least {0} XP for existing claims."
@@ -129,7 +129,7 @@ msgstr "Keep at least {0} XP for existing claims."
 msgid "No mastery claims recorded."
 msgstr "No mastery claims recorded."
 
-#. 0: character.mastery.spent; 1: character.mastery.minXp ? `Keep at least ${character.mastery.minXp.toLocaleString(activeLanguage.current)} XP for existing claims.` \\: "No mastery claims recorded."
+#. 0: character.mastery.spent; 1: character.mastery.minXp ? `Keep at least ${character.mastery.minXp.toLocaleString()} XP for existing claims.` \\: "No mastery claims recorded."
 #: src/lib/editor/character/CharacterProgression.svelte
 msgid "{0} claimed. {1}"
 msgstr "{0} claimed. {1}"

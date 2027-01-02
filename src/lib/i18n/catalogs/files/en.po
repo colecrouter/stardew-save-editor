@@ -66,12 +66,12 @@ msgstr "Unreadable backup"
 msgid "{0} backup"
 msgstr "{0} backup"
 
-#. 0: new Date(backup.lastModified).toLocaleString( activeLanguage.current, )
+#. 0: new Date(backup.lastModified).toLocaleString()
 #: src/lib/editor/files/BackupPanel.svelte
 msgid "File modified {0}"
 msgstr "File modified {0}"
 
-#. 0: (backup.size / 1024 / 1024).toLocaleString( activeLanguage.current, { minimumFractionDigits\\: 2, maximumFractionDigits\\: 2, }, )
+#. 0: (backup.size / 1024 / 1024).toLocaleString(undefined, { minimumFractionDigits\\: 2, maximumFractionDigits\\: 2, })
 #: src/lib/editor/files/BackupPanel.svelte
 msgid "{0} MB"
 msgstr "{0} MB"

@@ -1,12 +1,11 @@
-import type { EditorLocale } from "$lib/i18n/languages.ts";
-
-import { questSources, questText } from "../game-text.ts";
+import type { QuestText } from "../game-text.svelte.ts";
 import type { QuestReference } from "../quest-data.ts";
 import {
 	QuestInvalid,
 	type QuestIssue,
 	type questIssues,
 } from "../quest-operations.ts";
+import type { QuestDefinitions } from "../story-quests.ts";
 
 const issues = $derived({
 	farmer: "Choose a farmer with an unambiguous saved identifier.",
@@ -49,42 +48,39 @@ export interface JournalTitle {
 	readonly unknown?: boolean;
 }
 // Match original and translated fields against one language snapshot.
-export const questLabels = {
-	async forLanguage(language: EditorLocale) {
-		const [sources, translated] = await Promise.all([
-			questSources.forLanguage(language),
-			questText.forLanguage(language),
-		]);
-		// A mod may replace just one field of a vanilla quest. Translate only
-		// unchanged game text and keep generated objectives and custom names intact.
-		function questCopy(
-			id: string | null | undefined,
-			field: "title" | "description" | "objective" | "rewardDescription",
-			saved: string,
-		) {
-			if (
-				id == null ||
-				id === "" ||
-				saved === "" ||
-				sources[id]?.[field] !== saved
+export function makeQuestLabels(
+	sources: QuestDefinitions,
+	translated: QuestText,
+) {
+	// A mod may replace just one field of a vanilla quest. Translate only
+	// unchanged game text and keep generated objectives and custom names intact.
+	function questCopy(
+		id: string | null | undefined,
+		field: "title" | "description" | "objective" | "rewardDescription",
+		saved: string,
+	) {
+		if (
+			id == null ||
+			id === "" ||
+			saved === "" ||
+			sources.get(id)?.[field] !== saved
+		)
+			return saved;
+		const text = translated[id]?.[field];
+		return text === undefined || text === "" ? saved : text;
+	}
+	function journalName(row: JournalTitle) {
+		if (row.untitled)
+			return row.unknown === true ? missing.unknown : missing.untitled;
+		return questCopy(row.id, "title", row.title);
+	}
+	function followUps(refs: readonly QuestReference[]) {
+		return refs
+			.map(({ id, title }) =>
+				title === undefined ? `Quest #${id}` : questCopy(id, "title", title),
 			)
-				return saved;
-			const text = translated[id]?.[field];
-			return text === undefined || text === "" ? saved : text;
-		}
-		function journalName(row: JournalTitle) {
-			if (row.untitled)
-				return row.unknown === true ? missing.unknown : missing.untitled;
-			return questCopy(row.id, "title", row.title);
-		}
-		function followUps(refs: readonly QuestReference[]) {
-			return refs
-				.map(({ id, title }) =>
-					title === undefined ? `Quest #${id}` : questCopy(id, "title", title),
-				)
-				.join(", ");
-		}
+			.join(", ");
+	}
 
-		return { questCopy, journalName, followUps };
-	},
-};
+	return { questCopy, journalName, followUps };
+}

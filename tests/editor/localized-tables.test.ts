@@ -1,48 +1,31 @@
 import { expect, it, vi } from "vitest";
 
-import { localizedNames, localizedTable } from "$lib/i18n/resources.svelte.ts";
-import { ResourceRequest } from "$lib/shared/resource-request.ts";
+import { BundleNames } from "$lib/editor/community/bundle-names.svelte.ts";
+import { LocationNames } from "$lib/editor/locations/location-names.svelte.ts";
+import { AchievementText } from "$lib/editor/progress/achievement-text.svelte.ts";
 
-it("shares pending translations without changing a separate language request", async () => {
-	const pending = Promise.withResolvers<string>();
-	const load = vi.fn<() => Promise<string>>(() => pending.promise);
-	const table = localizedTable({ fr: load }, "source");
-	expect(load).not.toHaveBeenCalled();
-	const first = table.forLanguage("fr");
-	const second = table.forLanguage("fr");
-	expect(load).toHaveBeenCalledTimes(1);
-	const english = table.forLanguage("en");
-	pending.resolve("traduit");
-	expect(await Promise.all([first, second, english])).toEqual([
-		"traduit",
-		"traduit",
-		"source",
-	]);
-	expect(await table.forLanguage("fr")).toBe("traduit");
-	expect(load).toHaveBeenCalledTimes(1);
+vi.mock("$catalogs/location-names-fr.json", () => {
+	throw new Error("offline");
 });
 
-it("retries a missing name table without downloading its English base again", async () => {
-	type Names = Readonly<Record<string, string>>;
-	const english = vi
-		.fn<() => Promise<Names>>()
-		.mockResolvedValue({ Beach: "Beach", BusStop: "Bus Stop" });
-	const french = vi
-		.fn<() => Promise<Names>>()
-		.mockRejectedValueOnce(new Error("offline"))
-		.mockResolvedValue({ Beach: "Plage" });
-	const names = localizedNames(
-		new ResourceRequest(english),
-		new ResourceRequest(french),
+it("keeps an unavailable location catalog separate from English", async () => {
+	expect(await new LocationNames({ current: "fr" }).promise).toEqual({});
+	expect(await new LocationNames({ current: "en" }).promise).toHaveProperty(
+		"Beach",
+		"Pelican Beach",
 	);
-	expect(await names.forLanguage("fr")).toEqual({
-		Beach: "Beach",
-		BusStop: "Bus Stop",
-	});
-	expect(await names.forLanguage("fr")).toEqual({
-		Beach: "Plage",
-		BusStop: "Bus Stop",
-	});
-	expect(english).toHaveBeenCalledTimes(1);
-	expect(french).toHaveBeenCalledTimes(2);
+});
+
+it("loads French overlays and leaves English source fields alone", async () => {
+	const french = new BundleNames({ current: "fr" });
+	const pending = french.promise;
+	expect(await new BundleNames({ current: "en" }).promise).toEqual({});
+	expect(await pending).toHaveProperty(
+		"Spring Foraging",
+		"Cueillette de printemps",
+	);
+	expect(await new AchievementText({ current: "fr" }).promise).toHaveProperty(
+		"0.name",
+		"Débutant",
+	);
 });

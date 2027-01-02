@@ -66,12 +66,12 @@ msgstr "Copie illisible"
 msgid "{0} backup"
 msgstr "Copie de {0}"
 
-#. 0: new Date(backup.lastModified).toLocaleString( activeLanguage.current, )
+#. 0: new Date(backup.lastModified).toLocaleString()
 #: src/lib/editor/files/BackupPanel.svelte
 msgid "File modified {0}"
 msgstr "Fichier modifié le {0}"
 
-#. 0: (backup.size / 1024 / 1024).toLocaleString( activeLanguage.current, { minimumFractionDigits\\: 2, maximumFractionDigits\\: 2, }, )
+#. 0: (backup.size / 1024 / 1024).toLocaleString(undefined, { minimumFractionDigits\\: 2, maximumFractionDigits\\: 2, })
 #: src/lib/editor/files/BackupPanel.svelte
 msgid "{0} MB"
 msgstr "{0} Mo"

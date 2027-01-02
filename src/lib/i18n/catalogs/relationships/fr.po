@@ -29,7 +29,7 @@ msgstr "Cadeaux préférés :"
 msgid "Universal loves:"
 msgstr "Cadeaux universellement adorés :"
 
-#. 0: Math.min(maxHearts, Math.max(0, points / POINTS_PER_HEART)).toLocaleString(activeLanguage.current, { maximumFractionDigits\\: 2 }); 1: maxHearts; 2: points.toLocaleString(activeLanguage.current)
+#. 0: Math.min(maxHearts, Math.max(0, points / POINTS_PER_HEART)).toLocaleString(undefined, { maximumFractionDigits\\: 2 }); 1: maxHearts; 2: points.toLocaleString()
 #: src/lib/editor/relationships/RelationshipHearts.svelte
 msgid "{0} of {1} hearts; {2} points"
 msgstr "Cœurs : {0} sur {1}. Points : {2}"

@@ -1,6 +1,6 @@
 // Wiki venues are editorial labels, not save IDs. Use a game key only where
 // it names the same place. Several homes and individual rooms share a map,
-// and an older game resource bundle may lack the table entirely.
+// and a failed download can leave the game labels unavailable.
 const venues: readonly [venue: string, french: string, gameId?: string][] = [
 	["Alex's House", "Maison d’Alex"],
 	["Backwoods", "Forêt inexploitée", "Backwoods"],
@@ -53,3 +53,12 @@ export function frenchEventVenues(
 		]),
 	);
 }
+
+// These four character names differ in the French event summaries.
+// Keep the wiki's original keys for group identity and portrait assets.
+export const frenchCharacters = new Map([
+	["Dwarf", "Nain"],
+	["Leo", "Léo"],
+	["Robin", "Robine"],
+	["Wizard", "Sorcier"],
+]);

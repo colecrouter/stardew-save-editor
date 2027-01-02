@@ -18,6 +18,12 @@ it("updates mounted names and descriptions from its own resource context", async
 
 	// A switch and a return to the cached catalog preserve the same DOM node.
 	language.set("fr");
+	expect(
+		await within(view.container).findByText("Cueillette de printemps"),
+	).toBeTruthy();
+	expect(
+		await within(other.container).findByText("Spring Foraging"),
+	).toBeTruthy();
 	expect(await within(view.container).findByText("Palette: Bois")).toBeTruthy();
 	expect(
 		await within(other.container).findByText("Palette: Wood"),

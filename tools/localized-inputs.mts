@@ -10,10 +10,11 @@ export function catalogDirectory(
 	source: string,
 	locales: readonly string[] = languages,
 ) {
-	for (const family of localizedInputs.keys()) {
+	for (const [family, input] of localizedInputs) {
 		// The first supported catalog defines the identities for this family.
 		let reference: Set<string> | undefined;
 		for (const locale of locales) {
+			if (input.overlay === true && locale === "en") continue;
 			const filename = `${family}-${locale}.json`;
 			const path = join(source, filename);
 			if (statSync(path, { throwIfNoEntry: false })?.isFile() !== true)
@@ -29,11 +30,12 @@ export function catalogDirectory(
 				table === null ||
 				Array.isArray(table) ||
 				Object.keys(table).length === 0 ||
-				Object.values(table).some(
-					(value: unknown) => typeof value !== "string" || value.trim() === "",
-				)
+				!validEntries(family, table)
 			)
-				throw new Error(`Invalid localized item catalog: ${path}`);
+				throw new Error(`Invalid localized catalog: ${path}`);
+			// Translation overlays can omit unchanged text and source-only fields.
+			if (input.overlay === true) continue;
+
 			// Report both directions so a renamed key cannot pass a count check.
 			const keys = new Set(Object.keys(table));
 			const baseline = reference;
@@ -48,4 +50,47 @@ export function catalogDirectory(
 		}
 	}
 	return resolve(source);
+}
+
+// The dynamic import is untyped at runtime. Check the shapes used by the
+// label projections before a malformed export can reach the editor.
+function record(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function validEntries(family: string, table: object) {
+	const text = (value: unknown) =>
+		typeof value === "string" && value.trim() !== "";
+	if (family === "building-text")
+		return (
+			record(table) &&
+			["buildings", "animals", "descriptions"].every((key) => {
+				const group = table[key];
+				return record(group) && Object.values(group).every(text);
+			})
+		);
+	return Object.values(table).every((entry: unknown) => {
+		switch (family) {
+			case "achievement-text":
+				return (
+					record(entry) && text(entry["name"]) && text(entry["description"])
+				);
+			case "quest-text":
+				return (
+					record(entry) &&
+					text(entry["title"]) &&
+					typeof entry["description"] === "string" &&
+					Object.values(entry).every((value) => typeof value === "string")
+				);
+			case "qi-text":
+				return (
+					record(entry) &&
+					text(entry["name"]) &&
+					typeof entry["description"] === "string" &&
+					Array.isArray(entry["objectives"]) &&
+					entry["objectives"].every((v: unknown) => typeof v === "string")
+				);
+			default:
+				return text(entry);
+		}
+	});
 }

@@ -400,8 +400,8 @@ msgstr "Statut indisponible"
 msgid "{0} project complete"
 msgstr "Projet « {0} » terminé"
 
-#. 0: project.price?.toLocaleString(activeLanguage.current)
-#. 0: (1000000).toLocaleString(activeLanguage.current)
+#. 0: project.price?.toLocaleString()
+#. 0: (1000000).toLocaleString()
 #: src/lib/editor/community/JojaProjectBoard.svelte
 #: src/lib/editor/community/JojaProjectBoard.svelte
 msgid "{0} g"
@@ -722,7 +722,7 @@ msgstr "{0} × {1}"
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
-#. 0: amount.toLocaleString(activeLanguage.current)
+#. 0: amount.toLocaleString()
 #: src/lib/editor/community/i18n/labels.svelte.ts
 msgid "{0}g"
 msgstr "{0} po"

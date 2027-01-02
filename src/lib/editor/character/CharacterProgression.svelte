@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { useAtomValue } from "effect-atom-svelte";
 
-	import { activeLanguage } from "../../i18n/language.svelte.ts";
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import CheckboxField from "../fields/CheckboxField.svelte";
 	import NumberField from "../fields/NumberField.svelte";
@@ -139,7 +138,7 @@
 
 					<p class="hint">
 						{character.mastery.spent} claimed. {character.mastery.minXp
-							? `Keep at least ${character.mastery.minXp.toLocaleString(activeLanguage.current)} XP for existing claims.`
+							? `Keep at least ${character.mastery.minXp.toLocaleString()} XP for existing claims.`
 							: "No mastery claims recorded."}
 					</p>
 				{:else}

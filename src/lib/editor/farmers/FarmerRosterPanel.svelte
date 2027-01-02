@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { Result } from "effect";
 
-	import { activeLanguage } from "$lib/i18n/language.svelte.ts";
-
 	import StudyAlert from "../../ui/kit/StudyAlert.svelte";
 	import StudyButton from "../../ui/kit/StudyButton.svelte";
 	import type { AppearanceView } from "../appearance/appearance-operations.ts";
@@ -156,7 +154,7 @@
 							<div>
 								<dt>Lifetime earnings</dt>
 								<dd>
-									{farmer.moneyEarned.toLocaleString(activeLanguage.current)}g
+									{farmer.moneyEarned.toLocaleString()}g
 								</dd>
 							</div>
 						{/if}

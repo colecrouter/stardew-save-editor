@@ -1,4 +1,4 @@
-import { displayLocationName } from "../location-names.ts";
+import { displayLocationName } from "../location-names.svelte.ts";
 
 // FarmHouse has no DisplayName in Data/Locations. Keep the editor's labels
 // for common homes available even with resource bundles predating extraction.

@@ -2,9 +2,10 @@ import { createHash } from "node:crypto";
 
 import { expect, it } from "vitest";
 
+import { EventCopyResource } from "$lib/editor/events/event-copy.svelte.ts";
+
 import {
 	eventCharacter,
-	eventCopy,
 	eventLocation,
 	eventSearchTerms,
 	eventText,
@@ -15,8 +16,8 @@ import { VanillaEvents } from "../../src/lib/editor/events/Events.ts";
 import french from "../../src/lib/editor/events/translations/fr.json";
 import { requireDefined } from "../helpers/assertions.ts";
 
-const englishCopy = await eventCopy.forLanguage("en");
-const frenchCopy = await eventCopy.forLanguage("fr");
+const englishCopy = await new EventCopyResource({ current: "en" }).promise;
+const frenchCopy = await new EventCopyResource({ current: "fr" }).promise;
 
 it("keeps one up-to-date French text per vanilla event ID", () => {
 	// Comparing the full lists catches missing and orphaned translations as

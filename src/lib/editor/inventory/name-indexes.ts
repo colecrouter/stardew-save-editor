@@ -26,7 +26,7 @@ export function materials(names: Names) {
 // Only translated products replace recipe names. Match qualified IDs.
 export function recipeNames(language: EditorLocale, items: Names) {
 	const index = new Map<string, string>();
-	if (language === "fr") {
+	if (language !== "en") {
 		for (const [key, label] of Object.entries(items)) {
 			const [family, id] = key.split("\t");
 			if (family === "Object") index.set(`(O)${id}`, label);

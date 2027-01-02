@@ -490,7 +490,7 @@
 	{const cost = $derived(buildingConstructionCost(guidance, catalog))}
 	<div class="materials">
 		{#if cost.gold}
-			<span>{cost.gold.toLocaleString(resources.language)}g</span>
+			<span>{cost.gold.toLocaleString()}g</span>
 		{/if}
 
 		{#each cost.materials as material (material.name)}
@@ -504,7 +504,7 @@
 			<StudyTooltip
 				informative
 				text={label}
-				aria-label={`${material.amount.toLocaleString(resources.language)} ${label}`}
+				aria-label={`${material.amount.toLocaleString()} ${label}`}
 				class="material"
 			>
 				{#if material.visual}
@@ -513,7 +513,7 @@
 					<span>{label}</span>
 				{/if}
 
-				<span>{material.amount.toLocaleString(resources.language)}</span>
+				<span>{material.amount.toLocaleString()}</span>
 			</StudyTooltip>
 		{/each}
 	</div>

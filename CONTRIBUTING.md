@@ -119,9 +119,11 @@ need its runtime data. Keep checks that compare complete exported tables in the
 exporter. Gift guidance uses `tests/fixtures/gifttastes.json`, and the asset
 dump validates every recommendation against its exported item metadata keys.
 
-For localized item text, register the family and its owner once in
+For localized game text, register the family and its owner once in
 `localizedInputs` in `tools/resource-inputs.mts`. Provide a matching
 `<family>-<language>.json` export and synthetic fixture for every editor language.
+For overlays, set `overlay: true` and omit the English file. The source data
+already contains English. Complete tables must agree on keys across languages.
 The resource class derives a lazy `import()` from its reactive language reference
 under `$catalogs`. Vite imports exports and fixtures directly. Extra game
 languages can produce lazy chunks without appearing in the editor picker.
@@ -138,8 +140,8 @@ saves. Keep the selected language and mutable save state out of that cache.
 
 Only use `.required` inside synchronous code whose caller has already awaited
 the request. For tables needed by every editor snapshot, that boundary is
-`prepareProjectionResources` at file open. For localized labels, declare a
-`localizedTable` in its owner and expose a lazy derived promise on `Resources`
+`prepareProjectionResources` at file open. For localized labels, instantiate each
+owner once per context and expose its derived promise on `Resources`
 in `src/lib/editor/resources.svelte.ts`. Capture `const resources = getResources()`
 during component initialization and read the promise reactively, for example
 `const names = $derived(await resources.itemNames)`. Keep the owner reference
